@@ -196,6 +196,15 @@ Every contestant is a person with their own reasons, in the spirit of Dwarf Fort
 - Decisions must follow from who they are and what happened, so the player can understand them afterwards.
 - The player never sees these values. They learn them by talking, watching, inspecting and from what people do.
 - The same model drives the player's own allies.
+- Being together helps in practical ways, such as searching more ground and keeping watch, so splitting up costs something.
+- Trust between strangers is easiest early and gets harder as the days run out.
+
+### A life of one's own
+
+- People who stay alone need stories too. Everyone has a past: a job, someone waiting for them, a reason for their goal.
+- Alone, they still go through things: close calls, finds, hunger, hearing a loved one's name at dawn, spotting someone
+  and choosing to stay hidden, giving up hope or finding it again.
+- These change their goal, traits in small ways, and what they do next.
 
 ### Inspect
 
