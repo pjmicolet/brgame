@@ -76,6 +76,12 @@ const numberIn = (id: PlaceId): number => Number(id.slice(id.indexOf(':') + 1));
 export const isOpenGround = (id: PlaceId): boolean => id.startsWith(TILE);
 export const placeOfSite = (site: Site): PlaceId => `${SITE}${site.id}`;
 
+/** The building a contestant is inside, or null if they are outdoors, searching or not. */
+export function buildingOf(state: GameState, { location }: Contestant): PlaceId | null {
+  if (!location || isOpenGround(location.place)) return null;
+  return state.sites[numberIn(location.place)]?.kind === 'lot' ? location.place : null;
+}
+
 /** The place a contestant would enter where they stand. A hidden site counts once they know it. */
 export function placeHere(state: GameState, contestant: Contestant): PlaceId {
   const { x, y } = contestant.position;

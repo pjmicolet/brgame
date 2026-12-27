@@ -86,7 +86,7 @@ export function starve(draft: DraftState): GameEvent[] {
 function kill(draft: DraftState, id: ContestantId, cause: DeathCause): GameEvent[] {
   const contestant = draft.contestants[id] as Contestant;
   const death = { cause, time: draft.time };
-  draft.meetings = draft.meetings.filter((pair) => !pair.includes(id));
+  draft.meetings = draft.meetings.filter(({ between }) => !between.includes(id));
   draft.contestants[id] = { ...contestant, health: 0, activity: null, death };
   return [{ type: 'died', contestantId: id, cause }];
 }

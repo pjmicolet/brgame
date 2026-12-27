@@ -16,13 +16,14 @@ import {
   type Action,
   type Contestant,
   type Direction,
+  type DraftState,
   type GameEvent,
   type GameState,
   type Position,
   type Temperament,
   type Tie,
 } from '../../src/sim/index.ts';
-import { updateContacts } from '../../src/sim/contacts.ts';
+import { nearbyContestants, updateContacts } from '../../src/sim/contacts.ts';
 import { setUpGame } from '../../src/sim/game.ts';
 import { createMind, decide, viewOf } from '../../src/sim/npc.ts';
 import { createRng } from '../../src/sim/rng.ts';
@@ -60,6 +61,17 @@ function meadow(people: (Partial<Contestant> & { position: Position })[], time =
     contestants: people.map((c, id) => ({ ...createContestant(id, c.position), ...WELL_FED, ...c })),
   });
 }
+
+/** A copy that the sim's own functions can change. */
+const draftOf = (state: GameState): DraftState => ({
+  ...state,
+  rng: { ...state.rng },
+  sites: [...state.sites],
+  contestants: [...state.contestants],
+  traces: {},
+  contacts: [],
+  meetings: [],
+});
 
 const mindOf = (temperament: Temperament) => ({
   ...createMind(createRng(1, 0)),
@@ -212,7 +224,8 @@ describe('behaviour', () => {
       ]);
       let together = 0;
       let steps = 0;
-      wait(start, 48, (state) => {
+      const meetings = [{ between: [1, 2] as const, aware: [1, 2], hasLooked: true }];
+      wait({ ...start, meetings }, 48, (state) => {
         const [, a, b] = state.contestants as [Contestant, Contestant, Contestant];
         steps++;
         if (gap(a.position, b.position) <= CONFIG.contact.endDistance) together++;
@@ -243,14 +256,13 @@ describe('contacts', () => {
   }
   const times = (count: number, direction: Direction) => new Array<Direction>(count).fill(direction);
 
-  it('start within range, with who, where and when, and tell the player', () => {
+  it('are recorded within range, with who, where and when', () => {
     expect(walk(distance + 2, ['west']).state.contacts).toEqual([]);
-    const { start, state, events } = walk(distance + 2, ['west', 'west']);
+    const { start, state } = walk(distance + 2, ['west', 'west']);
     const position = { x: home.x + distance, y: home.y };
     const time = start.time + 2 * actionCost(playerOf(start), { type: 'move', direction: 'west' });
-    expect(state.contacts).toEqual([{ between: [0, 1], position, time }]);
-    expect(state.meetings).toEqual([[0, 1]]);
-    expect(events).toEqual([{ type: 'contact', contestantId: 0, otherId: 1, position }]);
+    expect(state.contacts).toMatchObject([{ between: [0, 1], position, time }]);
+    expect(state.meetings).toMatchObject([{ between: [0, 1], hasLooked: true }]);
   });
 
   it('count once until the two have moved well apart', () => {
@@ -263,8 +275,7 @@ describe('contacts', () => {
 
   it('do not happen with the dead or with those still inside the base', () => {
     const contactsWith = (change: Partial<Contestant>) => {
-      const state = meadow([{ position: home, ...change }, { position: home }]);
-      const draft = { ...state, sites: [], contacts: [], contestants: [...state.contestants] };
+      const draft = draftOf(meadow([{ position: home, ...change }, { position: home }]));
       updateContacts(draft, 1);
       return draft.contacts.length;
     };
@@ -280,5 +291,113 @@ describe('contacts', () => {
     const after = accept(takeTurn({ ...state, contestants: [player, starving] }, 1, REST));
     expect(after.contestants[1]?.death?.cause).toBe('hunger');
     expect(after.meetings).toEqual([]);
+  });
+
+  /** Each side's share of noticing the other over many approaches, in percent. */
+  function noticing(
+    [me, other]: [Partial<Contestant>, Partial<Contestant>],
+    changes: Partial<GameState> = {},
+    isLeavingBase = false,
+  ): [number, number] {
+    const start = { ...meadow([{ position: home, ...me }, { position: home, ...other }]), ...changes };
+    const seen: [number, number] = [0, 0];
+    const tries = 4000;
+    const draft = draftOf(start);
+    for (let i = 0; i < tries; i++) {
+      draft.meetings = [];
+      draft.contacts = [];
+      updateContacts(draft, 0, isLeavingBase);
+      for (const id of draft.contacts[0]?.noticedBy ?? []) seen[id as 0 | 1]++;
+    }
+    return [(100 * seen[0]) / tries, (100 * seen[1]) / tries];
+  }
+  const doing = (action: Action): Partial<Contestant> => ({
+    activity: { action, startedAt: 0, endsAt: DAY },
+  });
+  const { noticePercent, conspicuousPercent, openPercent } = CONFIG.contact;
+  const near = (actual: number, expected: number) => expect(Math.abs(actual - expected)).toBeLessThan(2.5);
+
+  it('give each side its own chance of noticing, by what the other is doing', () => {
+    const [seesResting, seesWalking] = noticing([{}, {}]);
+    near(seesWalking, noticePercent);
+    near(seesResting, (noticePercent * conspicuousPercent.resting) / 100);
+    const [seesSearching] = noticing([{}, doing({ type: 'inspect', thing: 0 })]);
+    near(seesSearching, (noticePercent * conspicuousPercent.searching) / 100);
+    const [, atTheDoor] = noticing([{}, {}], {}, true);
+    near(atTheDoor, (noticePercent * conspicuousPercent.leavingBase) / 100);
+    expect(seesWalking).toBeGreaterThan(seesSearching);
+    expect(seesSearching).toBeGreaterThan(seesResting);
+  });
+
+  it('depend on perception and terrain, and a sleeper notices nothing', () => {
+    const [, sleeper] = noticing([{}, doing({ type: 'sleep', hours: 8 })]);
+    expect(sleeper).toBe(0);
+    const [, atNight] = noticing([{}, {}], { time: 16 * HOUR });
+    near(atNight, noticePercent * 0.6);
+    const [, skilled] = noticing([{}, { stats: { conversation: 5, fighting: 5, survival: 10 } }]);
+    near(skilled, noticePercent * 1.5);
+    const forest = { ...game.map, rows: game.map.rows.map((row) => 'T'.repeat(row.length)) };
+    if (terrainAt(forest, home) !== 'forest') throw new Error('Not a forest');
+    const [, inForest] = noticing([{}, {}], { map: forest });
+    near(inForest, (noticePercent * openPercent.forest) / 100);
+  });
+
+  it('are made only with someone who noticed, and the player is not told of the others', () => {
+    const start = meadow([{ position: home }, { position: home }]);
+    const outcomes = new Set<string>();
+    for (let i = 0; i < 400; i++) {
+      const draft = draftOf({ ...start, rng: { a: i, b: i * 7919, c: 5, d: 1 } });
+      const events = updateContacts(draft, 1);
+      const noticedBy = draft.contacts[0]?.noticedBy ?? [];
+      outcomes.add(noticedBy.join());
+      for (const id of [0, 1]) {
+        const nearby = nearbyContestants(draft, id).map((c) => c.id);
+        expect(nearby).toEqual(noticedBy.includes(id) ? [1 - id] : []);
+      }
+      const told = { type: 'contact', contestantId: 0, otherId: 1, position: home };
+      expect(events).toEqual(noticedBy.includes(0) ? [told] : []);
+      // Nothing changes until they have been well apart.
+      updateContacts(draft, 0);
+      expect(draft.contacts).toHaveLength(1);
+    }
+    expect([...outcomes].sort()).toEqual(['', '0', '0,1', '1']);
+  });
+
+  it('let a friend who notices make themselves known', () => {
+    const friends = meadow([{ position: { x: 1, y: 1 } }, ...[2, 1].map((other) => ({
+      position: home,
+      ties: [{ kind: 'friend', with: other } as const],
+    }))]);
+    for (let i = 0; i < 100; i++) {
+      const draft = draftOf({ ...friends, rng: { a: i, b: i * 7919, c: 5, d: 1 } });
+      updateContacts(draft, 1);
+      const [contact] = draft.contacts;
+      expect(draft.meetings[0]?.aware).toEqual(contact?.noticedBy.length ? [1, 2] : []);
+    }
+  });
+
+  it('do not go through the walls of a building', () => {
+    const lot = game.sites.find((site) => site.kind === 'lot');
+    if (!lot) throw new Error('No lot');
+    const place = `site:${lot.id}`;
+    const inside = (room: number) => ({ position: lot.position, location: { place, room } });
+    const outside = { position: lot.position, location: null };
+    const { map, sites } = game;
+    const meet = (a: Partial<Contestant>, b: Partial<Contestant>) => noticing([a, b], { map, sites })[1];
+    expect(meet(inside(0), inside(1))).toBe(0);
+    expect(meet(inside(0), outside)).toBe(0);
+    near(meet(inside(1), inside(1)), (noticePercent * openPercent.room) / 100);
+
+    // Coming into the same room later is still the same approach.
+    const start = meadow([{ ...inside(0) }, { ...inside(1) }]);
+    const draft = draftOf({ ...start, map, sites });
+    updateContacts(draft, 1);
+    expect(draft.contacts).toMatchObject([{ noticedBy: [] }]);
+    expect(draft.meetings).toMatchObject([{ hasLooked: false }]);
+    draft.time += 60;
+    draft.contestants[1] = { ...(draft.contestants[1] as Contestant), ...inside(0) };
+    updateContacts(draft, 1);
+    expect(draft.contacts).toMatchObject([{ time: draft.time }]);
+    expect(draft.meetings).toMatchObject([{ hasLooked: true }]);
   });
 });

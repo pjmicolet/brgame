@@ -44,13 +44,16 @@ describe('simulation figures', () => {
       ...start,
       contestants: start.contestants.map((c, id) => ({ ...c, ties: ties[id] ?? [] })),
       contacts: [
-        { between: [3, 4], position: at, time: HOUR / 2 },
-        { between: [1, 2], position: at, time: DAY + 6 * HOUR },
-        { between: [1, 2], position: at, time: 3 * DAY },
+        { between: [3, 4], noticedBy: [3, 4], position: at, time: HOUR / 2 },
+        { between: [1, 2], noticedBy: [], position: at, time: 5 * HOUR },
+        { between: [1, 2], noticedBy: [2], position: at, time: DAY + 6 * HOUR },
+        { between: [1, 2], noticedBy: [1, 2], position: at, time: 3 * DAY },
       ],
     });
     expect(stats.newContacts).toEqual({ byDay: [0, 2, 0, 0, 0, 0, 0], atStart: 2 });
     expect(stats.repeatContacts).toEqual({ byDay: [0, 0, 0, 2, 0, 0, 0], atStart: 0 });
+    expect(stats.oneSided).toEqual({ byDay: [0, 2, 0, 0, 0, 0, 0], atStart: 0 });
+    expect(stats.nearMisses).toEqual({ byDay: [2, 0, 0, 0, 0, 0, 0], atStart: 0 });
     expect(stats.friendlyPairs).toBe(1);
     expect(stats.friendlyMeetings).toEqual([30]);
   });

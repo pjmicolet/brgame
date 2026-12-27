@@ -231,10 +231,18 @@ export const CONFIG = {
     skill: { young: 4, old: 8, spread: 2 },
   },
   contact: {
-    /** Placeholder: tiles within which two contestants know of each other. */
+    /** Placeholder: tiles within which two contestants can notice each other. */
     distance: 1,
     /** Placeholder: tiles beyond which a meeting is over. */
     endDistance: 8,
+    /** Placeholder: odds of noticing someone who walks past in the open, at 100% perception. */
+    noticePercent: 25,
+    /** Placeholder: the odds never go above this. */
+    mostPercent: 95,
+    /** Placeholder: how what they are doing changes the odds of being noticed. */
+    conspicuousPercent: { leavingBase: 300, walking: 100, searching: 60, resting: 45, sleeping: 30 },
+    /** Placeholder: how much the ground they are on lets others see. A room is small. */
+    openPercent: { field: 100, beach: 110, hill: 90, forest: 55, sea: 0, mountain: 0, room: 350 },
   },
   /** Placeholder: everything about how NPCs behave. */
   npc: {

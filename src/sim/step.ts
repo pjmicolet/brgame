@@ -15,6 +15,8 @@ import type {
   StepResult,
 } from './types.ts';
 
+const CHANGES_PLACE: ReadonlySet<Action['type']> = new Set(['move', 'enter', 'go', 'leave']);
+
 /** Who acts next. Ties go to the lowest id. Null once the run is over or nobody can act. */
 export function nextActor(state: GameState): ContestantId | null {
   if (state.outcome !== null) return null;
@@ -130,7 +132,7 @@ function advanceClock(draft: DraftState, events: GameEvent[]): void {
 function departures(draft: DraftState): GameEvent[] {
   return draft.contestants
     .filter((contestant) => isAlive(contestant) && contestant.departsAt === draft.time)
-    .flatMap(({ id }) => [{ type: 'departed', contestantId: id }, ...updateContacts(draft, id)]);
+    .flatMap(({ id }) => [{ type: 'departed', contestantId: id }, ...updateContacts(draft, id, true)]);
 }
 
 /**
@@ -146,7 +148,7 @@ function finishActivities(draft: DraftState): GameEvent[] {
     const freed = { ...contestant, activity: null };
     draft.contestants[id] = freed;
     events.push(...completeAction(draft, freed, activity), ...killIfInZone(draft, id));
-    if (activity.action.type === 'move') events.push(...updateContacts(draft, id));
+    if (CHANGES_PLACE.has(activity.action.type)) events.push(...updateContacts(draft, id));
 
     const now = draft.contestants[id];
     if (!now || !isAlive(now) || !isExhausted(now)) continue;

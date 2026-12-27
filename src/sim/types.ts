@@ -274,13 +274,25 @@ export interface Mind {
   friendSeenAt: Position | null;
 }
 
-/** Two contestants coming within `CONFIG.contact.distance`. One meeting is recorded once. */
+/** Two contestants coming within `CONFIG.contact.distance`. One approach is recorded once. */
 export interface Contact {
   /** Lowest id first. */
   between: readonly [ContestantId, ContestantId];
+  /** Who noticed the other. If nobody did, it was a near miss and not a meeting. */
+  noticedBy: readonly ContestantId[];
   /** Where the one who arrived was standing. */
   position: Position;
   time: Ticks;
+}
+
+/** Two contestants who came close and have not been well apart since. */
+export interface Meeting {
+  /** Lowest id first. */
+  between: readonly [ContestantId, ContestantId];
+  /** Who knows that the other is there. */
+  aware: readonly ContestantId[];
+  /** False while there have only been walls between them. */
+  hasLooked: boolean;
 }
 
 /** The player and NPCs are the same type. `GameState.playerId` says which one is the player. */
@@ -348,10 +360,10 @@ export interface GameState {
   traces: Readonly<Record<PlaceId, Trace>>;
   contestants: readonly Contestant[];
   zones: Zones;
-  /** Every contact so far, oldest first. Not for the UI, except those that involve the player. */
+  /** Every contact so far, oldest first. Not for the UI, which has the `contact` event. */
   contacts: readonly Contact[];
-  /** Pairs who are close to each other now, lowest id first. */
-  meetings: readonly (readonly [ContestantId, ContestantId])[];
+  /** Not for the UI: it tells who noticed the player. */
+  meetings: readonly Meeting[];
   /** Keep going after the player dies, until one contestant is left or time runs out. */
   outlivesPlayer: boolean;
   /** Null while the run is going. Once set, nothing in the state changes any more. */
@@ -428,7 +440,7 @@ export type ContestantEvent = { contestantId: ContestantId } & (
   /** Sleep cut short because the dawn announcement named the quadrant they are in. */
   | { type: 'woken'; cause: 'zone-announced' }
   | { type: 'died'; cause: DeathCause }
-  /** Someone came close to the player, or the player to them. Only sent for the player. */
+  /** The player noticed someone close by. Nothing tells the player when only the other did. */
   | { type: 'contact'; otherId: ContestantId; position: Position }
 );
 

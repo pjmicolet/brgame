@@ -13,6 +13,10 @@ export interface Stats {
   newContacts: Contacts;
   /** Contacts between people who had met before. */
   repeatContacts: Contacts;
+  /** Those of either kind where only one of the two noticed. */
+  oneSided: Contacts;
+  /** People who came close without either noticing. */
+  nearMisses: Contacts;
   friendlyPairs: number;
   /** Hours into the run at which each friendly pair that met did so. */
   friendlyMeetings: number[];
@@ -42,6 +46,8 @@ export function emptyStats(): Stats {
     startedByDay: perDay(),
     newContacts: { byDay: perDay(), atStart: 0 },
     repeatContacts: { byDay: perDay(), atStart: 0 },
+    oneSided: { byDay: perDay(), atStart: 0 },
+    nearMisses: { byDay: perDay(), atStart: 0 },
     friendlyPairs: 0,
     friendlyMeetings: [],
   };
@@ -68,17 +74,26 @@ export function addRun(stats: Stats, { contestants, contacts }: GameState): void
 
   const startEnds = Math.max(...contestants.map(({ departsAt }) => departsAt)) + START_LASTS;
   const met = new Set<string>();
-  for (const { between, time } of contacts) {
+  for (const { between, noticedBy, time } of contacts) {
+    const count = (kind: Contacts) => {
+      if (time < startEnds) kind.atStart += 2;
+      else bump(kind.byDay, Math.min(DAYS - 1, Math.floor(time / DAY)), 2);
+    };
+    if (noticedBy.length === 0) {
+      count(stats.nearMisses);
+      continue;
+    }
     const pair = between.join();
-    const kind = met.has(pair) ? stats.repeatContacts : stats.newContacts;
+    count(met.has(pair) ? stats.repeatContacts : stats.newContacts);
     met.add(pair);
-    if (time < startEnds) kind.atStart += 2;
-    else bump(kind.byDay, Math.min(DAYS - 1, Math.floor(time / DAY)), 2);
+    if (noticedBy.length === 1) count(stats.oneSided);
   }
 
   for (const [a, b] of friendlyPairs(contestants)) {
     stats.friendlyPairs++;
-    const first = contacts.find(({ between }) => between[0] === a && between[1] === b);
+    const first = contacts.find(
+      ({ between, noticedBy }) => between[0] === a && between[1] === b && noticedBy.length > 0,
+    );
     if (first) stats.friendlyMeetings.push(first.time / HOUR);
   }
 }
@@ -113,8 +128,11 @@ export function report(stats: Stats): string {
     ...Object.entries(stats.deathsByDay).map(([cause, days]) => row(`Deaths: ${cause}`, average(days))),
     row('New people met, each', perPerson(stats.newContacts)),
     row('Met again, each', perPerson(stats.repeatContacts)),
+    row('Only one noticed, each', perPerson(stats.oneSided)),
+    row('Near misses, each', perPerson(stats.nearMisses)),
     '',
-    `While leaving the base, each: ${atStart(stats.newContacts)} new people, ${atStart(stats.repeatContacts)} met again`,
+    `While leaving the base, each: ${atStart(stats.newContacts)} new people, ${atStart(stats.repeatContacts)} met again, ` +
+      `${atStart(stats.nearMisses)} near misses`,
     ...Object.entries(stats.deathsByDay).map(
       ([cause, days]) => `Contestants killed by ${cause}: ${percent(sum(days), contestants)}`,
     ),
