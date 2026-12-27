@@ -67,6 +67,7 @@ The game never states that escape is possible. It is only hinted at in the world
 
 ## Kill zones
 
+- The game always calls these **danger zones** in text the player sees. Code and docs may say zone or kill zone.
 - Whole quadrants, redrawn every dawn. Announced one full day ahead. None on day 1.
 - Being inside an active zone with a live collar is fatal.
 - Share of land quadrants closed grows daily: 0, 6, 12, 22, 31, 44, 56% (tune). All-sea quadrants don't count.
