@@ -80,6 +80,8 @@ The game never states that escape is possible. It is only hinted at in the world
 - Forests and fields can be foraged for small amounts of food, with odds based on Survival. A spot runs out for a while.
 - Finding food is a matter of judgement, not of clicking everything. Places show honest signs of whether they are worth
   the time, and higher Survival reads them better. Target: about 10 clicks per food found, indoors or out.
+- Hunger is a constant pressure that drives people into houses and into each other's path. The user played it and the
+  level felt right: keep it. Other people should be the main threat.
 - Starving to death should feel like the result of choices. The player is warned early enough to change plans.
 
 ## Kill zones
