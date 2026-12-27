@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   actionCost,
   clockAt,
-  CONFIG,
   isWalkable,
   step,
   terrainAt,
@@ -10,9 +9,8 @@ import {
   type Direction,
   type GameState,
   type Position,
-  type SiteKind,
 } from '../../src/sim/index.ts';
-import { accept, deepFreeze, patchContestant, playerOf, soloGame, WEAPON, WELL_FED } from './helpers.ts';
+import { accept, deepFreeze, patchContestant, playerOf, soloGame, WELL_FED } from './helpers.ts';
 
 const HOUR = 3600;
 const STEP = 450;
@@ -51,7 +49,6 @@ const canWalk = (at: Position) => isWalkable(terrainAt(game.map, at));
 describe('costs at full health', () => {
   it.each<[Action, number]>([
     [{ type: 'move', direction: 'north' }, HOUR / 8],
-    [{ type: 'search' }, HOUR],
     [{ type: 'scan' }, HOUR],
     [{ type: 'rest' }, HOUR],
     [{ type: 'sleep', hours: 1 }, HOUR],
@@ -100,7 +97,7 @@ describe('injury slowdown', () => {
     expect(stepAt(65, 130)).toBe(stepAt(50, 100));
   });
 
-  it.each<Action>([{ type: 'search' }, { type: 'scan' }, { type: 'rest' }, { type: 'sleep', hours: 1 }])(
+  it.each<Action>([{ type: 'scan' }, { type: 'rest' }, { type: 'sleep', hours: 1 }])(
     'doubles %j at very low health',
     (action) => {
       expect(accept(step(patch({ health: 10 }), action)).time).toBe(2 * HOUR);
@@ -123,48 +120,6 @@ describe('move', () => {
     const result = step(state, { type: 'move', direction: 'north' });
     expect(result).toMatchObject({ ok: false, reason: 'blocked' });
     expect(result.state).toBe(state);
-  });
-});
-
-describe('search', () => {
-  const siteOf = (kind: SiteKind) => {
-    const site = game.sites.find((s) => s.kind === kind);
-    if (!site) throw new Error(`No ${kind}`);
-    return site;
-  };
-
-  it.each<SiteKind>(['lot', 'cache', 'food'])('moves every item from a %s to the finder', (kind) => {
-    const site = siteOf(kind);
-    let state = patch({ position: site.position });
-    let finds = 0;
-    for (let i = 0; i < 20; i++) {
-      const result = step(state, { type: 'search' });
-      state = deepFreeze(accept(result));
-      const event = result.ok ? result.events[0] : undefined;
-      if (event?.type === 'searched' && event.found) finds++;
-      expect(playerOf(state).items).toHaveLength(finds);
-      expect(state.traces[`site:${site.id}`]?.taken ?? []).toHaveLength(finds);
-    }
-    expect(playerOf(state).items).toEqual(site.items);
-  });
-
-  it('finds things about as often as configured', () => {
-    const { id, position } = siteOf('cache');
-    const plenty = Array.from({ length: 2000 }, () => WEAPON);
-    let state = patch({ position });
-    state = { ...state, sites: state.sites.map((s) => (s.id === id ? { ...s, items: plenty } : s)) };
-    for (let i = 0; i < 1000; i++) {
-      // Turn back the clock too, so the run does not end first.
-      state = { ...patchContestant(accept(step(state, { type: 'search' })), 0, { fatigue: 0 }), time: 0 };
-    }
-    const rate = playerOf(state).items.length / 10;
-    expect(Math.abs(rate - CONFIG.search.findPercent)).toBeLessThan(5);
-  });
-
-  it('finds nothing on ordinary ground, but still takes an hour', () => {
-    const result = step(patch({ position: tileBeside('east', (at) => terrainAt(game.map, at) === 'sea') }), { type: 'search' });
-    expect(result).toMatchObject({ events: [{ type: 'searched', found: null }] });
-    expect(accept(result).time).toBe(HOUR);
   });
 });
 

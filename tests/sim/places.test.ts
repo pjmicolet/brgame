@@ -178,7 +178,7 @@ describe('moving in and out', () => {
       expect(result.ok, action.type).toBe(true);
       expect(playerOf(result.state).location).not.toBeNull();
     }
-    const refused: Action[] = [{ type: 'move', direction: 'north' }, { type: 'scan' }, ENTER, { type: 'search' }];
+    const refused: Action[] = [{ type: 'move', direction: 'north' }, { type: 'scan' }, ENTER];
     for (const action of refused) {
       expect(step(fed, action)).toEqual({ ok: false, state: fed, reason: 'in-location' });
     }

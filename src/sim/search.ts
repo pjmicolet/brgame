@@ -1,10 +1,9 @@
 import { hoursToTicks } from './clock.ts';
 import { perception } from './condition.ts';
 import { CONFIG } from './config.ts';
-import { createItem } from './items.ts';
 import { isPickedClean, isVisibleTo } from './knowledge.ts';
-import { distance, siteAt, terrainAt } from './map.ts';
-import { describePlace, hoardsIn, placeOfSite, traceOf } from './places.ts';
+import { distance } from './map.ts';
+import { describePlace, hoardsIn, traceOf } from './places.ts';
 import { nextInt } from './rng.ts';
 import type { Contestant, DraftState, Item, PlaceId, Position, Trace } from './types.ts';
 
@@ -96,32 +95,4 @@ function useUpGround(draft: DraftState, position: Position): void {
   const recoversAt = draft.time + hoursToTicks(CONFIG.forage.recoveryHours);
   const stillUsedUp = draft.foraged.filter((spot) => spot.recoversAt > draft.time);
   draft.foraged = [...stillUsedUp, { position, recoversAt }];
-}
-
-/**
- * TEMPORARY: the one-hour search that entering places replaces. Remove it, with the `search`
- * action, the `searched` event and `CONFIG.search`, once the UI no longer uses it.
- */
-export function search(draft: DraftState, contestant: Contestant): SearchResult {
-  const { nearbyRange, findPercent, foragePercent } = CONFIG.search;
-  const { position } = contestant;
-  const discovered = discover(draft, contestant, nearbyRange, findPercent);
-  const nothing = { found: null, discovered, pickedClean: false };
-  const site = siteAt(draft.sites, position);
-  if (site && (isVisibleTo(contestant, site) || discovered.includes(site.id))) {
-    const place = placeOfSite(site);
-    const taken = traceOf(draft, place)?.taken ?? [];
-    const index = site.items.findIndex((_, i) => !taken.includes(i));
-    const found = site.items[index];
-    if (!found || !notices(draft, contestant, findPercent)) return nothing;
-    leaveTrace(draft, place).taken.push(index);
-    return { ...nothing, found };
-  }
-
-  const terrain = terrainAt(draft.map, position);
-  if (terrain !== 'forest' && terrain !== 'field') return nothing;
-  if (isPickedClean(draft, position)) return { ...nothing, pickedClean: true };
-  if (!notices(draft, contestant, foragePercent[terrain])) return nothing;
-  useUpGround(draft, position);
-  return { ...nothing, found: createItem('wild-plants') };
 }

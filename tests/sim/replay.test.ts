@@ -155,7 +155,8 @@ suite('divergence', () => {
   });
 
   it('is found at an action that is not possible, whether or not it ever was', () => {
-    for (const action of [{ type: 'dig' }, { type: 'sleep', hours: 99 }]) {
+    // The one-hour search was taken out, but may still be in old files.
+    for (const action of [{ type: 'search' }, { type: 'dig' }, { type: 'sleep', hours: 99 }]) {
       const playback = playReplay(withAction(4, action));
       expect(playback).toMatchObject({ at: 3, lastGood: 3 });
       expect(playback.divergence).toEqual({ lastGood: 3, firstBad: 4, rejected: 'invalid-action' });

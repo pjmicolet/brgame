@@ -561,7 +561,7 @@ describe('determinism over a full run', () => {
       if (id === null) return current;
       const tired = (current.contestants[id]?.fatigue ?? 0) > 16 * HOUR;
       const walk: Action = { type: 'move', direction: directions[(turn * 7 + id) % 4] as Direction };
-      const result = takeTurn(current, id, tired ? sleep(8) : turn % 3 === 0 ? { type: 'search' } : walk);
+      const result = takeTurn(current, id, tired ? sleep(8) : turn % 3 === 0 ? { type: 'scan' } : walk);
       current = onTurn(result.ok ? result.state : accept(takeTurn(current, id, SCAN)));
     }
   }

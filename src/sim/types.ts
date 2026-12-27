@@ -200,8 +200,6 @@ export type Action =
   | { type: 'go'; room: number }
   /** Back out onto the map, from any room. */
   | { type: 'leave' }
-  /** TEMPORARY: one hour of searching from the map. Replaced by the four above. */
-  | { type: 'search' }
   /** Look for hidden sites from a distance. */
   | { type: 'scan' }
   | { type: 'rest' }
@@ -594,15 +592,6 @@ export type ContestantEvent = { contestantId: ContestantId } & (
       /** Ids of hidden sites close by that came to light. Only outdoors. */
       discovered: readonly number[];
       /** There is no wild food here because someone foraged nearby recently. */
-      pickedClean: boolean;
-    }
-  /** TEMPORARY, with the `search` action. `found` is null if the search turned up nothing, even if something is still hidden there. */
-  | {
-      type: 'searched';
-      found: Item | null;
-      /** Ids of hidden sites that came to light, here or close by. */
-      discovered: readonly number[];
-      /** There was no wild food to find because someone foraged here recently. */
       pickedClean: boolean;
     }
   | { type: 'scanned'; discovered: readonly number[] }

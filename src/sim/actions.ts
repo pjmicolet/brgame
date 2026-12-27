@@ -3,7 +3,7 @@ import { injurySlowdown, isStarving, slowdown } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { isWalkable, siteAt, terrainAt } from './map.ts';
 import { describePlace, placeHere } from './places.ts';
-import { inspect, scan, search, type SearchResult } from './search.ts';
+import { inspect, scan, type SearchResult } from './search.ts';
 import type {
   Action,
   Activity,
@@ -46,7 +46,6 @@ export function checkAction(
       return isWalkable(terrainAt(state.map, target)) ? null : 'blocked';
     }
     case 'enter':
-    case 'search':
       if (location) return 'in-location';
       return siteAt(state.sites, contestant.position)?.kind === 'base' ? 'locked' : null;
     case 'inspect': {
@@ -96,7 +95,7 @@ export function slowestCost(action: Action): Ticks {
 }
 
 function baseCost(action: Action): Ticks {
-  const { walkTilesPerHour, searchHours, scanHours, restHours, eatHours } = CONFIG.actions;
+  const { walkTilesPerHour, scanHours, restHours, eatHours } = CONFIG.actions;
   const { moveMinutes, inspectMinutes } = CONFIG.locations;
   switch (action.type) {
     case 'enter':
@@ -107,8 +106,6 @@ function baseCost(action: Action): Ticks {
       return hoursToTicks(inspectMinutes / 60);
     case 'move':
       return hoursToTicks(1) / walkTilesPerHour;
-    case 'search':
-      return hoursToTicks(searchHours);
     case 'scan':
       return hoursToTicks(scanHours);
     case 'rest':
@@ -161,11 +158,6 @@ export function completeAction(
       const result = inspect(draft, { ...contestant, fatigue }, place, thing);
       update({ ...learnFrom(contestant, result), fatigue });
       return [{ type: 'inspected', contestantId, thing, thingKind, ...result }];
-    }
-    case 'search': {
-      const result = search(draft, { ...contestant, fatigue });
-      update({ ...learnFrom(contestant, result), fatigue });
-      return [{ type: 'searched', contestantId, ...result }];
     }
     case 'scan': {
       const discovered = scan(draft, { ...contestant, fatigue });

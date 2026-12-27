@@ -103,7 +103,6 @@ function showing({ activity }: Contestant): Showing {
     inspect: 'searching',
     go: 'searching',
     leave: 'searching',
-    search: 'searching',
     scan: 'resting',
     rest: 'resting',
     eat: 'resting',

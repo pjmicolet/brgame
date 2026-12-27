@@ -158,7 +158,7 @@ describe('departures', () => {
 describe('the base', () => {
   it('is locked', () => {
     const game = setUpGame(42, { contestants: 1 });
-    expect(step(game, { type: 'search' })).toEqual({ ok: false, state: game, reason: 'locked' });
+    expect(step(game, { type: 'enter' })).toEqual({ ok: false, state: game, reason: 'locked' });
     expect(accept(step(game, { type: 'scan' })).time).toBe(HOUR);
   });
 

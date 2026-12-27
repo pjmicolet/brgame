@@ -20,7 +20,7 @@ function playMixed(state: GameState, count: number): GameState {
       ? patchContestant(state, 0, { position: stocked.position })
       : state;
   const mix: Action[] = [
-    { type: 'search' },
+    { type: 'scan' },
     { type: 'move', direction: 'north' },
     { type: 'move', direction: 'south' },
     { type: 'scan' },
@@ -48,7 +48,7 @@ describe('step', () => {
   });
 
   it('continues identically after a JSON round trip mid-run', () => {
-    // Stop after one search, so searches that draw on the RNG are still to come.
+    // Stop after one scan, so scans that draw on the RNG are still to come.
     const middle = playMixed(soloGame(3), 1);
     const restored = roundTrip(middle);
     expect(restored).toStrictEqual(middle);

@@ -65,7 +65,6 @@ export const CONFIG = {
   },
   actions: {
     walkTilesPerHour: 8,
-    searchHours: 1,
     scanHours: 1,
     restHours: 1,
     /** Placeholder. */
@@ -77,7 +76,7 @@ export const CONFIG = {
     /** Placeholder: at or below this percentage of full health, actions take double time. */
     slowestHealthPercent: 10,
   },
-  /** The odds and ranges in this block and the next three are at 100% perception. */
+  /** The odds and ranges in this block and the next two are at 100% perception. */
   locations: {
     /** Placeholder: to go in or out, or from one room to another. */
     moveMinutes: 1,
@@ -95,15 +94,6 @@ export const CONFIG = {
     wellHiddenFindPercent: 70,
     /** Placeholder: odds of noticing each hidden site this close, each time something is inspected. */
     discoverPercent: 20,
-    nearbyRange: 2,
-  },
-  /** TEMPORARY: for the one-hour search. */
-  search: {
-    /** Chance that a search finds one item, if any are left. */
-    findPercent: 75,
-    /** Chance that a search on open ground finds food. */
-    foragePercent: { forest: 35, field: 20 },
-    /** Tiles around the searcher where hidden sites can come to light. */
     nearbyRange: 2,
   },
   scan: {
