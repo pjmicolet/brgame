@@ -1,17 +1,18 @@
 import {
-  clockAt,
   CONFIG,
   type Contestant,
   type GameState,
   type Position,
   type Terrain,
 } from '../sim/index.ts';
-import { LEFT, LINE, RIGHT, UI } from './box.ts';
+import { LEFT, RIGHT, UI } from './box.ts';
 import { zoneStatus, type ZoneStatus } from './danger.ts';
 import { drawText, textWidth } from './font.ts';
 import { TERRAINS, type Ground } from './ground.ts';
 import { SCREEN } from './screen.ts';
-import { formatTime, quadrantName } from './text.ts';
+import { drawIcon, ICON_NAMES } from './noteIcons.ts';
+import { noteAt, type MapNotes } from './notes.ts';
+import { formatDayAndTime, isSamePlace, quadrantName } from './text.ts';
 import { visibleSites } from './visibility.ts';
 
 type Context = CanvasRenderingContext2D;
@@ -32,7 +33,6 @@ const GRID: Rgb = [24, 112, 52];
 const COAST: Rgb = [72, 224, 112];
 const BRIGHT = '#78f8a0';
 const MIDDLE = '#38b060';
-const FAINT = '#1c6c38';
 
 /** Red means a kill zone and nothing else. */
 const CLOSED: Rgb = [208, 24, 32];
@@ -43,24 +43,37 @@ const RED = '#f85050';
 /** Brightness of every second row. */
 const SCANLINE = 0.8;
 
-/** Draw the whole island over the full screen. `blink` alternates to pick out the player. */
-export function drawIslandMap(
-  context: Context,
-  state: GameState,
-  player: Contestant,
-  ground: Ground,
-  blink: boolean,
-): void {
+export interface IslandMapModel {
+  state: GameState;
+  player: Contestant;
+  ground: Ground;
+  notes: MapNotes;
+  cursor: Position;
+  /** Alternates, to pick out the player and the cursor. */
+  blink: boolean;
+}
+
+/** Draw the whole island over the full screen. */
+export function drawIslandMap(context: Context, model: IslandMapModel): void {
+  const { state, player, ground, notes, cursor, blink } = model;
   context.fillStyle = UI.black;
   context.fillRect(0, 0, SCREEN.width, SCREEN.height);
   const image = context.createImageData(SIZE, SIZE);
   paintIsland(image.data, state, ground);
   context.putImageData(image, ORIGIN.x, ORIGIN.y);
-  drawLabels(context, player.position);
+  drawLabels(context, cursor);
   for (const { position } of visibleSites(state)) drawBuilding(context, toMap(position));
-  drawPlayer(context, toMap(player.position), blink);
+  // The player and a note on the same tile take turns.
+  const underPlayer = noteAt(notes, player.position);
+  if (blink || !underPlayer) drawPlayer(context, toMap(player.position), blink);
+  for (const note of notes) {
+    if (note === underPlayer && blink) continue;
+    const { x, y } = toMap(note.place);
+    drawIcon(context, note.icon, x - 3, y - 3, UI.white, UI.black);
+  }
+  drawCursor(context, toMap(cursor), blink);
   drawLegend(context, blink);
-  drawFooter(context, state, player);
+  drawFooter(context, model);
 }
 
 function paintIsland(data: Uint8ClampedArray, state: GameState, ground: Ground): void {
@@ -134,8 +147,8 @@ const toMap = ({ x, y }: Position): Position => ({
   y: ORIGIN.y + Math.floor(((y + 0.5) * CELL) / quadrantTiles),
 });
 
-function drawLabels(context: Context, player: Position): void {
-  const here = quadrantName(player);
+function drawLabels(context: Context, cursor: Position): void {
+  const here = quadrantName(cursor);
   for (let i = 0; i < quadrants; i++) {
     const name = quadrantName({ x: i * quadrantTiles, y: i * quadrantTiles });
     const [letter, number] = [name.slice(0, 1), name.slice(1)];
@@ -208,22 +221,53 @@ function drawSwatch(context: Context, left: number, top: number, status: ZoneSta
   }
 }
 
-const PLACE_NOTES: Readonly<Record<ZoneStatus, string>> = {
-  open: 'Nothing is announced here.',
-  active: 'It is closed until dawn.',
-  announced: 'It closes at dawn!',
-  both: 'It is closed, and stays closed.',
+const PLACE_WARNINGS: Readonly<Record<ZoneStatus, string>> = {
+  open: '',
+  active: 'Closed until dawn.',
+  announced: 'Closes at dawn!',
+  both: 'Closed, and stays closed.',
 };
+const FOOTER_LINE = 11;
 
-function drawFooter(context: Context, state: GameState, player: Contestant): void {
-  const status = zoneStatus(state, player.position);
-  let y = ORIGIN.y + SIZE + 6;
-  const start = drawText(context, `You are in ${quadrantName(player.position)}. `, LEFT, y, BRIGHT);
-  drawText(context, PLACE_NOTES[status], start, y, status === 'open' ? BRIGHT : RED);
-  y += LINE;
-  const { day } = clockAt(state.time);
-  const dawn = `${String(CONFIG.time.dawnHour).padStart(2, '0')}:00`;
-  drawText(context, `Day ${day}, ${formatTime(state.time)}. Next dawn is at ${dawn}.`, LEFT, y, MIDDLE);
-  const seed = String(state.seed);
-  drawText(context, seed, RIGHT - textWidth(seed), y, FAINT);
+/** What is known about the place under the cursor, and the keys that work here. */
+function drawFooter(context: Context, { state, player, notes, cursor }: IslandMapModel): void {
+  let y = ORIGIN.y + SIZE + 3;
+  const isHere = isSamePlace(cursor, player.position);
+  let x = drawText(context, quadrantName(cursor), LEFT, y, UI.white) + 5;
+  if (isHere) x = drawText(context, 'You are here.', x, y, BRIGHT) + 5;
+  drawText(context, PLACE_WARNINGS[zoneStatus(state, cursor)], x, y, RED);
+  const now = formatDayAndTime(state.time);
+  drawText(context, now, RIGHT - textWidth(now), y, MIDDLE);
+
+  y += FOOTER_LINE;
+  const note = noteAt(notes, cursor);
+  if (note) {
+    drawIcon(context, note.icon, LEFT, y, UI.white);
+    drawText(context, note.text || ICON_NAMES[note.icon], LEFT + 11, y, UI.white);
+    const seen = formatDayAndTime(note.seenAt);
+    drawText(context, seen, RIGHT - textWidth(seen), y, MIDDLE);
+  } else {
+    const site = visibleSites(state).find(({ position }) => isSamePlace(position, cursor));
+    const about = site?.kind === 'base' ? 'Where you started.' : site ? 'A building.' : 'No note.';
+    drawText(context, about, LEFT, y, MIDDLE);
+  }
+
+  y += FOOTER_LINE;
+  const keys = note
+    ? 'Enter edit   Backspace remove   Shift jump   M close'
+    : 'Enter note   N note your spot   Shift jump   M close';
+  drawText(context, keys, LEFT, y, MIDDLE);
+}
+
+function drawCursor(context: Context, { x, y }: Position, blink: boolean): void {
+  const reach = 7;
+  context.fillStyle = blink ? UI.white : BRIGHT;
+  for (const side of [-1, 1]) {
+    for (const end of [-1, 1]) {
+      for (let i = 0; i < 4; i++) {
+        context.fillRect(x + side * reach, y + end * (reach - i), 1, 1);
+        context.fillRect(x + side * (reach - i), y + end * reach, 1, 1);
+      }
+    }
+  }
 }

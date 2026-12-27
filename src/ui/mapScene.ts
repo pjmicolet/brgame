@@ -15,9 +15,11 @@ import {
 } from '../sim/index.ts';
 import { directionOf, WalkKeys } from './controls.ts';
 import { activeQuadrants, stepNeedsWarning } from './danger.ts';
-import { DIRECTIONS, nextTile } from './directions.ts';
+import { DIRECTIONS, moveCursor, nextTile } from './directions.ts';
 import { paintGround } from './ground.ts';
-import { drawHud, type Menu } from './hud.ts';
+import { drawHud, type MapMenu, type Menu } from './hud.ts';
+import { draftFor, editDraft, saveDraft } from './noteEditor.ts';
+import { NO_NOTES, removeNote, type MapNotes } from './notes.ts';
 import { createPalette, CYCLE_FRAMES, type Palette } from './palette.ts';
 import { placeScenery } from './scenery.ts';
 import { SCREEN, TILE, VIEW_HEIGHT } from './screen.ts';
@@ -56,6 +58,7 @@ const MENU_KEYS: Readonly<Record<Menu['type'], string | null>> = {
   sleep: 'KeyT',
   map: 'KeyM',
   danger: null,
+  note: null,
 };
 
 interface Walk {
@@ -68,6 +71,7 @@ interface Walk {
 /** Walking around the island. The sim decides what happens; this shows it. */
 export class MapScene extends Phaser.Scene {
   private state!: GameState;
+  private notes: MapNotes = NO_NOTES;
   private world!: World;
 
   private view!: Phaser.Textures.CanvasTexture;
@@ -101,6 +105,7 @@ export class MapScene extends Phaser.Scene {
 
   create(): void {
     this.state = createGame(chooseSeed(window.location.search));
+    this.notes = NO_NOTES;
     const { map } = this.state;
     this.world = {
       ground: paintGround(map),
@@ -136,11 +141,11 @@ export class MapScene extends Phaser.Scene {
     this.view.refresh();
 
     const blink = Math.floor(time / BLINK_MS) % 2 === 0;
-    if (this.hudIsStale || (this.menu?.type === 'map' && blink !== this.blink)) {
+    if (this.hudIsStale || ((this.menu?.type === 'map' || this.menu?.type === 'note') && blink !== this.blink)) {
       this.blink = blink;
-      const { state, player, message, menu } = this;
+      const { state, player, message, menu, notes } = this;
       const { ground } = this.world;
-      drawHud(this.hud.context, { state, player, message, menu, ground, blink });
+      drawHud(this.hud.context, { state, player, message, menu, ground, notes, blink });
       this.hud.refresh();
       this.hudIsStale = false;
     }
@@ -166,9 +171,9 @@ export class MapScene extends Phaser.Scene {
   private onKeyDown(event: KeyboardEvent): void {
     const { code } = event;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if (directionOf(code) || code === 'Space') event.preventDefault();
+    if (this.menu?.type === 'note' || directionOf(code) || code === 'Space') event.preventDefault();
     if (this.menu) {
-      this.onMenuKey(this.menu, code, event.repeat);
+      this.onMenuKey(this.menu, event);
     } else if (!event.repeat) {
       if (directionOf(code)) this.walkKeys.press(code);
       else if (this.walk) this.waitingKey = code;
@@ -181,17 +186,25 @@ export class MapScene extends Phaser.Scene {
     const action = ACTION_KEYS[code];
     if (action) this.spendTime(action);
     else if (code === 'KeyH') this.openMenu({ type: 'help' });
-    else if (code === 'KeyM') this.openMenu({ type: 'map' });
+    else if (code === 'KeyM') this.openMenu({ type: 'map', cursor: this.player.position });
+    else if (code === 'KeyN') this.writeNote(this.player.position, null);
     else if (code === 'KeyT') {
       const hours = Math.min(USUAL_SLEEP_HOURS, CONFIG.actions.maxSleepHours);
       this.openMenu({ type: 'sleep', hours });
     }
   }
 
-  private onMenuKey(menu: Menu, code: string, isRepeat: boolean): void {
+  private onMenuKey(menu: Menu, event: KeyboardEvent): void {
+    const { code, repeat: isRepeat } = event;
+    if (menu.type === 'note') {
+      this.onNoteKey(menu, event);
+      return;
+    }
     const direction = directionOf(code);
     const isConfirm = code === 'Enter' || code === 'NumpadEnter' || code === 'Space';
-    if (menu.type === 'sleep' && direction) {
+    if (menu.type === 'map' && direction) {
+      this.openMenu({ type: 'map', cursor: moveCursor(menu.cursor, direction, event.shiftKey) });
+    } else if (menu.type === 'sleep' && direction) {
       const change = direction === 'north' || direction === 'east' ? 1 : -1;
       const hours = Math.min(CONFIG.actions.maxSleepHours, Math.max(1, menu.hours + change));
       this.openMenu({ type: 'sleep', hours });
@@ -200,11 +213,37 @@ export class MapScene extends Phaser.Scene {
     } else if (menu.type === 'sleep' && isConfirm) {
       this.openMenu(null);
       this.spendTime({ type: 'sleep', hours: menu.hours });
+    } else if (menu.type === 'map' && isConfirm) {
+      this.writeNote(menu.cursor, menu);
+    } else if (menu.type === 'map' && code === 'KeyN') {
+      const cursor = this.player.position;
+      this.writeNote(cursor, { type: 'map', cursor });
+    } else if (menu.type === 'map' && (code === 'Backspace' || code === 'Delete')) {
+      this.notes = removeNote(this.notes, menu.cursor);
+      this.hudIsStale = true;
     } else if (menu.type === 'danger' && isConfirm) {
       this.openMenu(null);
       this.startWalk(menu.direction, 0);
     } else if (code === 'Escape' || code === MENU_KEYS[menu.type]) {
       this.openMenu(null);
+    }
+  }
+
+  private writeNote(place: Position, back: MapMenu | null): void {
+    this.openMenu({ type: 'note', draft: draftFor(this.notes, place), back });
+  }
+
+  /** While a note is being typed, every other key is part of the text. */
+  private onNoteKey(menu: Extract<Menu, { type: 'note' }>, { key, repeat }: KeyboardEvent): void {
+    if (key === 'Escape') {
+      this.openMenu(menu.back);
+    } else if (key === 'Enter') {
+      if (repeat) return;
+      this.notes = saveDraft(this.notes, menu.draft, this.state.time);
+      this.openMenu(menu.back);
+      if (!menu.back) this.say('You note this place on your map.');
+    } else {
+      this.openMenu({ ...menu, draft: editDraft(menu.draft, key) });
     }
   }
 

@@ -36,6 +36,8 @@ export function describeRejection(reason: RejectionReason): string {
   switch (reason) {
     case 'blocked':
       return 'The way is blocked.';
+    case 'locked':
+      return 'The doors are locked.';
     case 'dead':
       return 'You are dead.';
     default:
@@ -49,7 +51,7 @@ export function quadrantName(position: Position): string {
   return `${String.fromCharCode('A'.charCodeAt(0) + x)}${y + 1}`;
 }
 
-const isSamePlace = (a: Position, b: Position): boolean => a.x === b.x && a.y === b.y;
+export const isSamePlace = (a: Position, b: Position): boolean => a.x === b.x && a.y === b.y;
 
 const twoDigits = (value: number): string => String(value).padStart(2, '0');
 
@@ -57,6 +59,10 @@ export function formatTime(time: Ticks): string {
   const { hour, minute } = clockAt(time);
   return `${twoDigits(hour)}:${twoDigits(minute)}`;
 }
+
+/** Such as "Day 2, 14:05". */
+export const formatDayAndTime = (time: Ticks): string =>
+  `Day ${clockAt(time).day}, ${formatTime(time)}`;
 
 /** Such as "8 min", "1 h" or "1 h 30 min". */
 export function formatDuration(ticks: Ticks): string {
