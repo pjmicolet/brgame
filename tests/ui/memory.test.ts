@@ -24,17 +24,19 @@ const CACHE = 1;
 
 const playerOf = (state: GameState) => state.contestants[state.playerId] as Contestant;
 
+/** Making an island is slow, and nothing here changes one, so every game starts from the same. */
+const BASE = createGame(1, { contestants: 1 });
+
 /** A lone player standing on a building, with a hidden cache two tiles east. */
 function game(lotItems: Item[], cacheItems: Item[]): GameState {
-  const base = createGame(1, { contestants: 1 });
-  const place = playerOf(base).position;
+  const place = playerOf(BASE).position;
   const site = (id: number, kind: Site['kind'], x: number, items: Item[]): Site => ({
     id,
     kind,
     position: { x: place.x + x, y: place.y },
     items,
   });
-  return { ...base, sites: [site(LOT, 'lot', 0, lotItems), site(CACHE, 'cache', 2, cacheItems)] };
+  return { ...BASE, sites: [site(LOT, 'lot', 0, lotItems), site(CACHE, 'cache', 2, cacheItems)] };
 }
 
 /** Act and update the map the way the scene does. */

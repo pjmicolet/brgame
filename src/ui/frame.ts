@@ -64,6 +64,7 @@ export function drawGroup(
 ): void {
   drawBox(context, 0, TABLE_TOP, SCREEN.width, SCREEN.height - TABLE_TOP);
   let y = TABLE_TOP + 8;
+  drawText(context, '#', COLUMNS.number, y, UI.blue);
   drawText(context, 'Name', COLUMNS.name, y, UI.blue);
   drawText(context, 'Health', COLUMNS.health, y, UI.blue);
   drawText(context, 'Condition', COLUMNS.status, y, UI.blue);
