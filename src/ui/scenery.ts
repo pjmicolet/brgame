@@ -1,0 +1,74 @@
+import { CONFIG, isWalkable, terrainAt, type IslandMap, type Site } from '../sim/index.ts';
+import { hash } from './noise.ts';
+import { TILE } from './screen.ts';
+import { SCENERY, type Sprite } from './sprites.ts';
+
+/** An upright sprite standing on the ground. Its bottom middle is at `x`, `y` in ground pixels. */
+export interface Prop {
+  x: number;
+  y: number;
+  sprite: Sprite;
+}
+
+/** Everything standing on the island, listed per row of tiles and from north to south in each. */
+export type Scenery = readonly (readonly Prop[])[];
+
+/** Tiles between the stakes that mark a quadrant boundary. */
+const STAKE_SPACING = 4;
+
+export function placeScenery(map: IslandMap, sites: readonly Site[]): Scenery {
+  const lots = new Set(sites.map(({ position }) => position.y * map.width + position.x));
+  return Array.from({ length: map.height }, (_, y) => {
+    const row: Prop[] = [];
+    for (let x = 0; x < map.width; x++) {
+      if (lots.has(y * map.width + x)) {
+        // At the back of its tile, so someone on the tile stands in front of the door.
+        row.push({ x: x * TILE + 8, y: y * TILE + 9, sprite: SCENERY.lot });
+      } else {
+        row.push(...wildScenery(map, x, y));
+      }
+      row.push(...stakes(map, x, y));
+    }
+    return row.sort((a, b) => a.y - b.y || a.x - b.x);
+  });
+}
+
+function wildScenery(map: IslandMap, x: number, y: number): Prop[] {
+  const random = hash(x, y, 20);
+  const left = x * TILE;
+  const top = y * TILE;
+  switch (terrainAt(map, { x, y })) {
+    case 'forest':
+      // Trees keep near the sides of the tile, leaving room to see someone in the middle.
+      if (random % 8 === 0) return [];
+      return [
+        {
+          x: left - 2 + ((random >>> 3) % 5),
+          y: top + 3 + ((random >>> 6) % 11),
+          sprite: pick(SCENERY.trees, hash(x, y, 21)),
+        },
+      ];
+    case 'mountain':
+      return [
+        { x: left + 7 + (random % 3), y: top + 12 + ((random >>> 4) % 3), sprite: pick(SCENERY.crags, random >>> 8) },
+      ];
+    case 'hill':
+      if (random % 5 > 2) return [];
+      return [{ x: left + 4 + ((random >>> 4) % 9), y: top + 4 + ((random >>> 8) % 5), sprite: SCENERY.mound }];
+    default:
+      return [];
+  }
+}
+
+/** Marker stakes along quadrant boundaries, on ground that can be walked. */
+function stakes(map: IslandMap, x: number, y: number): Prop[] {
+  const { quadrantTiles } = CONFIG.map;
+  const onVertical = x % quadrantTiles === 0 && y % STAKE_SPACING === 0;
+  const onHorizontal = y % quadrantTiles === 0 && x % STAKE_SPACING === 0;
+  if (!onVertical && !onHorizontal) return [];
+  if (!isWalkable(terrainAt(map, { x, y }))) return [];
+  return [{ x: x * TILE, y: y * TILE, sprite: SCENERY.stake }];
+}
+
+const pick = <T>(choices: readonly T[], random: number): T =>
+  choices[(random >>> 0) % choices.length] as T;

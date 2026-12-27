@@ -1,17 +1,21 @@
 import * as Phaser from 'phaser';
+import { MapScene } from './mapScene.ts';
+import { fitToWindow, SCREEN } from './screen.ts';
 
-class BootScene extends Phaser.Scene {
-  constructor() {
-    super('boot');
-  }
-}
-
-new Phaser.Game({
+const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
-  width: 320,
-  height: 240,
+  width: SCREEN.width,
+  height: SCREEN.height,
   pixelArt: true,
-  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: BootScene,
+  // Scaling is done by `fitToWindow`, because Phaser's own modes allow fractions.
+  scale: { mode: Phaser.Scale.NONE },
+  banner: false,
+  scene: MapScene,
+});
+
+game.events.once(Phaser.Core.Events.READY, () => {
+  const fit = () => fitToWindow(game.canvas);
+  fit();
+  window.addEventListener('resize', fit);
 });
