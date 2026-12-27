@@ -49,7 +49,7 @@ The game never states that escape is possible. It is only hinted at in the world
 
 ## Combat (milestone 2)
 
-- Turn-based, first-person Dragon Quest framing: the enemy is visible, the player is not.
+- Turn-based and first-person, framed like Shin Megami Tensei: the enemy is visible, the player is not.
 - Attack, item, flee, talk. Encounters can interrupt navigation or a longer action such as searching.
 - **Incapacitate**: take one item. They wake later and remember you.
 - **Kill**: take everything, lose sanity.
@@ -118,16 +118,17 @@ Two halves, each solvable by exploring, by skill, or by recruiting the right per
 
 2D, 16-bit pixel style, between Dragon Quest and Final Fantasy. Placeholder art until artists are discussed.
 
-### Art direction (proposed, from the user's references)
+### Art direction (from the user's references)
 
-- Native resolution 256x224 with 16x16 pixel tiles, scaled by whole numbers. One quadrant is exactly one screen wide.
-- **Local map** (Final Fantasy VI): textured ground, ragged coastlines, small buildings, characters taller than a tile.
-  Flat top-down, without the tilted perspective.
+- Native resolution 256x224 with 16x16 pixel ground tiles, scaled by whole numbers.
+- **Navigating the map** (Final Fantasy VI overworld): Mode 7 look, with the ground tilted towards a horizon and
+  upright sprites for characters, buildings and trees. The camera follows the player and always faces north.
 - **Global map** (Final Fantasy VI minimap): muted land silhouette with small bright markers.
-- **Combat** (Dragon Quest I-II): a window opens over the map showing the enemies in front of a backdrop of the
-  local terrain. White-bordered black boxes for commands, enemy names and counts.
-- **POV scan and mood** (Shin Megami Tensei): framed first-person view, cold colours, deep black, time and place in a corner,
-  group status table underneath.
+- **Exploring** (Shin Megami Tensei): framed first-person view, used to scan, search and look inside abandoned lots.
+  Time and place in a corner, group status table underneath.
+- **Combat** (Shin Megami Tensei): the same first-person frame, with enemies in front, commands at the side and
+  the group table underneath. The player is never shown.
+- Exploring and combat share one frame, so an encounter can interrupt exploring without a change of view.
 - Bright, readable colours by day; the colder palette takes over at night and in encounters.
 - References set direction only. All art is original.
 
