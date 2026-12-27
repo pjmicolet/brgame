@@ -47,6 +47,16 @@ The game never states that escape is possible. It is only hinted at in the world
 - From anywhere safe today, tomorrow's safe land must be reachable without crossing an active zone.
 - Each dawn announcement also reads out the names of the dead.
 
+## Encounters (milestone 2)
+
+- Encounters feel random, but the other person is real: they happen when a contestant is actually nearby.
+  Chance depends on distance, terrain, day or night, and both sides' Survival.
+- **You notice first**: a prompt, "You see someone. What do you do?" Options: talk, attack, watch (inspect),
+  hide or slip away. This is most likely while exploring.
+- **They notice first**: they choose, using the same options. They may ambush, call out, hide or leave.
+- **Both notice**: straight to a face-off where the player can talk, fight or flee.
+- Walking carelessly makes being noticed first more likely; exploring makes noticing first more likely.
+
 ## Combat (milestone 2)
 
 - Turn-based and first-person, framed like Shin Megami Tensei: the enemy is visible, the player is not.
@@ -126,9 +136,9 @@ Two halves, each solvable by exploring, by skill, or by recruiting the right per
 - **Global map** (Final Fantasy VI minimap): muted land silhouette with small bright markers.
 - **Exploring** (Shin Megami Tensei): framed first-person view, used to scan, search and look inside abandoned lots.
   Time and place in a corner, group status table underneath.
-- **Combat** (Shin Megami Tensei): the same first-person frame, with enemies in front, commands at the side and
+- **Combat** (Shin Megami Tensei): its own first-person screen, separate from exploring and entered by a transition, with enemies in front, commands at the side and
   the group table underneath. The player is never shown.
-- Exploring and combat share one frame, so an encounter can interrupt exploring without a change of view.
+- Other contestants are not drawn on the map or in the exploring view. They appear through encounters.
 - Bright, readable colours by day; the colder palette takes over at night and in encounters.
 - References set direction only. All art is original.
 
