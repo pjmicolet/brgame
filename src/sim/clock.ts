@@ -13,8 +13,9 @@ export interface ClockTime {
   isNight: boolean;
 }
 
+/** Rounded, so that fractions of an hour stay whole ticks. */
 export function hoursToTicks(hours: number): Ticks {
-  return hours * ticksPerHour;
+  return Math.round(hours * ticksPerHour);
 }
 
 /** The dawn that begins a day, counting from 1. */

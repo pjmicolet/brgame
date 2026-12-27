@@ -19,11 +19,10 @@ import {
   type Contestant,
   type GameEvent,
   type GameState,
-  type Item,
   type Position,
   type StepResult,
 } from '../../src/sim/index.ts';
-import { accept, deepFreeze, patchContestant, playerOf, roundTrip, WELL_FED } from './helpers.ts';
+import { accept, deepFreeze, FOOD, patchContestant, playerOf, roundTrip, WEAPON, WELL_FED } from './helpers.ts';
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -35,7 +34,6 @@ const HALFWAY = (TIRED + LIMIT) / 2;
 
 const game = deepFreeze(createGame(42));
 const base = createContestant(0, { x: 0, y: 0 });
-const FOOD = { kind: 'food' } as Item;
 const SCAN: Action = { type: 'scan' };
 const REST: Action = { type: 'rest' };
 const EAT: Action = { type: 'eat' };
@@ -243,15 +241,14 @@ describe('eat', () => {
   const COST = HOUR / 6;
   const FULL = CONFIG.hunger.fullHours * HOUR;
   const PER_FOOD = CONFIG.hunger.hoursPerFood * HOUR;
-  const weapon = { kind: 'weapon' } as Item;
 
   it('uses one item of food and takes little time', () => {
-    const result = step(patch({ items: [weapon, FOOD, FOOD], nourishedUntil: HOUR }), EAT);
+    const result = step(patch({ items: [WEAPON, FOOD, FOOD], nourishedUntil: HOUR }), EAT);
     const state = accept(result);
     expect(eventsOf(result)).toEqual([{ type: 'ate', contestantId: 0, food: FOOD }]);
     expect(state.time).toBe(COST);
     expect(playerOf(state)).toMatchObject({
-      items: [weapon, FOOD],
+      items: [WEAPON, FOOD],
       nourishedUntil: HOUR + PER_FOOD,
       fatigue: COST,
     });
@@ -269,7 +266,7 @@ describe('eat', () => {
   });
 
   it('is rejected without food', () => {
-    const state = patch({ items: [weapon] });
+    const state = patch({ items: [WEAPON] });
     expect(step(state, EAT)).toEqual({ ok: false, state, reason: 'no-food' });
   });
 });

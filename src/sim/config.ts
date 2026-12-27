@@ -13,6 +13,41 @@ export const CONFIG = {
     /** Collars detonate at the end of the last day. */
     days: 7,
   },
+  start: {
+    /** Placeholder: time between one contestant leaving the base and the next. */
+    departureGapMinutes: 2,
+    /** Placeholder: items of food that each contestant leaves with. */
+    food: 2,
+  },
+  /** Placeholder: chances of each item, relative to the others in the same table. */
+  items: {
+    /** The one random item that each contestant leaves with. */
+    bag: [
+      { type: 'gun', weight: 2 },
+      { type: 'crossbow', weight: 2 },
+      { type: 'axe', weight: 3 },
+      { type: 'sickle', weight: 4 },
+      { type: 'knife', weight: 5 },
+      { type: 'bat', weight: 5 },
+      { type: 'frying-pan', weight: 5 },
+      { type: 'fork', weight: 5 },
+      { type: 'pot-lid', weight: 5 },
+    ],
+    /** Weapons lying around in lots. */
+    lot: [
+      { type: 'axe', weight: 1 },
+      { type: 'sickle', weight: 2 },
+      { type: 'knife', weight: 3 },
+      { type: 'bat', weight: 3 },
+      { type: 'frying-pan', weight: 3 },
+    ],
+    cache: [
+      { type: 'gun', weight: 2 },
+      { type: 'crossbow', weight: 3 },
+      { type: 'axe', weight: 3 },
+      { type: 'knife', weight: 3 },
+    ],
+  },
   zones: {
     /** Share of land quadrants closed on each day, from day 1. */
     closedPercentByDay: [0, 6, 12, 22, 31, 44, 56],

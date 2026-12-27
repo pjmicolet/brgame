@@ -1,23 +1,22 @@
 import { CONFIG } from './config.ts';
+import { neighbours, SIZE, tilesWhere, toPosition } from './grid.ts';
+import { createItem, drawWeighted } from './items.ts';
 import { distance, isWalkable, TERRAIN_CODES } from './map.ts';
 import { createRng, nextFloat, nextInt, RNG_STREAM, shuffle, type Rng } from './rng.ts';
 import type { IslandMap, Item, Position, Site, SiteKind, Terrain } from './types.ts';
+import { escapeCheck, quadrantOfTile } from './zones.ts';
 
 export interface Island {
   map: IslandMap;
   sites: Site[];
-  /** Where the player starts: a random walkable tile with no site on it. */
+  /** Where everyone starts: the base. */
   start: Position;
 }
 
-const SIZE = CONFIG.map.quadrants * CONFIG.map.quadrantTiles;
-
 /*
- * Tiles are handled here as indexes into flat row-major arrays. Only basic arithmetic is used on
- * floats, because functions such as Math.sin may differ between JavaScript engines.
+ * Only basic arithmetic is used on floats, because functions such as Math.sin may differ between
+ * JavaScript engines.
  */
-
-export const toPosition = (tile: number): Position => ({ x: tile % SIZE, y: Math.floor(tile / SIZE) });
 
 function isInBorder(tile: number): boolean {
   const { x, y } = toPosition(tile);
@@ -25,35 +24,47 @@ function isInBorder(tile: number): boolean {
   return Math.min(x, y, SIZE - 1 - x, SIZE - 1 - y) < seaBorder;
 }
 
-/** Tiles sharing an edge, which are the ones a contestant can walk between. */
-export function neighbours(tile: number): number[] {
-  const { x, y } = toPosition(tile);
-  const found: number[] = [];
-  if (y > 0) found.push(tile - SIZE);
-  if (x < SIZE - 1) found.push(tile + 1);
-  if (y < SIZE - 1) found.push(tile + SIZE);
-  if (x > 0) found.push(tile - 1);
-  return found;
-}
-
 export function generateIsland(seed: number): Island {
   const rng = createRng(seed, RNG_STREAM.map);
   const terrain = generateTerrain(rng);
 
-  const walkable = tilesWhere((tile) => isWalkable(terrain[tile] as Terrain));
-  shuffle(rng, walkable);
-  const sites = placeSites(rng, walkable);
-  const siteTiles = new Set(sites.map(({ position }) => position.y * SIZE + position.x));
-  const start = walkable.find((tile) => !siteTiles.has(tile));
-  if (start === undefined) throw new Error(`No free tile to start on for seed ${seed}`);
-
   const rows = Array.from({ length: SIZE }, (_, y) =>
     terrain
       .slice(y * SIZE, (y + 1) * SIZE)
-      .map((name) => TERRAIN_CODES[name])
+      .map((kind) => TERRAIN_CODES[kind])
       .join(''),
   );
-  return { map: { width: SIZE, height: SIZE, rows }, sites, start: toPosition(start) };
+  const map: IslandMap = { width: SIZE, height: SIZE, rows };
+
+  const walkable = tilesWhere((tile) => isWalkable(terrain[tile] as Terrain));
+  shuffle(rng, walkable);
+  const base = placeBase(rng, terrain, walkable);
+  const sites = placeSites(rng, walkable, base);
+  return { map, sites, start: base };
+}
+
+/**
+ * Pick a random tile inland for the base. Its quadrant closes for good on day 2, so everyone must
+ * be able to walk out of it on day 1, and the rest of the island must hold together without it.
+ */
+function placeBase(rng: Rng, terrain: readonly Terrain[], shuffledTiles: readonly number[]): Position {
+  const seaTiles = new Map<number, number>();
+  for (const tile of tilesWhere((tile) => terrain[tile] === 'sea')) {
+    seaTiles.set(quadrantOfTile(tile), (seaTiles.get(quadrantOfTile(tile)) ?? 0) + 1);
+  }
+  const quadrants = [...new Set(shuffledTiles.map(quadrantOfTile))].sort((a, b) => a - b);
+  shuffle(rng, quadrants);
+  // Sorting is stable, so quadrants with equally little sea stay in random order.
+  quadrants.sort((a, b) => (seaTiles.get(a) ?? 0) - (seaTiles.get(b) ?? 0));
+
+  const canEscape = escapeCheck(shuffledTiles, new Set());
+  const chosen = quadrants.find((quadrant) => {
+    const rest = new Set(shuffledTiles.filter((tile) => quadrantOfTile(tile) !== quadrant));
+    return canEscape(new Set([quadrant])) && largestRegion(rest).size === rest.size;
+  });
+  const tile = shuffledTiles.find((tile) => quadrantOfTile(tile) === chosen);
+  if (tile === undefined) throw new Error('No quadrant is suitable for the base');
+  return toPosition(tile);
 }
 
 function generateTerrain(rng: Rng): Terrain[] {
@@ -130,12 +141,6 @@ function noiseField(rng: Rng): number[] {
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 
-export function tilesWhere(test: (tile: number) => boolean): number[] {
-  const tiles: number[] = [];
-  for (let tile = 0; tile < SIZE * SIZE; tile++) if (test(tile)) tiles.push(tile);
-  return tiles;
-}
-
 /** Everything in `tiles` that can be walked to from `start`. */
 function regionFrom(start: number, tiles: ReadonlySet<number>): Set<number> {
   const region = new Set([start]);
@@ -166,37 +171,43 @@ function fillLakes(land: Set<number>): void {
 }
 
 /** Place every site, taking tiles in the given random order and keeping sites apart. */
-function placeSites(rng: Rng, shuffledTiles: readonly number[]): Site[] {
+function placeSites(rng: Rng, shuffledTiles: readonly number[], base: Position): Site[] {
   const { counts, spacing } = CONFIG.sites;
   const kinds = (['lot', 'cache', 'food'] as const).flatMap((kind) =>
-    new Array<SiteKind>(counts[kind]).fill(kind),
+    new Array<StockedKind>(counts[kind]).fill(kind),
   );
 
+  const free = shuffledTiles.map(toPosition).filter((tile) => distance(tile, base) >= spacing);
   const placed: Position[] = [];
   // Relax the spacing if the island is too small to honour it.
   for (let gap = spacing; gap > 0 && placed.length < kinds.length; gap--) {
-    for (const tile of shuffledTiles) {
+    for (const position of free) {
       if (placed.length === kinds.length) break;
-      const position = toPosition(tile);
       if (placed.every((other) => distance(position, other) >= gap)) placed.push(position);
     }
   }
   if (placed.length < kinds.length) throw new Error('Not enough land to place every site');
 
-  return kinds.map((kind, id) => ({
+  const sites = kinds.map((kind, id): Site => ({
     id,
     kind,
     position: placed[id] as Position,
     items: stock(rng, kind),
   }));
+  // What the base holds is left to milestone 4.
+  return [...sites, { id: sites.length, kind: 'base', position: base, items: [] }];
 }
 
-function stock(rng: Rng, kind: SiteKind): Item[] {
+type StockedKind = Exclude<SiteKind, 'base'>;
+
+function stock(rng: Rng, kind: StockedKind): Item[] {
   const { lotItems, lotFoodPercent, cacheItems, foodItems } = CONFIG.sites;
   const range = { lot: lotItems, cache: cacheItems, food: foodItems }[kind];
   const count = range.min + nextInt(rng, range.max - range.min + 1);
   return Array.from({ length: count }, (): Item => {
-    if (kind === 'lot') return { kind: nextInt(rng, 100) < lotFoodPercent ? 'food' : 'weapon' };
-    return { kind: kind === 'cache' ? 'weapon' : 'food' };
+    if (kind === 'food') return createItem('fruit');
+    if (kind === 'cache') return createItem(drawWeighted(rng, CONFIG.items.cache));
+    const isFood = nextInt(rng, 100) < lotFoodPercent;
+    return createItem(isFood ? 'tinned-food' : drawWeighted(rng, CONFIG.items.lot));
   });
 }

@@ -10,7 +10,7 @@ export interface Rng {
 }
 
 /** Separate streams keep, say, map generation unaffected by changes to other seeded setup. */
-export const RNG_STREAM = { play: 0, map: 1 } as const;
+export const RNG_STREAM = { play: 0, map: 1, setup: 2 } as const;
 
 const WARM_UP_ROUNDS = 15;
 

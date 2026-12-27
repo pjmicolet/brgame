@@ -1,4 +1,4 @@
-import type { Contestant, GameState, StepResult } from '../../src/sim/index.ts';
+import type { Contestant, GameState, Item, StepResult } from '../../src/sim/index.ts';
 
 /** Freeze a state all the way down, so any attempt to mutate it throws. */
 export function deepFreeze<T>(value: T): T {
@@ -27,6 +27,9 @@ export function patchContestant(
 
 /** Food for longer than a run lasts, for tests where hunger is beside the point. */
 export const WELL_FED = { nourishedUntil: 8 * 24 * 3600 } as const;
+
+export const FOOD: Item = { kind: 'food', type: 'bread', owner: null };
+export const WEAPON: Item = { kind: 'weapon', type: 'bat', owner: null };
 
 /** The state after a step that is expected to succeed. */
 export function accept(result: StepResult): GameState {

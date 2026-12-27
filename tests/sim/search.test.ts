@@ -16,7 +16,7 @@ import {
   type SiteKind,
   type Terrain,
 } from '../../src/sim/index.ts';
-import { accept, deepFreeze, patchContestant, playerOf, roundTrip } from './helpers.ts';
+import { accept, deepFreeze, FOOD, patchContestant, playerOf, roundTrip } from './helpers.ts';
 
 const HOUR = 3600;
 const NIGHT = 15 * HOUR;
@@ -44,9 +44,9 @@ function setUp(
   const state = patchContestant(game, 0, { position: at, items: [], ...changes });
   return deepFreeze({
     ...state,
-    sites: sites.map(([kind, position], id) => ({ id, kind, position, items: [{ kind: 'food' }] })),
+    sites: sites.map(([kind, position], id) => ({ id, kind, position, items: [FOOD] })),
     ...more,
-  }) as GameState;
+  });
 }
 
 type Event<T> = Extract<GameEvent, { type: T }>;
@@ -78,8 +78,8 @@ const field = open('field');
 const east = ({ x, y }: Position, by: number): Position => ({ x: x + by, y });
 
 describe('visible sites', () => {
-  it('shows lots from the start, but not caches and food', () => {
-    const lots = game.sites.filter(({ kind }) => kind === 'lot').map(({ id }) => id);
+  it('shows lots and the base from the start, but not caches and food', () => {
+    const lots = game.sites.filter(({ kind }) => kind === 'lot' || kind === 'base').map(({ id }) => id);
     expect(visibleSites(game, 0).map(({ id }) => id)).toEqual(lots);
   });
 

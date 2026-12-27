@@ -1,10 +1,10 @@
 import { slowestCost } from './actions.ts';
 import { hoursToTicks } from './clock.ts';
 import { CONFIG } from './config.ts';
-import { neighbours, tilesWhere, toPosition } from './island.ts';
+import { neighbours, tilesWhere, toPosition } from './grid.ts';
 import { isWalkable, quadrantAt, terrainAt } from './map.ts';
 import { shuffle, type Rng } from './rng.ts';
-import type { GameState, IslandMap, Position } from './types.ts';
+import type { GameState, IslandMap, Position, Site } from './types.ts';
 
 const quadrantId = ({ x, y }: Position): number => y * CONFIG.map.quadrants + x;
 
@@ -36,7 +36,7 @@ export function landQuadrants(map: IslandMap): Position[] {
 const walkableTiles = (map: IslandMap): number[] =>
   tilesWhere((tile) => isWalkable(terrainAt(map, toPosition(tile))));
 
-const quadrantOfTile = (tile: number): number => quadrantId(quadrantAt(toPosition(tile)));
+export const quadrantOfTile = (tile: number): number => quadrantId(quadrantAt(toPosition(tile)));
 
 const landQuadrantIds = (walkable: readonly number[]): number[] =>
   [...new Set(walkable.map(quadrantOfTile))].sort((a, b) => a - b);
@@ -62,34 +62,44 @@ function escapeSteps(): number {
   return Math.ceil((day - sleep) / slowestCost({ type: 'move', direction: 'north' })) - 1;
 }
 
+/** Quadrants that are closed every day from day 2: the one with the base. */
+export function permanentZones(sites: readonly Site[]): Position[] {
+  return sites.filter(({ kind }) => kind === 'base').map(({ position }) => quadrantAt(position));
+}
+
 /**
- * Draw the kill zones for `day`, given the zones active on the day before. From every tile that is
+ * Draw the kill zones for `day`, given the zones active on the day before. The permanent ones are
+ * always included and count towards the target. From every tile that is
  * safe the day before, land that is safe on `day` stays in reach without crossing an active zone.
  *
  * Whole draws are tried first, so every valid set is equally likely. If they all fail, the last
- * one is built up quadrant by quadrant, leaving out any that would trap someone. Closing nothing
- * traps nobody, so this always ends with a valid set, though it may be smaller than the target.
+ * one is built up quadrant by quadrant, leaving out any that would trap someone. Closing only the
+ * permanent ones traps nobody: the island is generated that way for day 2, and from then on they
+ * are closed already. So this always ends with a valid set, though it may miss the target.
  */
 export function drawZones(
   rng: Rng,
   map: IslandMap,
   active: readonly Position[],
   day: number,
+  permanent: readonly Position[] = [],
 ): Position[] {
+  if (day < 2 || day > CONFIG.run.days) return [];
   const walkable = walkableTiles(map);
   const land = landQuadrantIds(walkable);
-  const target = targetCount(land.length, day);
-  if (target === 0) return [];
+  const always = permanent.map(quadrantId);
+  const others = land.filter((id) => !always.includes(id));
+  const target = Math.max(always.length, targetCount(land.length, day));
 
   const canEscape = escapeCheck(walkable, new Set(active.map(quadrantId)));
   for (let attempt = 0; attempt < CONFIG.zones.drawAttempts; attempt++) {
-    shuffle(rng, land);
-    const drawn = land.slice(0, target);
+    shuffle(rng, others);
+    const drawn = [...always, ...others.slice(0, target - always.length)];
     if (canEscape(new Set(drawn))) return toQuadrants(drawn);
   }
 
-  const closed = new Set<number>();
-  for (const id of land) {
+  const closed = new Set(always);
+  for (const id of others) {
     if (closed.size === target) break;
     closed.add(id);
     if (!canEscape(closed)) closed.delete(id);
@@ -100,8 +110,8 @@ export function drawZones(
 /** In reading order, so the order of the draw does not matter to anyone using the list. */
 const toQuadrants = (ids: number[]): Position[] => ids.sort((a, b) => a - b).map(quadrantPosition);
 
-/** Build a test for whether a set of quadrants can close tomorrow without trapping anyone. */
-function escapeCheck(
+/** Build a test for whether quadrants can close the next day without trapping anyone. */
+export function escapeCheck(
   walkable: readonly number[],
   active: ReadonlySet<number>,
 ): (closing: ReadonlySet<number>) => boolean {

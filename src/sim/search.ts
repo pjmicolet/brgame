@@ -1,6 +1,7 @@
 import { hoursToTicks } from './clock.ts';
 import { perception } from './condition.ts';
 import { CONFIG } from './config.ts';
+import { createItem } from './items.ts';
 import { distance, siteAt, terrainAt } from './map.ts';
 import { nextInt } from './rng.ts';
 import type {
@@ -15,7 +16,12 @@ import type {
   VisibleSite,
 } from './types.ts';
 
-const ALWAYS_VISIBLE: Readonly<Record<SiteKind, boolean>> = { lot: true, cache: false, food: false };
+const ALWAYS_VISIBLE: Readonly<Record<SiteKind, boolean>> = {
+  base: true,
+  lot: true,
+  cache: false,
+  food: false,
+};
 
 const isVisibleTo = ({ discovered }: Contestant, { id, kind }: Site): boolean =>
   ALWAYS_VISIBLE[kind] || discovered.includes(id);
@@ -101,7 +107,7 @@ function forage(
   const recoversAt = draft.time + hoursToTicks(recoveryHours);
   const stillUsedUp = draft.foraged.filter((spot) => spot.recoversAt > draft.time);
   draft.foraged = [...stillUsedUp, { position, recoversAt }];
-  return { found: { kind: 'food' }, pickedClean: false };
+  return { found: createItem('wild-plants'), pickedClean: false };
 }
 
 function isPickedClean({ foraged, time }: GameState, position: Position): boolean {

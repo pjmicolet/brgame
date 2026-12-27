@@ -10,7 +10,7 @@ import type {
   GameEvent,
   Outcome,
 } from './types.ts';
-import { drawZones, isInActiveZone, isInAnnouncedZone } from './zones.ts';
+import { drawZones, isInActiveZone, isInAnnouncedZone, permanentZones } from './zones.ts';
 
 const hasLiveCollar = (contestant: Contestant): boolean =>
   isAlive(contestant) && contestant.collar === 'live';
@@ -27,7 +27,7 @@ export function breakDawn(draft: DraftState): GameEvent[] {
   if (day > CONFIG.run.days) return endLastDay(draft);
 
   const active = draft.zones.announced;
-  const announced = drawZones(draft.rng, draft.map, active, day + 1);
+  const announced = drawZones(draft.rng, draft.map, active, day + 1, permanentZones(draft.sites));
   draft.zones = { active, announced };
 
   const lastDawn = startOfDay(day - 1);

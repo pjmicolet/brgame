@@ -13,7 +13,7 @@ import {
   type Position,
   type SiteKind,
 } from '../../src/sim/index.ts';
-import { accept, deepFreeze, patchContestant, playerOf, WELL_FED } from './helpers.ts';
+import { accept, deepFreeze, patchContestant, playerOf, WEAPON, WELL_FED } from './helpers.ts';
 
 const HOUR = 3600;
 const STEP = 450;
@@ -24,7 +24,9 @@ const OFFSETS: Record<Direction, Position> = {
   west: { x: -1, y: 0 },
 };
 const DIRECTIONS = Object.keys(OFFSETS) as Direction[];
-const game = deepFreeze(createGame(42));
+/** Anywhere but the base, which cannot be searched. */
+const elsewhere = createGame(42).sites[0]?.position as Position;
+const game = deepFreeze(patchContestant(createGame(42), 0, { items: [], position: elsewhere }));
 
 const patch = (changes: Parameters<typeof patchContestant>[2], state: GameState = game) =>
   deepFreeze(patchContestant(state, state.playerId, changes));
@@ -149,7 +151,7 @@ describe('search', () => {
 
   it('finds things about as often as configured', () => {
     const { id, position } = siteOf('cache');
-    const plenty = Array.from({ length: 2000 }, () => ({ kind: 'weapon' as const }));
+    const plenty = Array.from({ length: 2000 }, () => WEAPON);
     let state = patch({ position });
     state = { ...state, sites: state.sites.map((s) => (s.id === id ? { ...s, items: plenty } : s)) };
     for (let i = 0; i < 1000; i++) {
@@ -161,7 +163,7 @@ describe('search', () => {
   });
 
   it('finds nothing on ordinary ground, but still takes an hour', () => {
-    const result = step(game, { type: 'search' });
+    const result = step(patch({ position: tileBeside('east', (at) => terrainAt(game.map, at) === 'sea') }), { type: 'search' });
     expect(result).toMatchObject({ events: [{ type: 'searched', found: null }] });
     expect(accept(result).time).toBe(HOUR);
   });

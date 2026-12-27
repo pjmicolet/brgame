@@ -22,12 +22,33 @@ export interface IslandMap {
   rows: readonly string[];
 }
 
-/** Kinds of weapon are left to milestone 2. */
+export type ItemKind = 'food' | 'weapon';
+
+export type ItemType =
+  | 'bread'
+  | 'tinned-food'
+  | 'fruit'
+  | 'wild-plants'
+  | 'gun'
+  | 'crossbow'
+  | 'axe'
+  | 'sickle'
+  | 'knife'
+  | 'bat'
+  | 'frying-pan'
+  | 'fork'
+  | 'pot-lid';
+
+/** All food is worth the same. What each weapon does is left to milestone 2. */
 export interface Item {
-  kind: 'food' | 'weapon';
+  kind: ItemKind;
+  type: ItemType;
+  /** Whose starting bag this came from. Null for things found on the island. */
+  owner: ContestantId | null;
 }
 
-export type SiteKind = 'lot' | 'cache' | 'food';
+/** The base is the locked building where everyone starts. There is exactly one. */
+export type SiteKind = 'lot' | 'cache' | 'food' | 'base';
 
 /** A tile that was given contents at generation. */
 export interface Site {
@@ -89,6 +110,8 @@ export interface Death {
 /** The player and NPCs are the same type. `GameState.playerId` says which one is the player. */
 export interface Contestant {
   id: ContestantId;
+  /** When they are sent out of the base. Until then they cannot act or be met. */
+  departsAt: Ticks;
   position: Position;
   /** Integer. Zero is dead. */
   health: number;
@@ -152,16 +175,22 @@ export type RejectionReason =
   /** The run has ended. See `GameState.outcome`. */
   | 'run-over'
   | 'dead'
+  /** Not sent out of the base yet. */
+  | 'inside'
   /** Busy, or another contestant is due to act first. */
   | 'not-your-turn'
   /** The way is sea, mountain or off the map. */
   | 'blocked'
+  /** The base cannot be searched. */
+  | 'locked'
   | 'no-food'
   /** No longer returned: exhausted contestants collapse instead. Kept until the UI drops it. */
   | 'exhausted';
 
 /** Something that happened to one contestant. */
 export type ContestantEvent = { contestantId: ContestantId } & (
+  /** Sent out of the base. Not sent for whoever leaves at the very start of the run. */
+  | { type: 'departed' }
   | { type: 'moved'; from: Position; to: Position }
   /** `found` is null if the search turned up nothing, even if something is still hidden there. */
   | {

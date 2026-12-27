@@ -24,13 +24,17 @@ function allTiles(map: IslandMap): Position[] {
 }
 
 /** Independent of the generator's own flood fill. */
-function reachableFrom(map: IslandMap, start: Position): Set<string> {
+function reachableFrom(
+  map: IslandMap,
+  start: Position,
+  allowed: (tile: Position) => boolean = () => true,
+): Set<string> {
   const seen = new Set([key(start)]);
   const queue = [start];
   for (let at = queue.pop(); at; at = queue.pop()) {
     for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) {
       const next = { x: at.x + dx, y: at.y + dy };
-      if (seen.has(key(next)) || !isWalkable(terrainAt(map, next))) continue;
+      if (seen.has(key(next)) || !isWalkable(terrainAt(map, next)) || !allowed(next)) continue;
       seen.add(key(next));
       queue.push(next);
     }
@@ -88,9 +92,18 @@ describe('island generation', () => {
       sites.forEach((site, index) => {
         expect(site.id).toBe(index);
         expect(reachable.has(key(site.position)), `${label}: site ${index} reachable`).toBe(true);
-        expect(site.items.length, `${label}: site ${index} stocked`).toBeGreaterThan(0);
+        const stocked = site.kind !== 'base';
+        expect(site.items.length > 0, `${label}: site ${index} stocked`).toBe(stocked);
       });
-      expect(siteAt(sites, start), `${label}: start is clear`).toBeNull();
+
+      expect(count('base'), label).toBe(1);
+      expect(siteAt(sites, start)?.kind, `${label}: start`).toBe('base');
+      const home = key(quadrantAt(start));
+      const inBase = (tile: Position) => key(quadrantAt(tile)) === home;
+      expect(tiles.filter(inBase).some((t) => terrainAt(map, t) === 'sea'), `${label}: inland`).toBe(false);
+      const outside = walkable.filter((tile) => !inBase(tile));
+      const rest = reachableFrom(map, outside[0] as Position, (tile) => !inBase(tile));
+      expect(rest.size, `${label}: connected without the base`).toBe(outside.length);
     }
   });
 

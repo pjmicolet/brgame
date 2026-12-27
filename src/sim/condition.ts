@@ -10,6 +10,11 @@ export function isAlive(contestant: Contestant): boolean {
   return contestant.health > 0;
 }
 
+/** Out of the base, and so able to act and be met. */
+export function hasDeparted({ departsAt }: Contestant, time: Ticks): boolean {
+  return departsAt <= time;
+}
+
 /** Rises from 0 after a normal day awake to 1 at the point of collapse. */
 export function tiredness({ fatigue }: Contestant): number {
   const { tiredAfterHours, exhaustedAfterHours } = CONFIG.sleep;

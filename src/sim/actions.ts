@@ -1,7 +1,7 @@
 import { hoursToTicks } from './clock.ts';
 import { injurySlowdown, isStarving, slowdown } from './condition.ts';
 import { CONFIG } from './config.ts';
-import { isWalkable, terrainAt } from './map.ts';
+import { isWalkable, siteAt, terrainAt } from './map.ts';
 import { scan, search } from './search.ts';
 import type {
   Action,
@@ -43,6 +43,7 @@ export function checkAction(
       return isWalkable(terrainAt(state.map, target)) ? null : 'blocked';
     }
     case 'search':
+      return siteAt(state.sites, contestant.position)?.kind === 'base' ? 'locked' : null;
     case 'scan':
     case 'rest':
       return null;

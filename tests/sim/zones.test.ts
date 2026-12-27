@@ -25,7 +25,7 @@ import {
 } from '../../src/sim/index.ts';
 import { createRng } from '../../src/sim/rng.ts';
 import { drawZones } from '../../src/sim/zones.ts';
-import { accept, deepFreeze, patchContestant, playerOf, roundTrip, WELL_FED } from './helpers.ts';
+import { accept, deepFreeze, FOOD, patchContestant, playerOf, roundTrip, WELL_FED } from './helpers.ts';
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -174,6 +174,7 @@ describe('escape guarantee', () => {
       const onLand = new Set(tiles.map((tile) => key(quadrantAt(tile))));
       expect(new Set(landQuadrants(state.map).map(key))).toEqual(onLand);
 
+      const base = key(quadrantAt(state.sites.find(({ kind }) => kind === 'base')?.position as Position));
       let days = 0;
       const check = (day: number) => {
         const { active, announced } = state.zones;
@@ -181,6 +182,8 @@ describe('escape guarantee', () => {
         expect(trapped(tiles, active, announced), label).toEqual([]);
         expect(announced.every((q) => onLand.has(key(q))), label).toBe(true);
         expect(new Set(announced.map(key)).size, label).toBe(announced.length);
+        expect(announced.some((q) => key(q) === base), `${label}: base`).toBe(day < 7);
+        expect(active.some((q) => key(q) === base), `${label}: base`).toBe(day > 1);
         const target = Math.round((onLand.size * (CONFIG.zones.closedPercentByDay[day] ?? 0)) / 100);
         expect(announced.length, label).toBeLessThanOrEqual(target);
         days++;
@@ -213,9 +216,29 @@ describe('escape guarantee', () => {
   });
 });
 
+describe('permanent zones', () => {
+  const map = game.map;
+  const base = quadrantAt(game.sites.find(({ kind }) => kind === 'base')?.position as Position);
+  const draw = (day: number, seed = 1) => drawZones(createRng(seed, 0), map, [], day, [base]);
+
+  it('are closed from day 2 to the last day, within the target', () => {
+    expect(draw(1)).toEqual([]);
+    for (let day = 2; day <= 7; day++) {
+      expect(draw(day)).toContainEqual(base);
+      expect(draw(day)).toHaveLength(targetZoneCount(map, day));
+    }
+    expect(draw(8)).toEqual([]);
+  });
+
+  it('leave the rest to chance', () => {
+    const others = Array.from({ length: 20 }, (_, seed) => JSON.stringify(draw(2, seed)));
+    expect(new Set(others).size).toBeGreaterThan(10);
+  });
+});
+
 describe('deaths in kill zones', () => {
   it('kills someone asleep when the zone activates, before they wake', () => {
-    const start = setUp([{ position: from, items: [{ kind: 'food' }] }, {}, {}], {
+    const start = setUp([{ position: from, items: [FOOD] }, {}, {}], {
       time: DAY - HOUR,
       announced: [from],
     });
@@ -226,7 +249,7 @@ describe('deaths in kill zones', () => {
       health: 0,
       activity: null,
       position: from,
-      items: [{ kind: 'food' }],
+      items: [FOOD],
       death: { cause: 'kill-zone', time: DAY },
     });
     expect(state).toMatchObject({ time: DAY, outcome: 'died' });
