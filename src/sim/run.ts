@@ -1,0 +1,101 @@
+import { wake } from './actions.ts';
+import { clockAt, startOfDay } from './clock.ts';
+import { CONFIG } from './config.ts';
+import type {
+  Contestant,
+  ContestantId,
+  DeathCause,
+  DraftState,
+  GameEvent,
+  Outcome,
+} from './types.ts';
+import { drawZones, isInActiveZone, isInAnnouncedZone } from './zones.ts';
+
+export function isAlive(contestant: Contestant): boolean {
+  return contestant.health > 0;
+}
+
+const hasLiveCollar = (contestant: Contestant): boolean =>
+  isAlive(contestant) && contestant.collar === 'live';
+
+/**
+ * Start the day that begins at `draft.time`, or end the run if the last day is over.
+ *
+ * The announcement comes first and covers deaths since the last dawn, up to but not including this
+ * moment. Then the new zones kill whoever is inside, so those names are read out a day later.
+ * Last, sleepers in a quadrant that was just announced wake up, free to act at once.
+ */
+export function breakDawn(draft: DraftState): GameEvent[] {
+  const { day } = clockAt(draft.time);
+  if (day > CONFIG.run.days) return endLastDay(draft);
+
+  const active = draft.zones.announced;
+  const announced = drawZones(draft.rng, draft.map, active, day + 1);
+  draft.zones = { active, announced };
+
+  const lastDawn = startOfDay(day - 1);
+  const dead = draft.contestants
+    .filter(({ death }) => death && death.time >= lastDawn && death.time < draft.time)
+    .map(({ id }) => id);
+
+  const events: GameEvent[] = [{ type: 'dawn', day, active, announced, dead }];
+  for (const { id } of draft.contestants) events.push(...killIfInZone(draft, id));
+  events.push(...endIfDecided(draft, events));
+  if (draft.outcome === null) events.push(...wakeEndangered(draft));
+  return events;
+}
+
+/** A sleep that ends at this very moment is left to finish by itself. */
+function wakeEndangered(draft: DraftState): GameEvent[] {
+  return draft.contestants.flatMap((contestant): GameEvent[] => {
+    const { id, activity, position } = contestant;
+    if (activity?.action.type !== 'sleep' || activity.endsAt === draft.time) return [];
+    if (!isInAnnouncedZone(draft, position)) return [];
+    draft.contestants[id] = wake(contestant, draft.time);
+    return [{ type: 'woken', contestantId: id, cause: 'zone-announced' }];
+  });
+}
+
+/** Nobody is given a new day, so there is no announcement: only the collars and the result. */
+function endLastDay(draft: DraftState): GameEvent[] {
+  draft.zones = { active: [], announced: [] };
+  const wearers = draft.contestants.filter(hasLiveCollar);
+  const events = wearers.length > 1 ? wearers.flatMap(({ id }) => kill(draft, id, 'detonation')) : [];
+  return [...events, ...endRun(draft, decidedOutcome(draft) ?? 'time-up')];
+}
+
+/** An active zone kills anyone inside it whose collar still works. */
+export function killIfInZone(draft: DraftState, id: ContestantId): GameEvent[] {
+  const contestant = draft.contestants[id];
+  if (!contestant || !hasLiveCollar(contestant)) return [];
+  return isInActiveZone(draft, contestant.position) ? kill(draft, id, 'kill-zone') : [];
+}
+
+function kill(draft: DraftState, id: ContestantId, cause: DeathCause): GameEvent[] {
+  const contestant = draft.contestants[id] as Contestant;
+  const death = { cause, time: draft.time };
+  draft.contestants[id] = { ...contestant, health: 0, activity: null, death };
+  return [{ type: 'died', contestantId: id, cause }];
+}
+
+/**
+ * End the run if one of these events was a death that settled it. Being alone is only a win once a
+ * death has made it so: a game that starts with a single contestant runs its full length.
+ */
+export function endIfDecided(draft: DraftState, events: readonly GameEvent[]): GameEvent[] {
+  if (!events.some(({ type }) => type === 'died')) return [];
+  const outcome = decidedOutcome(draft);
+  return outcome ? endRun(draft, outcome) : [];
+}
+
+/** The player's own death counts first, even if everyone else died at the same moment. */
+function decidedOutcome({ contestants, playerId }: DraftState): Outcome | null {
+  const alive = contestants.filter(isAlive);
+  if (!alive.some(({ id }) => id === playerId)) return 'died';
+  return alive.length === 1 ? 'sole-survivor' : null;
+}
+
+function endRun(draft: DraftState, outcome: Outcome): GameEvent[] {
+  draft.outcome = outcome;
+  return [{ type: 'ended', outcome }];
+}

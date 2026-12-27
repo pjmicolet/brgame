@@ -1,4 +1,6 @@
 import { actionCost, checkAction, completeAction } from './actions.ts';
+import { clockAt, startOfDay } from './clock.ts';
+import { breakDawn, endIfDecided, isAlive, killIfInZone } from './run.ts';
 import type {
   Action,
   Contestant,
@@ -10,12 +12,9 @@ import type {
   StepResult,
 } from './types.ts';
 
-export function isAlive(contestant: Contestant): boolean {
-  return contestant.health > 0;
-}
-
-/** Who acts next. Ties go to the lowest id. Null once everyone is dead. */
+/** Who acts next. Ties go to the lowest id. Null once the run is over or everyone is dead. */
 export function nextActor(state: GameState): ContestantId | null {
+  if (state.outcome !== null) return null;
   return state.contestants.find((c) => isAlive(c) && c.activity === null)?.id ?? null;
 }
 
@@ -55,19 +54,34 @@ function checkTurn(
   actor: Contestant | undefined,
   action: Action,
 ): RejectionReason | null {
+  if (state.outcome !== null) return 'run-over';
   if (actor === undefined) return 'unknown-contestant';
   if (!isAlive(actor)) return 'dead';
   if (nextActor(state) !== actor.id) return 'not-your-turn';
   return checkAction(state, actor, action);
 }
 
-/** Move the clock to when the next living contestant is free, finishing activities due then. */
+/**
+ * Move the clock until a living contestant is free or the run ends, stopping at every dawn.
+ *
+ * At a dawn, the dawn comes before activities that end at the same moment. Leaving a closing
+ * quadrant must therefore be finished before dawn, and a step that ends at dawn is judged by the
+ * new day's zones. Activities ending together count as simultaneous when deciding the outcome.
+ */
 function advanceClock(draft: DraftState): GameEvent[] {
-  const freeTimes = draft.contestants
-    .filter(isAlive)
-    .map((contestant) => contestant.activity?.endsAt ?? draft.time);
-  draft.time = Math.min(...freeTimes);
+  const events: GameEvent[] = [];
+  while (draft.outcome === null && nextActor(draft) === null) {
+    const nextDawn = startOfDay(clockAt(draft.time).day + 1);
+    const ends = draft.contestants.flatMap((c) => (isAlive(c) && c.activity?.endsAt) || []);
+    draft.time = Math.min(nextDawn, ...ends);
+    if (draft.time === nextDawn) events.push(...breakDawn(draft));
+    if (draft.outcome === null) events.push(...finishActivities(draft));
+  }
+  return events;
+}
 
+/** Finish every activity due now, in order of id, then see whether that settled the run. */
+function finishActivities(draft: DraftState): GameEvent[] {
   const events: GameEvent[] = [];
   for (const { id } of draft.contestants) {
     const contestant = draft.contestants[id];
@@ -75,7 +89,7 @@ function advanceClock(draft: DraftState): GameEvent[] {
     const { activity } = contestant;
     const freed = { ...contestant, activity: null };
     draft.contestants[id] = freed;
-    events.push(...completeAction(draft, freed, activity));
+    events.push(...completeAction(draft, freed, activity), ...killIfInZone(draft, id));
   }
-  return events;
+  return [...events, ...endIfDecided(draft, events)];
 }

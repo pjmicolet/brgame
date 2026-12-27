@@ -65,6 +65,16 @@ export interface Stats {
   survival: number;
 }
 
+/** A disarmed collar is not affected by kill zones or by the detonation at the end. */
+export type Collar = 'live' | 'disarmed';
+
+export type DeathCause = 'kill-zone' | 'detonation';
+
+export interface Death {
+  cause: DeathCause;
+  time: Ticks;
+}
+
 /** The player and NPCs are the same type. `GameState.playerId` says which one is the player. */
 export interface Contestant {
   id: ContestantId;
@@ -78,7 +88,26 @@ export interface Contestant {
   fatigue: Ticks;
   /** Null when free to act now. */
   activity: Activity | null;
+  collar: Collar;
+  /** Null while alive. */
+  death: Death | null;
 }
+
+/** Quadrants, as columns and rows from the north-west like `quadrantAt`. Changes at every dawn. */
+export interface Zones {
+  /** Deadly now, until the next dawn. */
+  active: readonly Position[];
+  /** Deadly from the next dawn, for one day. */
+  announced: readonly Position[];
+}
+
+/** How the run ended for the player. */
+export type Outcome =
+  /** See `death` on the player for the cause. */
+  | 'died'
+  | 'sole-survivor'
+  /** The last day ended with the player and someone else alive. Needs a disarmed collar. */
+  | 'time-up';
 
 /** Plain JSON data: no classes, functions, undefined or non-finite numbers. Never mutated. */
 export interface GameState {
@@ -89,6 +118,9 @@ export interface GameState {
   map: IslandMap;
   sites: readonly Site[];
   contestants: readonly Contestant[];
+  zones: Zones;
+  /** Null while the run is going. Once set, nothing in the state changes any more. */
+  outcome: Outcome | null;
 }
 
 /** A working copy of the state that is safe to change while a turn resolves. Sim internal. */
@@ -101,6 +133,8 @@ export type RejectionReason =
   /** Not a well-formed action. */
   | 'invalid-action'
   | 'unknown-contestant'
+  /** The run has ended. See `GameState.outcome`. */
+  | 'run-over'
   | 'dead'
   /** Busy, or another contestant is due to act first. */
   | 'not-your-turn'
@@ -109,15 +143,33 @@ export type RejectionReason =
   /** Too tired to do anything but sleep. */
   | 'exhausted';
 
-/** Something that finished during a step, for the UI to describe. */
-export type GameEvent = { contestantId: ContestantId } & (
+/** Something that happened to one contestant. */
+export type ContestantEvent = { contestantId: ContestantId } & (
   | { type: 'moved'; from: Position; to: Position }
   /** `found` is null if the search turned up nothing, even if something is still hidden there. */
   | { type: 'searched'; found: Item | null }
   | { type: 'scanned' }
   | { type: 'rested'; healed: number }
   | { type: 'slept' }
+  /** Sleep cut short because the dawn announcement named the quadrant they are in. */
+  | { type: 'woken'; cause: 'zone-announced' }
+  | { type: 'died'; cause: DeathCause }
 );
+
+/** Something that happened during a step, for the UI to describe. In the order it happened. */
+export type GameEvent =
+  | ContestantEvent
+  /** Sent at the start of day 2 and later. Read day 1's announcement from `GameState.zones`. */
+  | {
+      type: 'dawn';
+      /** The day that is starting. */
+      day: number;
+      active: readonly Position[];
+      announced: readonly Position[];
+      /** Everyone who died since the last dawn. Those killed by this dawn's zones come tomorrow. */
+      dead: readonly ContestantId[];
+    }
+  | { type: 'ended'; outcome: Outcome };
 
 export type StepResult =
   | { ok: true; state: GameState; events: GameEvent[] }

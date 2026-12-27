@@ -9,6 +9,21 @@ export const CONFIG = {
     /** Placeholder: hour of the day when night falls. */
     duskHour: 20,
   },
+  run: {
+    /** Collars detonate at the end of the last day. */
+    days: 7,
+  },
+  zones: {
+    /** Share of land quadrants closed on each day, from day 1. */
+    closedPercentByDay: [0, 6, 12, 22, 31, 44, 56],
+    /**
+     * Placeholder: sleep that must still fit in the day for someone at the slowest speed walking
+     * out of a closing zone. In hours at full health, so it takes that person twice as long.
+     */
+    escapeSleepHours: 8,
+    /** Placeholder: full draws to try before settling for fewer zones. */
+    drawAttempts: 20,
+  },
   actions: {
     walkTilesPerHour: 8,
     searchHours: 1,

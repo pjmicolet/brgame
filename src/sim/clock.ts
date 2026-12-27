@@ -17,6 +17,11 @@ export function hoursToTicks(hours: number): Ticks {
   return hours * ticksPerHour;
 }
 
+/** The dawn that begins a day, counting from 1. */
+export function startOfDay(day: number): Ticks {
+  return hoursToTicks((day - 1) * hoursPerDay);
+}
+
 /** Convert `GameState.time` to a day and a time of day. */
 export function clockAt(time: Ticks): ClockTime {
   const ticksPerDay = hoursPerDay * ticksPerHour;

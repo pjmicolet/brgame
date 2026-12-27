@@ -154,7 +154,8 @@ describe('search', () => {
     let state = patch({ position });
     state = { ...state, sites: state.sites.map((s) => (s.id === id ? { ...s, items: plenty } : s)) };
     for (let i = 0; i < 1000; i++) {
-      state = patchContestant(accept(step(state, { type: 'search' })), 0, { fatigue: 0 });
+      // Turn back the clock too, so the run does not end first.
+      state = { ...patchContestant(accept(step(state, { type: 'search' })), 0, { fatigue: 0 }), time: 0 };
     }
     const rate = playerOf(state).items.length / 10;
     expect(Math.abs(rate - CONFIG.search.findPercent)).toBeLessThan(5);
@@ -220,7 +221,7 @@ describe('sleep and fatigue', () => {
 
 describe('a longer run', () => {
   it('rolls over days on the shared clock', () => {
-    let state: GameState = game;
+    let state = patch({ collar: 'disarmed' });
     for (let day = 1; day <= 7; day++) {
       expect(clockAt(state.time)).toMatchObject({ day, hour: 6, minute: 0, second: 0 });
       for (let hour = 0; hour < 16; hour++) state = accept(step(state, { type: 'scan' }));

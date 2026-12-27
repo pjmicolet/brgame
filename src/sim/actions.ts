@@ -65,6 +65,11 @@ export function actionCost(contestant: Contestant, action: Action): Ticks {
   return slowByInjury(baseCost(action), contestant);
 }
 
+/** The longest an action can take anyone, however badly hurt. */
+export function slowestCost(action: Action): Ticks {
+  return 2 * baseCost(action);
+}
+
 function baseCost(action: Action): Ticks {
   const { walkTilesPerHour, searchHours, scanHours, restHours } = CONFIG.actions;
   switch (action.type) {
@@ -122,11 +127,23 @@ export function completeAction(
       return [{ type: 'rested', contestantId, healed }];
     }
     case 'sleep': {
-      const recovered = hoursToTicks(action.hours) * CONFIG.sleep.recoveryPerHour;
-      update({ fatigue: Math.max(0, contestant.fatigue - recovered) });
+      update({ fatigue: Math.max(0, contestant.fatigue - sleepRecovery(action.hours)) });
       return [{ type: 'slept', contestantId }];
     }
   }
+}
+
+const sleepRecovery = (hours: number): Ticks => hoursToTicks(hours) * CONFIG.sleep.recoveryPerHour;
+
+/** The contestant as they are if woken now, rested by the share of the sleep they got. */
+export function wake(sleeper: Contestant, now: Ticks): Contestant {
+  const { activity, fatigue } = sleeper;
+  if (activity?.action.type !== 'sleep') return sleeper;
+  const { action, startedAt, endsAt } = activity;
+  const recovered = Math.floor(
+    (sleepRecovery(action.hours) * (now - startedAt)) / (endsAt - startedAt),
+  );
+  return { ...sleeper, activity: null, fatigue: Math.max(0, fatigue - recovered) };
 }
 
 /** Try to find one item at a position, removing it from the site there. */

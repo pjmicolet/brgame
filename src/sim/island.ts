@@ -17,7 +17,7 @@ const SIZE = CONFIG.map.quadrants * CONFIG.map.quadrantTiles;
  * floats, because functions such as Math.sin may differ between JavaScript engines.
  */
 
-const toPosition = (tile: number): Position => ({ x: tile % SIZE, y: Math.floor(tile / SIZE) });
+export const toPosition = (tile: number): Position => ({ x: tile % SIZE, y: Math.floor(tile / SIZE) });
 
 function isInBorder(tile: number): boolean {
   const { x, y } = toPosition(tile);
@@ -26,7 +26,7 @@ function isInBorder(tile: number): boolean {
 }
 
 /** Tiles sharing an edge, which are the ones a contestant can walk between. */
-function neighbours(tile: number): number[] {
+export function neighbours(tile: number): number[] {
   const { x, y } = toPosition(tile);
   const found: number[] = [];
   if (y > 0) found.push(tile - SIZE);
@@ -130,7 +130,7 @@ function noiseField(rng: Rng): number[] {
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 
-function tilesWhere(test: (tile: number) => boolean): number[] {
+export function tilesWhere(test: (tile: number) => boolean): number[] {
   const tiles: number[] = [];
   for (let tile = 0; tile < SIZE * SIZE; tile++) if (test(tile)) tiles.push(tile);
   return tiles;
