@@ -4,6 +4,7 @@ import { hasDeparted, isAlive, isExhausted, nextHungerLoss } from './condition.t
 import { updateContacts } from './contacts.ts';
 import { decide, viewOf } from './npc.ts';
 import { breakDawn, endIfDecided, killIfInZone, starve } from './run.ts';
+import { considerOthers } from './social.ts';
 import type {
   Action,
   Contestant,
@@ -53,6 +54,8 @@ export function playNpcs(state: GameState): { state: GameState; events: GameEven
   const events: GameEvent[] = [];
   advanceClock(draft, events);
   for (let id = nextActor(draft); id !== null; id = nextActor(draft)) {
+    if (!draft.contestants[id]?.mind) break;
+    considerOthers(draft, id);
     const npc = draft.contestants[id] as Contestant;
     if (!npc.mind) break;
     const { action, mind } = decide(viewOf(draft, id), npc.mind, draft.rng);
@@ -71,6 +74,7 @@ function copyState(state: GameState): DraftState {
     sites: [...state.sites],
     contestants: [...state.contestants],
     contacts: [...state.contacts],
+    history: [...state.history],
     traces: { ...state.traces },
   };
 }

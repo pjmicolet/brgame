@@ -2,6 +2,7 @@ import { wake } from './actions.ts';
 import { clockAt, startOfDay } from './clock.ts';
 import { isAlive, nextHungerLoss } from './condition.ts';
 import { CONFIG } from './config.ts';
+import { loseToDeath } from './groups.ts';
 import { forgetOldTraces } from './places.ts';
 import type {
   Contestant,
@@ -88,6 +89,8 @@ function kill(draft: DraftState, id: ContestantId, cause: DeathCause): GameEvent
   const death = { cause, time: draft.time };
   draft.meetings = draft.meetings.filter(({ between }) => !between.includes(id));
   draft.contestants[id] = { ...contestant, health: 0, activity: null, death };
+  // Those who are left when time runs out stayed together to the end.
+  if (cause !== 'detonation') loseToDeath(draft, id);
   return [{ type: 'died', contestantId: id, cause }];
 }
 

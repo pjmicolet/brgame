@@ -1,8 +1,10 @@
 import { hasDeparted, isAlive, perception } from './condition.ts';
 import { CONFIG } from './config.ts';
+import { areCompanions } from './groups.ts';
 import { distance, terrainAt } from './map.ts';
 import { buildingOf } from './places.ts';
 import { nextInt } from './rng.ts';
+import { meet } from './social.ts';
 import type {
   Action,
   Contestant,
@@ -15,9 +17,6 @@ import type {
 
 const isClose = (a: Contestant, b: Contestant): boolean =>
   distance(a.position, b.position) <= CONFIG.contact.distance;
-
-const isFriendOf = ({ ties }: Contestant, { id }: Contestant): boolean =>
-  ties.some((tie) => tie.with === id && tie.kind !== 'ex' && tie.kind !== 'rival');
 
 /** Walls between them: only people in the same room of a building can see each other. */
 function isWalledOff(state: GameState, a: Contestant, b: Contestant): boolean {
@@ -53,9 +52,11 @@ export function updateContacts(draft: DraftState, id: ContestantId, isLeavingBas
   });
 
   const events: GameEvent[] = [];
+  const met: Meeting[] = [];
   for (const other of draft.contestants) {
     if (other.id === id || !isAlive(other) || !hasDeparted(other, draft.time)) continue;
-    if (!isClose(me, other)) continue;
+    // Companions know where they are.
+    if (!isClose(me, other) || areCompanions(draft, id, other.id)) continue;
     const between = [Math.min(id, other.id), Math.max(id, other.id)] as const;
     const index = meetings.findIndex((m) => m.between[0] === between[0] && m.between[1] === between[1]);
     const current = meetings[index];
@@ -69,10 +70,8 @@ export function updateContacts(draft: DraftState, id: ContestantId, isLeavingBas
           ...(notices(draft, me, other, showing(other)) ? [id] : []),
           ...(notices(draft, other, me, mine) ? [other.id] : []),
         ].sort((a, b) => a - b);
-    // Whoever sees a friend makes themselves known.
-    const isKnown = noticedBy.length > 0 && isFriendOf(me, other);
-    const aware = isKnown ? between : noticedBy;
-    const meeting: Meeting = { between, aware, hasLooked: !isApart };
+    const meeting: Meeting = { between, aware: noticedBy, hasLooked: !isApart };
+    if (noticedBy.length > 0) met.push(meeting);
     if (current) {
       meetings[index] = meeting;
       // The same approach, so what was a near miss through a wall no longer counts as one.
@@ -90,6 +89,7 @@ export function updateContacts(draft: DraftState, id: ContestantId, isLeavingBas
     events.push({ type: 'contact', contestantId: playerId, otherId, position });
   }
   draft.meetings = meetings;
+  for (const { between, aware } of met) meet(draft, between, aware);
   return events;
 }
 

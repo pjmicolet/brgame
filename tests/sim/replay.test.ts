@@ -1,5 +1,6 @@
 import { afterEach, describe as suite, expect, it } from 'vitest';
 import { compareBuild, describe, findMoment, toText } from '../../scripts/replay-report.ts';
+import { createCharacter } from '../../src/sim/character.ts';
 import { fingerprint } from '../../src/sim/fingerprint.ts';
 import {
   CONFIG,
@@ -28,7 +29,7 @@ const EAT: Action = { type: 'eat' };
 /** Play a run to its end with the player making the kind of choices an NPC would. */
 function playThrough(seed: number, contestants: number): { replay: Replay; state: GameState } {
   const rng = createRng(seed, 99);
-  let mind: Mind = createMind(rng);
+  let mind: Mind = createMind(createCharacter(rng, []));
   let state = createGame(seed, { contestants });
   let replay = startReplay(BUILD, seed, { contestants }, state);
   while (state.outcome === null) {

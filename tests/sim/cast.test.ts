@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG, type Contestant, type TieKind } from '../../src/sim/index.ts';
+import { CONFIG, type Contestant, type Mind, type TieKind } from '../../src/sim/index.ts';
+import { TRAITS, temperamentOf } from '../../src/sim/character.ts';
 import { setUpGame } from '../../src/sim/game.ts';
 import { FAMILY_NAMES, GIVEN_NAMES } from '../../src/sim/names.ts';
 
@@ -47,12 +48,40 @@ describe('the cast', () => {
     }
   });
 
-  it('gives a temperament to every NPC and none to the player', () => {
+  it('gives a character to every NPC and none to the player', () => {
     for (const [player, ...rest] of casts) {
       expect(player?.mind).toBeNull();
       expect(rest.every(({ mind }) => mind !== null)).toBe(true);
     }
-    expect(new Set(npcs.map(({ mind }) => mind?.temperament)).size).toBe(3);
+    const minds = npcs.map(({ mind }) => mind as Mind);
+    const { min, max } = CONFIG.character.traits;
+    for (const trait of TRAITS) {
+      const values = minds.map(({ traits }) => traits[trait]);
+      expect(Math.abs(mean(values) - (min + max) / 2), trait).toBeLessThan(2);
+      expect(values.every((v) => Number.isInteger(v) && v >= min && v <= max)).toBe(true);
+    }
+    const share = <T>(pick: (mind: Mind) => T, least: number) => {
+      const values = minds.map(pick);
+      for (const value of new Set(values)) {
+        expect(values.filter((v) => v === value).length / values.length, String(value)).toBeGreaterThan(least);
+      }
+      return new Set(values).size;
+    };
+    expect(share(({ value }) => value, 0.2)).toBe(4);
+    expect(share(({ traits }) => temperamentOf(traits), 0.2)).toBe(3);
+    expect(share(({ goal }) => goal.kind, 0.01)).toBe(8);
+  });
+
+  it('gives goals about someone only to those who are tied to them, and otherwise by character', () => {
+    for (const { mind, ties } of npcs) {
+      const target = mind?.goal.target ?? null;
+      const isAboutSomeone = mind?.goal.kind === 'protect' || mind?.goal.kind === 'score';
+      expect(target !== null).toBe(isAboutSomeone);
+      if (target !== null) expect(ties.map((tie) => tie.with)).toContain(target);
+    }
+    const generosity = (kind: string) =>
+      mean(npcs.filter(({ mind }) => mind?.goal.kind === kind).map(({ mind }) => mind?.traits.generous ?? 0));
+    expect(generosity('survive')).toBeLessThan(generosity('truth') - 10);
   });
 
   it('works with any smaller number', () => {
@@ -111,5 +140,17 @@ describe('ties', () => {
       expect(pair.a.name.family).toBe(pair.b.name.family);
     }
     for (const pair of ofKind('partner', 'ex')) expect(gap(pair)).toBeLessThanOrEqual(partnerAgeGap);
+  });
+
+  it('come with feelings that suit the tie, but are not the same on both sides', () => {
+    const feelings = (kind: TieKind) =>
+      ofKind(kind).map(({ a, b }) => [a, b].map((me, i) => {
+        const other = i === 0 ? b : a;
+        return me.mind?.feelings.find(({ toward }) => toward === other.id)?.affection ?? Number.NaN;
+      }) as [number, number]);
+    const typical = (kind: TieKind) => mean(feelings(kind).flat());
+    expect(typical('partner')).toBeGreaterThan(typical('coworker') + 30);
+    expect(typical('coworker')).toBeGreaterThan(typical('rival') + 30);
+    expect(mean(feelings('friend').map(([one, two]) => Math.abs(one - two)))).toBeGreaterThan(10);
   });
 });

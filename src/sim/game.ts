@@ -3,6 +3,7 @@ import { createCast } from './cast.ts';
 import { CONFIG } from './config.ts';
 import { generateIsland } from './island.ts';
 import { createItem, drawWeighted } from './items.ts';
+import { createCharacter } from './character.ts';
 import { createMind } from './npc.ts';
 import { createRng, RNG_STREAM, shuffle } from './rng.ts';
 import { playNpcs } from './step.ts';
@@ -56,7 +57,7 @@ export function createGame(seed: number, options: GameOptions = {}): GameState {
 export function simulateGame(seed: number, options: GameOptions = {}): GameState {
   const start = setUpGame(seed, options);
   const rng = createRng(seed, RNG_STREAM.spectator);
-  const contestants = start.contestants.map((c) => (c.mind ? c : { ...c, mind: createMind(rng) }));
+  const contestants = start.contestants.map((c) => (c.mind ? c : { ...c, mind: createMind(createCharacter(rng, [])) }));
   return playNpcs({ ...start, contestants, outlivesPlayer: true }).state;
 }
 
@@ -80,6 +81,8 @@ export function setUpGame(seed: number, options: GameOptions = {}): GameState {
     zones: { active: [], announced },
     contacts: [],
     meetings: [],
+    groups: [],
+    history: [],
     outlivesPlayer: false,
     outcome: null,
   };
@@ -96,7 +99,7 @@ function createContestants(seed: number, count: number, base: Position): Contest
   const cast = createCast(castRng, count, PLAYER_ID);
   return cast.map((person, id) => {
     const contestant = createContestant(id, base);
-    const npc = { ...person, health: person.maxHealth, mind: createMind(castRng) };
+    const npc = { ...person, health: person.maxHealth, mind: createMind(createCharacter(castRng, person.ties)) };
     return {
       ...contestant,
       ...(id === PLAYER_ID ? {} : npc),

@@ -1,6 +1,7 @@
 /** Play whole runs without a player: `npm run simulate -- --runs 500 --seed 1`. */
 import { parseArgs } from 'node:util';
 import { isValidSeed, simulateGame } from '../src/sim/index.ts';
+import { addGroups, emptyGroupStats, reportGroups } from './group-stats.ts';
 import { addRun, emptyStats, report } from './stats.ts';
 
 const { values } = parseArgs({
@@ -18,10 +19,16 @@ if (!Number.isInteger(runs) || runs < 1 || !isValidSeed(first) || !isValidSeed(f
 }
 
 const stats = emptyStats();
+const groups = emptyGroupStats();
 const startedAt = performance.now();
-for (let i = 0; i < runs; i++) addRun(stats, simulateGame(first + i));
+for (let i = 0; i < runs; i++) {
+  const run = simulateGame(first + i);
+  addRun(stats, run);
+  addGroups(groups, run);
+}
 const seconds = (performance.now() - startedAt) / 1000;
 
 console.log(`${runs} runs, seeds ${first} to ${first + runs - 1}\n`);
 console.log(report(stats));
+console.log(`\n${reportGroups(groups)}`);
 console.log(`\nTook ${seconds.toFixed(1)} s, ${((1000 * seconds) / runs).toFixed(0)} ms per run`);

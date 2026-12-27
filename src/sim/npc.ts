@@ -1,17 +1,22 @@
 import { actionCost } from './actions.ts';
+import { temperamentOf, type Character } from './character.ts';
 import { clockAt, hoursToTicks, startOfDay } from './clock.ts';
 import { isExhausted, isStarving, slowdown } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { nearbyContestants } from './contacts.ts';
+import { feelingToward, isFondOf } from './feelings.ts';
 import { THINGS } from './furniture.ts';
+import { companionsInSight, groupOf } from './groups.ts';
 import { distance, quadrantAt, siteAt, terrainAt } from './map.ts';
 import { directionOf, explore, nearest, type Reach } from './paths.ts';
 import { isOpenGround, visibleScene } from './places.ts';
 import { between, nextInt, type Rng } from './rng.ts';
 import { visibleSites } from './knowledge.ts';
+import { isBelievedAlive } from './social.ts';
 import type {
   Action,
   Activity,
+  Clash,
   Contestant,
   ContestantId,
   GameState,
@@ -20,7 +25,6 @@ import type {
   Position,
   Scene,
   Ticks,
-  TieKind,
   VisibleSite,
   Zones,
 } from './types.ts';
@@ -30,6 +34,11 @@ interface Sighting {
   id: ContestantId;
   position: Position;
   activity: Activity | null;
+}
+
+/** People who travel together tell each other whether they have food. */
+interface Companion extends Sighting {
+  hasFood: boolean;
 }
 
 /**
@@ -43,6 +52,9 @@ export interface View {
   zones: Zones;
   sites: readonly VisibleSite[];
   nearby: readonly Sighting[];
+  /** Those they travel with, as long as they are in sight, and whom of them they follow. */
+  companions: readonly Companion[];
+  leader: ContestantId | null;
   /** The room or spot they are searching, if they are in one. */
   scene: Scene | null;
 }
@@ -52,6 +64,8 @@ export interface Decision {
   mind: Mind;
 }
 
+const sightingOf = ({ id, position, activity }: Contestant): Sighting => ({ id, position, activity });
+
 export function viewOf(state: GameState, id: ContestantId): View {
   return {
     me: state.contestants[id] as Contestant,
@@ -59,20 +73,27 @@ export function viewOf(state: GameState, id: ContestantId): View {
     map: state.map,
     zones: state.zones,
     sites: visibleSites(state, id),
-    nearby: nearbyContestants(state, id).map(({ id, position, activity }) => ({
-      id,
-      position,
-      activity,
+    nearby: nearbyContestants(state, id).map(sightingOf),
+    companions: companionsInSight(state, id).map((companion) => ({
+      ...sightingOf(companion),
+      hasFood: companion.items.some(({ kind }) => kind === 'food'),
     })),
+    leader: groupOf(state, id)?.leader ?? null,
     scene: visibleScene(state, id),
   };
 }
 
-export function createMind(rng: Rng): Mind {
-  const { temperaments } = CONFIG.npc;
-  const names = Object.keys(temperaments) as (keyof typeof temperaments)[];
+export function createMind(character: Character): Mind {
   return {
-    temperament: names[nextInt(rng, names.length)] as keyof typeof temperaments,
+    ...character,
+    memories: [],
+    plan: null,
+    weighed: {},
+    clash: null,
+    keptAwayFor: null,
+    askedAt: null,
+    newsDay: 1,
+    looked: [],
     route: '',
     announcement: { isMissed: false, until: 0 },
     lingerUntil: null,
@@ -81,11 +102,9 @@ export function createMind(rng: Rng): Mind {
     finishedRooms: [],
     foraged: [],
     finishedSites: [],
-    friendSeenAt: null,
+    companionSeenAt: null,
   };
 }
-
-const isFriendly = (kind: TieKind): boolean => kind !== 'ex' && kind !== 'rival';
 
 const isIn = (zones: readonly Position[], position: Position): boolean => {
   const { x, y } = quadrantAt(position);
@@ -98,8 +117,9 @@ const EVERYWHERE = CONFIG.map.quadrants ** 2 * CONFIG.map.quadrantTiles ** 2;
 
 /** Choose what an NPC who is free to act does next. Draws on `rng`; changes nothing else. */
 export function decide(view: View, current: Mind, rng: Rng): Decision {
-  const { me, time, map, zones, sites, nearby, scene } = view;
-  const temper = CONFIG.npc.temperaments[current.temperament];
+  const { me, time, map, zones, sites, nearby, companions, scene } = view;
+  const temperament = temperamentOf(current.traits);
+  const temper = CONFIG.npc.temperaments[temperament];
   const mind: Mind = { ...learn(view, current) };
 
   const act = (action: Action): Decision => ({ action, mind });
@@ -134,6 +154,8 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
     const isMissed = !isIn(zones.announced, me.position) && nextInt(rng, 100) < temper.missesPercent;
     mind.announcement = { isMissed, until: nextDawn };
   }
+  // Companions tell each other.
+  if (companions.length > 0) mind.announcement = { ...mind.announcement, isMissed: false };
   const announced = mind.announcement.isMissed ? [] : zones.announced;
   const isClosing = (position: Position) => isIn(announced, position);
   const mustLeave = me.collar === 'live' && isClosing(me.position);
@@ -141,8 +163,18 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
   const lookAround = (maxSteps: number): Reach =>
     explore(map, me.position, [...zones.active, ...(mustLeave ? [] : announced)], maxSteps);
 
-  const friends = nearby.filter(({ id }) => tieWith(me, id, true));
-  const leader = [...friends].sort((a, b) => a.id - b.id).find(({ id }) => id < me.id);
+  const leader = companions.find(({ id }) => id === view.leader);
+  const { goal } = mind;
+  const forageRange = CONFIG.social.forageRange;
+  /** Whom they want to find, and have not. */
+  const sought =
+    goal.kind === 'protect' &&
+    goal.target !== null &&
+    isBelievedAlive(mind, goal.target) &&
+    !companions.some(({ id }) => id === goal.target)
+      ? goal.target
+      : null;
+  const foodWanted = temper.foodWanted + CONFIG.social.goals[goal.kind].foodWanted;
   const isTiredAtNight = clockAt(time).isNight && awakeHours(me) >= temper.sleepyAfterHours;
 
   // Needs that will not wait.
@@ -151,7 +183,7 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
   if (food > 0 && hoursFed <= CONFIG.npc.eatWhenHoursLeft) return act({ type: 'eat' });
 
   const pace = 1 + slowdown(me);
-  const margin = (friends.length > 0 ? CONFIG.npc.groupLeaveHours : temper.leaveHours) * pace;
+  const margin = (companions.length > 0 ? CONFIG.npc.groupLeaveHours : temper.leaveHours) * pace;
   const leave = (): Decision | null => {
     if (mind.route !== '' && !isClosing(endOf(me.position, mind.route))) {
       const onTheWay = walk();
@@ -165,8 +197,19 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
     if (out) return out;
   }
 
+  if (mind.plan?.type === 'stole-food' && companions.every(isAsleep)) {
+    const reach = lookAround(CONFIG.npc.foodSteps);
+    const victim = companions.filter(({ hasFood }) => hasFood);
+    const isAtThem = (tile: Position) => victim.some(({ position }) => distance(position, tile) === 0);
+    const there = walkTo(reach, nearest(reach, isAtThem));
+    if (there) return there;
+  }
+
   // Sleep, unless the area would close before waking.
-  if (isTiredAtNight || awakeHours(me) >= CONFIG.npc.sleepAnywayAfterHours || isExhausted(me)) {
+  // Someone who means to slip away waits for the others to fall asleep first.
+  const isWaiting = mind.plan !== null && companions.length > 0;
+  const isSleepy = isTiredAtNight && !isWaiting;
+  if (isSleepy || awakeHours(me) >= CONFIG.npc.sleepAnywayAfterHours || isExhausted(me)) {
     const { minHours, maxHours } = CONFIG.npc.sleep;
     const needed = Math.ceil(awakeHours(me) / CONFIG.sleep.recoveryPerHour);
     const hours = Math.min(maxHours, Math.max(minHours, needed));
@@ -179,27 +222,29 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
     return act({ type: 'sleep', hours });
   }
 
-  // Wait outside the base for a friend who may still be inside.
+  // Wait outside the base for someone who may still be inside.
   if (mind.lingerUntil === null) {
-    const hasFriend = me.ties.some(({ kind }) => isFriendly(kind));
-    mind.lingerUntil = time + (hasFriend ? hoursToTicks(temper.lingerHours) : 0);
+    const isExpecting = me.ties.some((tie) => isFondOf(mind, tie.with, time));
+    const extra = sought === null ? 0 : CONFIG.social.protectLingerHours;
+    mind.lingerUntil = time + (isExpecting ? hoursToTicks(temper.lingerHours + extra) : 0);
   }
-  if (time < mind.lingerUntil && friends.length === 0) return act(REST);
+  if (time < mind.lingerUntil && companions.length === 0) return act(REST);
 
   if (leader) {
     const together = followLeader(leader);
     if (together) return together;
-  } else if (friends.some(({ activity }) => activity && activity.action.type !== 'move')) {
-    // Lead only when everyone can come along.
-    const asleep = friends.some(({ activity }) => activity?.action.type === 'sleep');
-    return workHere() ?? (asleep ? null : shuffleAbout()) ?? act(REST);
+  } else if (companions.some(isAsleep)) {
+    return workHere() ?? act(REST);
+  } else if (companions.some(({ position }) => distance(position, me.position) > forageRange)) {
+    // Give those who fell behind time to catch up.
+    return workHere() ?? lookAbout();
   }
 
-  if (friends.length === 0 && mind.friendSeenAt) {
-    const { friendSeenAt } = mind;
-    mind.friendSeenAt = null;
+  if (companions.length === 0 && mind.companionSeenAt) {
+    const { companionSeenAt } = mind;
+    mind.companionSeenAt = null;
     const reach = lookAround(CONFIG.npc.lookForFriendSteps);
-    const back = walkTo(reach, nearest(reach, (tile) => distance(tile, friendSeenAt) === 0));
+    const back = walkTo(reach, nearest(reach, (tile) => distance(tile, companionSeenAt) === 0));
     if (back) return back;
   }
 
@@ -212,9 +257,15 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
     if (away) return away;
   }
 
-  const unwelcome = nearby.filter(
-    ({ id }) => tieWith(me, id, false) || (temper.avoidsStrangers && !tieWith(me, id, true)),
-  );
+  const { unwelcomeBelow, unwelcomeFromFear } = CONFIG.npc;
+  const unwelcome = nearby.filter(({ id }) => {
+    // Someone with a score to settle is not the one to give way.
+    if (goal.kind === 'score' && goal.target === id) return false;
+    const { affection, fear } = feelingToward(mind, id, time);
+    const isStranger = !me.ties.some((tie) => tie.with === id);
+    const keepsAway = temper.avoidsStrangers || goal.kind === 'refuse' || goal.kind === 'home';
+    return affection <= unwelcomeBelow || fear >= unwelcomeFromFear || (isStranger && keepsAway);
+  });
   if (unwelcome.length > 0) {
     const reach = lookAround(CONFIG.npc.avoidSteps);
     const away = randomIndex(
@@ -230,7 +281,9 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
   const isHurt = me.health * 100 < me.maxHealth * CONFIG.npc.restBelowHealthPercent;
   if (isHurt && food > 0 && !isStarving(me, time)) return act(REST);
 
-  if (food < temper.foodWanted) {
+  // A leader looks for food for as long as anyone in the group has none.
+  const isGroupShort = view.leader === me.id && companions.some(({ hasFood }) => !hasFood);
+  if (food < foodWanted || isGroupShort) {
     const here = workHere();
     if (here) return here;
     const reach = lookAround(CONFIG.npc.foodSteps);
@@ -242,20 +295,59 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
     if (!scene && isOpenField && !isPickedOver(me.position)) return goSearching();
   }
 
-  // Nothing pressing.
+  // Nothing pressing, so there is time for what they are here for.
+  if (goal.kind === 'refuse') return hide();
+  if (sought !== null) {
+    const search = lookElsewhere();
+    if (search) return search;
+  }
   const mood = nextInt(rng, 100);
   if (mood < temper.wanderPercent) {
     const goal = wander(CONFIG.npc.wanderSteps);
     if (goal) return goal;
   }
   if (mood % 2 !== 0) return act(REST);
-  return act(scene ? LEAVE : { type: 'scan' });
+  return lookAbout();
 
-  /** Set off for a random place, about as likely in any direction as there is land that way. */
+  /**
+   * Set off for a random place, about as likely in any direction as there is land that way. Those
+   * who want off the island prefer the coast, and those who want answers the edge of the base.
+   */
   function wander({ min, max }: { min: number; max: number }): Decision | null {
     const reach = lookAround(max);
+    const base = sites.find(({ kind }) => kind === 'base');
     const isFar = (tile: Position, steps: number) => steps >= min && !isClosing(tile);
-    return walkTo(reach, randomIndex(reach, isFar));
+    const isOfInterest = (tile: Position) =>
+      (goal.kind === 'escape' && terrainAt(map, tile) === 'beach') ||
+      (goal.kind === 'truth' &&
+        base !== undefined &&
+        distance(tile, base.position) <= CONFIG.npc.nearBaseTiles);
+    const wanted = randomIndex(reach, (tile, steps) => isFar(tile, steps) && isOfInterest(tile));
+    return walkTo(reach, wanted >= 0 ? wanted : randomIndex(reach, isFar));
+  }
+
+  /** Go and look for someone in an area not tried yet, and start over when there is none. */
+  function lookElsewhere(): Decision | null {
+    const reach = lookAround(CONFIG.npc.wanderSteps.max);
+    const isNew = (tile: Position) => !isClosing(tile) && !isIn(mind.looked, tile);
+    const index = randomIndex(reach, isNew);
+    if (index < 0) mind.looked = [];
+    return walkTo(reach, index);
+  }
+
+  /** Stay out of sight, in a building if there is one in reach, or else among trees. */
+  function hide(): Decision {
+    const lot = (tile: Position) => siteAt(sites, tile)?.kind === 'lot';
+    const forest = (tile: Position) => terrainAt(map, tile) === 'forest';
+    if (scene && (lot(me.position) || forest(me.position))) return act(REST);
+    const reach = lookAround(CONFIG.npc.foodSteps);
+    for (const isCover of [lot, forest]) {
+      const index = nearest(reach, (tile) => !isClosing(tile) && isCover(tile));
+      if (index === 0) return act({ type: 'enter' });
+      const there = walkTo(reach, index);
+      if (there) return there;
+    }
+    return act(REST);
   }
 
   /** Whether there may be something to find on a tile, as far as this NPC knows. */
@@ -302,22 +394,45 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
     return null;
   }
 
-  /** Stay close to the one with the lowest id, doing much the same as they do. */
-  function followLeader({ position, activity }: Sighting): Decision | null {
+  /** Search on their own for a while, not far from the leader and out of the others' way. */
+  function forageNear(leader: Position): Decision | null {
+    const isFree = (tile: Position) =>
+      companions.every(({ position }) => distance(tile, position) > CONFIG.forage.spotRange);
+    if (scene || (hasWork(me.position) && isFree(me.position))) {
+      const here = workHere();
+      if (here) return here;
+    }
+    const reach = lookAround(CONFIG.npc.foodSteps);
+    const isGood = (tile: Position) =>
+      distance(tile, leader) <= forageRange && !isClosing(tile) && hasWork(tile) && isFree(tile);
+    return walkTo(reach, nearest(reach, isGood));
+  }
+
+  /** Stay close to the leader, doing much the same as they do. */
+  function followLeader({ position, activity, hasFood }: Companion): Decision | null {
     mind.route = '';
     const doing = activity?.action;
+    // Someone hungry with nothing left stays close to whoever may share with them.
+    const isBegging = food === 0 && hoursFed <= CONFIG.npc.eatWhenHoursLeft && hasFood;
+    const isNear = distance(position, me.position) <= forageRange;
+    if (food < foodWanted && isNear && !isBegging && doing?.type !== 'sleep') {
+      const apart = forageNear(position);
+      if (apart) return apart;
+    }
     if (distance(position, me.position) > 1) {
       const reach = lookAround(CONFIG.npc.lookForFriendSteps);
       return walkTo(reach, nearest(reach, (tile) => distance(tile, position) === 0));
     }
     if (doing?.type === 'move') {
+      const { day } = clockAt(time);
+      if (mind.weighed.clash !== day) mind.clash ??= objection();
       // Head for where they are going, by way of where they are now.
       const letter = doing.direction.charAt(0);
       const same = distance(position, me.position) === 0;
       mind.route = same ? letter : letterTowards(me.position, position);
       return walk();
     }
-    if (doing?.type === 'sleep' && awakeHours(me) >= CONFIG.npc.sleepAlongAfterHours) {
+    if (doing?.type === 'sleep' && !isWaiting && awakeHours(me) >= CONFIG.npc.sleepAlongAfterHours) {
       const left = ((activity?.endsAt ?? time) - time) / hoursToTicks(pace);
       const hours = Math.min(CONFIG.actions.maxSleepHours, Math.max(1, Math.ceil(left)));
       const asleep = actionCost(me, { type: 'sleep', hours }) / hoursToTicks(1);
@@ -326,10 +441,16 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
     return workHere() ?? act(REST);
   }
 
-  /** Pass a few minutes by stepping to a tile next door. */
-  function shuffleAbout(): Decision | null {
-    const reach = lookAround(1);
-    return walkTo(reach, reach.size > 1 ? 1 : -1);
+  /** What they would rather be doing than move on with the leader. */
+  function objection(): Clash | null {
+    if (sought !== null) return 'wanted-to-look';
+    if (goal.kind === 'refuse' && !mustLeave) return 'wanted-to-hide';
+    return food === 0 && hasWork(me.position) ? 'wanted-to-search' : null;
+  }
+
+  /** Keep an eye out for hidden sites. */
+  function lookAbout(): Decision {
+    return act(scene ? LEAVE : { type: 'scan' });
   }
 
   function randomIndex(reach: Reach, test: (tile: Position, steps: number) => boolean): number {
@@ -339,10 +460,9 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
   }
 }
 
-const awakeHours = ({ fatigue }: Contestant): number => fatigue / hoursToTicks(1);
+const isAsleep = ({ activity }: Sighting): boolean => activity?.action.type === 'sleep';
 
-const tieWith = ({ ties }: Contestant, id: ContestantId, friendly: boolean): boolean =>
-  ties.some((tie) => tie.with === id && isFriendly(tie.kind) === friendly);
+const awakeHours = ({ fatigue }: Contestant): number => fatigue / hoursToTicks(1);
 
 const step = ({ x, y }: Position, letter: string): Position => ({
   x: x + (letter === 'e' ? 1 : letter === 'w' ? -1 : 0),
@@ -357,10 +477,13 @@ function letterTowards(from: Position, to: Position): string {
   return to.y > from.y ? 's' : 'n';
 }
 
-/** Update the mind with how the last search went and where friends are. */
-function learn({ me, sites, nearby }: View, mind: Mind): Mind {
-  const friend = nearby.find(({ id }) => tieWith(me, id, true));
-  const known = friend ? { ...mind, friendSeenAt: friend.position } : mind;
+/** Update the mind with where they are, how the last search went and where companions are. */
+function learn({ me, sites, companions, leader }: View, mind: Mind): Mind {
+  const companion = companions.find(({ id }) => id === leader) ?? companions[0];
+  const looked = isIn(mind.looked, me.position)
+    ? mind.looked
+    : [...mind.looked, quadrantAt(me.position)];
+  const known = { ...mind, looked, companionSeenAt: companion?.position ?? mind.companionSeenAt };
   const { searched } = known;
   if (!searched) return known;
 

@@ -248,17 +248,181 @@ export interface Tie {
   with: ContestantId;
 }
 
-/** How an NPC tends to act. See `CONFIG.npc.temperaments`. */
+/** How an NPC tends to act, from their personality. See `CONFIG.npc.temperaments`. */
 export type Temperament = 'cautious' | 'bold' | 'restless';
 
-/** What an NPC remembers and intends. Sim internal. */
+/** Personality. Each runs from 0 to 100, where 50 is ordinary. */
+export type Trait = 'loyal' | 'generous' | 'bold' | 'calm' | 'trusting' | 'honest';
+export type Traits = Readonly<Record<Trait, number>>;
+
+/** What someone will not easily betray. */
+export type Value = 'family' | 'fairness' | 'no-killing' | 'own-life';
+
+export type GoalKind =
+  /** Live, whatever it costs others. */
+  | 'survive'
+  /** Get back to a child at home. */
+  | 'home'
+  /** Refuse to play: hide and hurt nobody. */
+  | 'refuse'
+  /** Find `target` and see them through this. */
+  | 'protect'
+  /** Not to spend the last days alone. */
+  | 'company'
+  /** Get off the island. */
+  | 'escape'
+  /** Find out who is behind this. */
+  | 'truth'
+  /** Settle a score with `target`. */
+  | 'score';
+
+export interface Goal {
+  kind: GoalKind;
+  target: ContestantId | null;
+}
+
+/** How someone feels about another. The other may feel quite differently. */
+export interface Feeling {
+  /** From -100 to 100. */
+  affection: number;
+  /** From -100 to 100. */
+  trust: number;
+  /** From 0 to 100. */
+  fear: number;
+}
+
+/** Something that `who` did for or to the one remembering, except for `death`. */
+export type MemoryKind =
+  /** Spent a day at their side. */
+  | 'stood-by'
+  | 'shared-food'
+  /** Gave them their last food. */
+  | 'gave-last-food'
+  | 'refused-food'
+  | 'argued'
+  | 'turned-away'
+  /** Left openly. */
+  | 'parted'
+  /** Left while they slept. */
+  | 'slipped-away'
+  | 'stole-food'
+  /** `who` is dead. */
+  | 'death';
+
+export interface Memory {
+  kind: MemoryKind;
+  who: ContestantId;
+  /** The last time it happened. */
+  time: Ticks;
+  /** How often it has. */
+  count: number;
+}
+
+/** One thing that weighed in a decision, and was true when it was made. */
+export type Reason =
+  | { type: 'trait'; trait: Trait; isHigh: boolean }
+  | { type: 'value'; value: Value }
+  | { type: 'goal'; goal: GoalKind; target: ContestantId | null }
+  | { type: 'feeling'; feeling: keyof Feeling; isHigh: boolean; toward: ContestantId }
+  | { type: 'memory'; memory: MemoryKind; of: ContestantId; time: Ticks }
+  | { type: 'need'; need: 'hungry' | 'no-food' | 'last-food' | 'plenty-of-food' }
+  | { type: 'situation'; situation: Situation; about: ContestantId | null };
+
+export type Situation =
+  /** Only one can live, and there are few days left. */
+  | 'days-running-out'
+  | 'stranger'
+  | 'used-to-company'
+  /** `about` is badly hurt and slows them down. */
+  | 'slowed-down'
+  /** `about` has more food than they do, which tempts those who would steal. */
+  | 'has-more-food'
+  /** `about` led them away from somewhere they wanted to search. */
+  | 'wanted-to-search'
+  /** `about` made them come out of hiding. */
+  | 'wanted-to-hide'
+  /** `about` was not looking for the person they want to find. */
+  | 'wanted-to-look';
+
+export type Clash = Extract<Situation, `wanted-${string}`>;
+
+/** What someone decided or what became of a group, for the story after the run. */
+export interface HistoryEntry {
+  time: Ticks;
+  who: ContestantId;
+  type: DecisionKind | HappeningKind;
+  /** Who else it concerns. */
+  with: readonly ContestantId[];
+  /** Most important first. At least one for a decision, none for a happening. */
+  reasons: readonly Reason[];
+}
+
+export type DecisionKind =
+  | 'joined'
+  /** Turned down someone who wanted to join. */
+  | 'refused'
+  /** Did not want to join someone they noticed. Only noted when the main reason is a new one. */
+  | 'kept-away'
+  /** Weighed the group and stayed. */
+  | 'stayed'
+  /** Not ready to leave, but said what they think. */
+  | 'argued'
+  | 'parted'
+  /** Made up their mind to leave without telling. `slipped-away` or `stole-food` follows, or not. */
+  | 'planned-to-leave'
+  | 'slipped-away'
+  /** Slipped away with the food of `with`. */
+  | 'stole-food'
+  | 'shared-food'
+  | 'gave-last-food'
+  /** Would not give food to `with`, who had none. */
+  | 'refused-food'
+  /** Took on the goal they have now, since `with` is dead. */
+  | 'changed-goal';
+
+export type HappeningKind =
+  /** Lost track of the group. */
+  | 'lost'
+  /** Died as part of a group. */
+  | 'died';
+
+/** People who travel together. */
+export interface Group {
+  /** In order of id. At least two. */
+  members: readonly ContestantId[];
+  leader: ContestantId;
+}
+
+/** Why someone would think again about the company they keep. */
+export type Concern = 'new-day' | 'food-short' | 'slowed-down' | 'clash' | 'death';
+
+/** Who an NPC is, and what they remember and intend. Sim internal, and never for the UI. */
 export interface Mind {
-  temperament: Temperament;
+  traits: Traits;
+  value: Value;
+  goal: Goal;
+  /** How they felt about people to begin with. Memories come on top: see `feelingToward`. */
+  feelings: readonly (Feeling & { toward: ContestantId })[];
+  memories: readonly Memory[];
+  /** Has decided to leave the group as soon as the others sleep. */
+  plan: { type: 'slipped-away' | 'stole-food'; reasons: readonly Reason[] } | null;
+  /** The last day on which each concern made them think again. */
+  weighed: Readonly<Partial<Record<Concern, number>>>;
+  /** What they disagree with the leader about, until they have weighed it. */
+  clash: Clash | null;
+  /** Why they last kept away from someone. */
+  keptAwayFor: Reason | null;
+  /** When they last asked for food. */
+  askedAt: Ticks | null;
+  /** The last day whose dawn announcement they have taken in. */
+  newsDay: number;
+  /** Quadrants where they have looked for the person they want to find. */
+  looked: readonly Position[];
   /** Steps left to where they are going, one letter each: n, e, s or w. */
   route: string;
   /** Whether they missed which areas close next, and the dawn until which that holds. */
   announcement: { isMissed: boolean; until: Ticks };
-  /** How long to wait outside the base for a friend. Null before leaving it. */
+  /** How long to wait outside the base for someone. Null before leaving it. */
   lingerUntil: Ticks | null;
   /** Whether they have left the surroundings of the base in a direction of their own. */
   hasScattered: boolean;
@@ -270,8 +434,8 @@ export interface Mind {
   foraged: readonly { position: Position; range: number }[];
   /** Ids of sites they have given up on. */
   finishedSites: readonly number[];
-  /** Where to look for a friend they were with. */
-  friendSeenAt: Position | null;
+  /** Where to look for a companion who is out of sight. */
+  companionSeenAt: Position | null;
 }
 
 /** Two contestants coming within `CONFIG.contact.distance`. One approach is recorded once. */
@@ -306,7 +470,10 @@ export interface Contestant {
    * by inspecting people, which is not possible yet.
    */
   ties: readonly Tie[];
-  /** Null for the player, and for anyone whose turns are taken from outside. Not for the UI. */
+  /**
+   * Null for the player, and for anyone whose turns are taken from outside. Holds personality, goal,
+   * feelings and memories. Like ties, the UI must not show any of it or let it be worked out.
+   */
   mind: Mind | null;
   /** When they are sent out of the base. Until then they cannot act or be met. */
   departsAt: Ticks;
@@ -364,6 +531,10 @@ export interface GameState {
   contacts: readonly Contact[];
   /** Not for the UI: it tells who noticed the player. */
   meetings: readonly Meeting[];
+  /** Not for the UI. The player's own companions will need a way to be shown. */
+  groups: readonly Group[];
+  /** What people decided and why, oldest first. Not for the UI before the run is over. */
+  history: readonly HistoryEntry[];
   /** Keep going after the player dies, until one contestant is left or time runs out. */
   outlivesPlayer: boolean;
   /** Null while the run is going. Once set, nothing in the state changes any more. */
@@ -375,6 +546,7 @@ export interface DraftState extends GameState {
   sites: Site[];
   contestants: Contestant[];
   contacts: Contact[];
+  history: HistoryEntry[];
   traces: Record<PlaceId, Trace>;
 }
 

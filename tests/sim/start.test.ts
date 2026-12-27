@@ -123,7 +123,9 @@ describe('departures', () => {
   });
 
   it('stop the clock for each contestant in turn, even while everyone out is busy', () => {
-    const { state, events, turns } = sendAllOut(full);
+    // Without minds, or friends would wake each other up.
+    const contestants = full.contestants.map((c) => ({ ...c, mind: null }));
+    const { state, events, turns } = sendAllOut({ ...full, contestants });
     const order = departureOrder(full);
     expect(turns).toEqual(order.map((id, place) => [id, place * GAP]));
     expect(events.filter(({ type }) => type === 'departed')).toEqual(

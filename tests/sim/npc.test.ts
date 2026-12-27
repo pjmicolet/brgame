@@ -22,7 +22,9 @@ import {
   type Position,
   type Temperament,
   type Tie,
+  type Traits,
 } from '../../src/sim/index.ts';
+import { createCharacter } from '../../src/sim/character.ts';
 import { nearbyContestants, updateContacts } from '../../src/sim/contacts.ts';
 import { setUpGame } from '../../src/sim/game.ts';
 import { createMind, decide, viewOf } from '../../src/sim/npc.ts';
@@ -71,11 +73,20 @@ const draftOf = (state: GameState): DraftState => ({
   traces: {},
   contacts: [],
   meetings: [],
+  history: [],
 });
 
+const ORDINARY = { loyal: 50, generous: 50, bold: 50, calm: 50, trusting: 50, honest: 50 };
+const TRAITS_OF: Record<Temperament, Traits> = {
+  cautious: { ...ORDINARY, calm: 80 },
+  bold: { ...ORDINARY, bold: 80 },
+  restless: { ...ORDINARY, calm: 20 },
+};
+/** One that changes nothing about where they go, with no base on the map. */
+const NO_GOAL = { kind: 'truth', target: null } as const;
+
 const mindOf = (temperament: Temperament) => ({
-  ...createMind(createRng(1, 0)),
-  temperament,
+  ...createMind({ traits: TRAITS_OF[temperament], value: 'fairness', goal: NO_GOAL, feelings: [] }),
   lingerUntil: 0,
   hasScattered: true,
 });
@@ -148,7 +159,7 @@ describe('what an NPC knows', () => {
     const state = accept(step(game, { type: 'sleep', hours: 10 }));
     for (const { id, position } of state.contestants) {
       const view = viewOf(state, id);
-      expect(Object.keys(view).sort()).toEqual(['map', 'me', 'nearby', 'scene', 'sites', 'time', 'zones']);
+      expect(Object.keys(view).sort()).toEqual(['companions', 'leader', 'map', 'me', 'nearby', 'scene', 'sites', 'time', 'zones']);
       expect(view.sites).toEqual(visibleSites(state, id));
       expect(view.scene).toEqual(visibleScene(state, id));
       for (const other of view.nearby) {
@@ -160,7 +171,7 @@ describe('what an NPC knows', () => {
 
   it('is not changed by deciding', () => {
     const view = deepFreeze(viewOf(game, 7));
-    const mind = deepFreeze(createMind(createRng(3, 0)));
+    const mind = deepFreeze(createMind(createCharacter(createRng(3, 0), [])));
     const first = decide(view, mind, createRng(1, 0));
     expect(decide(view, mind, createRng(1, 0))).toEqual(first);
   });
@@ -215,26 +226,30 @@ describe('behaviour', () => {
     expect(choose({ ...state, zones: { active, announced: [] } })).not.toEqual(east);
   });
 
-  it('keeps friends together for days, and rivals apart', { timeout: 30_000 }, () => {
-    const shareTogether = (kind: Tie['kind']) => {
+  it('keeps a group together for days, and those who dislike each other apart', { timeout: 30_000 }, () => {
+    const shareTogether = (affection: number, tie: Tie['kind'], isGroup: boolean) => {
+      const mind = (temperament: Temperament, toward: number) => ({
+        ...mindOf(temperament),
+        feelings: [{ toward, affection, trust: affection, fear: 0 }],
+      });
       const start = meadow([
         { position: { x: 5, y: 5 } },
-        { position: at, mind: mindOf('bold'), ties: [{ kind, with: 2 }] },
-        { position: { x: 57, y: 56 }, mind: mindOf('restless'), ties: [{ kind, with: 1 }] },
+        { position: at, mind: mind('bold', 2), ties: [{ kind: tie, with: 2 }] },
+        { position: { x: 57, y: 56 }, mind: mind('restless', 1), ties: [{ kind: tie, with: 1 }] },
       ]);
+      const groups = isGroup ? [{ members: [1, 2], leader: 1 }] : [];
       let together = 0;
       let steps = 0;
-      const meetings = [{ between: [1, 2] as const, aware: [1, 2], hasLooked: true }];
-      wait({ ...start, meetings }, 48, (state) => {
+      wait({ ...start, groups }, 48, (state) => {
         const [, a, b] = state.contestants as [Contestant, Contestant, Contestant];
         steps++;
-        if (gap(a.position, b.position) <= CONFIG.contact.endDistance) together++;
+        if (gap(a.position, b.position) <= CONFIG.social.sight) together++;
         return state;
       });
       return together / steps;
     };
-    expect(shareTogether('friend')).toBeGreaterThan(0.6);
-    expect(shareTogether('rival')).toBeLessThan(0.3);
+    expect(shareTogether(80, 'friend', true)).toBeGreaterThan(0.8);
+    expect(shareTogether(-80, 'rival', false)).toBeLessThan(0.4);
   });
 });
 
@@ -363,19 +378,6 @@ describe('contacts', () => {
     expect([...outcomes].sort()).toEqual(['', '0', '0,1', '1']);
   });
 
-  it('let a friend who notices make themselves known', () => {
-    const friends = meadow([{ position: { x: 1, y: 1 } }, ...[2, 1].map((other) => ({
-      position: home,
-      ties: [{ kind: 'friend', with: other } as const],
-    }))]);
-    for (let i = 0; i < 100; i++) {
-      const draft = draftOf({ ...friends, rng: { a: i, b: i * 7919, c: 5, d: 1 } });
-      updateContacts(draft, 1);
-      const [contact] = draft.contacts;
-      expect(draft.meetings[0]?.aware).toEqual(contact?.noticedBy.length ? [1, 2] : []);
-    }
-  });
-
   it('do not go through the walls of a building', () => {
     const lot = game.sites.find((site) => site.kind === 'lot');
     if (!lot) throw new Error('No lot');
@@ -386,7 +388,8 @@ describe('contacts', () => {
     const meet = (a: Partial<Contestant>, b: Partial<Contestant>) => noticing([a, b], { map, sites })[1];
     expect(meet(inside(0), inside(1))).toBe(0);
     expect(meet(inside(0), outside)).toBe(0);
-    near(meet(inside(1), inside(1)), (noticePercent * openPercent.room) / 100);
+    const { mostPercent } = CONFIG.contact;
+    near(meet(inside(1), inside(1)), Math.min(mostPercent, (noticePercent * openPercent.room) / 100));
 
     // Coming into the same room later is still the same approach.
     const start = meadow([{ ...inside(0) }, { ...inside(1) }]);

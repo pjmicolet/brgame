@@ -236,13 +236,135 @@ export const CONFIG = {
     /** Placeholder: tiles beyond which a meeting is over. */
     endDistance: 8,
     /** Placeholder: odds of noticing someone who walks past in the open, at 100% perception. */
-    noticePercent: 25,
+    noticePercent: 28,
     /** Placeholder: the odds never go above this. */
     mostPercent: 95,
     /** Placeholder: how what they are doing changes the odds of being noticed. */
     conspicuousPercent: { leavingBase: 300, walking: 100, searching: 60, resting: 45, sleeping: 30 },
     /** Placeholder: how much the ground they are on lets others see. A room is small. */
     openPercent: { field: 100, beach: 110, hill: 90, forest: 55, sea: 0, mountain: 0, room: 350 },
+  },
+  /** Placeholder: everything about who NPCs are. */
+  character: {
+    traits: { min: 5, max: 95 },
+    /** Bold enough, or else not calm enough, makes for a temperament. The rest are cautious. */
+    temperament: { boldFrom: 62, restlessBelow: 50 },
+    values: [
+      { type: 'family', weight: 3 },
+      { type: 'fairness', weight: 3 },
+      { type: 'no-killing', weight: 3 },
+      { type: 'own-life', weight: 3 },
+    ],
+    /** How common each goal is, and the trait that makes it more likely when high, or when low. */
+    goals: [
+      { type: 'survive', weight: 3, trait: 'generous', isHigh: false },
+      { type: 'home', weight: 2, trait: 'loyal', isHigh: true },
+      { type: 'refuse', weight: 2, trait: 'bold', isHigh: false },
+      { type: 'company', weight: 2, trait: 'trusting', isHigh: true },
+      { type: 'escape', weight: 2, trait: 'bold', isHigh: true },
+      { type: 'truth', weight: 2, trait: 'honest', isHigh: true },
+    ],
+    /** Chance of a goal that is about the person they are tied to, by the kind of tie. */
+    protectPercent: { family: 60, partner: 55, friend: 25, coworker: 5, ex: 5, rival: 0 },
+    scorePercent: { family: 0, partner: 0, friend: 0, coworker: 0, ex: 25, rival: 45 },
+    /** How people feel about someone they are tied to, before their own share of `spread`. */
+    tieFeelings: {
+      family: { affection: 65, trust: 55, fear: 0 },
+      partner: { affection: 70, trust: 55, fear: 0 },
+      friend: { affection: 50, trust: 45, fear: 0 },
+      coworker: { affection: 15, trust: 20, fear: 0 },
+      ex: { affection: 5, trust: 0, fear: 5 },
+      rival: { affection: -50, trust: -40, fear: 25 },
+    },
+    tieSpread: 30,
+    /** First impressions of a stranger vary this much either way. */
+    strangerSpread: 20,
+    /** Most strangers whose first impression they keep. */
+    strangersRemembered: 12,
+  },
+  /** Placeholder: what each kind of memory does to feelings, and how long until half is left. */
+  memories: {
+    most: 16,
+    /** Something that keeps happening counts up to this many times. */
+    mostTimes: 4,
+    kinds: {
+      'stood-by': { affection: 5, trust: 6, fear: -2, halfLifeHours: 96 },
+      'shared-food': { affection: 12, trust: 10, fear: 0, halfLifeHours: 72 },
+      'gave-last-food': { affection: 30, trust: 25, fear: -5, halfLifeHours: 200 },
+      'refused-food': { affection: -15, trust: -15, fear: 0, halfLifeHours: 48 },
+      argued: { affection: -10, trust: -6, fear: 3, halfLifeHours: 24 },
+      'turned-away': { affection: -8, trust: -8, fear: 0, halfLifeHours: 48 },
+      parted: { affection: -8, trust: -8, fear: 0, halfLifeHours: 72 },
+      'slipped-away': { affection: -25, trust: -45, fear: 0, halfLifeHours: 120 },
+      'stole-food': { affection: -50, trust: -80, fear: 15, halfLifeHours: 200 },
+      death: { affection: 0, trust: 0, fear: 0, halfLifeHours: 96 },
+    },
+  },
+  /**
+   * Placeholder: how NPCs decide about company. Everything that matters adds to or takes from a
+   * score, and zero or more means yes. Percentages are of a trait's distance from 50, of a feeling
+   * or of a memory's effect.
+   */
+  social: {
+    maxGroup: 3,
+    /** Tiles within which companions keep an eye on each other. */
+    sight: 16,
+    /** How far from the leader the others go to find food. */
+    forageRange: 12,
+    /** Reasons kept for each decision. */
+    reasons: 3,
+    /** Reasons that weigh less than this share of the main one are not worth mentioning. */
+    minorReasonPercent: 20,
+    /** From this much affection on, people look for each other and wake each other up. */
+    fondFrom: 25,
+    /** What a goal adds for joining and staying, and how much of the pressure of time it lets in. */
+    goals: {
+      survive: { join: -15, stay: -22, share: -20, pressurePercent: 130, foodWanted: 2 },
+      home: { join: -8, stay: -5, share: -5, pressurePercent: 120, foodWanted: 1 },
+      refuse: { join: -12, stay: 6, share: 10, pressurePercent: 40, foodWanted: 0 },
+      /** For anyone but their target. */
+      protect: { join: -12, stay: -12, share: -10, pressurePercent: 80, foodWanted: 1 },
+      company: { join: 22, stay: 22, share: 10, pressurePercent: 25, foodWanted: 0 },
+      escape: { join: 12, stay: 10, share: 5, pressurePercent: 60, foodWanted: 0 },
+      truth: { join: 4, stay: -4, share: 0, pressurePercent: 90, foodWanted: 0 },
+      score: { join: -12, stay: -12, share: -5, pressurePercent: 100, foodWanted: 0 },
+    },
+    /** Instead of the above, towards the person that the goal is about. */
+    target: { protect: 60, score: -80 },
+    feelingPercent: { affection: 35, trust: 25, fear: -30 },
+    /** Fairness makes being refused food, and unequal treatment, count this much more. */
+    fairnessPercent: 200,
+    /** Towards family and partners, for those who value family. */
+    familyBonus: 20,
+    join: { stranger: -14, trustingPercent: 45, timidPercent: 25 },
+    stay: {
+      usedToCompany: 6,
+      loyalPercent: 45,
+      timidPercent: 25,
+      hungry: -22,
+      slowedDown: -28,
+      /** A death read out draws the trusting closer and drives the others apart. */
+      deathPercent: 35,
+      clash: -16,
+      /** For each item of food more that someone else has, up to a few, to those who would steal. */
+      temptation: -20,
+      temptingItems: 3,
+    },
+    /** Pressure is nothing up to this day, and grows evenly to all of it on the last. */
+    pressure: { fromDay: 2, most: -62, ownLifePercent: 135, noKillingPercent: 60 },
+    share: { generousPercent: 80, plenty: 20, last: -24, hungry: -18, fairness: 18, ownLife: -10 },
+    /** Above this, unhappiness only leads to an argument. */
+    argueFrom: -14,
+    /** Below this honesty they leave without a word, and below the next they may take food along. */
+    openFromHonest: 50,
+    stealBelow: { honest: 45, generous: 62, affection: 45 },
+    /** From this much fear on they do not dare to say it either. */
+    slipAwayFromFear: 35,
+    askEveryHours: 6,
+    /** Hurt enough to slow the others down. */
+    slowBelowHealthPercent: 60,
+    /** Extra hours to wait outside the base for someone they want to protect. */
+    protectLingerHours: 2,
   },
   /** Placeholder: everything about how NPCs behave. */
   npc: {
@@ -300,6 +422,11 @@ export const CONFIG = {
     wanderSteps: { min: 20, max: 60 },
     lookForFriendSteps: 20,
     avoidSteps: 20,
+    /** They keep away from people they feel this badly about, or fear this much. */
+    unwelcomeBelow: -20,
+    unwelcomeFromFear: 45,
+    /** How close those who want answers like to be to the base. */
+    nearBaseTiles: 28,
   },
   contestant: {
     /** Placeholder: the player, until character creation is designed. */
