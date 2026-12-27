@@ -10,7 +10,7 @@ export interface Rng {
 }
 
 /** Separate streams keep, say, map generation unaffected by changes to other seeded setup. */
-export const RNG_STREAM = { play: 0, map: 1, setup: 2 } as const;
+export const RNG_STREAM = { play: 0, map: 1, setup: 2, cast: 3, spectator: 4 } as const;
 
 const WARM_UP_ROUNDS = 15;
 
@@ -44,6 +44,11 @@ export function nextInt(rng: Rng, bound: number): number {
   let value = nextUint32(rng);
   while (value >= limit) value = nextUint32(rng);
   return value % bound;
+}
+
+/** Uniform integer from `min` to `max`, both included. */
+export function between(rng: Rng, min: number, max: number): number {
+  return min + nextInt(rng, max - min + 1);
 }
 
 /** Uniform float in [0, 1). */

@@ -113,7 +113,15 @@ export function completeAction(
     case 'search': {
       const { found, ...rest } = search(draft, { ...contestant, fatigue });
       const discovered = [...contestant.discovered, ...rest.discovered];
-      update({ items: found ? [...contestant.items, found] : contestant.items, discovered, fatigue });
+      update({
+        items: found ? [...contestant.items, found] : contestant.items,
+        discovered,
+        fatigue,
+        mind: contestant.mind && {
+          ...contestant.mind,
+          searched: { found: found !== null, pickedClean: rest.pickedClean },
+        },
+      });
       return [{ type: 'searched', contestantId, found, ...rest }];
     }
     case 'scan': {

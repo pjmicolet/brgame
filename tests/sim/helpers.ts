@@ -1,4 +1,10 @@
-import type { Contestant, GameState, Item, StepResult } from '../../src/sim/index.ts';
+import {
+  createGame,
+  type Contestant,
+  type GameState,
+  type Item,
+  type StepResult,
+} from '../../src/sim/index.ts';
 
 /** Freeze a state all the way down, so any attempt to mutate it throws. */
 export function deepFreeze<T>(value: T): T {
@@ -12,6 +18,9 @@ export function deepFreeze<T>(value: T): T {
 export function roundTrip<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
+
+/** A game with nobody but the player, who can act from the start. */
+export const soloGame = (seed: number): GameState => createGame(seed, { contestants: 1 });
 
 /** Copy a state with one contestant changed. */
 export function patchContestant(

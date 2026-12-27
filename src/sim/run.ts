@@ -34,8 +34,9 @@ export function breakDawn(draft: DraftState): GameEvent[] {
   const dead = draft.contestants
     .filter(({ death }) => death && death.time >= lastDawn && death.time < draft.time)
     .map(({ id }) => id);
+  const remaining = draft.contestants.filter(isAlive).length;
 
-  const events: GameEvent[] = [{ type: 'dawn', day, active, announced, dead }];
+  const events: GameEvent[] = [{ type: 'dawn', day, active, announced, dead, remaining }];
   for (const { id } of draft.contestants) events.push(...killIfInZone(draft, id));
   events.push(...endIfDecided(draft, events));
   if (draft.outcome === null) events.push(...wakeEndangered(draft));
@@ -83,6 +84,7 @@ export function starve(draft: DraftState): GameEvent[] {
 function kill(draft: DraftState, id: ContestantId, cause: DeathCause): GameEvent[] {
   const contestant = draft.contestants[id] as Contestant;
   const death = { cause, time: draft.time };
+  draft.meetings = draft.meetings.filter((pair) => !pair.includes(id));
   draft.contestants[id] = { ...contestant, health: 0, activity: null, death };
   return [{ type: 'died', contestantId: id, cause }];
 }
@@ -98,8 +100,9 @@ export function endIfDecided(draft: DraftState, events: readonly GameEvent[]): G
 }
 
 /** The player's own death counts first, even if everyone else died at the same moment. */
-function decidedOutcome({ contestants, playerId }: DraftState): Outcome | null {
+function decidedOutcome({ contestants, playerId, outlivesPlayer }: DraftState): Outcome | null {
   const alive = contestants.filter(isAlive);
+  if (outlivesPlayer && alive.length > 1) return null;
   if (!alive.some(({ id }) => id === playerId)) return 'died';
   return alive.length === 1 ? 'sole-survivor' : null;
 }

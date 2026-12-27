@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   CONFIG,
-  createGame,
   isWalkable,
   quadrantAt,
   siteAt,
@@ -11,6 +10,7 @@ import {
   type SiteKind,
   type Terrain,
 } from '../../src/sim/index.ts';
+import { soloGame } from './helpers.ts';
 import { generateIsland } from '../../src/sim/island.ts';
 
 const SEEDS = 500;
@@ -108,6 +108,6 @@ describe('island generation', () => {
   });
 
   it('puts the player on the start tile', () => {
-    expect(createGame(42).contestants[0]?.position).toEqual(generateIsland(42).start);
+    expect(soloGame(42).contestants[0]?.position).toEqual(generateIsland(42).start);
   });
 });

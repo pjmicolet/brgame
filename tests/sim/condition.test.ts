@@ -3,7 +3,6 @@ import {
   actionCost,
   CONFIG,
   createContestant,
-  createGame,
   hunger,
   isExhausted,
   isInAnnouncedZone,
@@ -22,7 +21,7 @@ import {
   type Position,
   type StepResult,
 } from '../../src/sim/index.ts';
-import { accept, deepFreeze, FOOD, patchContestant, playerOf, roundTrip, WEAPON, WELL_FED } from './helpers.ts';
+import { accept, deepFreeze, patchContestant, playerOf, roundTrip, soloGame, FOOD, WEAPON, WELL_FED } from './helpers.ts';
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -32,7 +31,7 @@ const TIRED = tiredAfterHours * HOUR;
 const LIMIT = exhaustedAfterHours * HOUR;
 const HALFWAY = (TIRED + LIMIT) / 2;
 
-const game = deepFreeze(createGame(42));
+const game = deepFreeze(soloGame(42));
 const base = createContestant(0, { x: 0, y: 0 });
 const SCAN: Action = { type: 'scan' };
 const REST: Action = { type: 'rest' };

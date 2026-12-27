@@ -1,6 +1,8 @@
 import { actionCost, checkAction, collapse, completeAction } from './actions.ts';
 import { clockAt, startOfDay } from './clock.ts';
 import { hasDeparted, isAlive, isExhausted, nextHungerLoss } from './condition.ts';
+import { updateContacts } from './contacts.ts';
+import { decide, viewOf } from './npc.ts';
 import { breakDawn, endIfDecided, killIfInZone, starve } from './run.ts';
 import type {
   Action,
@@ -21,35 +23,72 @@ export function nextActor(state: GameState): ContestantId | null {
   return state.contestants.find(isFree)?.id ?? null;
 }
 
-/** Take the player's action. The returned state is the next moment the clock needs a decision. */
+/**
+ * Take the player's action, then let the NPCs act until the player can again. The events are only
+ * those the player is part of, along with dawns and the end of the run.
+ */
 export function step(state: GameState, action: Action): StepResult {
-  return takeTurn(state, state.playerId, action);
+  const result = takeTurn(state, state.playerId, action);
+  if (!result.ok) return result;
+  const rest = playNpcs(result.state);
+  const events = [...result.events, ...rest.events].filter(
+    (event) => !('contestantId' in event) || event.contestantId === state.playerId,
+  );
+  return { ok: true, state: rest.state, events };
 }
 
-/** Take one contestant's action. The player and NPCs both go through here. */
+/** Take one contestant's action. The player and NPCs both go through the same checks and costs. */
 export function takeTurn(state: GameState, id: ContestantId, action: Action): StepResult {
-  const actor = state.contestants[id];
-  const reason = checkTurn(state, actor, action);
-  if (reason !== null || actor === undefined) {
-    return { ok: false, state, reason: reason ?? 'unknown-contestant' };
-  }
+  const draft = copyState(state);
+  const events: GameEvent[] = [];
+  const reason = act(draft, id, action, events);
+  return reason === null ? { ok: true, state: draft, events } : { ok: false, state, reason };
+}
 
-  const draft: DraftState = {
+/** Let NPCs act until someone without a mind of their own is free, or the run ends. */
+export function playNpcs(state: GameState): { state: GameState; events: GameEvent[] } {
+  const draft = copyState(state);
+  const events: GameEvent[] = [];
+  advanceClock(draft, events);
+  for (let id = nextActor(draft); id !== null; id = nextActor(draft)) {
+    const npc = draft.contestants[id] as Contestant;
+    if (!npc.mind) break;
+    const { action, mind } = decide(viewOf(draft, id), npc.mind, draft.rng);
+    draft.contestants[id] = { ...npc, mind };
+    const reason = act(draft, id, action, events);
+    if (reason !== null) throw new Error(`NPC ${id} chose ${JSON.stringify(action)}: ${reason}`);
+  }
+  return { state: draft, events };
+}
+
+/** Everything that changes during a turn is replaced rather than edited, except these lists. */
+function copyState(state: GameState): DraftState {
+  return {
     ...state,
     rng: { ...state.rng },
     sites: [...state.sites],
     contestants: [...state.contestants],
+    contacts: [...state.contacts],
   };
+}
+
+/** Start an action and run the clock, adding to `events`. Returns why not, if it is rejected. */
+function act(
+  draft: DraftState,
+  id: ContestantId,
+  action: Action,
+  events: GameEvent[],
+): RejectionReason | null {
+  const actor = draft.contestants[id];
+  const reason = checkTurn(draft, actor, action);
+  if (reason !== null || actor === undefined) return reason ?? 'unknown-contestant';
+  const endsAt = draft.time + actionCost(actor, action);
   draft.contestants[id] = {
     ...actor,
-    activity: {
-      action: { ...action },
-      startedAt: state.time,
-      endsAt: state.time + actionCost(actor, action),
-    },
+    activity: { action: { ...action }, startedAt: draft.time, endsAt },
   };
-  const events = advanceClock(draft);
-  return { ok: true, state: draft, events };
+  advanceClock(draft, events);
+  return null;
 }
 
 function checkTurn(
@@ -73,8 +112,7 @@ function checkTurn(
  * quadrant must therefore be finished before dawn, and a step that ends at dawn is judged by the
  * new day's zones. Activities ending together count as simultaneous when deciding the outcome.
  */
-function advanceClock(draft: DraftState): GameEvent[] {
-  const events: GameEvent[] = [];
+function advanceClock(draft: DraftState, events: GameEvent[]): void {
   while (draft.outcome === null && nextActor(draft) === null) {
     const nextDawn = startOfDay(clockAt(draft.time).day + 1);
     const next = draft.contestants
@@ -86,13 +124,13 @@ function advanceClock(draft: DraftState): GameEvent[] {
     if (draft.outcome === null) events.push(...departures(draft));
     if (draft.outcome === null) events.push(...finishActivities(draft));
   }
-  return events;
 }
 
-const departures = (draft: DraftState): GameEvent[] =>
-  draft.contestants
+function departures(draft: DraftState): GameEvent[] {
+  return draft.contestants
     .filter((contestant) => isAlive(contestant) && contestant.departsAt === draft.time)
-    .map(({ id }) => ({ type: 'departed', contestantId: id }));
+    .flatMap(({ id }) => [{ type: 'departed', contestantId: id }, ...updateContacts(draft, id)]);
+}
 
 /**
  * Finish every activity due now, in order of id, then see whether that settled the run. Exhaustion
@@ -107,6 +145,7 @@ function finishActivities(draft: DraftState): GameEvent[] {
     const freed = { ...contestant, activity: null };
     draft.contestants[id] = freed;
     events.push(...completeAction(draft, freed, activity), ...killIfInZone(draft, id));
+    if (activity.action.type === 'move') events.push(...updateContacts(draft, id));
 
     const now = draft.contestants[id];
     if (!now || !isAlive(now) || !isExhausted(now)) continue;

@@ -1,5 +1,6 @@
-import { actionCost, checkAction, neighbour, slowestCost } from './actions.ts';
+import { actionCost, checkAction, collapse, neighbour, slowestCost } from './actions.ts';
 import { clockAt, hoursToTicks, startOfDay } from './clock.ts';
+import { isExhausted } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { neighbours, tilesWhere, toPosition } from './grid.ts';
 import { isWalkable, quadrantAt, terrainAt } from './map.ts';
@@ -31,18 +32,26 @@ function isInside(zones: readonly Position[], position: Position): boolean {
 /**
  * Whether a kill zone would kill this contestant if they started this action now. It covers zones
  * that activate at a dawn during the action, or at the very moment it ends, and stepping into a
- * zone. It does not look past the action, at a collapse that may follow it. False for an action
- * that would be rejected.
+ * zone. It also covers collapsing from exhaustion right after the action and sleeping through the
+ * dawn, judged by current health. False for an action that would be rejected.
  */
 export function wouldDieInZone(state: GameState, contestant: Contestant, action: Action): boolean {
   if (contestant.collar !== 'live' || checkAction(state, contestant, action) !== null) return false;
   const { position } = contestant;
   const nextDawn = startOfDay(clockAt(state.time).day + 1);
-  const crossesDawn = state.time + actionCost(contestant, action) >= nextDawn;
+  const cost = actionCost(contestant, action);
+  const endsAt = state.time + cost;
+  const crossesDawn = endsAt >= nextDawn;
   if (crossesDawn && isInAnnouncedZone(state, position)) return true;
 
   const end = action.type === 'move' ? (neighbour(position, action.direction) ?? position) : position;
-  return crossesDawn ? isInAnnouncedZone(state, end) : isInActiveZone(state, end);
+  if (crossesDawn) return isInAnnouncedZone(state, end);
+  if (isInActiveZone(state, end)) return true;
+
+  const after = { ...contestant, fatigue: contestant.fatigue + cost };
+  if (action.type === 'sleep' || !isExhausted(after)) return false;
+  const wakesAt = collapse(after, endsAt).activity?.endsAt ?? endsAt;
+  return wakesAt >= nextDawn && isInAnnouncedZone(state, end);
 }
 
 /** Quadrants with at least one walkable tile. Only these can become kill zones. */

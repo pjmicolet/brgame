@@ -171,10 +171,115 @@ export const CONFIG = {
     /** Placeholder: food in each food source, inclusive. */
     foodItems: { min: 1, max: 3 },
   },
+  cast: {
+    /** The player included. */
+    size: 50,
+    minAge: 18,
+    maxAge: 70,
+    /** Share of the NPCs with a tie to another NPC. */
+    tiedPercent: 33,
+    /** Placeholder: chance that a tie is between three people rather than two. */
+    triosPercent: 20,
+    /** Placeholder: how common each kind of tie is. */
+    tieKinds: [
+      { type: 'family', weight: 3 },
+      { type: 'partner', weight: 3 },
+      { type: 'ex', weight: 2 },
+      { type: 'friend', weight: 4 },
+      { type: 'coworker', weight: 3 },
+      { type: 'rival', weight: 2 },
+    ],
+    trioKinds: [
+      { type: 'family', weight: 1 },
+      { type: 'friend', weight: 1 },
+      { type: 'coworker', weight: 1 },
+    ],
+    /** Placeholder: most years between siblings, and between a parent and child. */
+    siblingAgeGap: 10,
+    parentAgeGap: { min: 20, max: 38 },
+    /** Placeholder: chance that a family tie is a parent with children rather than siblings. */
+    parentPercent: 50,
+    /** Placeholder: most years between partners or exes. */
+    partnerAgeGap: 12,
+    sameSexPercent: 10,
+    partnerSameNamePercent: 50,
+    /** Placeholder: full health at the youngest and oldest age, and how far people differ. */
+    health: { young: 110, old: 70, spread: 8 },
+    /** Placeholder: each stat at the youngest and oldest age, from 1 to 10. */
+    skill: { young: 4, old: 8, spread: 2 },
+  },
+  contact: {
+    /** Placeholder: tiles within which two contestants know of each other. */
+    distance: 2,
+    /** Placeholder: tiles beyond which a meeting is over. */
+    endDistance: 4,
+  },
+  /** Placeholder: everything about how NPCs behave. */
+  npc: {
+    temperaments: {
+      cautious: {
+        /** Hours before an area closes when they set out to leave it, at full speed. */
+        leaveHours: 18,
+        /** Chance of settling down to sleep in a closing area without watching the time. */
+        carelessPercent: 5,
+        /** Hours awake after which they go to sleep, if it is night. */
+        sleepyAfterHours: 13,
+        /** Hours to wait outside the base for a friend. */
+        lingerHours: 0,
+        /** Items of food to carry before turning to other things. */
+        foodWanted: 4,
+        /** Chance of moving on when nothing needs doing, rather than resting or scanning. */
+        wanderPercent: 10,
+        avoidsStrangers: true,
+      },
+      bold: {
+        leaveHours: 2,
+        carelessPercent: 40,
+        sleepyAfterHours: 16,
+        lingerHours: 2,
+        foodWanted: 2,
+        wanderPercent: 35,
+        avoidsStrangers: false,
+      },
+      restless: {
+        leaveHours: 5,
+        carelessPercent: 20,
+        sleepyAfterHours: 17,
+        lingerHours: 1,
+        foodWanted: 3,
+        wanderPercent: 70,
+        avoidsStrangers: false,
+      },
+    },
+    /** People travelling together leave a closing area this many hours ahead. */
+    groupLeaveHours: 18,
+    eatWhenHoursLeft: 4,
+    sleep: { minHours: 5, maxHours: 9 },
+    /** Hours awake after which they sleep even by day. */
+    sleepAnywayAfterHours: 24,
+    /** Hours awake after which they sleep when the friend they follow does. */
+    sleepAlongAfterHours: 5,
+    restBelowHealthPercent: 60,
+    /** Searches without success before trying somewhere else. */
+    searchTries: 2,
+    /** Foraged spots that they avoid going back to. */
+    spotsRemembered: 8,
+    /** How far they move on from ground that someone else has foraged. */
+    pickedCleanRange: 8,
+    /** How far away they will go for food, when leaving the base, for a stroll, for a lost friend and to avoid someone. */
+    foodSteps: 24,
+    scatterSteps: { min: 20, max: 80 },
+    wanderSteps: { min: 20, max: 60 },
+    lookForFriendSteps: 20,
+    avoidSteps: 20,
+  },
   contestant: {
-    /** Placeholder: same for everyone until stat and age assignment is designed. */
+    /** Placeholder: the player, until character creation is designed. */
+    name: { given: 'Alex', family: 'Reed' },
+    age: 30,
+    sex: 'female',
     maxHealth: 100,
-    /** Placeholder: neutral value for every stat. */
+    /** Placeholder: the player's value for every stat. */
     stat: 5,
   },
 } as const;

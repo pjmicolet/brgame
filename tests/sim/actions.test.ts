@@ -3,7 +3,6 @@ import {
   actionCost,
   clockAt,
   CONFIG,
-  createGame,
   isWalkable,
   step,
   terrainAt,
@@ -13,7 +12,7 @@ import {
   type Position,
   type SiteKind,
 } from '../../src/sim/index.ts';
-import { accept, deepFreeze, patchContestant, playerOf, WEAPON, WELL_FED } from './helpers.ts';
+import { accept, deepFreeze, patchContestant, playerOf, soloGame, WEAPON, WELL_FED } from './helpers.ts';
 
 const HOUR = 3600;
 const STEP = 450;
@@ -25,8 +24,8 @@ const OFFSETS: Record<Direction, Position> = {
 };
 const DIRECTIONS = Object.keys(OFFSETS) as Direction[];
 /** Anywhere but the base, which cannot be searched. */
-const elsewhere = createGame(42).sites[0]?.position as Position;
-const game = deepFreeze(patchContestant(createGame(42), 0, { items: [], position: elsewhere }));
+const elsewhere = soloGame(42).sites[0]?.position as Position;
+const game = deepFreeze(patchContestant(soloGame(42), 0, { items: [], position: elsewhere }));
 
 const patch = (changes: Parameters<typeof patchContestant>[2], state: GameState = game) =>
   deepFreeze(patchContestant(state, state.playerId, changes));

@@ -3,7 +3,6 @@ import {
   actionCost,
   CONFIG,
   createContestant,
-  createGame,
   isInActiveZone,
   isInAnnouncedZone,
   isWalkable,
@@ -26,7 +25,7 @@ import {
 } from '../../src/sim/index.ts';
 import { createRng } from '../../src/sim/rng.ts';
 import { drawZones } from '../../src/sim/zones.ts';
-import { accept, deepFreeze, FOOD, patchContestant, playerOf, roundTrip, WELL_FED } from './helpers.ts';
+import { accept, deepFreeze, patchContestant, playerOf, roundTrip, soloGame, FOOD, WELL_FED } from './helpers.ts';
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -36,7 +35,7 @@ const sleep = (hours: number): Action => ({ type: 'sleep', hours });
 
 const key = ({ x, y }: Position) => `${x},${y}`;
 const sameQuadrant = (a: Position, b: Position) => key(quadrantAt(a)) === key(quadrantAt(b));
-const game = deepFreeze(createGame(42));
+const game = deepFreeze(soloGame(42));
 
 function walkableTiles(map: IslandMap): Position[] {
   const tiles: Position[] = [];
@@ -114,7 +113,7 @@ describe('zone schedule', () => {
         const dawn = eventsOf(result).find((event) => event.type === 'dawn');
         if (dawn) {
           expect(state.time).toBe((day - 1) * DAY);
-          expect(dawn).toEqual({ type: 'dawn', day, ...state.zones, dead: [] });
+          expect(dawn).toEqual({ type: 'dawn', day, ...state.zones, dead: [], remaining: 1 });
         }
       }
       expect(state.zones.active).toEqual(announced);
@@ -170,7 +169,7 @@ describe('escape guarantee', () => {
 
   it('holds from every safe tile on every day across 200 seeds', { timeout: 240_000 }, () => {
     for (let seed = 0; seed < 200; seed++) {
-      let state = patchContestant(createGame(seed), 0, { collar: 'disarmed', ...WELL_FED });
+      let state = patchContestant(soloGame(seed), 0, { collar: 'disarmed', ...WELL_FED });
       const tiles = walkableTiles(state.map);
       const onLand = new Set(tiles.map((tile) => key(quadrantAt(tile))));
       expect(new Set(landQuadrants(state.map).map(key))).toEqual(onLand);
@@ -288,12 +287,13 @@ describe('deaths in kill zones', () => {
       announced: [from],
     });
     let { state, events } = all(start, SCAN);
-    expect(events[0]).toMatchObject({ type: 'dawn', day: 2, dead: [1] });
+    // Contestant 2 dies at this very dawn, but is not read out yet and so still counts.
+    expect(events[0]).toMatchObject({ type: 'dawn', day: 2, dead: [1], remaining: 4 });
     expect(events[1]).toEqual({ type: 'died', contestantId: 2, cause: 'kill-zone' });
 
     state = { ...state, time: 2 * DAY - HOUR, zones: { active: [], announced: [] } };
     ({ state, events } = all(state, SCAN));
-    expect(events[0]).toMatchObject({ type: 'dawn', day: 3, dead: [2] });
+    expect(events[0]).toMatchObject({ type: 'dawn', day: 3, dead: [2], remaining: 3 });
     state = { ...state, time: 3 * DAY - HOUR, zones: { active: [], announced: [] } };
     expect(all(state, SCAN).events[0]).toMatchObject({ type: 'dawn', day: 4, dead: [] });
   });
@@ -418,6 +418,40 @@ describe('wouldDieInZone', () => {
     expect(wouldDieInZone(state, playerOf(state), action)).toBe(expected);
     const after = playerOf(accept(step(state, action)));
     expect(after.death?.cause === 'kill-zone').toBe(expected);
+  });
+
+  it('sees a collapse that would last through the closing', () => {
+    const limit = CONFIG.sleep.exhaustedAfterHours * HOUR;
+    const cases: [fatigue: number, time: number, announced: Position, expected: boolean][] = [
+      [limit - 1, DAY - 4 * HOUR, from, true],
+      [limit - 3 * HOUR, DAY - 4 * HOUR, from, false],
+      [limit - 1, DAY - 4 * HOUR, to, false],
+      [limit - 1, DAY - 12 * HOUR, from, false],
+    ];
+    for (const [fatigue, time, announced, expected] of cases) {
+      const state = setUp([{ position: from, fatigue }], { time, announced: [announced] });
+      expect(wouldDieInZone(state, playerOf(state), REST)).toBe(expected);
+      const after = playerOf(accept(step(state, REST)));
+      expect(after.death?.cause === 'kill-zone').toBe(expected);
+    }
+    // Collapsing right after the step into the closing area, and right after the step out of it.
+    const walker = { position: from, fatigue: limit - 1 };
+    const time = DAY - 4 * HOUR;
+    const into = setUp([walker], { time, announced: [to] });
+    const out = setUp([walker], { time, announced: [from] });
+    expect([into, out].map((state) => wouldDieInZone(state, playerOf(state), EAST))).toEqual([true, false]);
+  });
+
+  it('allows for a collapse that ends just before the closing', () => {
+    const fatigue = CONFIG.sleep.exhaustedAfterHours * HOUR;
+    const cost = actionCost({ ...createContestant(0, from), fatigue }, REST);
+    const total = cost + CONFIG.sleep.collapseHours * HOUR;
+    for (const [spare, expected] of [[0, true], [1, false]] as const) {
+      const time = DAY - total - spare;
+      const state = setUp([{ position: from, fatigue }], { time, announced: [from] });
+      expect(wouldDieInZone(state, playerOf(state), REST)).toBe(expected);
+      expect(playerOf(accept(step(state, REST))).death !== null).toBe(expected);
+    }
   });
 
   it('counts the extra time that injury takes', () => {

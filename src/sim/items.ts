@@ -26,14 +26,14 @@ export function createItem(type: ItemType, owner: ContestantId | null = null): I
   return { kind: KINDS[type], type, owner };
 }
 
-export type WeightedItems = readonly { type: ItemType; weight: number }[];
+export type Weighted<T> = readonly { type: T; weight: number }[];
 
 /** Pick one type at random. Twice the weight is twice as likely. */
-export function drawWeighted(rng: Rng, table: WeightedItems): ItemType {
+export function drawWeighted<T>(rng: Rng, table: Weighted<T>): T {
   let roll = nextInt(rng, table.reduce((sum, { weight }) => sum + weight, 0));
   for (const { type, weight } of table) {
     if (roll < weight) return type;
     roll -= weight;
   }
-  throw new Error('Empty item table');
+  throw new Error('Empty table');
 }

@@ -111,9 +111,67 @@ export interface Death {
   time: Ticks;
 }
 
+export type Sex = 'female' | 'male';
+
+export interface Name {
+  given: string;
+  family: string;
+}
+
+export type TieKind = 'family' | 'partner' | 'ex' | 'friend' | 'coworker' | 'rival';
+
+/** A relation to another contestant, who always has the same tie back. */
+export interface Tie {
+  kind: TieKind;
+  with: ContestantId;
+}
+
+/** How an NPC tends to act. See `CONFIG.npc.temperaments`. */
+export type Temperament = 'cautious' | 'bold' | 'restless';
+
+/** What an NPC remembers and intends. Sim internal. */
+export interface Mind {
+  temperament: Temperament;
+  /** Steps left to where they are going, one letter each: n, e, s or w. */
+  route: string;
+  /** How long to wait outside the base for a friend. Null before leaving it. */
+  lingerUntil: Ticks | null;
+  /** Whether they have left the surroundings of the base in a direction of their own. */
+  hasScattered: boolean;
+  /** How the search they just finished went. Null after anything else. */
+  searched: { found: boolean; pickedClean: boolean } | null;
+  /** Searches in a row without success on this spot. */
+  failures: number;
+  /** The last few areas that they foraged and will not go back to, oldest first. */
+  foraged: readonly { position: Position; range: number }[];
+  /** Ids of sites they have given up on. */
+  finishedSites: readonly number[];
+  /** Where to look for a friend they were with. */
+  friendSeenAt: Position | null;
+}
+
+/** Two contestants coming within `CONFIG.contact.distance`. One meeting is recorded once. */
+export interface Contact {
+  /** Lowest id first. */
+  between: readonly [ContestantId, ContestantId];
+  /** Where the one who arrived was standing. */
+  position: Position;
+  time: Ticks;
+}
+
 /** The player and NPCs are the same type. `GameState.playerId` says which one is the player. */
 export interface Contestant {
   id: ContestantId;
+  name: Name;
+  age: number;
+  sex: Sex;
+  /**
+   * The UI must not show these, or anything worked out from them. The player has to learn of a tie
+   * by inspecting people, which is not possible yet.
+   */
+  ties: readonly Tie[];
+  /** Null for the player, and for anyone whose turns are taken from outside. Not for the UI. */
+  mind: Mind | null;
   /** When they are sent out of the base. Until then they cannot act or be met. */
   departsAt: Ticks;
   position: Position;
@@ -162,6 +220,12 @@ export interface GameState {
   foraged: readonly ForagedSpot[];
   contestants: readonly Contestant[];
   zones: Zones;
+  /** Every contact so far, oldest first. Not for the UI, except those that involve the player. */
+  contacts: readonly Contact[];
+  /** Pairs who are close to each other now, lowest id first. */
+  meetings: readonly (readonly [ContestantId, ContestantId])[];
+  /** Keep going after the player dies, until one contestant is left or time runs out. */
+  outlivesPlayer: boolean;
   /** Null while the run is going. Once set, nothing in the state changes any more. */
   outcome: Outcome | null;
 }
@@ -170,6 +234,7 @@ export interface GameState {
 export interface DraftState extends GameState {
   sites: Site[];
   contestants: Contestant[];
+  contacts: Contact[];
 }
 
 export type RejectionReason =
@@ -212,6 +277,8 @@ export type ContestantEvent = { contestantId: ContestantId } & (
   /** Sleep cut short because the dawn announcement named the quadrant they are in. */
   | { type: 'woken'; cause: 'zone-announced' }
   | { type: 'died'; cause: DeathCause }
+  /** Someone came close to the player, or the player to them. Only sent for the player. */
+  | { type: 'contact'; otherId: ContestantId; position: Position }
 );
 
 /** Something that happened during a step, for the UI to describe. In the order it happened. */
@@ -226,6 +293,8 @@ export type GameEvent =
       announced: readonly Position[];
       /** Everyone who died since the last dawn. Those killed by this dawn's zones come tomorrow. */
       dead: readonly ContestantId[];
+      /** How many are left once `dead` is taken off, so it also counts this dawn's victims. */
+      remaining: number;
     }
   | { type: 'ended'; outcome: Outcome };
 

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   CONFIG,
-  createGame,
   departureOrder,
   hasDeparted,
   nextActor,
@@ -14,13 +13,14 @@ import {
   type ItemType,
 } from '../../src/sim/index.ts';
 import { createItem, drawWeighted } from '../../src/sim/items.ts';
+import { setUpGame } from '../../src/sim/game.ts';
 import { createRng } from '../../src/sim/rng.ts';
 import { accept, deepFreeze, patchContestant, playerOf, roundTrip } from './helpers.ts';
 
 const HOUR = 3600;
 const GAP = 120;
 const SLEEP: Action = { type: 'sleep', hours: 10 };
-const full = deepFreeze(createGame(42, { contestants: 50 }));
+const full = deepFreeze(setUpGame(42, { contestants: 50 }));
 
 /** Everyone sleeps as soon as they are out, until nobody is left inside. */
 function sendAllOut(start: GameState) {
@@ -37,12 +37,16 @@ function sendAllOut(start: GameState) {
   return { state, events, turns };
 }
 
-describe('createGame', () => {
-  it('creates only the player by default, who leaves at once', () => {
-    const game = createGame(42);
+describe('setUpGame', () => {
+  it('can create only the player, who leaves at once', () => {
+    const game = setUpGame(42, { contestants: 1 });
     expect(game.contestants).toHaveLength(1);
     expect(playerOf(game).departsAt).toBe(0);
     expect(nextActor(game)).toBe(0);
+  });
+
+  it('creates 50 contestants by default', () => {
+    expect(setUpGame(42)).toStrictEqual(full);
   });
 
   it('creates as many contestants as asked, all at the base', () => {
@@ -51,17 +55,17 @@ describe('createGame', () => {
       expect(contestant.id).toBe(id);
       expect(siteAt(full.sites, contestant.position)?.kind).toBe('base');
     });
-    expect(createGame(42, { contestants: 50 })).toStrictEqual(full);
+    expect(setUpGame(42, { contestants: 50 })).toStrictEqual(full);
     expect(roundTrip(full)).toStrictEqual(full);
   });
 
   it('gives the same island however many contestants there are', () => {
-    const one = createGame(42);
+    const one = setUpGame(42, { contestants: 1 });
     expect([one.map, one.sites, one.zones]).toEqual([full.map, full.sites, full.zones]);
   });
 
   it.each([0, -1, 1.5, Number.NaN])('refuses %d contestants', (contestants) => {
-    expect(() => createGame(42, { contestants })).toThrow(RangeError);
+    expect(() => setUpGame(42, { contestants })).toThrow(RangeError);
   });
 });
 
@@ -113,7 +117,7 @@ describe('departures', () => {
   it('put the player in any place', () => {
     const places = new Set<number>();
     for (let seed = 0; seed < 60; seed++) {
-      places.add(playerOf(createGame(seed, { contestants: 5 })).departsAt / GAP);
+      places.add(playerOf(setUpGame(seed, { contestants: 5 })).departsAt / GAP);
     }
     expect([...places].sort()).toEqual([0, 1, 2, 3, 4]);
   });
@@ -122,7 +126,7 @@ describe('departures', () => {
     const { state, events, turns } = sendAllOut(full);
     const order = departureOrder(full);
     expect(turns).toEqual(order.map((id, place) => [id, place * GAP]));
-    expect(events.slice(0, 49)).toEqual(
+    expect(events.filter(({ type }) => type === 'departed')).toEqual(
       order.slice(1).map((contestantId) => ({ type: 'departed', contestantId })),
     );
     expect(state.time).toBeGreaterThanOrEqual(49 * GAP);
@@ -151,13 +155,13 @@ describe('departures', () => {
 
 describe('the base', () => {
   it('is locked', () => {
-    const game = createGame(42);
+    const game = setUpGame(42, { contestants: 1 });
     expect(step(game, { type: 'search' })).toEqual({ ok: false, state: game, reason: 'locked' });
     expect(accept(step(game, { type: 'scan' })).time).toBe(HOUR);
   });
 
   it('is announced on day 1, so nobody can stay', () => {
-    const game = createGame(42);
+    const game = setUpGame(42, { contestants: 1 });
     let state: GameState = game;
     while (state.outcome === null) state = accept(step(state, SLEEP));
     expect(playerOf(state).death).toEqual({ cause: 'kill-zone', time: 24 * HOUR });

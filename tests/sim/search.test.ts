@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   CONFIG,
   createContestant,
-  createGame,
   siteAt,
   step,
   takeTurn,
@@ -16,7 +15,7 @@ import {
   type SiteKind,
   type Terrain,
 } from '../../src/sim/index.ts';
-import { accept, deepFreeze, FOOD, patchContestant, playerOf, roundTrip } from './helpers.ts';
+import { accept, deepFreeze, patchContestant, playerOf, roundTrip, soloGame, FOOD } from './helpers.ts';
 
 const HOUR = 3600;
 const NIGHT = 15 * HOUR;
@@ -26,7 +25,7 @@ const SEARCH: Action = { type: 'search' };
 const { stats } = createContestant(0, { x: 0, y: 0 });
 const skill = (survival: number) => ({ stats: { ...stats, survival } });
 
-const game = deepFreeze(createGame(42));
+const game = deepFreeze(soloGame(42));
 const { width, height } = game.map;
 const tiles: Position[] = Array.from({ length: width * height }, (_, i) => ({
   x: i % width,

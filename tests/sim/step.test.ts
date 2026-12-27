@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   createContestant,
-  createGame,
   nextActor,
   step,
   takeTurn,
   type Action,
   type GameState,
 } from '../../src/sim/index.ts';
-import { accept, deepFreeze, patchContestant, playerOf, roundTrip } from './helpers.ts';
+import { accept, deepFreeze, patchContestant, playerOf, roundTrip, soloGame } from './helpers.ts';
 
 const REST: Action = { type: 'rest' };
 const HOUR = 3600;
@@ -33,7 +32,7 @@ function playMixed(state: GameState, count: number): GameState {
 }
 
 function withContestants(count: number): GameState {
-  const game = createGame(1);
+  const game = soloGame(1);
   const start = playerOf(game).position;
   return {
     ...game,
@@ -43,14 +42,14 @@ function withContestants(count: number): GameState {
 
 describe('step', () => {
   it('gives identical state for the same seed and actions', () => {
-    const [first, last] = [playMixed(createGame(3), 60), playMixed(createGame(3), 60)];
+    const [first, last] = [playMixed(soloGame(3), 60), playMixed(soloGame(3), 60)];
     expect(first).toEqual(last);
-    expect(first.rng).not.toEqual(createGame(3).rng);
+    expect(first.rng).not.toEqual(soloGame(3).rng);
   });
 
   it('continues identically after a JSON round trip mid-run', () => {
     // Stop after one search, so searches that draw on the RNG are still to come.
-    const middle = playMixed(createGame(3), 1);
+    const middle = playMixed(soloGame(3), 1);
     const restored = roundTrip(middle);
     expect(restored).toStrictEqual(middle);
     const end = playMixed(middle, 60);
@@ -59,7 +58,7 @@ describe('step', () => {
   });
 
   it('does not mutate the state or action it is given', () => {
-    const state = deepFreeze(createGame(3));
+    const state = deepFreeze(soloGame(3));
     expect(accept(step(state, deepFreeze({ ...REST }))).time).toBe(HOUR);
     expect(state.time).toBe(0);
   });
@@ -67,7 +66,7 @@ describe('step', () => {
 
 describe('rejections', () => {
   it.each([null, undefined, {}, { type: 'fly' }, 'rest'])('rejects malformed action %j', (bad) => {
-    const state = deepFreeze(createGame(3));
+    const state = deepFreeze(soloGame(3));
     const result = step(state, bad as unknown as Action);
     expect(result).toEqual({ ok: false, state, reason: 'invalid-action' });
     expect(result.state).toBe(state);
@@ -82,20 +81,20 @@ describe('rejections', () => {
     { type: 'sleep', hours: Number.NaN },
     { type: 'sleep', hours: '8' as unknown as number },
   ])('rejects bad parameters %j', (bad) => {
-    const state = deepFreeze(createGame(3));
+    const state = deepFreeze(soloGame(3));
     const result = step(state, bad);
     expect(result).toEqual({ ok: false, state, reason: 'invalid-action' });
     expect(result.state).toBe(state);
   });
 
   it('rejects the dead', () => {
-    const state = patchContestant(createGame(3), 0, { health: 0 });
+    const state = patchContestant(soloGame(3), 0, { health: 0 });
     expect(step(state, REST)).toMatchObject({ ok: false, reason: 'dead' });
     expect(nextActor(state)).toBeNull();
   });
 
   it('rejects unknown contestants', () => {
-    expect(takeTurn(createGame(3), 1, REST)).toMatchObject({ reason: 'unknown-contestant' });
+    expect(takeTurn(soloGame(3), 1, REST)).toMatchObject({ reason: 'unknown-contestant' });
   });
 });
 
