@@ -21,6 +21,7 @@ export const RNG_STREAM = {
   tileLayout: 7,
   wildFood: 8,
   impressions: 9,
+  pasts: 10,
 } as const;
 
 const WARM_UP_ROUNDS = 15;

@@ -263,32 +263,114 @@ export const CONFIG = {
       partner: { affection: 70, trust: 55, fear: 0 },
       friend: { affection: 50, trust: 45, fear: 0 },
       coworker: { affection: 15, trust: 20, fear: 0 },
-      ex: { affection: 5, trust: 0, fear: 5 },
-      rival: { affection: -50, trust: -40, fear: 25 },
+      ex: { affection: 15, trust: 5, fear: 5 },
+      rival: { affection: -35, trust: -30, fear: 15 },
     },
     tieSpread: 30,
+    /** The same for exes and rivals, whose old feelings run deeper. */
+    looseSpread: 60,
+    /** Who can be waiting at home. */
+    home: { oldestChild: 14, childAgeGap: 20, grandchildFrom: 56 },
     /** First impressions of a stranger vary this much either way. */
     strangerSpread: 20,
     /** Most strangers whose first impression they keep. */
     strangersRemembered: 12,
   },
-  /** Placeholder: what each kind of memory does to feelings, and how long until half is left. */
+  /**
+   * Placeholder: what each kind of memory does to feelings towards whoever it is about and to hope,
+   * and how long until half is left.
+   */
   memories: {
-    most: 16,
+    most: 20,
     /** Something that keeps happening counts up to this many times. */
     mostTimes: 4,
     kinds: {
-      'stood-by': { affection: 5, trust: 6, fear: -2, halfLifeHours: 96 },
-      'shared-food': { affection: 12, trust: 10, fear: 0, halfLifeHours: 72 },
-      'gave-last-food': { affection: 30, trust: 25, fear: -5, halfLifeHours: 200 },
-      'refused-food': { affection: -15, trust: -15, fear: 0, halfLifeHours: 48 },
-      argued: { affection: -10, trust: -6, fear: 3, halfLifeHours: 24 },
-      'turned-away': { affection: -8, trust: -8, fear: 0, halfLifeHours: 48 },
-      parted: { affection: -8, trust: -8, fear: 0, halfLifeHours: 72 },
-      'slipped-away': { affection: -25, trust: -45, fear: 0, halfLifeHours: 120 },
-      'stole-food': { affection: -50, trust: -80, fear: 15, halfLifeHours: 200 },
-      death: { affection: 0, trust: 0, fear: 0, halfLifeHours: 96 },
+      'stood-by': { affection: 5, trust: 6, fear: -2, hope: 2, halfLifeHours: 96 },
+      'shared-food': { affection: 12, trust: 10, fear: 0, hope: 12, halfLifeHours: 72 },
+      'gave-last-food': { affection: 30, trust: 25, fear: -5, hope: 24, halfLifeHours: 200 },
+      'refused-food': { affection: -15, trust: -15, fear: 0, hope: -8, halfLifeHours: 48 },
+      argued: { affection: -10, trust: -6, fear: 3, hope: -4, halfLifeHours: 24 },
+      'turned-away': { affection: -8, trust: -8, fear: 0, hope: -4, halfLifeHours: 48 },
+      parted: { affection: -8, trust: -8, fear: 0, hope: -8, halfLifeHours: 72 },
+      'slipped-away': { affection: -25, trust: -45, fear: 0, hope: -16, halfLifeHours: 120 },
+      'stole-food': { affection: -50, trust: -80, fear: 15, hope: -22, halfLifeHours: 200 },
+      /** Takes hope by how much they cared. See `lives.hope.deathPercent`. */
+      death: { affection: 0, trust: 0, fear: 0, hope: 0, halfLifeHours: 96 },
+      starving: { affection: 0, trust: 0, fear: 0, hope: -14, halfLifeHours: 36 },
+      'saved-by-food': { affection: 0, trust: 0, fear: 0, hope: 30, halfLifeHours: 48 },
+      'close-call': { affection: 0, trust: 0, fear: 0, hope: -8, halfLifeHours: 36 },
+      'already-searched': { affection: 0, trust: 0, fear: 0, hope: -5, halfLifeHours: 24 },
+      robbed: { affection: 0, trust: 0, fear: 0, hope: -22, halfLifeHours: 72 },
+      lonely: { affection: 0, trust: 0, fear: 0, hope: -10, halfLifeHours: 72 },
+      'at-peace': { affection: 0, trust: 0, fear: 0, hope: 10, halfLifeHours: 72 },
+      'found-weapon': { affection: 0, trust: 0, fear: 0, hope: 8, halfLifeHours: 48 },
+      'stocked-up': { affection: 0, trust: 0, fear: 0, hope: 12, halfLifeHours: 36 },
+      'holed-up': { affection: 0, trust: 0, fear: 0, hope: 5, halfLifeHours: 24 },
+      'searched-for': { affection: 0, trust: 0, fear: 0, hope: -8, halfLifeHours: 48 },
+      'scouted-coast': { affection: 0, trust: 0, fear: 0, hope: 5, halfLifeHours: 24 },
+      'watched-base': { affection: 0, trust: 0, fear: 0, hope: -4, halfLifeHours: 24 },
     },
+  },
+  /** Placeholder: what people go through by themselves, and what it does to them. */
+  lives: {
+    /** How much some things change someone's personality for good. */
+    shifts: {
+      robbed: { trait: 'trusting', by: -8 },
+      'stole-food': { trait: 'trusting', by: -12 },
+      'slipped-away': { trait: 'trusting', by: -5 },
+      'gave-last-food': { trait: 'generous', by: 8 },
+      'shared-food': { trait: 'trusting', by: 4 },
+      'close-call': { trait: 'calm', by: -4 },
+      'saved-by-food': { trait: 'calm', by: 4 },
+    },
+    /** Hope runs from about -100 to 100. Between the two thresholds nothing changes. */
+    hope: {
+      lostBelow: -42,
+      foundFrom: -26,
+      calmPercent: 30,
+      /** Of their affection for whoever died. */
+      deathPercent: 45,
+      company: 8,
+      /** On the last day. */
+      days: -18,
+      hungry: -8,
+    },
+    /** What tips someone without hope one way or another, besides traits. */
+    turnTo: { needed: -25, company: 25 },
+    /** Goals that losing hope takes away, and what comes instead. */
+    goalAfter: {
+      'seek-company': { from: ['survive', 'refuse', 'truth'], to: 'company' },
+      'take-risks': { from: ['refuse', 'survive'], to: 'escape' },
+      'give-up': { from: ['escape', 'truth'], to: 'refuse' },
+    },
+    /** How bold to want to get even with a thief, and how loyal to want to repay a life. */
+    avengeFromBold: 55,
+    repayFromLoyal: 60,
+    /** Hours before the same thing is worth remembering again. Everything else always is. */
+    againAfterHours: {
+      'found-weapon': 72,
+      'stocked-up': 48,
+      starving: 36,
+      'already-searched': 48,
+      'holed-up': 36,
+      'scouted-coast': 30,
+      'watched-base': 30,
+    },
+    /** Items of food that feel like plenty. */
+    stockedUp: 4,
+    /** Hours of losing health to hunger before it is more than a missed meal. */
+    starvingAfterHours: 5,
+    /** Out of a closing area with less time left than this. */
+    closeCallHours: 3,
+    placesRemembered: 30,
+    /** Hours after leaving the base before where they are counts as their own choice. */
+    pursueAfterHours: 12,
+    /** Areas gone through without finding someone before it is worth telling. */
+    areasPerSearch: 4,
+    /** Hours by themselves that people notice, and how trusting and loyal those are who mind. */
+    aloneHours: 48,
+    sociableFrom: 45,
+    hidingEveryHours: 24,
   },
   /**
    * Placeholder: how NPCs decide about company. Everything that matters adds to or takes from a
@@ -298,9 +380,11 @@ export const CONFIG = {
   social: {
     maxGroup: 3,
     /** Tiles within which companions keep an eye on each other. */
-    sight: 16,
+    sight: 20,
     /** How far from the leader the others go to find food. */
-    forageRange: 12,
+    forageRange: 16,
+    /** The leader waits for anyone further away than this. */
+    waitBeyond: 18,
     /** Reasons kept for each decision. */
     reasons: 3,
     /** Reasons that weigh less than this share of the main one are not worth mentioning. */
@@ -326,7 +410,36 @@ export const CONFIG = {
     fairnessPercent: 200,
     /** Towards family and partners, for those who value family. */
     familyBonus: 20,
-    join: { stranger: -14, trustingPercent: 45, timidPercent: 25 },
+    /** Towards an ex or a rival, whatever they feel now. */
+    badBlood: { join: -4, stay: -16 },
+    join: {
+      stranger: 2,
+      /** Anyone they knew before, among so many strangers. */
+      familiar: 22,
+      trustingPercent: 45,
+      timidPercent: 25,
+      /** Someone without food hopes for help. */
+      noFood: 16,
+    },
+    /** What losing hope adds to joining someone, and to giving them food. */
+    outlook: {
+      steady: { join: 0, share: 0 },
+      'seek-company': { join: 32, share: 15 },
+      'give-up': { join: -8, share: 22 },
+      'take-risks': { join: 8, share: 0 },
+    },
+    /** Taking food from a sleeping stranger. */
+    rob: {
+      stranger: -28,
+      honestPercent: 60,
+      generousPercent: 40,
+      noFood: 16,
+      hungry: 22,
+      fairness: -25,
+      ownLife: 10,
+      survive: 10,
+      refuse: -15,
+    },
     stay: {
       usedToCompany: 6,
       loyalPercent: 45,
@@ -342,7 +455,7 @@ export const CONFIG = {
     },
     /** Pressure is nothing up to this day, and grows evenly to all of it on the last. */
     pressure: { fromDay: 2, most: -62, ownLifePercent: 135, noKillingPercent: 60 },
-    share: { generousPercent: 80, plenty: 20, last: -24, hungry: -18, fairness: 18, ownLife: -10 },
+    share: { stranger: -16, companion: 16, generousPercent: 80, plenty: 20, last: -24, hungry: -18, fairness: 18, ownLife: -10 },
     /** Above this, unhappiness only leads to an argument. */
     argueFrom: -14,
     /** Below this honesty they leave without a word, and below the next they may take food along. */
@@ -359,6 +472,14 @@ export const CONFIG = {
   },
   /** Placeholder: everything about how NPCs behave. */
   npc: {
+    /** The last one awake keeps watch for this long after the others fell asleep. */
+    watchHours: 2,
+    /** Items of food more that people want when others may come to depend on them. */
+    foodForCompany: 1,
+    /** For those who take risks because they have lost hope. */
+    reckless: { leaveHours: 2, wanderPercent: 60, foodSteps: 40 },
+    /** Chance of moving on for those who want to be found by others. */
+    seekingWanderPercent: 75,
     temperaments: {
       cautious: {
         /** Hours before an area closes when they set out to leave it, at full speed. */

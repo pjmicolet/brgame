@@ -12,10 +12,11 @@ export function createCharacter(rng: Rng, ties: readonly Tie[]): Character {
   const { min, max } = CONFIG.character.traits;
   const traits = Object.fromEntries(TRAITS.map((trait) => [trait, between(rng, min, max)])) as Traits;
   const value: Value = drawWeighted(rng, CONFIG.character.values);
-  const { tieFeelings, tieSpread } = CONFIG.character;
+  const { tieFeelings, tieSpread, looseSpread } = CONFIG.character;
+  const spreadOf = ({ kind }: Tie) => (kind === 'ex' || kind === 'rival' ? looseSpread : tieSpread);
   const feelings = ties.map((tie) => ({
     toward: tie.with,
-    ...vary(rng, tieFeelings[tie.kind], tieSpread),
+    ...vary(rng, tieFeelings[tie.kind], spreadOf(tie)),
   }));
   return { traits, value, goal: drawGoal(rng, traits, ties), feelings };
 }

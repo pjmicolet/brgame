@@ -9,10 +9,14 @@ const NEUTRAL: Feeling = { affection: 0, trust: 0, fear: 0 };
 export const firstFeeling = ({ feelings }: Mind, id: ContestantId): Feeling =>
   feelings.find(({ toward }) => toward === id) ?? NEUTRAL;
 
+/** How strong a memory still is. 1 is something that has just happened once. */
+export const strengthOf = ({ kind, time, count }: Memory, now: Ticks): number =>
+  count * 0.5 ** ((now - time) / hoursToTicks(CONFIG.memories.kinds[kind].halfLifeHours));
+
 /** What a memory still does to feelings. */
-export function effectOf({ kind, time, count }: Memory, now: Ticks): Feeling {
-  const { halfLifeHours, ...effect } = CONFIG.memories.kinds[kind];
-  const strength = count * 0.5 ** ((now - time) / hoursToTicks(halfLifeHours));
+export function effectOf(memory: Memory, now: Ticks): Feeling {
+  const effect = CONFIG.memories.kinds[memory.kind];
+  const strength = strengthOf(memory, now);
   return {
     affection: effect.affection * strength,
     trust: effect.trust * strength,
@@ -41,15 +45,23 @@ export function feelingToward(mind: Mind, id: ContestantId, now: Ticks): Feeling
 export const isFondOf = (mind: Mind, id: ContestantId, now: Ticks): boolean =>
   feelingToward(mind, id, now).affection >= CONFIG.social.fondFrom;
 
+/** What they hold against someone most, if anything. */
+export function worstMemory(mind: Mind, id: ContestantId, now: Ticks): Memory | null {
+  const cost = (memory: Memory) => effectOf(memory, now).affection;
+  const [worst] = mind.memories.filter(({ who }) => who === id).sort((a, b) => cost(a) - cost(b));
+  return worst && cost(worst) < 0 ? worst : null;
+}
+
 /** How much a memory still matters. Deaths change no feelings, but are not forgotten first. */
 function weight(memory: Memory, now: Ticks): number {
   if (memory.kind === 'death') return Number.POSITIVE_INFINITY;
   const { affection, trust, fear } = effectOf(memory, now);
-  return Math.abs(affection) + Math.abs(trust) + Math.abs(fear);
+  const hope = CONFIG.memories.kinds[memory.kind].hope * strengthOf(memory, now);
+  return Math.abs(affection) + Math.abs(trust) + Math.abs(fear) + Math.abs(hope);
 }
 
 /** Add a memory. If there are too many, the one that has faded most is lost. */
-export function remember(mind: Mind, kind: MemoryKind, who: ContestantId, now: Ticks): Mind {
+export function remember(mind: Mind, kind: MemoryKind, who: ContestantId | null, now: Ticks): Mind {
   const { most, mostTimes } = CONFIG.memories;
   const isSame = (memory: Memory) => memory.kind === kind && memory.who === who;
   const count = Math.min(mostTimes, (mind.memories.find(isSame)?.count ?? 0) + 1);

@@ -3,6 +3,7 @@ import {
   type Contestant,
   type GameState,
   type Item,
+  type Past,
   type StepResult,
 } from '../../src/sim/index.ts';
 
@@ -51,3 +52,6 @@ export function playerOf(state: GameState): Contestant {
   if (!player) throw new Error('No player');
   return player;
 }
+
+/** For minds in tests where it makes no difference. */
+export const NO_PAST: Past = { job: 'baker', home: 'lives here', reason: 'wants to', belief: 'does' };

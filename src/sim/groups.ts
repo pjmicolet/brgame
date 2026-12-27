@@ -44,14 +44,19 @@ export function updateMind(draft: DraftState, id: ContestantId, change: (mind: M
   if (contestant.mind) draft.contestants[id] = { ...contestant, mind: change(contestant.mind) };
 }
 
+/** The parts of an entry that only some kinds have. */
+export type Details = Pick<HistoryEntry, 'goal' | 'outlook' | 'item'>;
+
 export function record(
   draft: DraftState,
   who: ContestantId,
   type: HistoryEntry['type'],
   others: readonly ContestantId[],
   reasons: readonly Reason[] = [],
+  details: Details = {},
 ): void {
-  draft.history.push({ time: draft.time, who, type, with: others, reasons });
+  const at = (draft.contestants[who] as Contestant).position;
+  draft.history.push({ time: draft.time, at, who, type, with: others, reasons, ...details });
 }
 
 /** The boldest leads, or the first of them. */

@@ -22,6 +22,7 @@ import {
 import { TRAITS } from '../../src/sim/character.ts';
 import { effectOf, feelingToward, remember } from '../../src/sim/feelings.ts';
 import { companionsOf, separate, unite } from '../../src/sim/groups.ts';
+import { setUpGame } from '../../src/sim/game.ts';
 import { createMind } from '../../src/sim/npc.ts';
 import { playNpcs } from '../../src/sim/step.ts';
 import {
@@ -32,7 +33,7 @@ import {
   weighSharing,
   weighStaying,
 } from '../../src/sim/social.ts';
-import { accept, deepFreeze, FOOD, roundTrip, soloGame, WELL_FED } from './helpers.ts';
+import { accept, deepFreeze, FOOD, NO_PAST, roundTrip, soloGame, WELL_FED } from './helpers.ts';
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -52,7 +53,7 @@ function person(id: ContestantId, { traits, mind, ...rest }: Changes = {}): Npc 
     ...createContestant(id, { x: 40, y: 40 }),
     ...WELL_FED,
     ...rest,
-    mind: { ...createMind(character), lingerUntil: 0, hasScattered: true, ...mind },
+    mind: { ...createMind(character, NO_PAST, 0), lingerUntil: 0, hasScattered: true, ...mind },
   };
 }
 
@@ -125,7 +126,8 @@ describe('one difference between two people', () => {
   /** The score when only the changes differ from an ordinary person. */
   const staying = (changes: Changes, time = LATE, others = [other]) =>
     weighStaying(person(1, changes), others, time).score;
-  const joining = (changes: Changes, time = 2 * HOUR) => weighJoining(person(1, changes), [other], time).score;
+  const joining = (changes: Changes, time = 2 * HOUR) =>
+    weighJoining(person(1, { items: [FOOD], ...changes }), [other], time).score;
   const sharing = (changes: Changes) =>
     weighSharing(person(1, { items: [FOOD, FOOD], ...changes }), other, 2 * HOUR).score;
   const goal = (kind: Goal['kind'], target: ContestantId | null = null) => ({ mind: { goal: { kind, target } } });
@@ -150,9 +152,12 @@ describe('one difference between two people', () => {
     expect(cost(goal('protect', 2))).toBe(0);
     expect(staying({ nourishedUntil: LATE })).toBe(staying({}) + CONFIG.social.stay.hungry);
     const grieving = (trusting: number) =>
-      staying({ traits: { trusting }, mind: { memories: [{ kind: 'death', who: 7, time: LATE, count: 1 }] } });
+      staying({ traits: { trusting }, mind: { ...liking(7, 60), memories: [{ kind: 'death', who: 7, time: LATE, count: 1 }] } });
     expect(grieving(90)).toBeGreaterThan(staying({ traits: { trusting: 90 } }));
     expect(grieving(10)).toBeLessThan(staying({ traits: { trusting: 10 } }));
+    // The death of someone they did not care about changes nothing.
+    const memories = [{ kind: 'death', who: 7, time: LATE, count: 1 }] as const;
+    expect(staying({ traits: { trusting: 90 }, mind: { memories } })).toBe(staying({ traits: { trusting: 90 } }));
     expect(staying({ mind: { clash: 'wanted-to-look' } })).toBeLessThan(staying({}));
   });
 
@@ -161,7 +166,14 @@ describe('one difference between two people', () => {
     expect(joining({ traits: { trusting: 10 } })).toBeLessThan(0);
     expect(joining(goal('company'))).toBeGreaterThan(0);
     expect(joining(goal('survive'))).toBeLessThan(0);
-    expect(joining({ ties: [{ kind: 'coworker', with: 2 }] })).toBeGreaterThan(joining({}));
+    const tied = (kind: Tie['kind']) => ({ ties: [{ kind, with: 2 }] });
+    expect(joining(tied('coworker'))).toBeGreaterThan(joining({}));
+    expect(joining(tied('ex'))).toBeLessThan(joining(tied('coworker')));
+    expect(joining({ items: [] })).toBeGreaterThan(joining({}));
+    expect(joining({}, LATE)).toBeLessThan(joining({}));
+    const without = (outlook: Mind['outlook']) => joining({ mind: { outlook } });
+    expect(without('seek-company')).toBeGreaterThan(without('steady'));
+    expect(without('give-up')).toBeLessThan(without('steady'));
   });
 
   it('decides who shares food', () => {
@@ -213,7 +225,7 @@ describe('meeting', () => {
   });
 
   it('comes to nothing if the other declines, and that is remembered', () => {
-    const draft = scene([person(1, friendly), person(2, { traits: { trusting: 5 } })]);
+    const draft = scene([person(1, friendly), person(2, { traits: { trusting: 5 }, items: [FOOD] })]);
     meet(draft, [1, 2], [1, 2]);
     expect(draft.groups).toEqual([]);
     expect(typesOf(draft)).toEqual(['2 refused']);
@@ -227,7 +239,7 @@ describe('meeting', () => {
   });
 
   it('is avoided by those who do not want it, noted once for each main reason', () => {
-    const shy = { traits: { trusting: 5 } };
+    const shy = { traits: { trusting: 5 }, items: [FOOD] };
     const draft = scene([person(1, shy), person(2, shy), person(3, shy)]);
     meet(draft, [1, 2], [1]);
     meet(draft, [1, 3], [1]);
@@ -407,18 +419,25 @@ describe('living together', () => {
 });
 
 describe('whole runs', () => {
-  const HAPPENINGS = ['lost', 'died'];
+  const HAPPENINGS = [
+    'lost', 'died', 'heard-death', 'starving', 'saved-by-food', 'close-call', 'already-searched', 'robbed',
+    'lonely', 'at-peace', 'found-weapon', 'stocked-up', 'holed-up', 'searched-for', 'scouted-coast', 'watched-base',
+  ];
+  /** Things that only concern whoever went through them. */
+  const SOLO = [...HAPPENINGS.slice(3), 'lost-hope', 'found-hope', 'changed-goal'];
   const runs = [11, 12, 13, 14, 15, 16].map((seed) => deepFreeze(simulateGame(seed)));
 
   it('record true reasons for every decision', () => {
-    for (const { history, contestants } of runs) {
+    for (const { seed, history, contestants } of runs) {
+      const before = new Map(setUpGame(seed).contestants.map(({ id, mind }) => [id, mind ?? contestants[id]?.mind]));
       const goals = new Map<ContestantId, string[]>();
       for (const { id, mind } of contestants) goals.set(id, [mind?.goal.kind ?? '']);
       const isTrue = (reason: Reason, { who, time }: HistoryEntry): boolean => {
         const mind = contestants[who]?.mind as Mind;
         switch (reason.type) {
           case 'trait':
-            return mind.traits[reason.trait] >= 50 === reason.isHigh;
+            // What happens to them can shift a trait a little, across the middle even.
+            return [mind, before.get(who) as Mind].some(({ traits }) => traits[reason.trait] >= 50 === reason.isHigh);
           case 'value':
             return mind.value === reason.value;
           case 'goal': {
@@ -430,6 +449,7 @@ describe('whole runs', () => {
             return !feeling || feeling[reason.feeling] > 0 === reason.isHigh;
           }
           case 'memory': {
+            if (reason.of === null) return reason.time <= time && HAPPENINGS.includes(reason.memory);
             const { death } = contestants[reason.of] as Contestant;
             return reason.time <= time && (reason.memory !== 'death' || (death !== null && death.time <= time));
           }
@@ -441,7 +461,7 @@ describe('whole runs', () => {
         const isDecision = !HAPPENINGS.includes(entry.type);
         return (
           entry.reasons.length > 0 !== isDecision ||
-          entry.with.length === 0 ||
+          (entry.with.length === 0 && !SOLO.includes(entry.type)) ||
           entry.with.includes(entry.who) ||
           !entry.reasons.every((reason) => isTrue(reason, entry))
         );
@@ -453,7 +473,7 @@ describe('whole runs', () => {
 
   it('keep the record and every mind small', () => {
     for (const state of runs) {
-      expect(JSON.stringify(state.history).length).toBeLessThan(120_000);
+      expect(JSON.stringify(state.history).length).toBeLessThan(180_000);
       for (const { mind, ties } of state.contestants) {
         expect(mind?.memories.length).toBeLessThanOrEqual(CONFIG.memories.most);
         // Those they have memories of and travelled with come on top of passing strangers.
@@ -526,7 +546,7 @@ describe('what goals change by themselves', () => {
 describe('what the UI can see', () => {
   const HIDDEN = [
     'mind', 'ties', 'traits', 'value', 'goal', 'feelings', 'memories', 'plan', 'groups', 'history',
-    'reasons', 'contacts', 'meetings', 'aware', 'noticedBy', 'affection', 'trust', 'fear',
+    'reasons', 'past', 'outlook', 'deed', 'contacts', 'meetings', 'aware', 'noticedBy', 'affection', 'trust', 'fear',
   ];
   function hiddenKeys(value: unknown): string[] {
     if (typeof value !== 'object' || value === null) return [];

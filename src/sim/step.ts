@@ -3,6 +3,7 @@ import { clockAt, startOfDay } from './clock.ts';
 import { hasDeparted, isAlive, isExhausted, nextHungerLoss } from './condition.ts';
 import { updateContacts } from './contacts.ts';
 import { decide, viewOf } from './npc.ts';
+import { recordHiding } from './lives.ts';
 import { breakDawn, endIfDecided, killIfInZone, starve } from './run.ts';
 import { considerOthers } from './social.ts';
 import type {
@@ -60,6 +61,7 @@ export function playNpcs(state: GameState): { state: GameState; events: GameEven
     if (!npc.mind) break;
     const { action, mind } = decide(viewOf(draft, id), npc.mind, draft.rng);
     draft.contestants[id] = { ...npc, mind };
+    recordHiding(draft, id);
     const reason = act(draft, id, action, events);
     if (reason !== null) throw new Error(`NPC ${id} chose ${JSON.stringify(action)}: ${reason}`);
   }

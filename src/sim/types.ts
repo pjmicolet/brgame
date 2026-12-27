@@ -259,7 +259,7 @@ export type Value = 'family' | 'fairness' | 'no-killing' | 'own-life';
 export type GoalKind =
   /** Live, whatever it costs others. */
   | 'survive'
-  /** Get back to a child at home. */
+  /** Get back to someone who is waiting at home. */
   | 'home'
   /** Refuse to play: hide and hurt nobody. */
   | 'refuse'
@@ -289,8 +289,55 @@ export interface Feeling {
   fear: number;
 }
 
-/** Something that `who` did for or to the one remembering, except for `death`. */
-export type MemoryKind =
+/**
+ * What someone was before all this, for the story. Every text except `job` is written to follow
+ * their name, such as "lives above a bakery".
+ */
+export interface Past {
+  job: string;
+  home: string;
+  /** Behind the goal they came with, which can change later. */
+  reason: string;
+  /** Behind their value. */
+  belief: string;
+}
+
+/** What became of someone who lost hope. `steady` for everyone else. */
+export type Outlook =
+  | 'steady'
+  /** Wants people around, even those they would have refused before. */
+  | 'seek-company'
+  /** No longer looks for anything. */
+  | 'give-up'
+  /** No longer careful about anything. */
+  | 'take-risks';
+
+/** Something someone went through by themselves. */
+export type SoloKind =
+  /** Hunger began to cost them health. */
+  | 'starving'
+  /** Found food when they were starving. */
+  | 'saved-by-food'
+  /** Got out of an area shortly before it closed. */
+  | 'close-call'
+  /** Came to search a building and found it had been gone through. */
+  | 'already-searched'
+  /** Woke up to find that someone had taken their food. They do not know who. */
+  | 'robbed'
+  /** Days without company, for someone who minds, or who does not. */
+  | 'lonely'
+  | 'at-peace'
+  | 'found-weapon'
+  /** Has as much food as they wanted. */
+  | 'stocked-up'
+  /** Things they did for their goal: hiding, looking for someone, for a way off, or for answers. */
+  | 'holed-up'
+  | 'searched-for'
+  | 'scouted-coast'
+  | 'watched-base';
+
+/** What `who` did for or to the one remembering. For `death`, `who` died. */
+export type SocialKind =
   /** Spent a day at their side. */
   | 'stood-by'
   | 'shared-food'
@@ -307,9 +354,12 @@ export type MemoryKind =
   /** `who` is dead. */
   | 'death';
 
+export type MemoryKind = SocialKind | SoloKind;
+
 export interface Memory {
   kind: MemoryKind;
-  who: ContestantId;
+  /** Null for what they went through by themselves. */
+  who: ContestantId | null;
   /** The last time it happened. */
   time: Ticks;
   /** How often it has. */
@@ -322,15 +372,20 @@ export type Reason =
   | { type: 'value'; value: Value }
   | { type: 'goal'; goal: GoalKind; target: ContestantId | null }
   | { type: 'feeling'; feeling: keyof Feeling; isHigh: boolean; toward: ContestantId }
-  | { type: 'memory'; memory: MemoryKind; of: ContestantId; time: Ticks }
+  | { type: 'memory'; memory: MemoryKind; of: ContestantId | null; time: Ticks }
   | { type: 'need'; need: 'hungry' | 'no-food' | 'last-food' | 'plenty-of-food' }
+  | { type: 'outlook'; outlook: Outlook }
   | { type: 'situation'; situation: Situation; about: ContestantId | null };
 
 export type Situation =
   /** Only one can live, and there are few days left. */
   | 'days-running-out'
   | 'stranger'
+  /** `about` is someone they knew before all this. */
+  | 'familiar-face'
   | 'used-to-company'
+  /** `about` is an ex or a rival. */
+  | 'bad-blood'
   /** `about` is badly hurt and slows them down. */
   | 'slowed-down'
   /** `about` has more food than they do, which tempts those who would steal. */
@@ -347,12 +402,20 @@ export type Clash = Extract<Situation, `wanted-${string}`>;
 /** What someone decided or what became of a group, for the story after the run. */
 export interface HistoryEntry {
   time: Ticks;
+  /** Where `who` was. */
+  at: Position;
   who: ContestantId;
   type: DecisionKind | HappeningKind;
-  /** Who else it concerns. */
+  /** Who else it concerns. Can be empty for what they did or went through by themselves. */
   with: readonly ContestantId[];
   /** Most important first. At least one for a decision, none for a happening. */
   reasons: readonly Reason[];
+  /** For `changed-goal`: the new one. Its target is in `with`, unless `with` is who they lost. */
+  goal?: Goal;
+  /** For `lost-hope`: what they turned to. */
+  outlook?: Outlook;
+  /** For `found-weapon`. */
+  item?: ItemType;
 }
 
 export type DecisionKind =
@@ -375,14 +438,22 @@ export type DecisionKind =
   | 'gave-last-food'
   /** Would not give food to `with`, who had none. */
   | 'refused-food'
-  /** Took on the goal they have now, since `with` is dead. */
-  | 'changed-goal';
+  | 'changed-goal'
+  /** Noticed `with` and got out of their way. */
+  | 'hid'
+  /** Took the food of `with`, a sleeping stranger. `robbed` follows when they wake up. */
+  | 'robbed-sleeper'
+  | 'lost-hope'
+  | 'found-hope';
 
 export type HappeningKind =
   /** Lost track of the group. */
   | 'lost'
   /** Died as part of a group. */
-  | 'died';
+  | 'died'
+  /** Heard at dawn that `with`, whom they knew, is dead. */
+  | 'heard-death'
+  | SoloKind;
 
 /** People who travel together. */
 export interface Group {
@@ -394,11 +465,18 @@ export interface Group {
 /** Why someone would think again about the company they keep. */
 export type Concern = 'new-day' | 'food-short' | 'slowed-down' | 'clash' | 'death';
 
+export type Deed =
+  | { type: 'hid'; who: ContestantId; reasons: readonly Reason[] }
+  | { type: 'holed-up' };
+
 /** Who an NPC is, and what they remember and intend. Sim internal, and never for the UI. */
 export interface Mind {
+  /** What happens to them can shift these a little. See `CONFIG.lives.shifts`. */
   traits: Traits;
   value: Value;
   goal: Goal;
+  past: Past;
+  outlook: Outlook;
   /** How they felt about people to begin with. Memories come on top: see `feelingToward`. */
   feelings: readonly (Feeling & { toward: ContestantId })[];
   memories: readonly Memory[];
@@ -412,6 +490,19 @@ export interface Mind {
   keptAwayFor: Reason | null;
   /** When they last asked for food. */
   askedAt: Ticks | null;
+  /** Since when they have had no company, or since they last felt it. */
+  aloneSince: Ticks;
+  /** Has lost health to hunger and not eaten since. */
+  isStarving: boolean;
+  /** Their food was taken in their sleep, and they have yet to find out. */
+  isRobbed: boolean;
+  /** Was in an area about to close when they were last free. */
+  inClosingArea: boolean;
+  /** Something they just did for the first time or in a new place, until it is recorded. */
+  deed: Deed | null;
+  /** Places they have gone into, and areas where they did something for their goal. */
+  entered: readonly PlaceId[];
+  pursued: readonly Position[];
   /** The last day whose dawn announcement they have taken in. */
   newsDay: number;
   /** Quadrants where they have looked for the person they want to find. */

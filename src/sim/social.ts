@@ -1,8 +1,9 @@
 import { wake } from './actions.ts';
-import { firstImpression, drawOwnGoal } from './character.ts';
+import { firstImpression } from './character.ts';
 import { clockAt, hoursToTicks, startOfDay } from './clock.ts';
+import { isStarving } from './condition.ts';
 import { CONFIG } from './config.ts';
-import { effectOf, feelingToward, firstFeeling, getToKnow, isFondOf, remember } from './feelings.ts';
+import { effectOf, feelingToward, firstFeeling, getToKnow, isFondOf } from './feelings.ts';
 import {
   areCompanions,
   companionsInSight,
@@ -14,6 +15,8 @@ import {
   unite,
   updateMind,
 } from './groups.ts';
+import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
+import { reflect, rethinkGoal, undergo } from './lives.ts';
 import { distance } from './map.ts';
 import { deriveRng, RNG_STREAM } from './rng.ts';
 import type {
@@ -23,30 +26,13 @@ import type {
   DraftState,
   Feeling,
   GameState,
-  MemoryKind,
   Mind,
   Reason,
-  Situation,
-  Trait,
+  SocialKind,
+  Tie,
 } from './types.ts';
 
-/**
- * How NPCs decide about each other. Every decision adds up points for and against, each with the
- * reason behind it. The heaviest reasons on the winning side are the ones that are recorded, so
- * the record always says what really tipped it.
- */
-
-export interface Factor {
-  points: number;
-  reason: Reason;
-}
-
-export interface Verdict {
-  score: number;
-  isYes: boolean;
-  /** What spoke for the verdict, heaviest first. */
-  reasons: readonly Reason[];
-}
+/** How NPCs decide about each other. See judge.ts for how they weigh things. */
 
 /** An NPC. The player decides for themselves. */
 interface Npc extends Contestant {
@@ -55,23 +41,6 @@ interface Npc extends Contestant {
 
 const RULES = CONFIG.social;
 
-export function judge(factors: readonly Factor[]): Verdict {
-  const score = factors.reduce((sum, { points }) => sum + points, 0);
-  const isYes = score >= 0;
-  return { score, isYes, reasons: reasonsFor(factors, isYes) };
-}
-
-function reasonsFor(factors: readonly Factor[], isYes: boolean): Reason[] {
-  const speaking = factors
-    .filter(({ points }) => (isYes ? points > 0 : points < 0))
-    .sort((a, b) => Math.abs(b.points) - Math.abs(a.points));
-  const heaviest = Math.abs(speaking[0]?.points ?? 0);
-  return speaking
-    .slice(0, RULES.reasons)
-    .filter(({ points }) => Math.abs(points) * 100 >= heaviest * RULES.minorReasonPercent)
-    .map(({ reason }) => reason);
-}
-
 const npcOf = (state: GameState, id: ContestantId): Npc | null => {
   const contestant = state.contestants[id];
   return contestant?.mind ? (contestant as Npc) : null;
@@ -79,15 +48,6 @@ const npcOf = (state: GameState, id: ContestantId): Npc | null => {
 
 const isAsleep = ({ activity }: Contestant): boolean => activity?.action.type === 'sleep';
 const foodOf = ({ items }: Contestant): number => items.filter(({ kind }) => kind === 'food').length;
-
-const because = (situation: Situation, about: ContestantId | null = null): Reason =>
-  ({ type: 'situation', situation, about });
-
-/** Points for how far a trait is from ordinary: for a high one, or against a low one. */
-function fromTrait({ traits }: Mind, trait: Trait, percent: number): Factor {
-  const points = ((traits[trait] - 50) * percent) / 100;
-  return { points, reason: { type: 'trait', trait, isHigh: traits[trait] >= 50 } };
-}
 
 /** Being on their own frightens the timid. */
 function fromTimidity({ traits }: Mind, percent: number): Factor {
@@ -159,9 +119,18 @@ function fromPressure({ mind }: Npc, now: number): Factor {
   };
 }
 
+/** What was once between them does not go away. */
+function fromBadBlood({ ties }: Npc, others: readonly Contestant[], what: 'join' | 'stay'): Factor[] {
+  const isBad = ({ kind, with: id }: Tie) =>
+    (kind === 'ex' || kind === 'rival') && others.some((other) => other.id === id);
+  const points = RULES.badBlood[what];
+  return ties.filter(isBad).map((tie) => ({ points, reason: because('bad-blood', tie.with) }));
+}
+
 /** Whether to travel with these people. */
 export function weighJoining(me: Npc, others: readonly Contestant[], now: number): Verdict {
-  const { stranger, trustingPercent, timidPercent } = RULES.join;
+  const { stranger, familiar, trustingPercent, timidPercent, noFood } = RULES.join;
+  const { outlook } = me.mind;
   const strangers = others.filter(({ id }) => !me.ties.some((tie) => tie.with === id));
   return judge([
     ...fromFeelings(me, others, now),
@@ -170,9 +139,12 @@ export function weighJoining(me: Npc, others: readonly Contestant[], now: number
     fromTrait(me.mind, 'trusting', trustingPercent),
     fromTimidity(me.mind, timidPercent),
     fromPressure(me, now),
+    ...fromBadBlood(me, others, 'join'),
+    { points: RULES.outlook[outlook].join, reason: { type: 'outlook', outlook } },
     ...(strangers.length > 0
       ? [{ points: stranger, reason: because('stranger', strangers[0]?.id ?? null) }]
-      : []),
+      : [{ points: familiar, reason: because('familiar-face', others[0]?.id ?? null) }]),
+    ...(foodOf(me) === 0 ? [{ points: noFood, reason: { type: 'need', need: 'no-food' } } as const] : []),
   ]);
 }
 
@@ -188,6 +160,7 @@ export function weighStaying(me: Npc, others: readonly Contestant[], now: number
     fromTrait(mind, 'loyal', rules.loyalPercent),
     fromTimidity(mind, rules.timidPercent),
     fromPressure(me, now),
+    ...fromBadBlood(me, others, 'stay'),
   ];
   if (foodOf(me) === 0 && isHungry(me, now) && others.every((other) => foodOf(other) === 0)) {
     factors.push({ points: rules.hungry, reason: { type: 'need', need: 'hungry' } });
@@ -204,7 +177,7 @@ export function weighStaying(me: Npc, others: readonly Contestant[], now: number
     factors.push({ points, reason: because('has-more-food', richest.id) });
   }
   const loss = recentDeath(mind, now);
-  if (loss) {
+  if (loss?.who != null) {
     factors.push({
       points: ((mind.traits.trusting - 50) * rules.deathPercent) / 100,
       reason: { type: 'memory', memory: 'death', of: loss.who, time: loss.time },
@@ -217,15 +190,27 @@ export function weighStaying(me: Npc, others: readonly Contestant[], now: number
   return judge(factors);
 }
 
-/** Whether to give food to someone who has none. */
-export function weighSharing(me: Npc, other: Contestant, now: number): Verdict {
-  const { generousPercent, plenty, last, hungry, fairness, ownLife } = RULES.share;
-  const factors = [
+/** Whether to give food to someone who has none. An outsider is neither a companion nor a tie. */
+export function weighSharing(
+  me: Npc,
+  other: Contestant,
+  now: number,
+  isOutsider = false,
+): Verdict {
+  const { stranger, companion, generousPercent, plenty, last, hungry, fairness, ownLife } = RULES.share;
+  const { outlook } = me.mind;
+  const factors: Factor[] = [
     ...fromFeelings(me, [other], now),
     fromGoal(me, [other], 'share'),
     ...fromFamily(me, [other]),
     fromTrait(me.mind, 'generous', generousPercent),
+    { points: RULES.outlook[outlook].share, reason: { type: 'outlook', outlook } },
   ];
+  factors.push(
+    isOutsider
+      ? { points: stranger, reason: because('stranger', other.id) }
+      : { points: companion, reason: because('used-to-company') },
+  );
   const food = foodOf(me);
   const need = (points: number, need: Extract<Reason, { type: 'need' }>['need']) =>
     factors.push({ points, reason: { type: 'need', need } });
@@ -238,14 +223,39 @@ export function weighSharing(me: Npc, other: Contestant, now: number): Verdict {
   return judge(factors);
 }
 
+/** Whether to take the food of a stranger who is asleep. */
+export function weighRobbing(me: Npc, other: Contestant, now: number): Verdict {
+  const { mind } = me;
+  const rules = RULES.rob;
+  const factors: Factor[] = [
+    { points: rules.stranger, reason: because('stranger', other.id) },
+    ...fromFeelings(me, [other], now).map(({ points, reason }) => ({ points: -points, reason })),
+    fromTrait(mind, 'honest', -rules.honestPercent),
+    fromTrait(mind, 'generous', -rules.generousPercent),
+  ];
+  if (foodOf(me) === 0) factors.push({ points: rules.noFood, reason: { type: 'need', need: 'no-food' } });
+  if (isHungry(me, now)) factors.push({ points: rules.hungry, reason: { type: 'need', need: 'hungry' } });
+  const { value, goal } = mind;
+  if (value === 'fairness') factors.push({ points: rules.fairness, reason: { type: 'value', value } });
+  if (value === 'own-life') factors.push({ points: rules.ownLife, reason: { type: 'value', value } });
+  if (goal.kind === 'survive' || goal.kind === 'refuse') {
+    factors.push({ points: rules[goal.kind], reason: { type: 'goal', goal: goal.kind, target: null } });
+  }
+  return judge(factors);
+}
+
 const isHungry = ({ nourishedUntil }: Contestant, now: number): boolean =>
   nourishedUntil - now <= hoursToTicks(CONFIG.npc.eatWhenHoursLeft);
 
 const isSlow = ({ health, maxHealth }: Contestant): boolean =>
   health * 100 < maxHealth * RULES.slowBelowHealthPercent;
 
-const recentDeath = ({ memories }: Mind, now: number) =>
-  memories.findLast(({ kind, time }) => kind === 'death' && now - time <= startOfDay(2));
+/** Of someone they cared about. */
+const recentDeath = (mind: Mind, now: number) =>
+  mind.memories.findLast(
+    ({ kind, who, time }) =>
+      kind === 'death' && now - time <= startOfDay(2) && who !== null && isFondOf(mind, who, now),
+  );
 
 /** Two people have come close, and at least one of them has noticed the other. */
 export function meet(draft: DraftState, pair: readonly [ContestantId, ContestantId], noticedBy: readonly ContestantId[]): void {
@@ -283,12 +293,17 @@ function impress(draft: DraftState, id: ContestantId, other: ContestantId): void
  * if they did, whatever came of it.
  */
 function approach(draft: DraftState, id: ContestantId, otherId: ContestantId): boolean {
-  const me = npcOf(draft, id);
+  let me = npcOf(draft, id);
   const other = npcOf(draft, otherId);
   if (!me || !other) return false;
-  // Strangers are left to sleep.
-  if (isAsleep(other) && !isFondOf(me.mind, otherId, draft.time)) return false;
+  if (isAsleep(other) && !isFondOf(me.mind, otherId, draft.time)) {
+    robSleeper(draft, id, otherId);
+    return false;
+  }
+  helpOut(draft, id, otherId);
+  helpOut(draft, otherId, id);
 
+  me = npcOf(draft, id) as Npc;
   const theirs = partyOf(draft, otherId);
   let mine = partyOf(draft, id);
   if (mine.some((member) => wereTurnedAway(draft, member, theirs))) return false;
@@ -303,7 +318,7 @@ function approach(draft: DraftState, id: ContestantId, otherId: ContestantId): b
     mine = [id];
   }
 
-  if (isAsleep(other)) draft.contestants[otherId] = wake(other, draft.time);
+  if (isAsleep(other)) draft.contestants[otherId] = wake(draft.contestants[otherId] as Contestant, draft.time);
   draft.meetings = draft.meetings.map((meeting) =>
     meeting.between.includes(id) && meeting.between.includes(otherId)
       ? { ...meeting, aware: meeting.between }
@@ -326,7 +341,7 @@ function approach(draft: DraftState, id: ContestantId, otherId: ContestantId): b
     if (!verdict.isYes) {
       record(draft, member, 'refused', newcomers, verdict.reasons);
       if (theirs.includes(member)) {
-        updateMind(draft, id, (mind) => remember(mind, 'turned-away', member, draft.time));
+        undergo(draft, id, 'turned-away', member);
       }
       return true;
     }
@@ -348,6 +363,42 @@ function approach(draft: DraftState, id: ContestantId, otherId: ContestantId): b
   return true;
 }
 
+/** Take the food of a sleeper that nobody is watching over. They find out when they wake up. */
+function robSleeper(draft: DraftState, id: ContestantId, otherId: ContestantId): void {
+  const me = npcOf(draft, id) as Npc;
+  const other = npcOf(draft, otherId) as Npc;
+  const isWatched = companionsInSight(draft, otherId).some((companion) => !isAsleep(companion));
+  if (foodOf(other) === 0 || isWatched || me.ties.some((tie) => tie.with === otherId)) return;
+  const verdict = weighRobbing(me, other, draft.time);
+  if (!verdict.isYes) return;
+  takeFood(draft, id, otherId);
+  updateMind(draft, otherId, (mind) => ({ ...mind, isRobbed: true }));
+  record(draft, id, 'robbed-sleeper', [otherId], verdict.reasons);
+}
+
+function takeFood(draft: DraftState, id: ContestantId, victimId: ContestantId): void {
+  const isFood = ({ kind }: { kind: string }) => kind === 'food';
+  const me = draft.contestants[id] as Contestant;
+  const victim = draft.contestants[victimId] as Contestant;
+  draft.contestants[victimId] = { ...victim, items: victim.items.filter((item) => !isFood(item)) };
+  draft.contestants[id] = { ...me, items: [...me.items, ...victim.items.filter(isFood)] };
+}
+
+/** Someone who starves asks a person they come across for food, unless they asked not long ago. */
+function helpOut(draft: DraftState, giverId: ContestantId, takerId: ContestantId): void {
+  const giver = npcOf(draft, giverId) as Npc;
+  const taker = npcOf(draft, takerId) as Npc;
+  if (foodOf(giver) === 0 || foodOf(taker) > 0 || !isStarving(taker, draft.time)) return;
+  if (isAsleep(taker) || !mayAsk(taker, draft.time)) return;
+  impress(draft, giverId, takerId);
+  impress(draft, takerId, giverId);
+  const isOutsider = !giver.ties.some((tie) => tie.with === takerId);
+  give(draft, giverId, takerId, isOutsider);
+}
+
+const mayAsk = ({ mind: { askedAt } }: Npc, now: number): boolean =>
+  askedAt === null || now - askedAt >= hoursToTicks(RULES.askEveryHours);
+
 /** Whether any of these people have turned someone down not long ago. */
 function wereTurnedAway(
   { contestants, time }: GameState,
@@ -356,7 +407,9 @@ function wereTurnedAway(
 ): boolean {
   const since = time - hoursToTicks(RULES.askEveryHours);
   const memories = contestants[id]?.mind?.memories ?? [];
-  return memories.some((m) => m.kind === 'turned-away' && by.includes(m.who) && m.time > since);
+  return by.some((who) =>
+    memories.some((m) => m.kind === 'turned-away' && m.who === who && m.time > since),
+  );
 }
 
 /** Note why someone keeps to themselves, unless it is for the same reason as last time. */
@@ -390,6 +443,8 @@ function isSameKind(a: Reason, b: Reason): boolean {
         return reason.memory;
       case 'need':
         return reason.need;
+      case 'outlook':
+        return reason.outlook;
       case 'situation':
         return reason.situation;
     }
@@ -414,8 +469,9 @@ function leave(
   record(draft, id, how, victim === undefined ? ids : [victim], reasons);
   for (const other of ids) {
     const isRobbed = other === victim;
-    const kind = how === 'stole-food' && !isRobbed ? 'slipped-away' : how;
-    updateMind(draft, other, (mind) => remember(mind, kind, id, draft.time));
+    const kind: SocialKind = how === 'stole-food' && !isRobbed ? 'slipped-away' : how;
+    undergo(draft, other, kind, id);
+    if (npcOf(draft, other)) rethinkGoal(draft, other, kind, id);
   }
   // Off in some direction of their own.
   updateMind(draft, id, (mind) => ({
@@ -431,7 +487,7 @@ function leave(
 /** What an NPC does about other people when they are free, before choosing their next action. */
 export function considerOthers(draft: DraftState, id: ContestantId): void {
   if (!npcOf(draft, id)) return;
-  hearNews(draft, id);
+  reflect(draft, id);
   if (!groupOf(draft, id)) return;
   if (hasLostThem(draft, id)) {
     record(draft, id, 'lost', companionsOf(draft, id).map((other) => other.id));
@@ -439,36 +495,32 @@ export function considerOthers(draft: DraftState, id: ContestantId): void {
     return;
   }
   if (carryOutPlan(draft, id)) return;
+  tellEachOther(draft, id);
   askForFood(draft, id);
   thinkAgain(draft, id);
 }
 
-/** Take in the names read out at dawn, and give up a goal that has died with someone. */
-function hearNews(draft: DraftState, id: ContestantId): void {
-  const { day } = clockAt(draft.time);
-  updateMind(draft, id, (mind) => {
-    if (mind.newsDay === day) return mind;
-    const dead = draft.contestants.filter(
-      ({ id: other, death }) =>
-        death !== null &&
-        death.time < startOfDay(day) &&
-        death.time >= startOfDay(mind.newsDay) &&
-        (other === mind.goal.target || isFondOf(mind, other, draft.time)) &&
-        !mind.memories.some(({ kind, who }) => kind === 'death' && who === other),
-    );
-    const informed = dead.reduce((m, { id: who }) => remember(m, 'death', who, draft.time), mind);
-    return { ...informed, newsDay: day };
-  });
-
-  const { mind } = draft.contestants[id] as Npc;
-  const { target } = mind.goal;
-  const loss = mind.memories.find(({ kind, who }) => kind === 'death' && who === target);
-  if (target === null || !loss) return;
-  const goal = drawOwnGoal(draft.rng, mind.traits);
-  updateMind(draft, id, (current) => ({ ...current, goal }));
-  const reason: Reason = { type: 'memory', memory: 'death', of: target, time: loss.time };
-  record(draft, id, 'changed-goal', [target], [reason]);
+/** Companions pass on where there is something to find, and where there is nothing left. */
+function tellEachOther(draft: DraftState, id: ContestantId): void {
+  for (const { id: otherId } of companionsInSight(draft, id)) {
+    const me = draft.contestants[id] as Npc;
+    const other = npcOf(draft, otherId);
+    if (!other) continue;
+    const discovered = union(me.discovered, other.discovered);
+    const finishedSites = union(me.mind.finishedSites, other.mind.finishedSites);
+    const isNew = (spot: Mind['foraged'][number]) =>
+      !me.mind.foraged.some(({ position }) => distance(position, spot.position) === 0);
+    const news = other.mind.foraged.filter(isNew);
+    // Their own spots come last, and so are the last to be forgotten.
+    const foraged = news.length
+      ? [...news, ...me.mind.foraged].slice(-CONFIG.npc.spotsRemembered)
+      : me.mind.foraged;
+    draft.contestants[id] = { ...me, discovered, mind: { ...me.mind, finishedSites, foraged } };
+  }
 }
+
+const union = (mine: readonly number[], theirs: readonly number[]): readonly number[] =>
+  theirs.every((id) => mine.includes(id)) ? mine : [...new Set([...mine, ...theirs])];
 
 /** Nobody is in sight, and going back to where they were last seen has not helped. */
 function hasLostThem(draft: DraftState, id: ContestantId): boolean {
@@ -493,9 +545,7 @@ function carryOutPlan(draft: DraftState, id: ContestantId): boolean {
     leave(draft, id, 'slipped-away', plan.reasons);
     return true;
   }
-  const isFood = ({ kind }: { kind: string }) => kind === 'food';
-  draft.contestants[victim.id] = { ...victim, items: victim.items.filter((item) => !isFood(item)) };
-  draft.contestants[id] = { ...me, items: [...me.items, ...victim.items.filter(isFood)] };
+  takeFood(draft, id, victim.id);
   leave(draft, id, 'stole-food', plan.reasons, victim.id);
   return true;
 }
@@ -503,30 +553,39 @@ function carryOutPlan(draft: DraftState, id: ContestantId): boolean {
 function askForFood(draft: DraftState, id: ContestantId): void {
   const me = draft.contestants[id] as Npc;
   const { time } = draft;
-  const { askedAt } = me.mind;
-  if (foodOf(me) > 0 || !isHungry(me, time)) return;
-  if (askedAt !== null && time - askedAt < hoursToTicks(RULES.askEveryHours)) return;
+  if (foodOf(me) > 0 || !isHungry(me, time) || !mayAsk(me, time)) return;
   const [giver] = companionsInSight(draft, id)
     .filter((other) => distance(other.position, me.position) <= CONFIG.contact.distance)
     .filter((other) => foodOf(other) > 0 && !isAsleep(other))
     .sort((a, b) => foodOf(b) - foodOf(a) || a.id - b.id);
-  if (!giver?.mind) return;
+  if (giver?.mind) give(draft, giver.id, id, false);
+}
 
-  const verdict = weighSharing(giver as Npc, me, time);
-  const kind: MemoryKind & ('refused-food' | 'gave-last-food' | 'shared-food') = !verdict.isYes
+/** Someone has been asked for food, and gives it or not. */
+function give(
+  draft: DraftState,
+  giverId: ContestantId,
+  takerId: ContestantId,
+  isOutsider: boolean,
+): void {
+  const giver = draft.contestants[giverId] as Npc;
+  const taker = draft.contestants[takerId] as Npc;
+  const verdict = weighSharing(giver, taker, draft.time, isOutsider);
+  const kind = !verdict.isYes
     ? 'refused-food'
     : foodOf(giver) === 1
       ? 'gave-last-food'
       : 'shared-food';
-  record(draft, giver.id, kind, [id], verdict.reasons);
-  let { items } = me;
+  record(draft, giverId, kind, [takerId], verdict.reasons);
   if (verdict.isYes) {
     const index = giver.items.findIndex((item) => item.kind === 'food');
-    items = [...items, ...giver.items.slice(index, index + 1)];
-    draft.contestants[giver.id] = { ...giver, items: giver.items.filter((_, i) => i !== index) };
+    const items = [...taker.items, ...giver.items.slice(index, index + 1)];
+    draft.contestants[takerId] = { ...taker, items };
+    draft.contestants[giverId] = { ...giver, items: giver.items.filter((_, i) => i !== index) };
   }
-  const mind = { ...remember(me.mind, kind, giver.id, time), askedAt: time };
-  draft.contestants[id] = { ...me, items, mind };
+  updateMind(draft, takerId, (mind) => ({ ...mind, askedAt: draft.time }));
+  undergo(draft, takerId, kind, giverId);
+  rethinkGoal(draft, takerId, kind, giverId);
 }
 
 /** Weigh the group again if there is a new reason to, at most once a day for each kind. */
@@ -535,7 +594,7 @@ function thinkAgain(draft: DraftState, id: ContestantId): void {
   const isNewDay = (draft.contestants[id] as Npc).mind.weighed['new-day'] !== day;
   if (isNewDay && day > 1) {
     for (const { id: other } of companionsInSight(draft, id)) {
-      updateMind(draft, id, (mind) => remember(mind, 'stood-by', other, draft.time));
+      undergo(draft, id, 'stood-by', other);
     }
   }
   const me = draft.contestants[id] as Npc;
@@ -562,7 +621,7 @@ function thinkAgain(draft: DraftState, id: ContestantId): void {
   } else if (verdict.score >= RULES.argueFrom) {
     record(draft, id, 'argued', ids, verdict.reasons);
     for (const other of ids) {
-      updateMind(draft, other, (current) => remember(current, 'argued', id, draft.time));
+      undergo(draft, other, 'argued', id);
     }
   } else {
     const how = wayToLeave(me, others, draft.time);

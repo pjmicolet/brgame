@@ -30,7 +30,7 @@ import { setUpGame } from '../../src/sim/game.ts';
 import { createMind, decide, viewOf } from '../../src/sim/npc.ts';
 import { createRng } from '../../src/sim/rng.ts';
 import { playNpcs } from '../../src/sim/step.ts';
-import { accept, deepFreeze, playerOf, roundTrip, soloGame, WELL_FED } from './helpers.ts';
+import { NO_PAST, accept, deepFreeze, playerOf, roundTrip, soloGame, WELL_FED } from './helpers.ts';
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -86,7 +86,7 @@ const TRAITS_OF: Record<Temperament, Traits> = {
 const NO_GOAL = { kind: 'truth', target: null } as const;
 
 const mindOf = (temperament: Temperament) => ({
-  ...createMind({ traits: TRAITS_OF[temperament], value: 'fairness', goal: NO_GOAL, feelings: [] }),
+  ...createMind({ traits: TRAITS_OF[temperament], value: 'fairness', goal: NO_GOAL, feelings: [] }, NO_PAST, 0),
   lingerUntil: 0,
   hasScattered: true,
 });
@@ -171,7 +171,7 @@ describe('what an NPC knows', () => {
 
   it('is not changed by deciding', () => {
     const view = deepFreeze(viewOf(game, 7));
-    const mind = deepFreeze(createMind(createCharacter(createRng(3, 0), [])));
+    const mind = deepFreeze(createMind(createCharacter(createRng(3, 0), []), NO_PAST, 0));
     const first = decide(view, mind, createRng(1, 0));
     expect(decide(view, mind, createRng(1, 0))).toEqual(first);
   });

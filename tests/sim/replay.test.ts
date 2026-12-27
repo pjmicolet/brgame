@@ -18,7 +18,7 @@ import {
 } from '../../src/sim/index.ts';
 import { createMind, decide, viewOf } from '../../src/sim/npc.ts';
 import { createRng } from '../../src/sim/rng.ts';
-import { accept, deepFreeze, playerOf, roundTrip } from './helpers.ts';
+import { NO_PAST, accept, deepFreeze, playerOf, roundTrip } from './helpers.ts';
 
 const BUILD = { commit: 'abc1234', isDirty: false };
 const REST: Action = { type: 'rest' };
@@ -29,7 +29,7 @@ const EAT: Action = { type: 'eat' };
 /** Play a run to its end with the player making the kind of choices an NPC would. */
 function playThrough(seed: number, contestants: number): { replay: Replay; state: GameState } {
   const rng = createRng(seed, 99);
-  let mind: Mind = createMind(createCharacter(rng, []));
+  let mind: Mind = createMind(createCharacter(rng, []), NO_PAST, 0);
   let state = createGame(seed, { contestants });
   let replay = startReplay(BUILD, seed, { contestants }, state);
   while (state.outcome === null) {
@@ -105,7 +105,7 @@ suite('fingerprint', () => {
 
 suite('playing a replay', () => {
   it('ends a whole run with the full cast in the same state', { timeout: 30_000 }, () => {
-    const { replay, state } = playThrough(2, CONFIG.cast.size);
+    const { replay, state } = playThrough(1, CONFIG.cast.size);
     // The player lasted the week, so the recording covers all of it.
     expect(state.time).toBe(CONFIG.run.days * 24 * 3600);
     expect(replay.actions.length).toBeGreaterThan(200);

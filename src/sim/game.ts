@@ -3,12 +3,13 @@ import { createCast } from './cast.ts';
 import { CONFIG } from './config.ts';
 import { generateIsland } from './island.ts';
 import { createItem, drawWeighted } from './items.ts';
-import { createCharacter } from './character.ts';
+import { createCharacter, type Character } from './character.ts';
+import { createPasts } from './pasts.ts';
 import { createMind } from './npc.ts';
 import { createRng, RNG_STREAM, shuffle } from './rng.ts';
 import { playNpcs } from './step.ts';
 import { drawZones, permanentZones } from './zones.ts';
-import type { Contestant, ContestantId, GameState, Position } from './types.ts';
+import type { Contestant, ContestantId, GameState, Past, Position } from './types.ts';
 
 const PLAYER_ID: ContestantId = 0;
 
@@ -57,7 +58,12 @@ export function createGame(seed: number, options: GameOptions = {}): GameState {
 export function simulateGame(seed: number, options: GameOptions = {}): GameState {
   const start = setUpGame(seed, options);
   const rng = createRng(seed, RNG_STREAM.spectator);
-  const contestants = start.contestants.map((c) => (c.mind ? c : { ...c, mind: createMind(createCharacter(rng, [])) }));
+  const contestants = start.contestants.map((c) => {
+    if (c.mind) return c;
+    const character = createCharacter(rng, []);
+    const [past] = createPasts(rng, [c], [character]) as [Past];
+    return { ...c, mind: createMind(character, past, c.departsAt) };
+  });
   return playNpcs({ ...start, contestants, outlivesPlayer: true }).state;
 }
 
@@ -97,13 +103,16 @@ function createContestants(seed: number, count: number, base: Position): Contest
 
   const castRng = createRng(seed, RNG_STREAM.cast);
   const cast = createCast(castRng, count, PLAYER_ID);
+  const characters = cast.map(({ ties }) => createCharacter(castRng, ties));
+  const pasts = createPasts(createRng(seed, RNG_STREAM.pasts), cast, characters);
   return cast.map((person, id) => {
+    const departsAt = (places[id] as number) * hoursToTicks(departureGapMinutes / 60);
     const contestant = createContestant(id, base);
-    const npc = { ...person, health: person.maxHealth, mind: createMind(createCharacter(castRng, person.ties)) };
+    const npc = { ...person, health: person.maxHealth, mind: createMind(characters[id] as Character, pasts[id] as Past, departsAt) };
     return {
       ...contestant,
       ...(id === PLAYER_ID ? {} : npc),
-      departsAt: (places[id] as number) * hoursToTicks(departureGapMinutes / 60),
+      departsAt,
       items: [
         ...Array.from({ length: food }, () => createItem('bread', id)),
         createItem(drawWeighted(setup, CONFIG.items.bag), id),
