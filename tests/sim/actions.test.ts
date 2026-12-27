@@ -4,7 +4,6 @@ import {
   clockAt,
   CONFIG,
   createGame,
-  isExhausted,
   isWalkable,
   step,
   terrainAt,
@@ -14,7 +13,7 @@ import {
   type Position,
   type SiteKind,
 } from '../../src/sim/index.ts';
-import { accept, deepFreeze, patchContestant, playerOf } from './helpers.ts';
+import { accept, deepFreeze, patchContestant, playerOf, WELL_FED } from './helpers.ts';
 
 const HOUR = 3600;
 const STEP = 450;
@@ -182,8 +181,6 @@ describe('rest', () => {
 });
 
 describe('sleep and fatigue', () => {
-  const LIMIT = 24 * HOUR;
-
   it('builds up fatigue with the time spent awake', () => {
     expect(playerOf(accept(step(game, { type: 'scan' }))).fatigue).toBe(HOUR);
     expect(playerOf(accept(step(patch({ health: 10 }), { type: 'scan' }))).fatigue).toBe(2 * HOUR);
@@ -197,31 +194,11 @@ describe('sleep and fatigue', () => {
     const over = accept(step(patch({ fatigue: HOUR }), { type: 'sleep', hours: 8 }));
     expect(playerOf(over).fatigue).toBe(0);
   });
-
-  it('allows only sleep from the exhaustion limit on', () => {
-    const tired = patch({ fatigue: LIMIT - 1 });
-    expect(isExhausted(playerOf(tired))).toBe(false);
-    expect(step(tired, { type: 'rest' }).ok).toBe(true);
-
-    const spent = patch({ fatigue: LIMIT });
-    expect(isExhausted(playerOf(spent))).toBe(true);
-    for (const action of [
-      ...DIRECTIONS.map((direction): Action => ({ type: 'move', direction })),
-      { type: 'search' },
-      { type: 'scan' },
-      { type: 'rest' },
-    ] satisfies Action[]) {
-      const result = step(spent, action);
-      expect(result).toMatchObject({ ok: false, reason: 'exhausted' });
-      expect(result.state).toBe(spent);
-    }
-    expect(step(spent, { type: 'sleep', hours: 1 }).ok).toBe(true);
-  });
 });
 
 describe('a longer run', () => {
   it('rolls over days on the shared clock', () => {
-    let state = patch({ collar: 'disarmed' });
+    let state = patch({ collar: 'disarmed', ...WELL_FED });
     for (let day = 1; day <= 7; day++) {
       expect(clockAt(state.time)).toMatchObject({ day, hour: 6, minute: 0, second: 0 });
       for (let hour = 0; hour < 16; hour++) state = accept(step(state, { type: 'scan' }));

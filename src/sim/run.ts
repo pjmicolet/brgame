@@ -1,5 +1,6 @@
 import { wake } from './actions.ts';
 import { clockAt, startOfDay } from './clock.ts';
+import { isAlive, nextHungerLoss } from './condition.ts';
 import { CONFIG } from './config.ts';
 import type {
   Contestant,
@@ -10,10 +11,6 @@ import type {
   Outcome,
 } from './types.ts';
 import { drawZones, isInActiveZone, isInAnnouncedZone } from './zones.ts';
-
-export function isAlive(contestant: Contestant): boolean {
-  return contestant.health > 0;
-}
 
 const hasLiveCollar = (contestant: Contestant): boolean =>
   isAlive(contestant) && contestant.collar === 'live';
@@ -69,6 +66,18 @@ export function killIfInZone(draft: DraftState, id: ContestantId): GameEvent[] {
   const contestant = draft.contestants[id];
   if (!contestant || !hasLiveCollar(contestant)) return [];
   return isInActiveZone(draft, contestant.position) ? kill(draft, id, 'kill-zone') : [];
+}
+
+/** Take a point of health from everyone whose hunger costs them one at this moment. */
+export function starve(draft: DraftState): GameEvent[] {
+  const events = draft.contestants.flatMap((contestant): GameEvent[] => {
+    const { id, health } = contestant;
+    if (!isAlive(contestant) || nextHungerLoss(contestant, draft.time - 1) !== draft.time) return [];
+    if (health <= 1) return kill(draft, id, 'hunger');
+    draft.contestants[id] = { ...contestant, health: health - 1 };
+    return [];
+  });
+  return [...events, ...endIfDecided(draft, events)];
 }
 
 function kill(draft: DraftState, id: ContestantId, cause: DeathCause): GameEvent[] {

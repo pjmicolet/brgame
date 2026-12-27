@@ -52,13 +52,14 @@ function targetCount(land: number, day: number): number {
 }
 
 /**
- * Tiles anyone can count on walking in a day: at the slowest speed, after setting aside a night's
- * sleep, which injury slows down as well.
+ * Tiles anyone can count on walking before the next dawn: at the slowest speed, after setting
+ * aside a long sleep, which injury slows down as well. The same time covers a collapse. The last
+ * step must end before dawn, since zones activate before activities that end at that moment.
  */
 function escapeSteps(): number {
   const day = hoursToTicks(CONFIG.time.hoursPerDay);
   const sleep = slowestCost({ type: 'sleep', hours: CONFIG.zones.escapeSleepHours });
-  return Math.floor((day - sleep) / slowestCost({ type: 'move', direction: 'north' }));
+  return Math.ceil((day - sleep) / slowestCost({ type: 'move', direction: 'north' })) - 1;
 }
 
 /**

@@ -25,7 +25,7 @@ import {
 } from '../../src/sim/index.ts';
 import { createRng } from '../../src/sim/rng.ts';
 import { drawZones } from '../../src/sim/zones.ts';
-import { accept, deepFreeze, patchContestant, playerOf, roundTrip } from './helpers.ts';
+import { accept, deepFreeze, patchContestant, playerOf, roundTrip, WELL_FED } from './helpers.ts';
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -103,7 +103,7 @@ describe('zone schedule', () => {
   });
 
   it('activates each set at the exact dawn after it was announced, for one day', () => {
-    let state = patchContestant(game, 0, { collar: 'disarmed' });
+    let state = patchContestant(game, 0, { collar: 'disarmed', ...WELL_FED });
     for (let day = 2; day <= 7; day++) {
       const { announced } = state.zones;
       while (state.time < (day - 1) * DAY) {
@@ -132,7 +132,8 @@ describe('zone schedule', () => {
 describe('escape guarantee', () => {
   // Someone barely alive, who sleeps a full night and spends the rest of the day walking.
   const dying = { ...playerOf(game), health: 1 };
-  const reach = Math.floor((DAY - actionCost(dying, sleep(8))) / actionCost(dying, EAST));
+  // The last step must end before dawn, not at it.
+  const reach = Math.floor((DAY - 1 - actionCost(dying, sleep(8))) / actionCost(dying, EAST));
 
   /** Tiles safe today from which no land that is safe tomorrow is in reach. Own search. */
   function trapped(tiles: Position[], active: readonly Position[], next: readonly Position[]) {
@@ -160,7 +161,7 @@ describe('escape guarantee', () => {
   }
 
   it('checks something real', () => {
-    expect(reach).toBe(32);
+    expect(reach).toBe(31);
     const everything = landQuadrants(game.map);
     expect(trapped(land, [], everything)).toHaveLength(land.length);
     expect(trapped(land, [], [])).toEqual([]);
@@ -168,7 +169,7 @@ describe('escape guarantee', () => {
 
   it('holds from every safe tile on every day across 200 seeds', { timeout: 240_000 }, () => {
     for (let seed = 0; seed < 200; seed++) {
-      let state = patchContestant(createGame(seed), 0, { collar: 'disarmed' });
+      let state = patchContestant(createGame(seed), 0, { collar: 'disarmed', ...WELL_FED });
       const tiles = walkableTiles(state.map);
       const onLand = new Set(tiles.map((tile) => key(quadrantAt(tile))));
       expect(new Set(landQuadrants(state.map).map(key))).toEqual(onLand);
@@ -428,8 +429,7 @@ describe('end of the run', () => {
   });
 
   it('lets a game with a single contestant run all 7 days before winning', () => {
-    let state: GameState = game;
-    expect(state.outcome).toBeNull();
+    let state = patchContestant(game, 0, WELL_FED);
     for (let hour = 0; hour < 7 * 24; hour++) {
       expect(state.outcome).toBeNull();
       // Nothing closes, so only the clock can end the run.

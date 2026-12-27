@@ -1,6 +1,7 @@
-import { actionCost, checkAction, completeAction } from './actions.ts';
+import { actionCost, checkAction, collapse, completeAction } from './actions.ts';
 import { clockAt, startOfDay } from './clock.ts';
-import { breakDawn, endIfDecided, isAlive, killIfInZone } from './run.ts';
+import { isAlive, isExhausted, nextHungerLoss } from './condition.ts';
+import { breakDawn, endIfDecided, killIfInZone, starve } from './run.ts';
 import type {
   Action,
   Contestant,
@@ -62,9 +63,10 @@ function checkTurn(
 }
 
 /**
- * Move the clock until a living contestant is free or the run ends, stopping at every dawn.
+ * Move the clock until a living contestant is free or the run ends, stopping at every dawn and
+ * whenever hunger costs someone health.
  *
- * At a dawn, the dawn comes before activities that end at the same moment. Leaving a closing
+ * At any one moment the order is dawn, hunger, then activities that end. Leaving a closing
  * quadrant must therefore be finished before dawn, and a step that ends at dawn is judged by the
  * new day's zones. Activities ending together count as simultaneous when deciding the outcome.
  */
@@ -72,15 +74,21 @@ function advanceClock(draft: DraftState): GameEvent[] {
   const events: GameEvent[] = [];
   while (draft.outcome === null && nextActor(draft) === null) {
     const nextDawn = startOfDay(clockAt(draft.time).day + 1);
-    const ends = draft.contestants.flatMap((c) => (isAlive(c) && c.activity?.endsAt) || []);
-    draft.time = Math.min(nextDawn, ...ends);
+    const next = draft.contestants
+      .filter(isAlive)
+      .flatMap((c) => [nextHungerLoss(c, draft.time), c.activity?.endsAt ?? draft.time]);
+    draft.time = Math.min(nextDawn, ...next);
     if (draft.time === nextDawn) events.push(...breakDawn(draft));
+    if (draft.outcome === null) events.push(...starve(draft));
     if (draft.outcome === null) events.push(...finishActivities(draft));
   }
   return events;
 }
 
-/** Finish every activity due now, in order of id, then see whether that settled the run. */
+/**
+ * Finish every activity due now, in order of id, then see whether that settled the run. Exhaustion
+ * waits until here, so nobody collapses halfway through a step and loses the ground they covered.
+ */
 function finishActivities(draft: DraftState): GameEvent[] {
   const events: GameEvent[] = [];
   for (const { id } of draft.contestants) {
@@ -90,6 +98,11 @@ function finishActivities(draft: DraftState): GameEvent[] {
     const freed = { ...contestant, activity: null };
     draft.contestants[id] = freed;
     events.push(...completeAction(draft, freed, activity), ...killIfInZone(draft, id));
+
+    const now = draft.contestants[id];
+    if (!now || !isAlive(now) || !isExhausted(now)) continue;
+    draft.contestants[id] = collapse(now, draft.time);
+    events.push({ type: 'collapsed', contestantId: id });
   }
   return [...events, ...endIfDecided(draft, events)];
 }

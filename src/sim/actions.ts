@@ -1,4 +1,5 @@
 import { hoursToTicks } from './clock.ts';
+import { injurySlowdown, isStarving, slowdown } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { isWalkable, siteAt, terrainAt } from './map.ts';
 import { nextInt } from './rng.ts';
@@ -29,10 +30,6 @@ function neighbour({ x, y }: Position, direction: Direction): Position | null {
   return offset ? { x: x + offset.x, y: y + offset.y } : null;
 }
 
-export function isExhausted(contestant: Contestant): boolean {
-  return contestant.fatigue >= hoursToTicks(CONFIG.sleep.exhaustedAfterHours);
-}
-
 /** Why a contestant who is free to act cannot do this, or null if they can. */
 export function checkAction(
   state: GameState,
@@ -43,13 +40,14 @@ export function checkAction(
     case 'move': {
       const target = neighbour(contestant.position, action.direction);
       if (target === null) return 'invalid-action';
-      if (isExhausted(contestant)) return 'exhausted';
       return isWalkable(terrainAt(state.map, target)) ? null : 'blocked';
     }
     case 'search':
     case 'scan':
     case 'rest':
-      return isExhausted(contestant) ? 'exhausted' : null;
+      return null;
+    case 'eat':
+      return contestant.items.some(isFood) ? null : 'no-food';
     case 'sleep': {
       const { hours } = action;
       const valid = Number.isInteger(hours) && hours >= 1 && hours <= CONFIG.actions.maxSleepHours;
@@ -60,18 +58,22 @@ export function checkAction(
   }
 }
 
-/** How long an action takes this contestant at their current health. */
+const isFood = (item: Item): boolean => item.kind === 'food';
+
+/** How long an action takes this contestant. Being tired does not make sleep take longer. */
 export function actionCost(contestant: Contestant, action: Action): Ticks {
-  return slowByInjury(baseCost(action), contestant);
+  const extra = action.type === 'sleep' ? injurySlowdown(contestant) : slowdown(contestant);
+  const cost = baseCost(action);
+  return cost + Math.round(cost * extra);
 }
 
-/** The longest an action can take anyone, however badly hurt. */
+/** The longest an action can take anyone, however hurt and tired. */
 export function slowestCost(action: Action): Ticks {
   return 2 * baseCost(action);
 }
 
 function baseCost(action: Action): Ticks {
-  const { walkTilesPerHour, searchHours, scanHours, restHours } = CONFIG.actions;
+  const { walkTilesPerHour, searchHours, scanHours, restHours, eatHours } = CONFIG.actions;
   switch (action.type) {
     case 'move':
       return hoursToTicks(1) / walkTilesPerHour;
@@ -81,16 +83,11 @@ function baseCost(action: Action): Ticks {
       return hoursToTicks(scanHours);
     case 'rest':
       return hoursToTicks(restHours);
+    case 'eat':
+      return hoursToTicks(eatHours);
     case 'sleep':
       return hoursToTicks(action.hours);
   }
-}
-
-/** Rises evenly from no extra time at full health to double time at very low health. */
-function slowByInjury(cost: Ticks, { health, maxHealth }: Contestant): Ticks {
-  const { slowestHealthPercent } = CONFIG.injury;
-  const extra = (cost * (maxHealth - health) * 100) / (maxHealth * (100 - slowestHealthPercent));
-  return cost + Math.min(cost, Math.round(extra));
 }
 
 /** Apply the effects of a finished activity to the draft. */
@@ -122,9 +119,25 @@ export function completeAction(
       return [{ type: 'scanned', contestantId }];
     case 'rest': {
       const { health, maxHealth } = contestant;
-      const healed = Math.min(CONFIG.rest.healing, maxHealth - health);
+      const healed = isStarving(contestant, endsAt)
+        ? 0
+        : Math.min(CONFIG.rest.healing, maxHealth - health);
       update({ health: health + healed, fatigue });
       return [{ type: 'rested', contestantId, healed }];
+    }
+    case 'eat': {
+      const { items, nourishedUntil } = contestant;
+      const index = items.findIndex(isFood);
+      const food = items[index];
+      if (!food) return [];
+      const { hoursPerFood, fullHours } = CONFIG.hunger;
+      const fed = Math.max(endsAt, nourishedUntil) + hoursToTicks(hoursPerFood);
+      update({
+        items: items.filter((_, i) => i !== index),
+        nourishedUntil: Math.min(fed, endsAt + hoursToTicks(fullHours)),
+        fatigue,
+      });
+      return [{ type: 'ate', contestantId, food }];
     }
     case 'sleep': {
       update({ fatigue: Math.max(0, contestant.fatigue - sleepRecovery(action.hours)) });
@@ -135,7 +148,17 @@ export function completeAction(
 
 const sleepRecovery = (hours: number): Ticks => hoursToTicks(hours) * CONFIG.sleep.recoveryPerHour;
 
-/** The contestant as they are if woken now, rested by the share of the sleep they got. */
+/** The contestant asleep where they stand. From here on it is a sleep like any other. */
+export function collapse(contestant: Contestant, now: Ticks): Contestant {
+  const action: Action = { type: 'sleep', hours: CONFIG.sleep.collapseHours };
+  const endsAt = now + actionCost(contestant, action);
+  return { ...contestant, activity: { action, startedAt: now, endsAt } };
+}
+
+/**
+ * The contestant as they are if woken now, rested by the share of the sleep they got. The alarm
+ * keeps even the most exhausted going for a while, so that they have a chance to get away.
+ */
 export function wake(sleeper: Contestant, now: Ticks): Contestant {
   const { activity, fatigue } = sleeper;
   if (activity?.action.type !== 'sleep') return sleeper;
@@ -143,7 +166,13 @@ export function wake(sleeper: Contestant, now: Ticks): Contestant {
   const recovered = Math.floor(
     (sleepRecovery(action.hours) * (now - startedAt)) / (endsAt - startedAt),
   );
-  return { ...sleeper, activity: null, fatigue: Math.max(0, fatigue - recovered) };
+  const { exhaustedAfterHours, wokenGraceHours } = CONFIG.sleep;
+  const most = hoursToTicks(exhaustedAfterHours - wokenGraceHours);
+  return {
+    ...sleeper,
+    activity: null,
+    fatigue: Math.min(most, Math.max(0, fatigue - recovered)),
+  };
 }
 
 /** Try to find one item at a position, removing it from the site there. */

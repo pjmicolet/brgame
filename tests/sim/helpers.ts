@@ -25,6 +25,9 @@ export function patchContestant(
   };
 }
 
+/** Food for longer than a run lasts, for tests where hunger is beside the point. */
+export const WELL_FED = { nourishedUntil: 8 * 24 * 3600 } as const;
+
 /** The state after a step that is expected to succeed. */
 export function accept(result: StepResult): GameState {
   if (!result.ok) throw new Error(`Rejected: ${result.reason}`);

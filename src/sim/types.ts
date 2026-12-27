@@ -49,6 +49,8 @@ export type Action =
   /** Costs time only for now. What a scan reveals is still to be designed. */
   | { type: 'scan' }
   | { type: 'rest' }
+  /** Use up one item of food. */
+  | { type: 'eat' }
   /** `hours` is how long it would take at full health. */
   | { type: 'sleep'; hours: number };
 
@@ -68,7 +70,7 @@ export interface Stats {
 /** A disarmed collar is not affected by kill zones or by the detonation at the end. */
 export type Collar = 'live' | 'disarmed';
 
-export type DeathCause = 'kill-zone' | 'detonation';
+export type DeathCause = 'kill-zone' | 'detonation' | 'hunger';
 
 export interface Death {
   cause: DeathCause;
@@ -86,6 +88,8 @@ export interface Contestant {
   items: readonly Item[];
   /** Ticks spent awake that sleep has not yet made up for. */
   fatigue: Ticks;
+  /** When hunger starts to cost health. */
+  nourishedUntil: Ticks;
   /** Null when free to act now. */
   activity: Activity | null;
   collar: Collar;
@@ -140,7 +144,8 @@ export type RejectionReason =
   | 'not-your-turn'
   /** The way is sea, mountain or off the map. */
   | 'blocked'
-  /** Too tired to do anything but sleep. */
+  | 'no-food'
+  /** No longer returned: exhausted contestants collapse instead. Kept until the UI drops it. */
   | 'exhausted';
 
 /** Something that happened to one contestant. */
@@ -150,6 +155,9 @@ export type ContestantEvent = { contestantId: ContestantId } & (
   | { type: 'searched'; found: Item | null }
   | { type: 'scanned' }
   | { type: 'rested'; healed: number }
+  | { type: 'ate'; food: Item }
+  /** Fell asleep from exhaustion. `slept` or `woken` follows, as with any other sleep. */
+  | { type: 'collapsed' }
   | { type: 'slept' }
   /** Sleep cut short because the dawn announcement named the quadrant they are in. */
   | { type: 'woken'; cause: 'zone-announced' }

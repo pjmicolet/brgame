@@ -29,6 +29,8 @@ export const CONFIG = {
     searchHours: 1,
     scanHours: 1,
     restHours: 1,
+    /** Placeholder. */
+    eatHours: 1 / 6,
     /** Placeholder: longest sleep that can be chosen in one action. */
     maxSleepHours: 10,
   },
@@ -41,14 +43,43 @@ export const CONFIG = {
     findPercent: 75,
   },
   rest: {
-    /** Placeholder: health regained per rest. */
+    /** Placeholder: health regained per rest, unless starving. */
     healing: 5,
   },
   sleep: {
     /** Placeholder: hours of being awake that one hour of sleep makes up for. */
     recoveryPerHour: 2,
-    /** Placeholder: hours awake after which a contestant can do nothing but sleep. */
-    exhaustedAfterHours: 24,
+    /** Placeholder: hours awake after which tiredness starts to show. */
+    tiredAfterHours: 16,
+    /** Placeholder: hours awake after which a contestant collapses asleep. */
+    exhaustedAfterHours: 36,
+    /** Placeholder: extra time that actions take just before collapsing. */
+    tiredSlowdownPercent: 50,
+    /**
+     * Placeholder: length of a collapse, in hours at full health. Must not exceed
+     * `zones.escapeSleepHours`, or someone who collapses could be unable to leave a closing zone.
+     */
+    collapseHours: 8,
+    /** Placeholder: least time that someone woken by an announcement stays up before collapsing. */
+    wokenGraceHours: 4,
+  },
+  hunger: {
+    /** Placeholder: hours that a contestant who is completely full lasts. Everyone starts full. */
+    fullHours: 24,
+    /** Placeholder: hours that one item of food adds, up to being full. */
+    hoursPerFood: 10,
+    /** Placeholder: after that, hours it takes to lose each point of health. */
+    hoursPerHealthLost: 1,
+  },
+  perception: {
+    /** Placeholder: percent at zero Survival. */
+    basePercent: 50,
+    /** Placeholder: percent added by each point of Survival. */
+    percentPerSurvival: 10,
+    /** Placeholder: share lost just before collapsing. */
+    tiredLossPercent: 50,
+    /** Placeholder: share lost at night. */
+    nightLossPercent: 40,
   },
   map: {
     /** Quadrants along each side of the island. */

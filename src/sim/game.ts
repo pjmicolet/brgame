@@ -1,3 +1,4 @@
+import { hoursToTicks } from './clock.ts';
 import { CONFIG } from './config.ts';
 import { generateIsland } from './island.ts';
 import { createRng, RNG_STREAM } from './rng.ts';
@@ -16,6 +17,7 @@ export function createContestant(id: ContestantId, position: Position): Contesta
     stats: { conversation: stat, fighting: stat, survival: stat },
     items: [],
     fatigue: 0,
+    nourishedUntil: hoursToTicks(CONFIG.hunger.fullHours),
     activity: null,
     collar: 'live',
     death: null,

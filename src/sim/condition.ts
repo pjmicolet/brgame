@@ -1,0 +1,64 @@
+import { clockAt, hoursToTicks } from './clock.ts';
+import { CONFIG } from './config.ts';
+import type { Contestant, Ticks } from './types.ts';
+
+/** How being hurt, tired or hungry affects a contestant. Shares run from 0 (fine) to 1 (worst). */
+
+const toShare = (value: number): number => Math.min(1, Math.max(0, value));
+
+export function isAlive(contestant: Contestant): boolean {
+  return contestant.health > 0;
+}
+
+/** Rises from 0 after a normal day awake to 1 at the point of collapse. */
+export function tiredness({ fatigue }: Contestant): number {
+  const { tiredAfterHours, exhaustedAfterHours } = CONFIG.sleep;
+  const start = hoursToTicks(tiredAfterHours);
+  return toShare((fatigue - start) / (hoursToTicks(exhaustedAfterHours) - start));
+}
+
+/** Tired enough to collapse. This happens as soon as they finish what they are doing. */
+export function isExhausted({ fatigue }: Contestant): boolean {
+  return fatigue >= hoursToTicks(CONFIG.sleep.exhaustedAfterHours);
+}
+
+/** 0 when completely full, 1 when hunger has started to cost health. */
+export function hunger({ nourishedUntil }: Contestant, time: Ticks): number {
+  return toShare(1 - (nourishedUntil - time) / hoursToTicks(CONFIG.hunger.fullHours));
+}
+
+/** Losing health to hunger. Rest does not heal until they eat. */
+export function isStarving({ nourishedUntil }: Contestant, time: Ticks): boolean {
+  return time >= nourishedUntil;
+}
+
+/** When hunger next costs a point of health, strictly after `time`. */
+export function nextHungerLoss({ nourishedUntil }: Contestant, time: Ticks): Ticks {
+  const interval = hoursToTicks(CONFIG.hunger.hoursPerHealthLost);
+  const losses = Math.floor(Math.max(0, time - nourishedUntil) / interval);
+  return nourishedUntil + (losses + 1) * interval;
+}
+
+/**
+ * How well someone notices things, in percent. 100 is a rested contestant with average Survival
+ * in daylight. It scales the odds and range of anything that depends on noticing.
+ */
+export function perception(contestant: Contestant, time: Ticks): number {
+  const { basePercent, percentPerSurvival, tiredLossPercent, nightLossPercent } = CONFIG.perception;
+  const skill = basePercent + percentPerSurvival * contestant.stats.survival;
+  const alertness = 100 - tiredLossPercent * tiredness(contestant);
+  const light = 100 - (clockAt(time).isNight ? nightLossPercent : 0);
+  return Math.round((skill * alertness * light) / 10_000);
+}
+
+/** Share of extra time that injury adds to everything, sleep included. */
+export function injurySlowdown({ health, maxHealth }: Contestant): number {
+  const { slowestHealthPercent } = CONFIG.injury;
+  return toShare(((maxHealth - health) * 100) / (maxHealth * (100 - slowestHealthPercent)));
+}
+
+/** Share of extra time for anything done awake. Together, injury and tiredness at most double it. */
+export function slowdown(contestant: Contestant): number {
+  const tired = (tiredness(contestant) * CONFIG.sleep.tiredSlowdownPercent) / 100;
+  return toShare(injurySlowdown(contestant) + tired);
+}
