@@ -1,5 +1,5 @@
 import { CONFIG } from './config.ts';
-import { isWalkable, TERRAIN_CODES } from './map.ts';
+import { distance, isWalkable, TERRAIN_CODES } from './map.ts';
 import { createRng, nextFloat, nextInt, RNG_STREAM, shuffle, type Rng } from './rng.ts';
 import type { IslandMap, Item, Position, Site, SiteKind, Terrain } from './types.ts';
 
@@ -190,8 +190,6 @@ function placeSites(rng: Rng, shuffledTiles: readonly number[]): Site[] {
     items: stock(rng, kind),
   }));
 }
-
-const distance = (a: Position, b: Position): number => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
 function stock(rng: Rng, kind: SiteKind): Item[] {
   const { lotItems, lotFoodPercent, cacheItems, foodItems } = CONFIG.sites;

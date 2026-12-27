@@ -1,8 +1,8 @@
 import { hoursToTicks } from './clock.ts';
 import { injurySlowdown, isStarving, slowdown } from './condition.ts';
 import { CONFIG } from './config.ts';
-import { isWalkable, siteAt, terrainAt } from './map.ts';
-import { nextInt } from './rng.ts';
+import { isWalkable, terrainAt } from './map.ts';
+import { scan, search } from './search.ts';
 import type {
   Action,
   Activity,
@@ -110,13 +110,16 @@ export function completeAction(
       return [{ type: 'moved', contestantId, from, to }];
     }
     case 'search': {
-      const found = takeItem(draft, contestant.position);
-      update({ items: found ? [...contestant.items, found] : contestant.items, fatigue });
-      return [{ type: 'searched', contestantId, found }];
+      const { found, ...rest } = search(draft, { ...contestant, fatigue });
+      const discovered = [...contestant.discovered, ...rest.discovered];
+      update({ items: found ? [...contestant.items, found] : contestant.items, discovered, fatigue });
+      return [{ type: 'searched', contestantId, found, ...rest }];
     }
-    case 'scan':
-      update({ fatigue });
-      return [{ type: 'scanned', contestantId }];
+    case 'scan': {
+      const discovered = scan(draft, { ...contestant, fatigue });
+      update({ discovered: [...contestant.discovered, ...discovered], fatigue });
+      return [{ type: 'scanned', contestantId, discovered }];
+    }
     case 'rest': {
       const { health, maxHealth } = contestant;
       const healed = isStarving(contestant, endsAt)
@@ -173,14 +176,4 @@ export function wake(sleeper: Contestant, now: Ticks): Contestant {
     activity: null,
     fatigue: Math.min(most, Math.max(0, fatigue - recovered)),
   };
-}
-
-/** Try to find one item at a position, removing it from the site there. */
-function takeItem(draft: DraftState, position: Position): Item | null {
-  const site = siteAt(draft.sites, position);
-  const [item, ...rest] = site?.items ?? [];
-  if (!site || !item) return null;
-  if (nextInt(draft.rng, 100) >= CONFIG.search.findPercent) return null;
-  draft.sites[site.id] = { ...site, items: rest };
-  return item;
 }

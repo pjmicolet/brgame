@@ -38,9 +38,26 @@ export const CONFIG = {
     /** Placeholder: at or below this percentage of full health, actions take double time. */
     slowestHealthPercent: 10,
   },
+  /** The odds and ranges here are at 100% perception. */
   search: {
-    /** Placeholder: chance in percent that a search finds one item, if any are left. */
+    /** Placeholder: chance that a search finds one item, if any are left. */
     findPercent: 75,
+    /** Placeholder: tiles around the searcher where hidden sites can come to light. */
+    nearbyRange: 2,
+  },
+  scan: {
+    /** Placeholder: tiles. */
+    range: 8,
+    /** Placeholder: chance of finding each hidden site in range. */
+    findPercent: 60,
+  },
+  forage: {
+    /** Placeholder: chance that a search finds food. */
+    findPercent: { forest: 35, field: 20 },
+    /** Placeholder: tiles around a find that are used up along with it. */
+    spotRange: 3,
+    /** Placeholder: hours before used-up ground has food again. */
+    recoveryHours: 48,
   },
   rest: {
     /** Placeholder: health regained per rest, unless starving. */

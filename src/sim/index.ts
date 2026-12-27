@@ -4,6 +4,7 @@ export { hunger, isAlive, isExhausted, isStarving, perception, tiredness } from 
 export { CONFIG } from './config.ts';
 export { createContestant, createGame } from './game.ts';
 export { isWalkable, quadrantAt, siteAt, terrainAt, TERRAIN_CODES } from './map.ts';
+export { visibleSites } from './search.ts';
 export { nextActor, step, takeTurn } from './step.ts';
 export type * from './types.ts';
 export { isInActiveZone, isInAnnouncedZone, landQuadrants, targetZoneCount } from './zones.ts';

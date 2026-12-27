@@ -39,14 +39,23 @@ export interface Site {
   items: readonly Item[];
 }
 
+/** What a contestant can know about a site from the outside. */
+export type VisibleSite = Pick<Site, 'id' | 'kind' | 'position'>;
+
+/** Ground near here has no food to forage until it recovers. */
+export interface ForagedSpot {
+  position: Position;
+  recoversAt: Ticks;
+}
+
 export type Direction = 'north' | 'east' | 'south' | 'west';
 
 export type Action =
   /** Walk one tile. */
   | { type: 'move'; direction: Direction }
-  /** Look for items on the current tile. */
+  /** Look for items on the current tile, for hidden sites close by, and for wild food. */
   | { type: 'search' }
-  /** Costs time only for now. What a scan reveals is still to be designed. */
+  /** Look for hidden sites from a distance. */
   | { type: 'scan' }
   | { type: 'rest' }
   /** Use up one item of food. */
@@ -86,6 +95,8 @@ export interface Contestant {
   maxHealth: number;
   stats: Stats;
   items: readonly Item[];
+  /** Ids of the hidden sites this contestant has found. See `visibleSites`. */
+  discovered: readonly number[];
   /** Ticks spent awake that sleep has not yet made up for. */
   fatigue: Ticks;
   /** When hunger starts to cost health. */
@@ -121,6 +132,7 @@ export interface GameState {
   playerId: ContestantId;
   map: IslandMap;
   sites: readonly Site[];
+  foraged: readonly ForagedSpot[];
   contestants: readonly Contestant[];
   zones: Zones;
   /** Null while the run is going. Once set, nothing in the state changes any more. */
@@ -152,8 +164,15 @@ export type RejectionReason =
 export type ContestantEvent = { contestantId: ContestantId } & (
   | { type: 'moved'; from: Position; to: Position }
   /** `found` is null if the search turned up nothing, even if something is still hidden there. */
-  | { type: 'searched'; found: Item | null }
-  | { type: 'scanned' }
+  | {
+      type: 'searched';
+      found: Item | null;
+      /** Ids of hidden sites that came to light, here or close by. */
+      discovered: readonly number[];
+      /** There was no wild food to find because someone foraged here recently. */
+      pickedClean: boolean;
+    }
+  | { type: 'scanned'; discovered: readonly number[] }
   | { type: 'rested'; healed: number }
   | { type: 'ate'; food: Item }
   /** Fell asleep from exhaustion. `slept` or `woken` follows, as with any other sleep. */

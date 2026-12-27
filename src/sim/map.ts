@@ -1,5 +1,5 @@
 import { CONFIG } from './config.ts';
-import type { IslandMap, Position, Site, Terrain } from './types.ts';
+import type { IslandMap, Position, Terrain, VisibleSite } from './types.ts';
 
 /** The character that stands for each terrain in `IslandMap.rows`. */
 export const TERRAIN_CODES: Readonly<Record<Terrain, string>> = {
@@ -30,6 +30,11 @@ export function quadrantAt({ x, y }: Position): Position {
   return { x: Math.floor(x / quadrantTiles), y: Math.floor(y / quadrantTiles) };
 }
 
-export function siteAt(sites: readonly Site[], { x, y }: Position): Site | null {
+/** Steps between two tiles over open ground. */
+export function distance(a: Position, b: Position): number {
+  return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+}
+
+export function siteAt<T extends VisibleSite>(sites: readonly T[], { x, y }: Position): T | null {
   return sites.find((site) => site.position.x === x && site.position.y === y) ?? null;
 }
