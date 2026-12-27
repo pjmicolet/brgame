@@ -75,17 +75,21 @@ The game never states that escape is possible. It is only hinted at in the world
 - From anywhere safe today, tomorrow's safe land must be reachable without crossing an active zone.
 - Each dawn announcement also reads out the names of the dead.
 
-## Inside buildings (milestone 2)
+## Searching a place (milestone 1)
 
-- Entering an abandoned building switches to a framed first-person view of a room, as in the Shin Megami Tensei
+- **Searching always leaves the map.** The player goes into the location and sees it in first person. This applies to
+  buildings and to outdoor places such as a forest clearing, a field or a cache.
+- Searching switches to a framed first-person view of a room, as in the Shin Megami Tensei
   references. A small cursor, moved by mouse or keys, is used to point and click.
 - Buildings have one or more rooms, generated from the seed: a house, a shop, a clinic and so on, each with
   fitting furniture and contents. The same building always has the same layout.
 - Things to click: drawers, cupboards, beds, notes, doors, windows. Each takes a few minutes, and supplies are in
-  specific places. This replaces the one-hour search inside buildings.
+  specific places. This replaces the one-hour search everywhere.
+- Outdoor places have things to click too: bushes, fallen logs, tracks, disturbed earth.
+- NPCs search by the same rules and costs, without the view.
 - Opened drawers and taken items stay that way. The player can notice that someone was here before, and so can others.
 
-### Someone is coming
+### Someone is coming (milestone 2)
 
 - A real contestant may arrive while the player is inside. With good enough perception the player hears them first:
   footsteps, then the door. Tiredness shortens or removes the warning.
