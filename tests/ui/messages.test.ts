@@ -61,7 +61,7 @@ describe('messages', () => {
     let state = game({ fatigue: (CONFIG.sleep.exhaustedAfterHours - 9) * HOUR });
     const warnings: string[] = [];
     for (let hours = 0; hours < 9; hours++) {
-      const result = step(state, { type: 'rest' });
+      const result = step(state, { type: 'scan' });
       if (!result.ok) throw new Error(result.reason);
       const text = describeStep(state, result.state, result.events, NO_VISITS);
       if (/eyes|stand|collapse/.test(text)) warnings.push(text);
@@ -76,7 +76,7 @@ describe('messages', () => {
 
   it('explains a collapse, and warns once when starvation begins', () => {
     const tired = game({ fatigue: (CONFIG.sleep.exhaustedAfterHours - 0.5) * HOUR });
-    expect(tell(tired, { type: 'rest' })).toMatch(/collapse from exhaustion\. You wake/);
+    expect(tell(tired, { type: 'scan' })).toMatch(/collapse from exhaustion\. You wake/);
     expect(tell(game({ nourishedUntil: HOUR / 2 }), { type: 'rest' })).toMatch(/You are starving/);
     expect(tell(game({ nourishedUntil: -HOUR }), { type: 'rest' })).not.toMatch(/You are starving/);
   });

@@ -14,6 +14,7 @@ import {
   type Direction,
   type GameState,
   type Position,
+  type Replay,
 } from '../sim/index.ts';
 import { writeAnnouncement } from './announcement.ts';
 import { Clicks, pressOf, type Click, type KeyPress } from './clicks.ts';
@@ -33,6 +34,8 @@ import { putNote, removeNote, type MapNotes } from './notes.ts';
 import { createPalette, CYCLE_FRAMES, type Palette } from './palette.ts';
 import { PlaceMode, type Choice } from './placeMode.ts';
 import { drawPointer, POINTER_SIZE } from './placeScreen.ts';
+import { addProblem, isCrash, NO_VIEW, type Problem } from './problems.ts';
+import type { Recording } from './recorder.ts';
 import { RESUME_CHOICES, type ResumeMenu } from './resumeScreen.ts';
 import type { FlagView } from './runUi.ts';
 import { placeScenery } from './scenery.ts';
@@ -42,6 +45,7 @@ import { Session, type PlayedStep, type Resumed, type Stepped } from './session.
 import { claim, download, type Startup } from './startup.ts';
 import { writeOpening } from './story.ts';
 import { ANNOUNCEMENT_WIDTH, END_CHOICES } from './storyScreens.ts';
+import type { Aftermath, Witness } from './watch.ts';
 import { drawWorld, type Walker, type World } from './worldView.ts';
 
 /** Real time to walk one tile. */
@@ -128,7 +132,7 @@ function nextPage<T extends { page: number; pages: readonly unknown[] }>(menu: T
 }
 
 /** Walking around the island. The sim decides what happens; this shows it. */
-export class MapScene extends Phaser.Scene {
+export class MapScene extends Phaser.Scene implements Witness {
   private readonly startup: Startup;
   private session!: Session;
   /** A recording that is being played back to go on with it. */
@@ -215,15 +219,18 @@ export class MapScene extends Phaser.Scene {
     canvas.addEventListener('pointerdown', (event) => this.onPointerDown(event));
     this.game.events.on(Phaser.Core.Events.BLUR, () => this.walkKeys.clear());
 
-    const { unfinished } = this.startup;
+    const { unfinished, choice } = this.startup;
     if (!unfinished) {
       this.begin(chooseSeed(window.location.search));
       return;
     }
     const { replay, ui } = unfinished;
     this.begin(replay.seed);
-    const stage = { type: 'offer', choice: 0 } as const;
-    this.openMenu({ type: 'resume', seed: replay.seed, actions: replay.actions.length, time: ui.time, stage });
+    const stage = { type: 'offer', choice: choice === 'start-again' ? 1 : 0 } as const;
+    const { length: actions } = replay.actions;
+    const menu: ResumeMenu = { type: 'resume', seed: replay.seed, actions, time: ui.time, stage };
+    this.openMenu(menu);
+    if (choice) this.confirmResume(menu, unfinished);
   }
 
   /** Start a run from the very beginning. */
@@ -387,15 +394,24 @@ export class MapScene extends Phaser.Scene {
   // Flags
 
   private startFlag(): void {
-    const { menu, state } = this;
-    if (menu?.type === 'resume') {
+    if (this.menu?.type === 'resume') {
       this.notify('There is no run to flag yet.');
       return;
     }
+    this.flagging = { comment: '', shown: this.state, view: this.describeView() };
+    this.newScreenFor = NEW_SCREEN_MS;
+    this.waitingKey = null;
+    this.walkKeys.clear();
+    this.hudIsStale = true;
+  }
+
+  /** What is on screen, for whoever reads the recording later. */
+  private describeView(): Omit<FlagView, 'name'> {
+    const { menu } = this;
     const { type: screen, ...rest } = menu ?? { type: this.place.scene ? 'inside' : 'map' };
     // Pages of text follow from the state, so only which one was open matters.
     const details = Object.entries(rest).filter(([name]) => name !== 'pages');
-    const view = {
+    return {
       screen: menu?.type === 'map' ? 'island-map' : screen,
       menu: menu ? Object.fromEntries(details) : null,
       facing: this.facing,
@@ -403,11 +419,47 @@ export class MapScene extends Phaser.Scene {
       message: this.message.join(' '),
       isBusy: this.busy || this.walk !== null,
     };
-    this.flagging = { comment: '', shown: state, view };
-    this.newScreenFor = NEW_SCREEN_MS;
-    this.waitingKey = null;
-    this.walkKeys.clear();
-    this.hudIsStale = true;
+  }
+
+  // Problems
+
+  /** Keep something that went wrong with the run it happened in. Works however little still does. */
+  report(problem: Problem): Aftermath | null {
+    const { recorder, unfinished } = this.startup;
+    let view = NO_VIEW;
+    try {
+      view = this.describeView();
+    } catch {
+      // The problem itself matters more.
+    }
+    const { menu } = this;
+    if (unfinished && (!this.session || menu?.type === 'resume')) {
+      // The run that is being picked up again, not the one waiting in case it is not wanted.
+      if (!isCrash(problem)) return null;
+      const { replay, ui } = unfinished;
+      const stage = menu?.type === 'resume' ? menu.stage : null;
+      const at = stage?.type === 'playing' ? stage.done : replay.actions.length;
+      const added = addProblem({ flags: replay.flags, ui }, problem, at, view, Date.now());
+      const marked = added ? { ...replay, ...added.marks } : replay;
+      this.startup.unfinished = { replay: marked, ui: added?.marks.ui ?? ui };
+      recorder.save(marked, true);
+      return this.aftermath(marked, ui.id, ui.startedAt, true);
+    }
+    if (!this.session) return null;
+    this.session.report(problem, this.state, view);
+    const { replay, id, startedAt, isOpen } = this.session;
+    return this.aftermath(replay, id, startedAt, isOpen);
+  }
+
+  private aftermath(replay: Replay, runId: string, startedAt: number, isOpen: boolean): Aftermath {
+    const { isKept, writesFiles } = this.startup.recorder;
+    return {
+      runId,
+      seed: replay.seed,
+      isRecorded: isKept || writesFiles,
+      canGoOn: isOpen && isKept,
+      saveFile: writesFiles ? null : () => download(replay, startedAt),
+    };
   }
 
   /** While a comment is being typed, every other key is part of the text. */
@@ -446,7 +498,7 @@ export class MapScene extends Phaser.Scene {
 
   private onResumeKey(menu: ResumeMenu, event: KeyPress): void {
     const { stage } = menu;
-    const { unfinished, recorder, build } = this.startup;
+    const { unfinished, recorder } = this.startup;
     if (stage.type === 'playing' || !unfinished) return;
     if (stage.type === 'changed' && letterOf(event) === 'X' && !recorder.writesFiles) {
       download(unfinished.replay, unfinished.ui.startedAt);
@@ -457,7 +509,13 @@ export class MapScene extends Phaser.Scene {
       this.openMenu({ ...menu, stage: { ...stage, choice } });
       return;
     }
-    if (!isConfirmKey(event.code)) return;
+    if (isConfirmKey(event.code)) this.confirmResume(menu, unfinished);
+  }
+
+  private confirmResume(menu: ResumeMenu, unfinished: Recording): void {
+    const { stage } = menu;
+    const { recorder, build } = this.startup;
+    if (stage.type === 'playing') return;
     if (stage.type === 'offer' && stage.choice === 0) {
       this.playback = { steps: Session.resume(build, unfinished.replay, recorder), last: null };
       this.openMenu({ ...menu, stage: { type: 'playing', done: 0 } });

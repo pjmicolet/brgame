@@ -1,6 +1,9 @@
-/** Naming and sending recordings, agreed between the page and the dev server. */
+/** Naming and sending recordings, agreed between the page and the servers that keep them. */
 
 export const REPLAYS_PATH = '/__replays';
+
+/** In the page if the server that it came from writes recordings to files. */
+export const SAVES_META = 'game-saves-files';
 
 const EARLIEST = Date.UTC(2020, 0);
 const LATEST = Date.UTC(2100, 0);

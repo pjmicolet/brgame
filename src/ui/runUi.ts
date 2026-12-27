@@ -1,4 +1,5 @@
 import type { Direction, Ticks } from '../sim/index.ts';
+import type { KeptProblem } from './problems.ts';
 import { NOTE_ICONS, type MapNotes, type PlayerNote } from './notes.ts';
 import { isStartTime } from './replayFile.ts';
 
@@ -16,13 +17,15 @@ export interface RunUi {
   time: Ticks;
   /** Whether the player may still want to go on with it. */
   isOpen: boolean;
+  /** Whether the page going away is recorded too. Older recordings do not have this. */
+  isWatched?: boolean;
   /** The notes the player wrote, each time they changed them. */
   notes: readonly { at: number; notes: readonly PlayerNote[] }[];
   /** What was on screen at each flag, in the same order as the flags. */
   flags: readonly FlagView[];
 }
 
-/** What the player saw when they put a flag. */
+/** What the player saw when they put a flag, or when the game put one because of a problem. */
 export interface FlagView {
   name: string;
   /** The open menu, or 'map' or 'inside' if there was none. */
@@ -34,6 +37,7 @@ export interface FlagView {
   message: string;
   /** Whether the screen was still changing after an action. */
   isBusy: boolean;
+  problem?: KeptProblem;
 }
 
 export const newRunUi = (id: string, now: number): RunUi => ({
@@ -43,6 +47,7 @@ export const newRunUi = (id: string, now: number): RunUi => ({
   savedAt: now,
   time: 0,
   isOpen: true,
+  isWatched: true,
   notes: [],
   flags: [],
 });

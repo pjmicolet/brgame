@@ -39,8 +39,9 @@ export class Run {
   act(action: Action): StepResult {
     const result = step(this.current, action);
     if (result.ok) {
-      this.current = result.state;
+      // Recorded first, so that if that fails the two still agree.
       this.recording = recordAction(this.recording, action, result.state);
+      this.current = result.state;
     }
     return result;
   }

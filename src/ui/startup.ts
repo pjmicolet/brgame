@@ -1,8 +1,11 @@
 import type { Build, Replay } from '../sim/index.ts';
 import { BUILD_META, BUILD_PATH, readBuild, settleBuild } from './buildText.ts';
 import { Recorder, RecordingStore, type Recording } from './recorder.ts';
-import { REPLAYS_PATH, replayName } from './replayFile.ts';
-import { matchesAddress } from './seed.ts';
+import type { AfterCrash } from './crashScreen.ts';
+import { settleClosing } from './problems.ts';
+import { REPLAYS_PATH, replayName, SAVES_META } from './replayFile.ts';
+import { isRunId } from './runUi.ts';
+import { matchesAddress, withSeed } from './seed.ts';
 
 /** Everything around recording that needs the browser: what is running, and where to keep it. */
 
@@ -11,15 +14,63 @@ export interface Startup {
   recorder: Recorder;
   /** An unfinished run to offer to go on with. */
   unfinished: Recording | null;
+  /** What the player already chose to do with it, after a crash. */
+  choice: AfterCrash | null;
 }
 
 export async function prepare(): Promise<Startup> {
   const store = openStore();
-  const recorder = new Recorder(store, import.meta.env.DEV ? sendToServer : null);
-  const [build, unfinished] = await Promise.all([findBuild(), findUnfinished(store)]);
+  const recorder = new Recorder(store, readMeta(SAVES_META) === undefined ? null : sendToServer);
+  const [build, found] = await Promise.all([findBuild(), findUnfinished(store)]);
+  if (!found) return { build, recorder, unfinished: null, choice: null };
+  const choice = takeChoice(found.ui.id);
+  const unfinished = settle(found, store, choice !== null);
   // The page may have closed before the server had the latest.
-  if (unfinished) recorder.save(unfinished.replay);
-  return { build, recorder, unfinished };
+  recorder.save(unfinished.replay);
+  return { build, recorder, unfinished, choice };
+}
+
+const readMeta = (name: string): string | undefined =>
+  document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.content;
+
+/** Add to the recording how its page went away. */
+function settle({ replay, ui }: Recording, store: RecordingStore | null, isAfterCrash: boolean): Recording {
+  try {
+    const [navigation] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+    const arrival = {
+      isReload: navigation?.type === 'reload',
+      wasDiscarded: 'wasDiscarded' in document && document.wasDiscarded === true,
+      isAfterCrash,
+      attempt: store?.takeAttempt(ui.id) ?? null,
+    };
+    const marks = settleClosing({ flags: replay.flags, ui }, replay.actions.length, arrival, Date.now());
+    return { replay: { ...replay, ...marks }, ui: marks.ui };
+  } catch {
+    return { replay, ui };
+  }
+}
+
+const CHOICE_KEY = 'brgame.after-crash';
+
+/** Leave word for the page that comes after this one. */
+export function chooseAfterCrash(choice: AfterCrash, id: string, seed: number): void {
+  try {
+    window.history.replaceState(null, '', withSeed(window.location.search, seed));
+    window.sessionStorage.setItem(CHOICE_KEY, `${choice} ${id}`);
+  } catch {
+    // The next page asks what to do.
+  }
+}
+
+function takeChoice(id: string): AfterCrash | null {
+  try {
+    const [choice, chosenId] = window.sessionStorage.getItem(CHOICE_KEY)?.split(' ') ?? [];
+    window.sessionStorage.removeItem(CHOICE_KEY);
+    if (!isRunId(chosenId) || chosenId !== id) return null;
+    return choice === 'go-on' || choice === 'start-again' ? choice : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -27,7 +78,7 @@ export async function prepare(): Promise<Startup> {
  * so if anything changed while the page was loading, nobody can tell which version it got.
  */
 async function findBuild(): Promise<Build> {
-  const loaded = readBuild(document.querySelector<HTMLMetaElement>(`meta[name="${BUILD_META}"]`)?.content);
+  const loaded = readBuild(readMeta(BUILD_META));
   if (!import.meta.env.DEV) return loaded;
   try {
     const response = await fetch(BUILD_PATH);
@@ -77,9 +128,14 @@ export function claim(id: string): Promise<boolean> {
   });
 }
 
-async function sendToServer(json: string): Promise<void> {
+/** Browsers let this much be sent by a page that is going away. */
+const MOST_AFTER_CLOSING = 60_000;
+
+async function sendToServer(json: string, isUrgent: boolean): Promise<void> {
   const headers = { 'content-type': 'application/json' };
-  const response = await fetch(REPLAYS_PATH, { method: 'POST', headers, body: json });
+  const body = new Blob([json]);
+  const keepalive = isUrgent && body.size <= MOST_AFTER_CLOSING;
+  const response = await fetch(REPLAYS_PATH, { method: 'POST', headers, body, keepalive });
   if (!response.ok) throw new Error(await response.text());
 }
 

@@ -2,5 +2,5 @@
   // Tests, scripts and tool config. src/sim and src/ui have their own configs.
   "extends": "./tsconfig.base.json",
   "compilerOptions": { "lib": ["ES2023"], "types": ["node"] },
-  "include": ["tests", "scripts", "*.config.ts"]
+  "include": ["tests", "scripts", "vite", "*.config.ts"]
 }

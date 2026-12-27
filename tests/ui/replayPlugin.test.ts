@@ -76,6 +76,15 @@ describe('writing recordings', () => {
     expect(parsed.ok && parsed.replay.ui).toMatchObject({ time: 99 });
   });
 
+  it('keeps the latest version, in whatever order they arrive', async () => {
+    const savedAt = STARTED + 5000;
+    await Promise.all([send({ body: recording({ savedAt, time: 2 }) }), send({ body: recording({ time: 1 }) })]);
+    expect((await send({ body: recording({ time: 1 }) })).status).toBe(200);
+    expect(files()).toEqual([`${NAME}.json`]);
+    const parsed = parseReplay(readFileSync(join(folder, `${NAME}.json`), 'utf8'));
+    expect(parsed.ok && parsed.replay.ui).toMatchObject({ time: 2, savedAt });
+  });
+
   it('never writes over a different recording, or anything else', async () => {
     mkdirSync(folder);
     writeFileSync(join(folder, `${NAME}.json`), 'something of the user');

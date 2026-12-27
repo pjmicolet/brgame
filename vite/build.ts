@@ -2,7 +2,8 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { Plugin } from 'vite';
 import type { Build } from '../src/sim/index.ts';
-import { BUILD_META, BUILD_PATH, writeBuild } from '../src/ui/buildText.ts';
+import { BUILD_META, BUILD_PATH, readBuild, writeBuild } from '../src/ui/buildText.ts';
+import { COMMIT_VARIABLE } from './playPort.ts';
 
 /** What the game is made from. Changes elsewhere, such as in the documents, do not affect it. */
 const SOURCES = ['src', 'vite', 'index.html', 'package-lock.json', 'vite.config.ts'];
@@ -28,13 +29,16 @@ export async function findBuild(root: string): Promise<Build> {
  */
 export function buildPlugin(): Plugin {
   let root = '.';
+  let given: Build | null = null;
   return {
     name: 'brgame-build',
     configResolved(config) {
       root = config.root;
+      const commit = process.env[COMMIT_VARIABLE];
+      if (commit && config.command === 'build') given = readBuild(`${commit} clean`);
     },
     async transformIndexHtml() {
-      const content = writeBuild(await findBuild(root));
+      const content = writeBuild(given ?? (await findBuild(root)));
       return [{ tag: 'meta', attrs: { name: BUILD_META, content }, injectTo: 'head' }];
     },
     configureServer(server) {
