@@ -6,7 +6,7 @@ import { drawText } from './font.ts';
 import { drawCorner, drawFrame, drawGroup } from './frame.ts';
 import { textWidth } from './glyphs.ts';
 import { SITE_SPRITES } from './scenery.ts';
-import { WINDOW } from './screen.ts';
+import { WINDOW, type Box } from './screen.ts';
 import { isSamePlace } from './text.ts';
 
 type Context = CanvasRenderingContext2D;
@@ -40,7 +40,7 @@ export function drawLook(
   const sites = visibleSites(state, player.id);
   const under = sites.find(({ position }) => isSamePlace(position, player.position));
   const way = `Facing ${facing}`;
-  drawCorner(context, state, player, under ? [way, `At: ${LABELS[under.kind].toLowerCase()}`] : [way]);
+  const corner = drawCorner(context, state, player, under ? [way, `At: ${LABELS[under.kind].toLowerCase()}`] : [way]);
 
   const beside = { left: 0, right: 0 };
   for (const site of sites) {
@@ -50,7 +50,7 @@ export function drawLook(
     if (pointer === 'left' || pointer === 'right') {
       drawTurnSign(context, label, pointer, beside[pointer]++, blink);
     } else {
-      drawPointer(context, label, pointer.x, pointer.y, blink);
+      drawPointer(context, label, pointer.x, pointer.y, corner, blink);
     }
   }
   drawGroup(context, state, [{ name: 'You', contestant: player }], message, 'Left, right: turn   Esc: stop looking');
@@ -64,12 +64,13 @@ function drawSign(context: Context, text: string, x: number, y: number): void {
   drawText(context, text, x + 3, y + 2, UI.white);
 }
 
-/** A label and an arrow just above something in view. */
-function drawPointer(context: Context, label: string, x: number, top: number, blink: boolean): void {
+/** A label and an arrow just above something in view, or on it if the corner is in the way. */
+function drawPointer(context: Context, label: string, x: number, top: number, corner: Box, blink: boolean): void {
   const width = textWidth(label) + 6;
   const right = WINDOW.left + WINDOW.width;
-  const tip = Math.max(WINDOW.top + 22, top - 2 - (blink ? 1 : 0));
   const left = Math.min(right - width - 1, Math.max(WINDOW.left + 1, Math.round(x - width / 2)));
+  const ceiling = left <= corner.left + corner.width ? corner.top + corner.height : WINDOW.top;
+  const tip = Math.max(ceiling + SIGN_HEIGHT + 9, top - 2) - (blink ? 1 : 0);
   drawSign(context, label, left, tip - 6 - SIGN_HEIGHT);
   context.fillStyle = UI.amber;
   for (let i = 0; i < 5; i++) context.fillRect(x - 4 + i, tip - 5 + i, 9 - i * 2, 1);

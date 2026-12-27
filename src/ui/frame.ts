@@ -3,7 +3,7 @@ import { clockAt, hunger, isStarving, tiredness } from '../sim/index.ts';
 import { drawBox, LEFT, LINE, UI } from './box.ts';
 import { drawText } from './font.ts';
 import { textWidth } from './glyphs.ts';
-import { SCREEN, WINDOW } from './screen.ts';
+import { SCREEN, WINDOW, type Box } from './screen.ts';
 import { formatTime, quadrantName } from './text.ts';
 
 /**
@@ -15,11 +15,21 @@ type Context = CanvasRenderingContext2D;
 
 const COLD = { face: '#384850', light: '#607880', shade: '#182428' } as const;
 const PANEL = 'rgba(16, 40, 104, 0.72)';
-const TABLE_TOP = 136;
+export const TABLE_TOP = 136;
 
 /** Fills the screen, apart from the window, which is left clear for the picture under it. */
 export function drawFrame(context: Context): void {
-  const { left, top, width, height } = WINDOW;
+  drawBevel(context, WINDOW.height);
+  context.clearRect(WINDOW.left, WINDOW.top, WINDOW.width, WINDOW.height);
+}
+
+/** The same frame around one black plate as big as the screen, for reading. */
+export function drawPlate(context: Context): void {
+  drawBevel(context, SCREEN.height - WINDOW.top * 2);
+}
+
+function drawBevel(context: Context, height: number): void {
+  const { left, top, width } = WINDOW;
   context.fillStyle = COLD.face;
   context.fillRect(0, 0, SCREEN.width, SCREEN.height);
   context.fillStyle = COLD.light;
@@ -28,17 +38,18 @@ export function drawFrame(context: Context): void {
   context.fillRect(left - 4, top - 4, width + 7, height + 7);
   context.fillStyle = UI.black;
   context.fillRect(left - 2, top - 2, width + 4, height + 4);
-  context.clearRect(left, top, width, height);
 }
 
-/** Time and place, in the corner of the window. */
-export function drawCorner(context: Context, state: GameState, player: Contestant, lines: readonly string[]): void {
+/** Time and place, in the corner of the window. Returns the part of the screen it covers. */
+export function drawCorner(context: Context, state: GameState, player: Contestant, lines: readonly string[]): Box {
   const { day } = clockAt(state.time);
   const all = [`Day ${day}  ${formatTime(state.time)}`, `Area ${quadrantName(player.position)}`, ...lines];
   const width = Math.max(...all.map(textWidth)) + 12;
   context.fillStyle = PANEL;
-  context.fillRect(WINDOW.left, WINDOW.top, width, all.length * LINE + 5);
+  const height = all.length * LINE + 5;
+  context.fillRect(WINDOW.left, WINDOW.top, width, height);
   all.forEach((line, i) => drawText(context, line, WINDOW.left + 6, WINDOW.top + 5 + i * LINE, UI.white));
+  return { left: WINDOW.left, top: WINDOW.top, width, height };
 }
 
 const COLUMNS = { number: LEFT, name: 24, health: 112, status: 168 } as const;

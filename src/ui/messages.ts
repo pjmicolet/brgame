@@ -1,5 +1,4 @@
 import {
-  departureOrder,
   isAlive,
   isStarving,
   quadrantAt,
@@ -15,15 +14,6 @@ import {
   type VisibleSite,
 } from '../sim/index.ts';
 import { formatTime, isSamePlace, itemName, quadrantName } from './text.ts';
-
-/** The first words of a run, for a player who may have had to wait for their turn to leave. */
-export function describeStart(state: GameState): string {
-  const { time, playerId } = state;
-  const ahead = departureOrder(state).indexOf(playerId);
-  if (time === 0 || ahead < 1) return 'You are awake. The island is quiet.';
-  const others = ahead === 1 ? 'One person has' : `${ahead} people have`;
-  return `${others} left before you. At ${formatTime(time)} it is your turn, and the doors lock behind you.`;
-}
 
 /** The events in a list that happened to the player. */
 export function playerEvents(state: GameState, events: readonly GameEvent[]): ContestantEvent[] {

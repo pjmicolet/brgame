@@ -1,8 +1,6 @@
 import {
   actionCost,
   clockAt,
-  departureOrder,
-  hasDeparted,
   hunger,
   isStarving,
   tiredness,
@@ -22,6 +20,14 @@ import { drawLook, type LookMenu } from './lookScreen.ts';
 import type { NoteDraft } from './noteEditor.ts';
 import { drawIcon, ICON_NAMES, ICON_SIZE } from './noteIcons.ts';
 import { NOTE_ICONS, type MapNotes } from './notes.ts';
+import {
+  drawAnnouncement,
+  drawEnd,
+  drawOpening,
+  type AnnouncementMenu,
+  type EndMenu,
+  type OpeningMenu,
+} from './storyScreens.ts';
 import { BOTTOM_BAR_HEIGHT, SCREEN, TOP_BAR_HEIGHT, VIEW_HEIGHT } from './screen.ts';
 import { formatDuration, formatTime, listItems, quadrantName } from './text.ts';
 
@@ -35,6 +41,9 @@ export type Menu =
   | { type: 'danger'; action: Action; risk: Risk }
   | MapMenu
   | LookMenu
+  | OpeningMenu
+  | AnnouncementMenu
+  | EndMenu
   /** `back` is the map if it was open, to return to it. */
   | { type: 'note'; draft: NoteDraft; back: MapMenu | null };
 
@@ -58,9 +67,15 @@ export interface HudModel {
 export function drawHud(context: Context, model: HudModel): void {
   const { state, player, message, menu, blink } = model;
   context.clearRect(0, 0, SCREEN.width, SCREEN.height);
-  if (menu?.type === 'look') {
-    drawLook(context, state, player, menu, message, blink);
-    return;
+  switch (menu?.type) {
+    case 'look':
+      return drawLook(context, state, player, menu, message, blink);
+    case 'opening':
+      return drawOpening(context, menu);
+    case 'announcement':
+      return drawAnnouncement(context, menu);
+    case 'end':
+      return drawEnd(context, state, menu);
   }
   const map = menu?.type === 'note' ? menu.back : menu?.type === 'map' ? menu : null;
   if (map) {
@@ -69,7 +84,6 @@ export function drawHud(context: Context, model: HudModel): void {
     drawStatus(context, state, player, blink);
     drawMessage(context, message);
   }
-  if (!hasDeparted(player, state.time) && !menu) drawWaiting(context, state, player);
   if (menu?.type === 'note') drawNoteEditor(context, menu.draft, blink);
   if (menu?.type === 'help') drawHelp(context, state, player);
   if (menu?.type === 'sleep') drawSleep(context, state, player, menu.hours);
@@ -245,19 +259,6 @@ function drawBag(context: Context, player: Contestant): void {
     grey('Your bag'),
     ...(items.length > 0 ? items.map(white) : [white('Empty')]),
     grey('B to close'),
-  ]);
-}
-
-/** Shown until the player is sent out of the base. */
-function drawWaiting(context: Context, state: GameState, player: Contestant): void {
-  const order = departureOrder(state);
-  const ahead = order
-    .slice(0, order.indexOf(player.id))
-    .filter((id) => !hasDeparted(state.contestants[id] as Contestant, state.time)).length;
-  drawDialog(context, [
-    white('You are inside, waiting for your turn.'),
-    grey(ahead === 0 ? 'You are next.' : `${ahead} still to leave before you.`),
-    grey(`You will be sent out at ${formatTime(player.departsAt)}.`),
   ]);
 }
 

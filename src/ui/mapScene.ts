@@ -2,22 +2,22 @@ import * as Phaser from 'phaser';
 import {
   clockAt,
   CONFIG,
-  createGame,
   hasDeparted,
   isAlive,
   isStarving,
   actionCost,
   isWalkable,
-  step,
   terrainAt,
   visibleSites,
   type Action,
   type Contestant,
+  type ContestantEvent,
   type Direction,
   type GameState,
   type Position,
   type StepResult,
 } from '../sim/index.ts';
+import { writeAnnouncement } from './announcement.ts';
 import { directionOf, letterOf, WalkKeys } from './controls.ts';
 import { activeQuadrants, riskOf } from './danger.ts';
 import { DIRECTIONS, facingTowards, moveCursor, nextTile, turned } from './directions.ts';
@@ -26,14 +26,16 @@ import { paintGround } from './ground.ts';
 import { wrapText } from './glyphs.ts';
 import { drawHud, MESSAGE_LINES, MESSAGE_WIDTH, type MapMenu, type Menu } from './hud.ts';
 import { remember } from './memory.ts';
-import { describeRejection, describeStart, describeStep, playerEvents } from './messages.ts';
+import { describeRejection, describeStep, playerEvents } from './messages.ts';
 import { draftFor, editDraft, saveDraft } from './noteEditor.ts';
 import { NO_NOTES, removeNote, type MapNotes } from './notes.ts';
 import { createPalette, CYCLE_FRAMES, type Palette } from './palette.ts';
+import { Run } from './run.ts';
 import { placeScenery } from './scenery.ts';
 import { SCREEN, TILE, VIEW_HEIGHT } from './screen.ts';
-import { chooseContestants, chooseSeed } from './seed.ts';
-
+import { chooseContestants, chooseSeed, randomSeed, withSeed } from './seed.ts';
+import { writeOpening } from './story.ts';
+import { ANNOUNCEMENT_WIDTH, END_CHOICES } from './storyScreens.ts';
 import { drawWorld, type Walker, type World } from './worldView.ts';
 
 /** Real time to walk one tile. */
@@ -44,6 +46,9 @@ const BLOCKED_MS = 200;
 const FADE_MS = 260;
 const SLEEP_FADE_MS = 600;
 const MESSAGE_MS = 5000;
+/** Time to take in what happened before the end screen covers it. */
+const END_PAUSE_MS = 1800;
+const ANNOUNCEMENT_PAUSE_MS = 350;
 const NIGHTFALL_MS = 1200;
 const NIGHTFALL_STEPS = 8;
 const WATER_FRAME_MS = 320;
@@ -70,10 +75,18 @@ const MENU_KEYS: Readonly<Record<Menu['type'], string | null>> = {
   danger: null,
   note: null,
   look: 'F',
+  opening: null,
+  announcement: null,
+  end: null,
 };
 
 /** Quarter turns to the right for each direction key while looking around. */
 const TURNS: Readonly<Record<Direction, number>> = { north: 0, east: 1, south: 2, west: -1 };
+
+/** How far away the opening shows the base from. */
+const BASE_VIEW_TILES = 5;
+
+type Stepped = Extract<StepResult, { ok: true }>;
 
 interface Walk {
   from: Position;
@@ -82,8 +95,15 @@ interface Walk {
   progress: number;
 }
 
+/** The same screen on its next page, or null after the last. */
+function nextPage<T extends { page: number; pages: readonly unknown[] }>(menu: T): T | null {
+  return menu.page < menu.pages.length - 1 ? { ...menu, page: menu.page + 1 } : null;
+}
+
 /** Walking around the island. The sim decides what happens; this shows it. */
 export class MapScene extends Phaser.Scene {
+  private run!: Run;
+  /** What is on screen now. An action that fades out shows its result only half way through. */
   private state!: GameState;
   private notes: MapNotes = NO_NOTES;
   private world!: World;
@@ -103,6 +123,9 @@ export class MapScene extends Phaser.Scene {
   private waitingKey: string | null = null;
   private busy = false;
   private menu: Menu | null = null;
+  /** Screens to open by themselves, in turn, once nothing else is going on. */
+  private queue: Menu[] = [];
+  private queuePause = 0;
 
   /** Lines still to show, a screenful at a time. */
   private message: string[] = [];
@@ -114,25 +137,13 @@ export class MapScene extends Phaser.Scene {
   private palette!: Palette;
   private paletteKey = '';
   /** What the first-person view last showed. Empty when it is not open. */
-  private lookKey = '';
+  private sightKey = '';
 
   constructor() {
     super('map');
   }
 
   create(): void {
-    const { search } = window.location;
-    const contestants = chooseContestants(search);
-    this.state = createGame(chooseSeed(search), contestants ? { contestants } : {});
-    this.notes = NO_NOTES;
-    const { map } = this.state;
-    this.world = {
-      ground: paintGround(map),
-      scenery: placeScenery(map, visibleSites(this.state, this.state.playerId)),
-      closed: activeQuadrants(this.state),
-    };
-    this.night = this.isNight() ? 1 : 0;
-
     this.view = this.addCanvas('view', SCREEN.width, VIEW_HEIGHT);
     this.viewImage = this.view.context.createImageData(SCREEN.width, VIEW_HEIGHT);
     this.viewPixels = new Uint32Array(this.viewImage.data.buffer);
@@ -147,12 +158,39 @@ export class MapScene extends Phaser.Scene {
     keyboard?.on('keyup', (event: KeyboardEvent) => this.walkKeys.release(event.code));
     this.game.events.on(Phaser.Core.Events.BLUR, () => this.walkKeys.clear());
 
-    this.say(describeStart(this.state));
+    this.begin(chooseSeed(window.location.search));
+  }
+
+  /** Start a run from the very beginning. */
+  private begin(seed: number): void {
+    const contestants = chooseContestants(window.location.search);
+    this.run = new Run(seed, contestants ? { contestants } : {});
+    this.state = this.run.state;
+    this.notes = NO_NOTES;
+    const { map } = this.state;
+    this.world = {
+      ground: paintGround(map),
+      scenery: placeScenery(map, visibleSites(this.state, this.state.playerId)),
+      closed: activeQuadrants(this.state),
+    };
+    this.night = this.isNight() ? 1 : 0;
+    this.facing = 'south';
+    this.sightKey = '';
+    this.queue = [];
+    this.say('');
+    this.openMenu({ type: 'opening', pages: writeOpening(this.state), page: 0 });
+  }
+
+  /** Leave for another run, keeping its seed in the address so that it can be shared or reloaded. */
+  private restart(seed: number): void {
+    window.history.replaceState(null, '', withSeed(window.location.search, seed));
+    this.begin(seed);
   }
 
   override update(time: number, delta: number): void {
     this.updateMessage(delta);
     this.updateWalk(delta);
+    this.updateQueue(delta);
     this.updatePalette(time, delta);
 
     this.drawView();
@@ -177,19 +215,34 @@ export class MapScene extends Phaser.Scene {
   }
 
   private drawView(): void {
-    if (this.menu?.type === 'look') {
-      const { facing } = this.menu;
+    const sight = this.sight();
+    if (sight) {
+      const { world, tile, facing } = sight;
       // Nothing moves in this view but the water, so it only needs drawing now and then.
-      const key = `${this.paletteKey}/${facing}`;
-      if (key === this.lookKey) return;
-      this.lookKey = key;
-      drawFirstPerson(this.viewPixels, this.world, this.player.position, facing, this.palette);
+      const key = `${this.paletteKey}/${facing}/${tile.x}/${tile.y}`;
+      if (key === this.sightKey) return;
+      this.sightKey = key;
+      drawFirstPerson(this.viewPixels, world, tile, facing, this.palette);
     } else {
-      this.lookKey = '';
+      this.sightKey = '';
       drawWorld(this.viewPixels, this.world, this.walker(), this.palette);
     }
     this.view.context.putImageData(this.viewImage, 0, 0);
     this.view.refresh();
+  }
+
+  /** What the open menu shows through the player's eyes, if anything. */
+  private sight(): { world: World; tile: Position; facing: Direction } | null {
+    const { menu, world, facing } = this;
+    const tile = this.player.position;
+    if (menu?.type === 'look') return { world, tile, facing: menu.facing };
+    if (menu?.type === 'end') return { world, tile, facing };
+    if (menu?.type !== 'opening') return null;
+    if (menu.pages[menu.page]?.view !== 'base') return { world, tile, facing: 'south' };
+    // The base from the south, with nothing standing in the way.
+    const scenery = world.scenery.map((row, y) => (y <= tile.y ? row : []));
+    const viewpoint = { x: tile.x, y: tile.y + BASE_VIEW_TILES };
+    return { world: { ...world, scenery }, tile: viewpoint, facing: 'north' };
   }
 
   private isFlashing(): boolean {
@@ -229,7 +282,7 @@ export class MapScene extends Phaser.Scene {
   }
 
   private onActionKey(key: string): void {
-    if (this.busy) return;
+    if (this.busy || this.queue.length > 0) return;
     const action = ACTION_KEYS[key];
     if (action) this.attempt(action);
     else if (key === 'H') this.openMenu({ type: 'help' });
@@ -265,6 +318,20 @@ export class MapScene extends Phaser.Scene {
       this.facing = menu.facing;
       this.openMenu(null);
       this.messageFor = MESSAGE_MS;
+    } else if (menu.type === 'opening' && code === 'Escape') {
+      this.openMenu(null);
+    } else if (menu.type === 'opening' && isConfirm) {
+      this.openMenu(nextPage(menu));
+    } else if (menu.type === 'announcement' && (isConfirm || code === 'Escape')) {
+      this.openMenu(nextPage(menu));
+    } else if (menu.type === 'announcement' && key === MENU_KEYS.map) {
+      // The announcement comes back once the map is closed.
+      this.queue.unshift(menu);
+      this.queuePause = 0;
+      this.openMenu({ type: 'map', cursor: this.player.position });
+    } else if (menu.type === 'end') {
+      if (direction) this.openMenu({ type: 'end', choice: (menu.choice + 1) % END_CHOICES.length });
+      else if (isConfirm) this.restart(menu.choice === 0 ? this.state.seed : randomSeed());
     } else if (menu.type === 'sleep' && isConfirm) {
       this.openMenu(null);
       this.attempt({ type: 'sleep', hours: menu.hours });
@@ -330,7 +397,7 @@ export class MapScene extends Phaser.Scene {
 
   /** Take an action that lasts hours, hiding the jump in time behind a fade. */
   private spendTime(action: Action): void {
-    const result = step(this.state, action);
+    const result = this.run.act(action);
     if (!result.ok) {
       this.say(describeRejection(isAlive(this.player) ? result.reason : 'dead'));
       return;
@@ -347,7 +414,6 @@ export class MapScene extends Phaser.Scene {
         // Do not leave an old result on screen if there is nothing to say about this one.
         this.say('');
         this.accept(action, result);
-        this.lookAround(result);
         this.night = this.isNight() ? 1 : 0;
       },
       onComplete: () => {
@@ -359,7 +425,7 @@ export class MapScene extends Phaser.Scene {
   private startWalk(action: Extract<Action, { type: 'move' }>, progress: number): void {
     this.facing = action.direction;
     const from = this.player.position;
-    const result = step(this.state, action);
+    const result = this.run.act(action);
     if (!result.ok) {
       this.blockedFor = BLOCKED_MS;
       this.say(describeRejection(isAlive(this.player) ? result.reason : 'dead'));
@@ -370,7 +436,7 @@ export class MapScene extends Phaser.Scene {
     this.strides++;
   }
 
-  private accept(action: Action, { state, events }: Extract<StepResult, { ok: true }>): void {
+  private accept(action: Action, { state, events }: Stepped): void {
     const before = this.state;
     const place = this.player.position;
     // Anything after the action itself, such as a collapse, comes later than what was seen.
@@ -387,18 +453,37 @@ export class MapScene extends Phaser.Scene {
     this.hudIsStale = true;
     const message = describeStep(before, state, events);
     if (message) this.say(message);
+    this.queueScreens({ ok: true, state, events });
   }
 
-  /** Show what a scan saw, unless something came of it that the player should see from outside. */
-  private lookAround({ state, events }: Extract<StepResult, { ok: true }>): void {
-    const own = playerEvents(state, events);
-    const [scan] = own;
-    if (scan?.type !== 'scanned' || own.length > 1 || state.outcome !== null) return;
+  /** Line up what follows an action: any announcement first, then what a look saw, then the end. */
+  private queueScreens({ state, events }: Stepped): void {
+    this.queuePause = ANNOUNCEMENT_PAUSE_MS;
+    for (const event of events) {
+      if (event.type !== 'dawn') continue;
+      const pages = writeAnnouncement(state, event, ANNOUNCEMENT_WIDTH);
+      this.queue.push({ type: 'announcement', day: event.day, pages, page: 0 });
+    }
+    if (state.outcome !== null) {
+      if (this.queue.length === 0) this.queuePause = END_PAUSE_MS;
+      this.queue.push({ type: 'end', choice: 0 });
+      return;
+    }
+    const look = this.lookAround(playerEvents(state, events));
+    if (!look) return;
+    if (this.queue.length > 0) this.queue.push(look);
+    else this.openMenu(look);
+  }
+
+  /** The view a scan opens, unless the player collapsed right after it. */
+  private lookAround(events: readonly ContestantEvent[]): Menu | null {
+    const scan = events.find((event) => event.type === 'scanned');
+    if (!scan || events.some(({ type }) => type === 'collapsed')) return null;
     const found = scan.discovered;
-    const first = visibleSites(state, state.playerId).find(({ id }) => found.includes(id));
+    const first = visibleSites(this.state, this.state.playerId).find(({ id }) => found.includes(id));
     const { position } = this.player;
     const facing = first ? facingTowards(position, first.position) : this.facing;
-    this.openMenu({ type: 'look', facing, found });
+    return { type: 'look', facing, found };
   }
 
   private say(message: string): void {
@@ -410,13 +495,19 @@ export class MapScene extends Phaser.Scene {
   // Animation
 
   private updateMessage(delta: number): void {
-    // While looking around, what was seen stays up for as long as the player looks.
-    if (this.message.length === 0 || this.menu?.type === 'look') return;
+    // Nothing is missed behind a menu, and what a look showed stays up for as long as it lasts.
+    if (this.message.length === 0 || this.menu) return;
     this.messageFor -= delta;
     if (this.messageFor > 0) return;
     this.message = this.message.slice(MESSAGE_LINES);
     this.messageFor = MESSAGE_MS;
     this.hudIsStale = true;
+  }
+
+  private updateQueue(delta: number): void {
+    if (this.queue.length === 0 || this.menu || this.walk || this.busy) return;
+    this.queuePause -= delta;
+    if (this.queuePause <= 0) this.openMenu(this.queue.shift() ?? null);
   }
 
   private updateWalk(delta: number): void {
@@ -434,7 +525,7 @@ export class MapScene extends Phaser.Scene {
       this.waitingKey = null;
       this.onActionKey(code);
     }
-    if (this.busy || this.menu || this.blockedFor > 0) return;
+    if (this.busy || this.menu || this.queue.length > 0 || this.blockedFor > 0) return;
     const direction = this.walkKeys.next();
     if (direction) this.attempt({ type: 'move', direction }, spare);
   }
