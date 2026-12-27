@@ -1,6 +1,7 @@
 import type { Contestant, Direction, GameState, VisibleSite } from '../sim/index.ts';
 import { visibleSites } from '../sim/index.ts';
 import { UI } from './box.ts';
+import type { Clicks } from './clicks.ts';
 import { pointerTo } from './firstPerson.ts';
 import { drawText } from './font.ts';
 import { drawCorner, drawFrame, drawGroup } from './frame.ts';
@@ -19,8 +20,6 @@ export interface LookMenu {
   found: readonly number[];
 }
 
-
-
 const LABELS: Readonly<Record<VisibleSite['kind'], string>> = {
   lot: 'Building',
   base: 'The base',
@@ -30,6 +29,7 @@ const LABELS: Readonly<Record<VisibleSite['kind'], string>> = {
 
 export function drawLook(
   context: Context,
+  clicks: Clicks,
   state: GameState,
   player: Contestant,
   { facing, found }: LookMenu,
@@ -37,6 +37,11 @@ export function drawLook(
   blink: boolean,
 ): void {
   drawFrame(context);
+  // Clicking near an edge turns that way.
+  const { left, top, width, height } = WINDOW;
+  const edge = Math.round(width / 4);
+  clicks.add({ left, top, width: edge, height }, { type: 'press', key: 'Left' });
+  clicks.add({ left: left + width - edge, top, width: edge, height }, { type: 'press', key: 'Right' });
   const sites = visibleSites(state, player.id);
   const under = sites.find(({ position }) => isSamePlace(position, player.position));
   const way = `Facing ${facing}`;
@@ -53,7 +58,7 @@ export function drawLook(
       drawPointer(context, label, pointer.x, pointer.y, corner, blink);
     }
   }
-  drawGroup(context, state, [{ name: 'You', contestant: player }], message, 'Left, right: turn   Esc: stop looking');
+  drawGroup(context, clicks, state, [{ name: 'You', contestant: player }], message, 'Left, right: turn   Esc: stop looking');
 }
 
 const SIGN_HEIGHT = 11;

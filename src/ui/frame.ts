@@ -1,8 +1,10 @@
 import type { Contestant, GameState } from '../sim/index.ts';
 import { clockAt, hunger, isStarving, tiredness } from '../sim/index.ts';
 import { drawBox, LEFT, LINE, UI } from './box.ts';
+import type { Clicks } from './clicks.ts';
 import { drawText } from './font.ts';
 import { textWidth } from './glyphs.ts';
+import { drawHints } from './hints.ts';
 import { SCREEN, WINDOW, type Box } from './screen.ts';
 import { formatTime, quadrantName } from './text.ts';
 
@@ -57,6 +59,7 @@ const COLUMNS = { number: LEFT, name: 24, health: 112, status: 168 } as const;
 /** One row for each member of the group, with room underneath for `text`. */
 export function drawGroup(
   context: Context,
+  clicks: Clicks,
   state: GameState,
   group: readonly { name: string; contestant: Contestant }[],
   text: readonly string[],
@@ -82,7 +85,7 @@ export function drawGroup(
     drawText(context, line, LEFT, y, UI.white);
     y += LINE;
   }
-  drawText(context, hint, LEFT, SCREEN.height - 15, UI.grey);
+  drawHints(context, clicks, hint, LEFT, SCREEN.height - 15, UI.grey);
 }
 
 /** The most pressing thing about how someone is doing. */

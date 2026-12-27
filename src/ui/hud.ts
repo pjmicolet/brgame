@@ -9,13 +9,16 @@ import {
   type GameState,
   type Position,
 } from '../sim/index.ts';
-import { drawBox, drawDialog, LEFT, LINE, RIGHT, UI, type DialogLine } from './box.ts';
+import { drawBox, LEFT, LINE, RIGHT, UI } from './box.ts';
+import type { Clicks } from './clicks.ts';
 import { zoneStatus, type Risk } from './danger.ts';
+import { drawDialog, type DialogLine } from './dialog.ts';
 import { drawText } from './font.ts';
 import { textWidth } from './glyphs.ts';
 import { nextTile } from './directions.ts';
 import { drawFlagBox, drawToast } from './flagBox.ts';
 import type { Ground } from './ground.ts';
+import { drawClickable, drawHints, WHOLE_SCREEN } from './hints.ts';
 import { drawIslandMap } from './islandMap.ts';
 import { drawLook, type LookMenu } from './lookScreen.ts';
 import type { NoteDraft } from './noteEditor.ts';
@@ -76,41 +79,43 @@ export interface HudModel {
   writesFiles: boolean;
 }
 
-export function drawHud(context: Context, model: HudModel): void {
+/** Draw everything over the world, and note what can be clicked. */
+export function drawHud(context: Context, clicks: Clicks, model: HudModel): void {
+  clicks.clear();
   context.clearRect(0, 0, SCREEN.width, SCREEN.height);
-  drawScreen(context, model);
-  if (model.flagging !== null) drawFlagBox(context, model.flagging, model.blink);
+  drawScreen(context, clicks, model);
+  if (model.flagging !== null) drawFlagBox(context, clicks, model.flagging, model.blink);
   if (model.toast !== null) drawToast(context, model.toast);
 }
 
-function drawScreen(context: Context, model: HudModel): void {
+function drawScreen(context: Context, clicks: Clicks, model: HudModel): void {
   const { state, player, message, menu, place, blink } = model;
   switch (menu?.type) {
     case 'look':
-      return drawLook(context, state, player, menu, message, blink);
+      return drawLook(context, clicks, state, player, menu, message, blink);
     case 'opening':
-      return drawOpening(context, menu);
+      return drawOpening(context, clicks, menu);
     case 'announcement':
-      return drawAnnouncement(context, menu);
+      return drawAnnouncement(context, clicks, menu);
     case 'end':
-      return drawEnd(context, state, menu);
+      return drawEnd(context, clicks, state, menu);
     case 'resume':
-      return drawResume(context, menu, !model.writesFiles);
+      return drawResume(context, clicks, menu, !model.writesFiles);
   }
   const map = menu?.type === 'note' ? menu.back : menu?.type === 'map' ? menu : null;
   if (map) {
-    drawIslandMap(context, { ...model, cursor: map.cursor });
+    drawIslandMap(context, clicks, { ...model, cursor: map.cursor });
   } else if (place) {
-    drawPlaceScreen(context, state, player, place, message);
+    drawPlaceScreen(context, clicks, state, player, place, message);
   } else {
     drawStatus(context, state, player, blink);
-    drawMessage(context, message);
+    drawMessage(context, clicks, message);
   }
-  if (menu?.type === 'note') drawNoteEditor(context, menu.draft, blink);
-  if (menu?.type === 'help') drawHelp(context, model);
-  if (menu?.type === 'sleep') drawSleep(context, state, player, menu.hours);
-  if (menu?.type === 'danger') drawDanger(context, player, menu.action, menu.risk);
-  if (menu?.type === 'bag') drawBag(context, player);
+  if (menu?.type === 'note') drawNoteEditor(context, clicks, menu.draft, blink);
+  if (menu?.type === 'help') drawHelp(context, clicks, model);
+  if (menu?.type === 'sleep') drawSleep(context, clicks, state, player, menu.hours);
+  if (menu?.type === 'danger') drawDanger(context, clicks, player, menu.action, menu.risk);
+  if (menu?.type === 'bag') drawBag(context, clicks, player);
 }
 
 function drawStatus(
@@ -166,22 +171,33 @@ export const linesShown = (isInPlace: boolean): number => (isInPlace ? 3 : 2);
 export const MESSAGE_WIDTH = RIGHT - LEFT;
 
 /** A second line of message takes the place of the keys. */
-function drawMessage(context: Context, message: readonly string[]): void {
+function drawMessage(context: Context, clicks: Clicks, message: readonly string[]): void {
   drawBox(context, 0, VIEW_HEIGHT, SCREEN.width, BOTTOM_BAR_HEIGHT);
   message.forEach((line, i) => drawText(context, line, LEFT, VIEW_HEIGHT + 7 + i * LINE, UI.white));
   if (message.length > 1) return;
-  drawKeys(context, 'E search F look R rest C eat B bag M map H help', VIEW_HEIGHT + 7 + LINE);
+  drawKeys(context, clicks, VIEW_HEIGHT + 7 + LINE);
 }
 
-/** Text where single capital letters are keys, picked out in white. */
-function drawKeys(context: Context, text: string, y: number): void {
+const KEYS = [
+  ['E', 'search'],
+  ['F', 'look'],
+  ['R', 'rest'],
+  ['C', 'eat'],
+  ['B', 'bag'],
+  ['M', 'map'],
+  ['H', 'help'],
+] as const;
+
+function drawKeys(context: Context, clicks: Clicks, y: number): void {
   let x = LEFT;
-  for (const word of text.split(' ')) {
-    x = drawText(context, `${word} `, x, y, /^[A-Z]$/.test(word) ? UI.white : UI.grey);
+  for (const [key, use] of KEYS) {
+    const click = { type: 'press', key } as const;
+    x = drawClickable(context, clicks, `${key} `, x, y, UI.white, click);
+    x = drawClickable(context, clicks, `${use} `, x, y, UI.grey, click);
   }
 }
 
-function drawHelp(context: Context, { state, player, place, writesFiles }: HudModel): void {
+function drawHelp(context: Context, clicks: Clicks, { state, player, place, writesFiles }: HudModel): void {
   const cost = (action: Action) => formatDuration(actionCost(player, action));
   type Line = readonly [keys: string, use: string, time: string];
   const outside: readonly Line[] = [
@@ -209,9 +225,14 @@ function drawHelp(context: Context, { state, player, place, writesFiles }: HudMo
   ];
   const height = 20 + (lines.length + 1) * LINE;
   const box = { x: 20, y: Math.round((SCREEN.height - height) / 2), width: 216, height };
+  clicks.clear();
+  clicks.add(WHOLE_SCREEN, { type: 'press', key: 'Esc' });
   drawBox(context, box.x, box.y, box.width, box.height);
   let y = box.y + 9;
   for (const [keys, use, time] of lines) {
+    if (keys === 'X') {
+      clicks.add({ left: box.x, top: y - 2, width: box.width, height: LINE }, { type: 'press', key: 'X' });
+    }
     drawText(context, keys, box.x + 10, y, UI.white);
     drawText(context, use, box.x + 84, y, UI.grey);
     drawText(context, time, box.x + box.width - 10 - textWidth(time), y, UI.grey);
@@ -222,9 +243,10 @@ function drawHelp(context: Context, { state, player, place, writesFiles }: HudMo
   drawText(context, `?seed=${state.seed}`, box.x + 84, y, UI.white);
 }
 
-function drawNoteEditor(context: Context, { place, icon, text }: NoteDraft, blink: boolean): void {
+function drawNoteEditor(context: Context, clicks: Clicks, { place, icon, text }: NoteDraft, blink: boolean): void {
   const box = { x: 28, y: 62, width: 200, height: 78 };
   const left = box.x + 10;
+  clicks.clear();
   drawBox(context, box.x, box.y, box.width, box.height);
   let y = box.y + 9;
   drawText(context, `Note for ${quadrantName(place)}`, left, y, UI.grey);
@@ -233,9 +255,11 @@ function drawNoteEditor(context: Context, { place, icon, text }: NoteDraft, blin
   NOTE_ICONS.forEach((choice, i) => {
     const x = left + 3 + i * 16;
     const isChosen = choice === icon;
+    const size = ICON_SIZE + 6;
+    clicks.add({ left: x - 3, top: y - 3, width: size, height: size }, { type: 'icon', icon: choice });
     if (isChosen) {
       context.fillStyle = UI.white;
-      context.fillRect(x - 3, y - 3, ICON_SIZE + 6, ICON_SIZE + 6);
+      context.fillRect(x - 3, y - 3, size, size);
     }
     drawIcon(context, choice, x, y, isChosen ? UI.black : UI.grey, isChosen ? UI.white : UI.black);
   });
@@ -248,13 +272,13 @@ function drawNoteEditor(context: Context, { place, icon, text }: NoteDraft, blin
 
   y += 13;
   drawText(context, 'Type a short note. Left, right: picture', left, y, UI.grey);
-  drawText(context, 'Enter to keep it, Esc to leave it', left, y + LINE - 1, UI.grey);
+  drawHints(context, clicks, 'Enter to keep it, Esc to leave it', left, y + LINE - 1, UI.grey);
 }
 
 const white = (text: string): DialogLine => ({ text, colour: UI.white });
 const grey = (text: string): DialogLine => ({ text, colour: UI.grey });
 
-function drawDanger(context: Context, player: Contestant, action: Action, risk: Risk): void {
+function drawDanger(context: Context, clicks: Clicks, player: Contestant, action: Action, risk: Risk): void {
   const { position } = player;
   const target = action.type === 'move' ? nextTile(position, action.direction) : position;
   const here = quadrantName(position);
@@ -264,7 +288,7 @@ function drawDanger(context: Context, player: Contestant, action: Action, risk: 
     'arrives-after-dawn': ['Dawn comes before you get there,', `and makes ${there} a danger zone.`],
     'stays-past-dawn': ['Dawn comes before you are done,', `and makes ${here} a danger zone.`],
   };
-  drawDialog(context, [
+  drawDialog(context, clicks, [
     ...reasons[risk].map((text) => ({ text, colour: UI.red })),
     white('Your collar will kill you.'),
     white('Esc to think again'),
@@ -272,23 +296,25 @@ function drawDanger(context: Context, player: Contestant, action: Action, risk: 
   ]);
 }
 
-function drawSleep(context: Context, state: GameState, player: Contestant, hours: number): void {
+function drawSleep(context: Context, clicks: Clicks, state: GameState, player: Contestant, hours: number): void {
   const wakeTime = state.time + actionCost(player, { type: 'sleep', hours });
-  drawDialog(context, [
+  const choice = `<  ${hours} ${hours === 1 ? 'hour' : 'hours'}  >`;
+  drawDialog(context, clicks, [
     grey('Sleep for how long?'),
-    white(`<  ${hours} ${hours === 1 ? 'hour' : 'hours'}  >`),
+    { ...white(choice), sides: ['Left', 'Right'] },
     grey(`You would wake around ${formatTime(wakeTime)}`),
     grey('Enter to sleep, Esc to stay up'),
   ]);
 }
 
-function drawBag(context: Context, player: Contestant): void {
+function drawBag(context: Context, clicks: Clicks, player: Contestant): void {
   const items = listItems(player.items);
-  drawDialog(context, [
+  drawDialog(context, clicks, [
     grey('Your bag'),
     ...(items.length > 0 ? items.map(white) : [white('Empty')]),
     grey('B to close'),
   ]);
+  clicks.add(WHOLE_SCREEN, { type: 'press', key: 'B' });
 }
 
 const BAR_WIDTH = 36;

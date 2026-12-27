@@ -1,5 +1,6 @@
 import { actionCost, type Contestant, type GameState, type Scene } from '../sim/index.ts';
 import { UI } from './box.ts';
+import type { Clicks } from './clicks.ts';
 import { zoneStatus } from './danger.ts';
 import { drawText } from './font.ts';
 import { drawFrame, drawGroup, PANEL } from './frame.ts';
@@ -22,6 +23,7 @@ const LABEL_HEIGHT = 12;
 /** Everything around and over a place. The place itself is under it. */
 export function drawPlaceScreen(
   context: Context,
+  clicks: Clicks,
   state: GameState,
   player: Contestant,
   { scene, choice }: PlaceModel,
@@ -50,7 +52,7 @@ export function drawPlaceScreen(
 
   if (choice) drawLabel(context, player, choice);
   const hint = 'Enter: use   Tab: next   Esc: way out   H: help';
-  drawGroup(context, state, [{ name: 'You', contestant: player }], message, hint);
+  drawGroup(context, clicks, state, [{ name: 'You', contestant: player }], message, hint);
 }
 
 /** The name of what is pointed at and the time it takes, just above it. */

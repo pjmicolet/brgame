@@ -1,9 +1,11 @@
 import type { GameState } from '../sim/index.ts';
 import { PAGE_LINES, type AnnouncementLine, type AnnouncementPage } from './announcement.ts';
 import { drawBox, LEFT, LINE, RIGHT, UI } from './box.ts';
+import type { Clicks } from './clicks.ts';
 import { drawText } from './font.ts';
 import { drawFrame, drawPlate, TABLE_TOP } from './frame.ts';
 import { textWidth, wrapText } from './glyphs.ts';
+import { drawClickable, drawHints, WHOLE_SCREEN } from './hints.ts';
 import { SCREEN, WINDOW } from './screen.ts';
 import { writeEnding, type OpeningPage } from './story.ts';
 
@@ -35,14 +37,16 @@ export interface EndMenu {
 const HINT_Y = SCREEN.height - 15;
 const TEXT_WIDTH = RIGHT - LEFT;
 
-export function drawOpening(context: Context, { pages, page }: OpeningMenu): void {
+export function drawOpening(context: Context, clicks: Clicks, { pages, page }: OpeningMenu): void {
   drawFrame(context);
   drawBox(context, 0, TABLE_TOP, SCREEN.width, SCREEN.height - TABLE_TOP);
   wrapText(pages[page]?.text ?? '', TEXT_WIDTH).forEach((line, i) => {
     drawText(context, line, LEFT, TABLE_TOP + 9 + i * LINE, UI.white);
   });
   const isLast = page === pages.length - 1;
-  drawText(context, isLast ? 'Enter: begin' : 'Enter: go on   Esc: skip', LEFT, HINT_Y, UI.grey);
+  clicks.add(WHOLE_SCREEN, { type: 'press', key: 'Enter' });
+  const hints = isLast ? 'Enter: begin' : 'Enter: go on   Esc: skip';
+  drawHints(context, clicks, hints, LEFT, HINT_Y, UI.grey);
   drawPageCount(context, page, pages.length, RIGHT, HINT_Y);
 }
 
@@ -78,7 +82,7 @@ const FOOTER_Y = SCREEN.height - 22;
 /** Width that announcement text can take up. */
 export const ANNOUNCEMENT_WIDTH = WINDOW.width - 16;
 
-export function drawAnnouncement(context: Context, { day, pages, page }: AnnouncementMenu): void {
+export function drawAnnouncement(context: Context, clicks: Clicks, { day, pages, page }: AnnouncementMenu): void {
   drawPlate(context);
   const left = WINDOW.left + 8;
   const right = left + ANNOUNCEMENT_WIDTH;
@@ -99,14 +103,15 @@ export function drawAnnouncement(context: Context, { day, pages, page }: Announc
     if (beside) drawText(context, beside, left + ANNOUNCEMENT_WIDTH / 2, y, TONES[tone]);
   });
   const next = page === pages.length - 1 ? 'Enter: close' : 'Enter: go on';
-  drawText(context, `${next}   M: map`, left, FOOTER_Y, UI.grey);
+  clicks.add(WHOLE_SCREEN, { type: 'press', key: 'Enter' });
+  drawHints(context, clicks, `${next}   M: map`, left, FOOTER_Y, UI.grey);
   drawPageCount(context, page, pages.length, right, FOOTER_Y);
 }
 
 const SHADE = { dead: 'rgba(0, 0, 0, 0.7)', alive: 'rgba(0, 0, 0, 0.3)' } as const;
 
 /** The end of a run, over what the player last saw. */
-export function drawEnd(context: Context, state: GameState, { choice }: EndMenu): void {
+export function drawEnd(context: Context, clicks: Clicks, state: GameState, { choice }: EndMenu): void {
   const ending = writeEnding(state);
   if (!ending) return;
   drawFrame(context);
@@ -127,15 +132,21 @@ export function drawEnd(context: Context, state: GameState, { choice }: EndMenu)
   drawText(context, ending.survived, x, y, UI.white);
   const island = `Island ${state.seed}`;
   drawText(context, island, RIGHT - textWidth(island), y, UI.grey);
-  drawChoices(context, END_CHOICES, choice, y + LINE + 7);
+  drawChoices(context, clicks, END_CHOICES, choice, y + LINE + 7);
 }
 
 /** One choice to a line, with an arrow at the current one. */
-export function drawChoices(context: Context, labels: readonly string[], choice: number, y: number): void {
+export function drawChoices(
+  context: Context,
+  clicks: Clicks,
+  labels: readonly string[],
+  choice: number,
+  y: number,
+): void {
   labels.forEach((label, i) => {
     const row = y + i * LINE;
     const isChosen = i === choice;
     if (isChosen) drawText(context, '>', LEFT, row, UI.amber);
-    drawText(context, label, LEFT + 10, row, isChosen ? UI.white : UI.grey);
+    drawClickable(context, clicks, label, LEFT + 10, row, isChosen ? UI.white : UI.grey, { type: 'choose', choice: i });
   });
 }

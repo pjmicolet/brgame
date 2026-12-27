@@ -16,6 +16,7 @@ import {
   type Position,
 } from '../sim/index.ts';
 import { writeAnnouncement } from './announcement.ts';
+import { Clicks, pressOf, type Click, type KeyPress } from './clicks.ts';
 import { directionOf, letterOf, WalkKeys } from './controls.ts';
 import { activeQuadrants, riskOf } from './danger.ts';
 import { DIRECTIONS, facingTowards, moveCursor, nextTile, turned } from './directions.ts';
@@ -24,6 +25,7 @@ import { paintGround } from './ground.ts';
 import { wrapText } from './glyphs.ts';
 import { LONGEST_COMMENT } from './flagBox.ts';
 import { drawHud, linesShown, MESSAGE_WIDTH, type MapMenu, type Menu } from './hud.ts';
+import { tileAt } from './islandMap.ts';
 import { NO_MEMORY, rememberAction, type Memory } from './memory.ts';
 import { describeRejection, describeStep, playerEvents } from './messages.ts';
 import { draftFor, editDraft, saveDraft, typeKey } from './noteEditor.ts';
@@ -64,6 +66,8 @@ const WATER_FRAME_MS = 320;
 const BLINK_MS = 400;
 const USUAL_SLEEP_HOURS = 8;
 const TOAST_MS = 2500;
+/** Time during which a new screen takes no clicks, so that a double click does not go through it. */
+const NEW_SCREEN_MS = 250;
 /** Real time in each frame for playing a recording back, leaving some to draw how far it is. */
 const PLAYBACK_MS = 12;
 
@@ -112,6 +116,9 @@ interface Walk {
   progress: number;
 }
 
+const isInWindow = ({ x, y }: Point): boolean =>
+  x >= WINDOW.left && y >= WINDOW.top && x < WINDOW.left + WINDOW.width && y < WINDOW.top + WINDOW.height;
+
 const isConfirmKey = (code: string): boolean =>
   code === 'Enter' || code === 'NumpadEnter' || code === 'Space';
 
@@ -143,6 +150,10 @@ export class MapScene extends Phaser.Scene {
   private pointerImage!: Phaser.GameObjects.Image;
 
   private readonly walkKeys = new WalkKeys();
+  private readonly clicks = new Clicks();
+  /** Where the mouse is on the screen. Null until it moves. */
+  private mouse: Point | null = null;
+  private newScreenFor = 0;
   private facing: Direction = 'south';
   private walk: Walk | null = null;
   private strides = 0;
@@ -251,6 +262,7 @@ export class MapScene extends Phaser.Scene {
   }
 
   override update(time: number, delta: number): void {
+    this.newScreenFor = Math.max(0, this.newScreenFor - delta);
     this.updatePlayback();
     this.updateToast(delta);
     this.updateMessage(delta);
@@ -267,7 +279,7 @@ export class MapScene extends Phaser.Scene {
       const { state, player, message, menu } = this;
       const { notes } = this.memory;
       const { ground } = this.world;
-      drawHud(this.hud.context, {
+      drawHud(this.hud.context, this.clicks, {
         state,
         player,
         message: message.slice(0, this.linesShown()),
@@ -350,6 +362,13 @@ export class MapScene extends Phaser.Scene {
     const isOwnKey = directionOf(code) || code === 'Space' || (code === 'Tab' && this.place.scene);
     const isTyping = this.menu?.type === 'note' || this.flagging !== null;
     if (isTyping || isOwnKey || code === 'F2') event.preventDefault();
+    this.onKeyPress(event);
+  }
+
+  /** A key, or a click on something that stands for one. */
+  private onKeyPress(event: KeyPress): void {
+    const { code } = event;
+    const isTyping = this.menu?.type === 'note' || this.flagging !== null;
     if (this.flagging) {
       this.onFlagKey(this.flagging, event);
     } else if (code === 'F2' || (letterOf(event) === 'P' && !isTyping)) {
@@ -385,21 +404,26 @@ export class MapScene extends Phaser.Scene {
       isBusy: this.busy || this.walk !== null,
     };
     this.flagging = { comment: '', shown: state, view };
+    this.newScreenFor = NEW_SCREEN_MS;
     this.waitingKey = null;
     this.walkKeys.clear();
     this.hudIsStale = true;
   }
 
   /** While a comment is being typed, every other key is part of the text. */
-  private onFlagKey(flagging: Flagging, { code, key, repeat }: KeyboardEvent): void {
+  private onFlagKey(flagging: Flagging, { code, key, repeat }: KeyPress): void {
     this.hudIsStale = true;
     const isDone = !repeat && (code === 'Enter' || code === 'NumpadEnter' || code === 'F2');
     if (isDone) {
       const name = this.session.flag(flagging.shown, flagging.comment.trim(), flagging.view);
       this.notify(`Moment flagged as ${name}`);
     }
-    if (isDone || code === 'Escape') this.flagging = null;
-    else this.flagging = { ...flagging, comment: typeKey(flagging.comment, key, LONGEST_COMMENT) };
+    if (isDone || code === 'Escape') {
+      this.flagging = null;
+      this.newScreenFor = NEW_SCREEN_MS;
+    } else {
+      this.flagging = { ...flagging, comment: typeKey(flagging.comment, key, LONGEST_COMMENT) };
+    }
   }
 
   /** Show a short notice over whatever is on screen. */
@@ -420,7 +444,7 @@ export class MapScene extends Phaser.Scene {
 
   // Going on with an earlier run
 
-  private onResumeKey(menu: ResumeMenu, event: KeyboardEvent): void {
+  private onResumeKey(menu: ResumeMenu, event: KeyPress): void {
     const { stage } = menu;
     const { unfinished, recorder, build } = this.startup;
     if (stage.type === 'playing' || !unfinished) return;
@@ -497,7 +521,7 @@ export class MapScene extends Phaser.Scene {
   }
 
   /** Keys that mean something else inside a place. Returns whether this was one. */
-  private onPlaceKey(event: KeyboardEvent): boolean {
+  private onPlaceKey(event: KeyPress): boolean {
     const { code } = event;
     if (code === 'Tab') {
       if (this.isPointing() && this.place.jump(event.shiftKey ? -1 : 1)) this.hudIsStale = true;
@@ -512,21 +536,47 @@ export class MapScene extends Phaser.Scene {
   }
 
   private onPointerMove(event: PointerEvent): void {
-    if (this.place.followMouse(this.inWindow(event))) this.hudIsStale = true;
+    const { x, y } = this.moveMouse(event);
+    if (this.place.followMouse({ x: x - WINDOW.left, y: y - WINDOW.top })) this.hudIsStale = true;
   }
 
   private onPointerDown(event: PointerEvent): void {
-    const { x, y } = this.inWindow(event);
-    const isInside = x >= 0 && y >= 0 && x < WINDOW.width && y < WINDOW.height;
-    if (event.button !== 0 || !isInside || !this.isPointing()) return;
+    if (event.button !== 0) return;
     this.onPointerMove(event);
-    this.use();
+    if (this.newScreenFor > 0) return;
+    const mouse = this.moveMouse(event);
+    const click = this.clickAt(mouse);
+    if (click) this.onClick(click, mouse);
+    else if (this.isPointing() && isInWindow(mouse)) this.use();
   }
 
-  /** The pixel of the first-person window under the mouse. */
-  private inWindow(event: PointerEvent): Point {
-    const { x, y } = toGamePixel(this.game.canvas.getBoundingClientRect(), event);
-    return { x: x - WINDOW.left, y: y - WINDOW.top };
+  private moveMouse(event: PointerEvent): Point {
+    this.mouse = toGamePixel(this.game.canvas.getBoundingClientRect(), event);
+    return this.mouse;
+  }
+
+  private clickAt(mouse: Point): Click | null {
+    const click = this.clicks.at(mouse);
+    // Inside a place, the mouse left what it pointed at to get to the hint for using it.
+    const isUse = click?.type === 'press' && click.key === 'Enter' && !this.menu && !this.flagging;
+    return isUse ? null : click;
+  }
+
+  private onClick(click: Click, at: Point): void {
+    const { menu } = this;
+    if (click.type === 'press') {
+      this.onKeyPress(pressOf(click.key));
+    } else if (click.type === 'point-on-map') {
+      if (menu?.type === 'map') this.openMenu({ type: 'map', cursor: tileAt(at) });
+    } else if (click.type === 'icon') {
+      if (menu?.type === 'note') this.openMenu({ ...menu, draft: { ...menu.draft, icon: click.icon } });
+    } else if (menu?.type === 'end') {
+      this.menu = { ...menu, choice: click.choice };
+      this.onKeyPress(pressOf('Enter'));
+    } else if (menu?.type === 'resume' && menu.stage.type !== 'playing') {
+      this.menu = { ...menu, stage: { ...menu.stage, choice: click.choice } };
+      this.onKeyPress(pressOf('Enter'));
+    }
   }
 
   /** Whether the player is in a place and free to point at things. */
@@ -559,7 +609,7 @@ export class MapScene extends Phaser.Scene {
     }
   }
 
-  private onMenuKey(menu: Menu, event: KeyboardEvent): void {
+  private onMenuKey(menu: Menu, event: KeyPress): void {
     const { code, repeat: isRepeat } = event;
     const key = letterOf(event);
     if (menu.type === 'note') {
@@ -626,7 +676,7 @@ export class MapScene extends Phaser.Scene {
   }
 
   /** While a note is being typed, every other key is part of the text. */
-  private onNoteKey(menu: Extract<Menu, { type: 'note' }>, { key, repeat }: KeyboardEvent): void {
+  private onNoteKey(menu: Extract<Menu, { type: 'note' }>, { key, repeat }: KeyPress): void {
     if (key === 'Escape') {
       this.openMenu(menu.back);
     } else if (key === 'Enter') {
@@ -646,6 +696,7 @@ export class MapScene extends Phaser.Scene {
   }
 
   private openMenu(menu: Menu | null): void {
+    if (menu?.type !== this.menu?.type) this.newScreenFor = NEW_SCREEN_MS;
     this.menu = menu;
     this.walkKeys.clear();
     this.hudIsStale = true;
@@ -809,7 +860,9 @@ export class MapScene extends Phaser.Scene {
     this.pointerImage
       .setVisible(isShown)
       .setPosition(WINDOW.left + Math.floor(x), WINDOW.top + Math.floor(y));
-    this.game.canvas.style.cursor = isShown ? 'none' : 'default';
+    const isOverLink = this.mouse !== null && this.clickAt(this.mouse) !== null;
+    const isOverPlace = isShown && (!this.mouse || isInWindow(this.mouse));
+    this.game.canvas.style.cursor = isOverPlace ? 'none' : isOverLink ? 'pointer' : 'default';
   }
 
   private updateQueue(delta: number): void {

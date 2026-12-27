@@ -10,10 +10,12 @@ import {
 } from '../sim/index.ts';
 import { LEFT, RIGHT, UI } from './box.ts';
 import { zoneStatus, type ZoneStatus } from './danger.ts';
+import type { Clicks } from './clicks.ts';
 import { drawText } from './font.ts';
 import { textWidth } from './glyphs.ts';
 import { TERRAINS, type Ground } from './ground.ts';
-import { SCREEN } from './screen.ts';
+import { drawHints } from './hints.ts';
+import { SCREEN, type Point } from './screen.ts';
 import { drawIcon, ICON_NAMES, ICON_SIZE } from './noteIcons.ts';
 import { noteAt, type MapNotes, type PlayerNote, type SeenNote } from './notes.ts';
 import { describeSeen, formatDayAndTime, isSamePlace, quadrantName } from './text.ts';
@@ -37,7 +39,7 @@ const COAST: Rgb = [72, 224, 112];
 const BRIGHT = '#78f8a0';
 const MIDDLE = '#38b060';
 
-/** Red means a kill zone and nothing else. */
+/** Red means a danger zone and nothing else. */
 const CLOSED: Rgb = [208, 24, 32];
 const CLOSED_SEA: Rgb = [128, 12, 24];
 const CLOSING: Rgb = [248, 56, 56];
@@ -57,7 +59,7 @@ export interface IslandMapModel {
 }
 
 /** Draw the whole island over the full screen. */
-export function drawIslandMap(context: Context, model: IslandMapModel): void {
+export function drawIslandMap(context: Context, clicks: Clicks, model: IslandMapModel): void {
   const { state, player, ground, notes, cursor, blink } = model;
   context.fillStyle = UI.black;
   context.fillRect(0, 0, SCREEN.width, SCREEN.height);
@@ -77,7 +79,8 @@ export function drawIslandMap(context: Context, model: IslandMapModel): void {
   for (const note of notes) if (note.source === 'player') drawPin(context, note);
   drawCursor(context, toMap(cursor), blink);
   drawLegend(context, blink);
-  drawFooter(context, model);
+  drawFooter(context, clicks, model);
+  clicks.add({ left: ORIGIN.x, top: ORIGIN.y, width: SIZE, height: SIZE }, { type: 'point-on-map' });
 }
 
 function paintIsland(data: Uint8ClampedArray, state: GameState, ground: Ground): void {
@@ -150,6 +153,14 @@ const toMap = ({ x, y }: Position): Position => ({
   x: ORIGIN.x + Math.floor(((x + 0.5) * CELL) / quadrantTiles),
   y: ORIGIN.y + Math.floor(((y + 0.5) * CELL) / quadrantTiles),
 });
+
+/** The tile at a place on the screen. The opposite of `toMap`. */
+export const tileAt = ({ x, y }: Point): Position => ({
+  x: toTile(x - ORIGIN.x),
+  y: toTile(y - ORIGIN.y),
+});
+const toTile = (pixels: number): number =>
+  Math.min(quadrants * quadrantTiles - 1, Math.max(0, Math.floor(((pixels + 0.5) * quadrantTiles) / CELL)));
 
 function drawLabels(context: Context, cursor: Position): void {
   const here = quadrantName(cursor);
@@ -283,7 +294,7 @@ const FOOTER_LINE = 9;
 const SEEN_WIDTH = 194;
 
 /** What is known about the place under the cursor, and the keys that work here. */
-function drawFooter(context: Context, { state, player, notes, cursor }: IslandMapModel): void {
+function drawFooter(context: Context, clicks: Clicks, { state, player, notes, cursor }: IslandMapModel): void {
   let y = ORIGIN.y + SIZE + 2;
   const dated = (time: Ticks) => {
     const text = formatDayAndTime(time);
@@ -320,7 +331,7 @@ function drawFooter(context: Context, { state, player, notes, cursor }: IslandMa
   const keys = note
     ? 'Enter edit   Backspace remove   Shift jump   M close'
     : 'Enter note   N note your spot   Shift jump   M close';
-  drawText(context, keys, LEFT, y, MIDDLE);
+  drawHints(context, clicks, keys, LEFT, y, MIDDLE);
 }
 
 function drawCursor(context: Context, { x, y }: Position, blink: boolean): void {

@@ -1,6 +1,8 @@
 import { drawBox, LINE, UI } from './box.ts';
+import type { Clicks } from './clicks.ts';
 import { drawText } from './font.ts';
 import { textWidth, wrapText } from './glyphs.ts';
+import { drawHints } from './hints.ts';
 import { SCREEN } from './screen.ts';
 
 type Context = CanvasRenderingContext2D;
@@ -9,8 +11,9 @@ export const LONGEST_COMMENT = 80;
 const BOX = { x: 20, y: 74, width: 216, height: 76 } as const;
 
 /** Asks for a few words about the moment being flagged, over whatever is on screen. */
-export function drawFlagBox(context: Context, comment: string, blink: boolean): void {
+export function drawFlagBox(context: Context, clicks: Clicks, comment: string, blink: boolean): void {
   const left = BOX.x + 10;
+  clicks.clear();
   drawBox(context, BOX.x, BOX.y, BOX.width, BOX.height);
   let y = BOX.y + 9;
   drawText(context, 'Flag this moment', left, y, UI.amber);
@@ -23,7 +26,7 @@ export function drawFlagBox(context: Context, comment: string, blink: boolean): 
   const end = left + textWidth(lines[last] ?? '') + (comment.endsWith(' ') ? textWidth(' ') : 0);
   context.fillStyle = blink ? UI.white : UI.black;
   context.fillRect(end, y + Math.max(0, last) * LINE + 7, 4, 1);
-  drawText(context, 'Enter: keep   Esc: forget it', left, BOX.y + BOX.height - 14, UI.grey);
+  drawHints(context, clicks, 'Enter: keep   Esc: forget it', left, BOX.y + BOX.height - 14, UI.grey);
 }
 
 /** A short line over everything else, for a moment. */

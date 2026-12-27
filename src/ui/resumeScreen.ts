@@ -1,7 +1,9 @@
 import { drawBox, LEFT, LINE, RIGHT, UI } from './box.ts';
+import type { Clicks } from './clicks.ts';
 import { drawText } from './font.ts';
 import { drawFrame, TABLE_TOP } from './frame.ts';
 import { textWidth, wrapText } from './glyphs.ts';
+import { drawHints } from './hints.ts';
 import { SCREEN } from './screen.ts';
 import { drawChoices } from './storyScreens.ts';
 import { clockLine } from './text.ts';
@@ -28,7 +30,7 @@ export const RESUME_CHOICES = {
   changed: ['Start again on the same island', 'Go to a new island'],
 } as const;
 
-export function drawResume(context: Context, { seed, actions, time, stage }: ResumeMenu, canSave: boolean): void {
+export function drawResume(context: Context, clicks: Clicks, { seed, actions, time, stage }: ResumeMenu, canSave: boolean): void {
   drawFrame(context);
   drawBox(context, 0, TABLE_TOP, SCREEN.width, SCREEN.height - TABLE_TOP);
   const island = `Island ${seed}`;
@@ -42,7 +44,7 @@ export function drawResume(context: Context, { seed, actions, time, stage }: Res
   };
   if (stage.type === 'offer') {
     write(`You left a run unfinished. ${clockLine(time)}.`);
-    drawChoices(context, RESUME_CHOICES.offer, stage.choice, y + 7);
+    drawChoices(context, clicks, RESUME_CHOICES.offer, stage.choice, y + 7);
   } else if (stage.type === 'playing') {
     write('Playing it back to where you were.');
     const width = RIGHT - LEFT;
@@ -55,7 +57,7 @@ export function drawResume(context: Context, { seed, actions, time, stage }: Res
       `The rules of the game have changed since, and this run does not play back the same after action ${stage.matched} of ${actions}. ` +
         'You cannot go on with it. The recording is kept.',
     );
-    drawChoices(context, RESUME_CHOICES.changed, stage.choice, y + 3);
-    if (canSave) drawText(context, 'X: save it to a file', LEFT, SCREEN.height - 15, UI.grey);
+    drawChoices(context, clicks, RESUME_CHOICES.changed, stage.choice, y + 3);
+    if (canSave) drawHints(context, clicks, 'X: save it to a file', LEFT, SCREEN.height - 15, UI.grey);
   }
 }
