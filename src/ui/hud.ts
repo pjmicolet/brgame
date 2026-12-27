@@ -36,6 +36,7 @@ import {
 import { BOTTOM_BAR_HEIGHT, SCREEN, TOP_BAR_HEIGHT, VIEW_HEIGHT } from './screen.ts';
 import { drawPlaceScreen, type PlaceModel } from './placeScreen.ts';
 import { formatDuration, formatTime, listItems, quadrantName, ZONE_WARNINGS } from './text.ts';
+import { describeWaste, type Waste } from './waste.ts';
 
 type Context = CanvasRenderingContext2D;
 
@@ -45,6 +46,10 @@ export type Menu =
   | { type: 'bag' }
   /** Asking whether to go through with something that would kill the player. */
   | { type: 'danger'; action: Action; risk: Risk }
+  /** Asking whether to spend time on something that would do nothing. */
+  | { type: 'waste'; action: Action; waste: Waste }
+  /** The player noticed someone. */
+  | { type: 'sighting'; lines: readonly string[] }
   | MapMenu
   | LookMenu
   | OpeningMenu
@@ -115,6 +120,8 @@ function drawScreen(context: Context, clicks: Clicks, model: HudModel): void {
   if (menu?.type === 'help') drawHelp(context, clicks, model);
   if (menu?.type === 'sleep') drawSleep(context, clicks, state, player, menu.hours);
   if (menu?.type === 'danger') drawDanger(context, clicks, player, menu.action, menu.risk);
+  if (menu?.type === 'waste') drawWaste(context, clicks, player, menu.waste);
+  if (menu?.type === 'sighting') drawSighting(context, clicks, menu.lines);
   if (menu?.type === 'bag') drawBag(context, clicks, player);
 }
 
@@ -294,6 +301,19 @@ function drawDanger(context: Context, clicks: Clicks, player: Contestant, action
     white('Esc to think again'),
     grey('Enter to do it anyway'),
   ]);
+}
+
+function drawWaste(context: Context, clicks: Clicks, player: Contestant, waste: Waste): void {
+  drawDialog(context, clicks, [
+    ...describeWaste(waste, player).map(white),
+    white('Esc to think again'),
+    grey('Enter to do it anyway'),
+  ]);
+}
+
+function drawSighting(context: Context, clicks: Clicks, [seen = '', ...rest]: readonly string[]): void {
+  drawDialog(context, clicks, [{ text: seen, colour: UI.amber }, ...rest.map(white), grey('Enter to go on')]);
+  clicks.add(WHOLE_SCREEN, { type: 'press', key: 'Enter' });
 }
 
 function drawSleep(context: Context, clicks: Clicks, state: GameState, player: Contestant, hours: number): void {

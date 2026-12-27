@@ -41,10 +41,12 @@ import type { FlagView } from './runUi.ts';
 import { placeScenery } from './scenery.ts';
 import { SCREEN, TILE, toGamePixel, VIEW_HEIGHT, WINDOW, type Point } from './screen.ts';
 import { chooseContestants, chooseSeed, randomSeed, withSeed } from './seed.ts';
+import { describeSighting } from './sighting.ts';
 import { Session, type PlayedStep, type Resumed, type Stepped } from './session.ts';
 import { claim, download, type Startup } from './startup.ts';
 import { writeOpening } from './story.ts';
 import { ANNOUNCEMENT_WIDTH, END_CHOICES } from './storyScreens.ts';
+import { wasteOf } from './waste.ts';
 import type { Aftermath, Witness } from './watch.ts';
 import { drawWorld, type Walker, type World } from './worldView.ts';
 
@@ -92,6 +94,8 @@ const MENU_KEYS: Readonly<Record<Menu['type'], string | null>> = {
   map: 'M',
   bag: 'B',
   danger: null,
+  waste: null,
+  sighting: null,
   note: null,
   look: 'F',
   opening: null,
@@ -721,7 +725,10 @@ export class MapScene extends Phaser.Scene implements Witness {
     } else if (menu.type === 'help' && key === 'X' && !this.startup.recorder.writesFiles) {
       download(this.session.replay, this.session.startedAt);
       this.openMenu(null);
-    } else if (menu.type === 'danger' && isConfirm) {
+    } else if (menu.type === 'sighting') {
+      // Nobody should miss this because they were pressing something else.
+      if (this.newScreenFor === 0 && (isConfirm || code === 'Escape')) this.openMenu(null);
+    } else if ((menu.type === 'danger' || menu.type === 'waste') && isConfirm) {
       this.openMenu(null);
       this.perform(menu.action);
     } else if (code === 'Escape' || key === MENU_KEYS[menu.type]) {
@@ -762,17 +769,19 @@ export class MapScene extends Phaser.Scene implements Witness {
 
   // Actions
 
-  /** Take an action, asking first if it would get the player killed by a danger zone. */
+  /** Take an action, asking first if it would get the player killed by a danger zone, or do nothing. */
   private attempt(action: Action, progress = 0): void {
     const { state, player } = this;
     const canAct = isAlive(player) && hasDeparted(player, state.time);
     const risk = canAct ? riskOf(state, player, action) : null;
-    if (!risk) {
-      this.perform(action, progress);
+    if (risk) {
+      if (action.type === 'move') this.facing = action.direction;
+      this.openMenu({ type: 'danger', action, risk });
       return;
     }
-    if (action.type === 'move') this.facing = action.direction;
-    this.openMenu({ type: 'danger', action, risk });
+    const waste = canAct ? wasteOf(state, player, action) : null;
+    if (waste) this.openMenu({ type: 'waste', action, waste });
+    else this.perform(action, progress);
   }
 
   private perform(action: Action, progress = 0): void {
@@ -855,10 +864,13 @@ export class MapScene extends Phaser.Scene implements Witness {
     this.queueScreens({ ok: true, state, events });
   }
 
-  /** Line up what follows an action: any announcement first, then what a look saw, then the end. */
+  /** Line up what follows an action: any announcement or person seen first, then what a look saw, then the end. */
   private queueScreens({ state, events }: Stepped): void {
     this.queuePause = ANNOUNCEMENT_PAUSE_MS;
     for (const event of events) {
+      if (event.type === 'contact' && isAlive(this.player)) {
+        this.queue.push({ type: 'sighting', lines: describeSighting(state, event) });
+      }
       if (event.type !== 'dawn') continue;
       const pages = writeAnnouncement(state, event, ANNOUNCEMENT_WIDTH);
       this.queue.push({ type: 'announcement', day: event.day, pages, page: 0 });

@@ -16,6 +16,7 @@ import {
 } from '../sim/index.ts';
 import { describeArrival, describeSearching } from './placeText.ts';
 import { formatTime, isSamePlace, itemName, quadrantName } from './text.ts';
+import { hasFood, isFull, isRested } from './waste.ts';
 import { tracesIn, visitTo, type Traces, type Visits } from './visits.ts';
 
 /** The events in a list that happened to the player. */
@@ -36,13 +37,15 @@ export function describeStep(
   events: readonly GameEvent[],
   visits: Visits,
 ): string {
-  const sentences = playerEvents(after, events).map((event) => describeEvent(event, after, visits));
+  const sentences = playerEvents(after, events).map((event) => describeEvent(event, before, after, visits));
   const ending = events.find((event) => event.type === 'ended');
   if (ending?.outcome === 'sole-survivor') sentences.push('You are the last one left alive.');
   if (ending?.outcome === 'time-up') sentences.push('The last day is over, and you are alive.');
 
   const [was, is] = [before, after].map((state) => state.contestants[state.playerId]);
-  if (was && is && isAlive(is) && isStarving(is, after.time) && !isStarving(was, before.time)) {
+  const isTold = events.some((event) => event.type === 'rested' && event.contestantId === after.playerId && event.blockedBy === 'starving');
+  const isNewlyStarving = was && is && isStarving(is, after.time) && !isStarving(was, before.time);
+  if (isNewlyStarving && isAlive(is) && !isTold) {
     sentences.push('You are starving. Eat something soon.');
   }
   if (was && is && isAlive(is)) sentences.push(describeTiredness(was, is));
@@ -61,7 +64,13 @@ function describeTiredness(was: Contestant, is: Contestant): string {
   return reached && tiredness(was) < reached.from ? reached.text : '';
 }
 
-function describeEvent(event: ContestantEvent, after: GameState, visits: Visits): string {
+function describeEvent(
+  event: ContestantEvent,
+  before: GameState,
+  after: GameState,
+  visits: Visits,
+): string {
+  const was = before.contestants[event.contestantId] as Contestant;
   switch (event.type) {
     case 'departed':
       return 'It is your turn. You are sent out, and the doors lock behind you.';
@@ -84,15 +93,15 @@ function describeEvent(event: ContestantEvent, after: GameState, visits: Visits)
         describeDiscoveries(event.discovered, after) || 'You look around, but see nothing new.'
       );
     case 'rested':
-      return event.healed > 0
-        ? 'You rest and feel a little better.'
-        : 'You sit and catch your breath.';
-    case 'ate':
-      return `You eat ${itemName(event.food.type)}.`;
+      return describeRest(event, after.contestants[event.contestantId] as Contestant);
+    case 'ate': {
+      const food = itemName(event.food.type);
+      return isFull(was, before) ? `You eat ${food}, but you were not hungry.` : `You eat ${food}.`;
+    }
     case 'collapsed':
       return 'You collapse from exhaustion.';
     case 'slept':
-      return `You wake. It is ${formatTime(after.time)}.`;
+      return `You wake. It is ${formatTime(after.time)}.${isRested(was) ? ' You were not tired to begin with.' : ''}`;
     case 'woken': {
       const here = after.contestants[event.contestantId]?.position;
       const area = here ? quadrantName(here) : 'This area';
@@ -104,6 +113,20 @@ function describeEvent(event: ContestantEvent, after: GameState, visits: Visits)
       // The sim may report things the UI does not know how to describe yet.
       return '';
   }
+}
+
+function describeRest(
+  { healed, blockedBy }: Extract<ContestantEvent, { type: 'rested' }>,
+  player: Contestant,
+): string {
+  if (blockedBy === 'starving') {
+    const remedy = hasFood(player) ? 'Eat something soon.' : 'Find something to eat.';
+    return `You rest, but you are starving and recover nothing. ${remedy}`;
+  }
+  if (blockedBy === 'full-health') return 'You rest, but you were at full health already.';
+  const { health, maxHealth } = player;
+  const isWell = health >= maxHealth;
+  return `You rest and get ${healed} health back. ${isWell ? 'You are at full health.' : `You have ${health} of ${maxHealth}.`}`;
 }
 
 const TRACES: Readonly<Record<Traces, string>> = {
