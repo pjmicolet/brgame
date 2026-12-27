@@ -22,8 +22,10 @@ import {
   type Tie,
 } from '../../src/sim/index.ts';
 import { updateContacts } from '../../src/sim/contacts.ts';
+import { setUpGame } from '../../src/sim/game.ts';
 import { createMind, decide, viewOf } from '../../src/sim/npc.ts';
 import { createRng } from '../../src/sim/rng.ts';
+import { playNpcs } from '../../src/sim/step.ts';
 import { accept, deepFreeze, playerOf, roundTrip, soloGame, WELL_FED } from './helpers.ts';
 
 const HOUR = 3600;
@@ -112,12 +114,19 @@ describe('playing the NPCs', () => {
     }
   });
 
-  it('carries on after the player dies only in a simulation', { timeout: 60_000 }, () => {
-    const ends = Array.from({ length: 12 }, (_, seed) => simulateGame(seed));
-    const early = ends.filter((end) => (playerOf(end).death?.time ?? 7 * DAY) < 7 * DAY);
-    expect(early.length).toBeGreaterThan(0);
-    expect(early.every((end) => end.time === 7 * DAY)).toBe(true);
-    expect(game.outlivesPlayer).toBe(false);
+  it('carries on after the player dies only if told to', { timeout: 30_000 }, () => {
+    const start = setUpGame(1);
+    const contestants = start.contestants.map((c) =>
+      c.id === 0 ? { ...c, health: 1, nourishedUntil: 0, mind: mindOf('bold') } : c,
+    );
+    const end = (outlivesPlayer: boolean) =>
+      playNpcs({ ...start, contestants, outlivesPlayer }).state;
+
+    expect(end(false)).toMatchObject({ time: HOUR, outcome: 'died' });
+    const whole = end(true);
+    expect(playerOf(whole).death).toEqual({ cause: 'hunger', time: HOUR });
+    expect(whole).toMatchObject({ time: 7 * DAY, outcome: 'died' });
+    expect([game.outlivesPlayer, simulateGame(1).outlivesPlayer]).toEqual([false, true]);
   });
 });
 
