@@ -1,10 +1,10 @@
-import { slowestCost } from './actions.ts';
-import { hoursToTicks } from './clock.ts';
+import { actionCost, checkAction, neighbour, slowestCost } from './actions.ts';
+import { clockAt, hoursToTicks, startOfDay } from './clock.ts';
 import { CONFIG } from './config.ts';
 import { neighbours, tilesWhere, toPosition } from './grid.ts';
 import { isWalkable, quadrantAt, terrainAt } from './map.ts';
 import { shuffle, type Rng } from './rng.ts';
-import type { GameState, IslandMap, Position, Site } from './types.ts';
+import type { Action, Contestant, GameState, IslandMap, Position, Site } from './types.ts';
 
 const quadrantId = ({ x, y }: Position): number => y * CONFIG.map.quadrants + x;
 
@@ -26,6 +26,23 @@ export function isInAnnouncedZone(state: GameState, position: Position): boolean
 function isInside(zones: readonly Position[], position: Position): boolean {
   const id = quadrantId(quadrantAt(position));
   return zones.some((quadrant) => quadrantId(quadrant) === id);
+}
+
+/**
+ * Whether a kill zone would kill this contestant if they started this action now. It covers zones
+ * that activate at a dawn during the action, or at the very moment it ends, and stepping into a
+ * zone. It does not look past the action, at a collapse that may follow it. False for an action
+ * that would be rejected.
+ */
+export function wouldDieInZone(state: GameState, contestant: Contestant, action: Action): boolean {
+  if (contestant.collar !== 'live' || checkAction(state, contestant, action) !== null) return false;
+  const { position } = contestant;
+  const nextDawn = startOfDay(clockAt(state.time).day + 1);
+  const crossesDawn = state.time + actionCost(contestant, action) >= nextDawn;
+  if (crossesDawn && isInAnnouncedZone(state, position)) return true;
+
+  const end = action.type === 'move' ? (neighbour(position, action.direction) ?? position) : position;
+  return crossesDawn ? isInAnnouncedZone(state, end) : isInActiveZone(state, end);
 }
 
 /** Quadrants with at least one walkable tile. Only these can become kill zones. */

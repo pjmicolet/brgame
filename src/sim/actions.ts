@@ -25,7 +25,7 @@ const OFFSETS: ReadonlyMap<Direction, Position> = new Map([
 ]);
 
 /** Null if `direction` is not a direction. */
-function neighbour({ x, y }: Position, direction: Direction): Position | null {
+export function neighbour({ x, y }: Position, direction: Direction): Position | null {
   const offset = OFFSETS.get(direction);
   return offset ? { x: x + offset.x, y: y + offset.y } : null;
 }

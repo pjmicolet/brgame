@@ -22,7 +22,7 @@ export interface IslandMap {
   rows: readonly string[];
 }
 
-export type ItemKind = 'food' | 'weapon';
+export type ItemKind = 'food' | 'weapon' | 'tool';
 
 export type ItemType =
   | 'bread'
@@ -37,9 +37,13 @@ export type ItemType =
   | 'bat'
   | 'frying-pan'
   | 'fork'
-  | 'pot-lid';
+  | 'pot-lid'
+  | 'binoculars'
+  | 'torch'
+  | 'rope'
+  | 'whistle';
 
-/** All food is worth the same. What each weapon does is left to milestone 2. */
+/** All food is worth the same. Weapons and tools have no effect yet. */
 export interface Item {
   kind: ItemKind;
   type: ItemType;
@@ -183,9 +187,7 @@ export type RejectionReason =
   | 'blocked'
   /** The base cannot be searched. */
   | 'locked'
-  | 'no-food'
-  /** No longer returned: exhausted contestants collapse instead. Kept until the UI drops it. */
-  | 'exhausted';
+  | 'no-food';
 
 /** Something that happened to one contestant. */
 export type ContestantEvent = { contestantId: ContestantId } & (

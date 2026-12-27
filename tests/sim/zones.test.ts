@@ -14,6 +14,7 @@ import {
   takeTurn,
   targetZoneCount,
   terrainAt,
+  wouldDieInZone,
   type Action,
   type Contestant,
   type Direction,
@@ -393,6 +394,44 @@ describe('activities that end exactly at dawn', () => {
     expect(typesOf(eventsOf(entered))).toEqual(['dawn', 'moved', 'died', 'ended']);
     const reopened = walkAt(DAY - STEP, { active: [to] });
     expect(typesOf(eventsOf(reopened))).toEqual(['dawn', 'moved']);
+  });
+});
+
+describe('wouldDieInZone', () => {
+  const REST: Action = { type: 'rest' };
+  const WEST: Action = { type: 'move', direction: 'west' };
+
+  it.each<[string, Action, number, { active?: Position[]; announced?: Position[] }, boolean]>([
+    ['walks into an active zone', EAST, 0, { active: [to] }, true],
+    ['walks into an announced zone', EAST, 0, { announced: [to] }, false],
+    ['walks into a zone closing at the end of the step', EAST, DAY - STEP, { announced: [to] }, true],
+    ['walks into a zone closing just after', EAST, DAY - STEP - 1, { announced: [to] }, false],
+    ['walks into a zone that opens at the end of the step', EAST, DAY - STEP, { active: [to] }, false],
+    ['walks out too late', EAST, DAY - STEP, { announced: [from] }, true],
+    ['walks out in time', EAST, DAY - STEP - 1, { announced: [from] }, false],
+    ['sleeps through the closing', sleep(8), DAY - 4 * HOUR, { announced: [from] }, true],
+    ['sleeps and wakes in time', sleep(8), DAY - 8 * HOUR - 1, { announced: [from] }, false],
+    ['sleeps elsewhere', sleep(8), DAY - 4 * HOUR, { announced: [to] }, false],
+    ['rests until the closing', REST, DAY - HOUR, { announced: [from] }, true],
+  ])('agrees with what happens to someone who %s', (_, action, time, zones, expected) => {
+    const state = setUp([{ position: from }], { time, ...zones });
+    expect(wouldDieInZone(state, playerOf(state), action)).toBe(expected);
+    const after = playerOf(accept(step(state, action)));
+    expect(after.death?.cause === 'kill-zone').toBe(expected);
+  });
+
+  it('counts the extra time that injury takes', () => {
+    const state = setUp([{ position: from, health: 10 }], { time: DAY - 2 * HOUR, announced: [from] });
+    expect(wouldDieInZone(state, playerOf(state), REST)).toBe(true);
+    expect(wouldDieInZone(state, { ...playerOf(state), health: 100 }, REST)).toBe(false);
+  });
+
+  it('is false for a disarmed collar and for a rejected action', () => {
+    const safe = setUp([{ position: from, collar: 'disarmed' }], { active: [to] });
+    expect(wouldDieInZone(safe, playerOf(safe), EAST)).toBe(false);
+    const shore = land.find((tile) => !isWalkable(terrainAt(game.map, { x: tile.x - 1, y: tile.y })));
+    const blocked = setUp([{ position: shore as Position }], { active: [shore as Position] });
+    expect(wouldDieInZone(blocked, playerOf(blocked), WEST)).toBe(false);
   });
 });
 

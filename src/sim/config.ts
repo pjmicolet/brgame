@@ -32,6 +32,10 @@ export const CONFIG = {
       { type: 'frying-pan', weight: 5 },
       { type: 'fork', weight: 5 },
       { type: 'pot-lid', weight: 5 },
+      { type: 'binoculars', weight: 2 },
+      { type: 'torch', weight: 3 },
+      { type: 'rope', weight: 3 },
+      { type: 'whistle', weight: 2 },
     ],
     /** Weapons lying around in lots. */
     lot: [

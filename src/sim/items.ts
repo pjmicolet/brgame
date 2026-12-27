@@ -15,6 +15,10 @@ const KINDS: Readonly<Record<ItemType, ItemKind>> = {
   'frying-pan': 'weapon',
   fork: 'weapon',
   'pot-lid': 'weapon',
+  binoculars: 'tool',
+  torch: 'tool',
+  rope: 'tool',
+  whistle: 'tool',
 };
 
 /** `owner` is whose starting bag it came from. Things found on the island have none. */

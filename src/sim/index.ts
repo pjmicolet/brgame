@@ -4,7 +4,8 @@ export { hasDeparted, hunger, isAlive, isExhausted, isStarving, perception, tire
 export { CONFIG } from './config.ts';
 export { createContestant, createGame, departureOrder, type GameOptions } from './game.ts';
 export { isWalkable, quadrantAt, siteAt, terrainAt, TERRAIN_CODES } from './map.ts';
+export { isValidSeed } from './rng.ts';
 export { visibleSites } from './search.ts';
 export { nextActor, step, takeTurn } from './step.ts';
 export type * from './types.ts';
-export { isInActiveZone, isInAnnouncedZone, landQuadrants, targetZoneCount } from './zones.ts';
+export { isInActiveZone, isInAnnouncedZone, landQuadrants, targetZoneCount, wouldDieInZone } from './zones.ts';

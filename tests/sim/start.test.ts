@@ -72,7 +72,7 @@ describe('starting bag', () => {
       expect(items).toHaveLength(CONFIG.start.food + 1);
       expect(items.every(({ owner }) => owner === id)).toBe(true);
       expect(items.filter(({ kind }) => kind === 'food')).toHaveLength(CONFIG.start.food);
-      types.add(items.find(({ kind }) => kind === 'weapon')?.type ?? 'none');
+      types.add(items.find(({ kind }) => kind !== 'food')?.type ?? 'none');
     }
     expect(types.has('none')).toBe(false);
     expect(types.size).toBeGreaterThan(4);
@@ -96,6 +96,8 @@ describe('starting bag', () => {
   it('leaves things found on the island without an owner', () => {
     expect(full.sites.flatMap(({ items }) => items).every(({ owner }) => owner === null)).toBe(true);
     expect(createItem('gun')).toEqual({ kind: 'weapon', type: 'gun', owner: null });
+    expect(createItem('pot-lid').kind).toBe('weapon');
+    expect(createItem('rope').kind).toBe('tool');
   });
 });
 
