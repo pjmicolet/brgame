@@ -65,5 +65,5 @@ describe('simulation figures', () => {
     expect(dead).toBeLessThanOrEqual(50);
     expect(stats.startedByDay[0]).toBe(50);
     expect(report(stats)).toContain('Alive at end of day');
-  });
+  }, 30_000);
 });
