@@ -24,9 +24,11 @@ function run(state: GameState, actions: Action[]): GameState {
 }
 
 function withContestants(count: number): GameState {
+  const game = createGame(1);
+  const start = game.contestants[0]!.position;
   return {
-    ...createGame(1),
-    contestants: Array.from({ length: count }, (_, id) => createContestant(id)),
+    ...game,
+    contestants: Array.from({ length: count }, (_, id) => createContestant(id, start)),
   };
 }
 

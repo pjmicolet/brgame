@@ -35,6 +35,7 @@ export function takeTurn(state: GameState, id: ContestantId, action: Action): St
   const draft: DraftState = {
     ...state,
     rng: { ...state.rng },
+    sites: [...state.sites],
     contestants: [...state.contestants],
   };
   draft.contestants[id] = {

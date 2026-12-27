@@ -6,6 +6,39 @@ export type ContestantId = number;
 /** Whole ticks since the start of day 1. See `CONFIG.time.ticksPerHour`. */
 export type Ticks = number;
 
+/** Tile coordinates across the whole island. `y` grows southwards. */
+export interface Position {
+  x: number;
+  y: number;
+}
+
+export type Terrain = 'sea' | 'beach' | 'field' | 'forest' | 'hill' | 'mountain';
+
+/** Fixed after generation. Read it with `terrainAt`. */
+export interface IslandMap {
+  width: number;
+  height: number;
+  /** One string per row, one character per tile. */
+  rows: readonly string[];
+}
+
+/** Kinds of weapon are left to milestone 2. */
+export interface Item {
+  kind: 'food' | 'weapon';
+}
+
+export type SiteKind = 'lot' | 'cache' | 'food';
+
+/** A tile that was given contents at generation. */
+export interface Site {
+  /** Index into `GameState.sites`. */
+  id: number;
+  kind: SiteKind;
+  position: Position;
+  /** What is still there to be found. */
+  items: readonly Item[];
+}
+
 export type Action = { type: 'rest' };
 
 /** What a contestant is busy with. Its effects apply when it ends, so it can be interrupted. */
@@ -24,6 +57,7 @@ export interface Stats {
 /** The player and NPCs are the same type. `GameState.playerId` says which one is the player. */
 export interface Contestant {
   id: ContestantId;
+  position: Position;
   /** Integer. Zero is dead. */
   health: number;
   maxHealth: number;
@@ -38,11 +72,14 @@ export interface GameState {
   rng: Rng;
   time: Ticks;
   playerId: ContestantId;
+  map: IslandMap;
+  sites: readonly Site[];
   contestants: readonly Contestant[];
 }
 
 /** A working copy of the state that is safe to change while a turn resolves. Sim internal. */
 export interface DraftState extends GameState {
+  sites: Site[];
   contestants: Contestant[];
 }
 
