@@ -2,38 +2,11 @@ import { hoursToTicks } from './clock.ts';
 import { perception } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { createItem } from './items.ts';
+import { isPickedClean, isVisibleTo } from './knowledge.ts';
 import { distance, siteAt, terrainAt } from './map.ts';
+import { describePlace, hoardsIn, placeOfSite, traceOf } from './places.ts';
 import { nextInt } from './rng.ts';
-import type {
-  Contestant,
-  ContestantId,
-  DraftState,
-  GameState,
-  Item,
-  Position,
-  Site,
-  SiteKind,
-  VisibleSite,
-} from './types.ts';
-
-const ALWAYS_VISIBLE: Readonly<Record<SiteKind, boolean>> = {
-  base: true,
-  lot: true,
-  cache: false,
-  food: false,
-};
-
-const isVisibleTo = ({ discovered }: Contestant, { id, kind }: Site): boolean =>
-  ALWAYS_VISIBLE[kind] || discovered.includes(id);
-
-/** The sites a contestant knows about. What is inside is left out, since nobody knows that. */
-export function visibleSites(state: GameState, id: ContestantId): VisibleSite[] {
-  const contestant = state.contestants[id];
-  if (!contestant) return [];
-  return state.sites
-    .filter((site) => isVisibleTo(contestant, site))
-    .map(({ id, kind, position }) => ({ id, kind, position }));
-}
+import type { Contestant, DraftState, Item, PlaceId, Position, Trace } from './types.ts';
 
 /** Scale odds in percent by how well the contestant notices things right now, then try them. */
 function notices(draft: DraftState, contestant: Contestant, percent: number): boolean {
@@ -70,48 +43,85 @@ export interface SearchResult {
 }
 
 /**
- * Go over the ground close by. Hidden sites come to light first. Then, on a site they know about,
- * the contestant looks for an item there. Anywhere else, they forage if the land allows it.
+ * Open something and look through it. What lies in plain sight is always found, one item at a
+ * time. What is well hidden can be missed, but is still there for whoever looks again. Outdoors,
+ * the contestant may also notice a hidden site close by.
  */
-export function search(draft: DraftState, contestant: Contestant): SearchResult {
-  const { nearbyRange, findPercent } = CONFIG.search;
-  const { position } = contestant;
-  const discovered = discover(draft, contestant, nearbyRange, findPercent);
-  const site = siteAt(draft.sites, position);
-  if (site && (isVisibleTo(contestant, site) || discovered.includes(site.id))) {
-    return { found: takeItem(draft, contestant, site), discovered, pickedClean: false };
-  }
-  return { ...forage(draft, contestant), discovered };
-}
-
-/** Try to find one item, removing it from the site. */
-function takeItem(draft: DraftState, contestant: Contestant, site: Site): Item | null {
-  const [item, ...rest] = site.items;
-  if (!item || !notices(draft, contestant, CONFIG.search.findPercent)) return null;
-  draft.sites[site.id] = { ...site, items: rest };
-  return item;
-}
-
-/** Finding something uses up the ground around it for everyone, until it has had time to recover. */
-function forage(
+export function inspect(
   draft: DraftState,
   contestant: Contestant,
-): Pick<SearchResult, 'found' | 'pickedClean'> {
-  const { position } = contestant;
-  const terrain = terrainAt(draft.map, position);
-  if (terrain !== 'forest' && terrain !== 'field') return { found: null, pickedClean: false };
-  if (isPickedClean(draft, position)) return { found: null, pickedClean: true };
+  placeId: PlaceId,
+  thing: number,
+): SearchResult & { wasOpened: boolean } {
+  const { nearbyRange, discoverPercent, wellHiddenFindPercent } = CONFIG.locations;
+  const place = describePlace(draft, placeId);
+  const isOutdoors = place.rooms[0]?.kind === 'outdoors';
+  const discovered = isOutdoors ? discover(draft, contestant, nearbyRange, discoverPercent) : [];
 
-  const { findPercent, recoveryHours } = CONFIG.forage;
-  if (!notices(draft, contestant, findPercent[terrain])) return { found: null, pickedClean: false };
-  const recoversAt = draft.time + hoursToTicks(recoveryHours);
-  const stillUsedUp = draft.foraged.filter((spot) => spot.recoversAt > draft.time);
-  draft.foraged = [...stillUsedUp, { position, recoversAt }];
-  return { found: createItem('wild-plants'), pickedClean: false };
+  const wasOpened = traceOf(draft, placeId)?.opened.includes(thing) ?? false;
+  const trace = leaveTrace(draft, placeId);
+  if (!wasOpened) trace.opened.push(thing);
+
+  const isWild = place.kind === 'forest' || place.kind === 'field';
+  const pickedClean = isWild && isPickedClean(draft, contestant.position);
+  const hoards = hoardsIn(draft, place);
+  const index = hoards.findIndex(
+    (hoard, i) =>
+      hoard.thing === thing &&
+      !trace.taken.includes(i) &&
+      (!hoard.isWellHidden || notices(draft, contestant, wellHiddenFindPercent)),
+  );
+  const found = hoards[index]?.item ?? null;
+  if (found) {
+    trace.taken.push(index);
+    if (isWild) useUpGround(draft, contestant.position);
+  }
+  return { found, discovered, pickedClean, wasOpened };
 }
 
-function isPickedClean({ foraged, time }: GameState, position: Position): boolean {
-  return foraged.some(
-    (spot) => spot.recoversAt > time && distance(spot.position, position) <= CONFIG.forage.spotRange,
-  );
+/** Put a fresh copy of a place's trace in the draft, and return it to be added to. */
+function leaveTrace(draft: DraftState, place: PlaceId): { opened: number[]; taken: number[] } {
+  const old: Trace | null = traceOf(draft, place);
+  const trace = {
+    opened: [...(old?.opened ?? [])],
+    taken: [...(old?.taken ?? [])],
+    since: old?.since ?? draft.time,
+  };
+  draft.traces[place] = trace;
+  return trace;
+}
+
+/** Finding wild food uses up the ground around it for everyone, until it has had time to recover. */
+function useUpGround(draft: DraftState, position: Position): void {
+  const recoversAt = draft.time + hoursToTicks(CONFIG.forage.recoveryHours);
+  const stillUsedUp = draft.foraged.filter((spot) => spot.recoversAt > draft.time);
+  draft.foraged = [...stillUsedUp, { position, recoversAt }];
+}
+
+/**
+ * TEMPORARY: the one-hour search that entering places replaces. Remove it, with the `search`
+ * action, the `searched` event and `CONFIG.search`, once the UI no longer uses it.
+ */
+export function search(draft: DraftState, contestant: Contestant): SearchResult {
+  const { nearbyRange, findPercent, foragePercent } = CONFIG.search;
+  const { position } = contestant;
+  const discovered = discover(draft, contestant, nearbyRange, findPercent);
+  const nothing = { found: null, discovered, pickedClean: false };
+  const site = siteAt(draft.sites, position);
+  if (site && (isVisibleTo(contestant, site) || discovered.includes(site.id))) {
+    const place = placeOfSite(site);
+    const taken = traceOf(draft, place)?.taken ?? [];
+    const index = site.items.findIndex((_, i) => !taken.includes(i));
+    const found = site.items[index];
+    if (!found || !notices(draft, contestant, findPercent)) return nothing;
+    leaveTrace(draft, place).taken.push(index);
+    return { ...nothing, found };
+  }
+
+  const terrain = terrainAt(draft.map, position);
+  if (terrain !== 'forest' && terrain !== 'field') return nothing;
+  if (isPickedClean(draft, position)) return { ...nothing, pickedClean: true };
+  if (!notices(draft, contestant, foragePercent[terrain])) return nothing;
+  useUpGround(draft, position);
+  return { ...nothing, found: createItem('wild-plants') };
 }

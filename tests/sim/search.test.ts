@@ -164,7 +164,7 @@ describe('search', () => {
     let together = 0;
     for (let i = 0; i < 300; i++) {
       const { state, event } = act({ ...start, rng: { a: i, b: 5, c: 9, d: 1 } }, SEARCH, 'searched');
-      const tookIt = state.sites[0]?.items.length === 0;
+      const tookIt = state.traces['site:0'] !== undefined;
       if (event.discovered.length === 0) expect(tookIt).toBe(false);
       if (tookIt) together++;
     }
@@ -182,7 +182,8 @@ describe('search', () => {
 });
 
 describe('foraging', () => {
-  const { findPercent, spotRange, recoveryHours } = CONFIG.forage;
+  const { spotRange, recoveryHours } = CONFIG.forage;
+  const findPercent = CONFIG.search.foragePercent;
   const isFood = (state: GameState) => act(state, SEARCH, 'searched').event.found?.kind === 'food';
 
   it.each(['forest', 'field'] as const)('finds food in a %s at odds that follow Survival', (terrain) => {
@@ -243,7 +244,7 @@ describe('foraging', () => {
     for (let a = 0; a < 200; a++) {
       const { state, event } = act({ ...start, rng: { a, b: 1, c: 2, d: 3 } }, SEARCH, 'searched');
       if (event.discovered.length > 0) continue;
-      expect(state.sites[0]?.items).toHaveLength(1);
+      expect(state.traces).toEqual({});
       expect(siteAt(visibleSites(state, 0), field)).toBeNull();
     }
   });

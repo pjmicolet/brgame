@@ -2,6 +2,7 @@ import { wake } from './actions.ts';
 import { clockAt, startOfDay } from './clock.ts';
 import { isAlive, nextHungerLoss } from './condition.ts';
 import { CONFIG } from './config.ts';
+import { forgetOldTraces } from './places.ts';
 import type {
   Contestant,
   ContestantId,
@@ -29,6 +30,7 @@ export function breakDawn(draft: DraftState): GameEvent[] {
   const active = draft.zones.announced;
   const announced = drawZones(draft.rng, draft.map, active, day + 1, permanentZones(draft.sites));
   draft.zones = { active, announced };
+  forgetOldTraces(draft);
 
   const lastDawn = startOfDay(day - 1);
   const dead = draft.contestants

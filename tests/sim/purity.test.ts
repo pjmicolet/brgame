@@ -15,7 +15,9 @@ const BANNED = [
   /\bMath\s*(?:\?\.\s*)?\[/,
   /=\s*Math\s*[;,)]/,
   /\b(?:Date|Intl|performance|crypto|globalThis|eval|Function|require)\b/,
-  /\b(?:window|document|navigator|localStorage|sessionStorage|process)\b/,
+  // In quotes it is a kind of thing in a room, not the global.
+  /(?<!['"])\bwindow\b(?!['"])/,
+  /\b(?:document|navigator|localStorage|sessionStorage|process)\b/,
   /\b(?:setTimeout|setInterval|requestAnimationFrame|fetch)\b/,
 ];
 const IMPORT = /(?:\bfrom|\bimport)\s*\(?\s*['"`]([^'"`]+)['"`]/g;
@@ -50,6 +52,7 @@ describe('sim purity', () => {
     'const t = Date.now();',
     'const t = new Date();',
     'document.title = "x";',
+    'window.close();',
     "import * as Phaser from 'phaser';",
     "import 'phaser';",
     "const p = await import('phaser');",
@@ -58,7 +61,7 @@ describe('sim purity', () => {
     expect(violations(code)).not.toEqual([]);
   });
 
-  it.each(["import { x } from './rng.ts';", 'const x = Math.floor(1.5);', '// not a Date'])(
+  it.each(["const exit = 'window';", "import { x } from './rng.ts';", 'const x = Math.floor(1.5);', '// not a Date'])(
     'allows: %s',
     (code) => {
       expect(violations(code)).toEqual([]);

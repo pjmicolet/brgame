@@ -143,7 +143,7 @@ describe('search', () => {
       const event = result.ok ? result.events[0] : undefined;
       if (event?.type === 'searched' && event.found) finds++;
       expect(playerOf(state).items).toHaveLength(finds);
-      expect(state.sites[site.id]?.items).toHaveLength(site.items.length - finds);
+      expect(state.traces[`site:${site.id}`]?.taken ?? []).toHaveLength(finds);
     }
     expect(playerOf(state).items).toEqual(site.items);
   });

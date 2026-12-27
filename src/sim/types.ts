@@ -60,8 +60,122 @@ export interface Site {
   id: number;
   kind: SiteKind;
   position: Position;
-  /** What is still there to be found. */
+  /** What was there at the start. `GameState.traces` says what has been taken since. */
   items: readonly Item[];
+}
+
+/** Identifies a place that can be entered: a site, or an ordinary tile. */
+export type PlaceId = string;
+
+export type PlaceKind =
+  | 'house'
+  | 'shop'
+  | 'clinic'
+  | 'workshop'
+  | 'farmhouse'
+  | 'cache'
+  | 'food-source'
+  | 'forest'
+  | 'field'
+  | 'beach'
+  | 'hill';
+
+export type RoomKind =
+  | 'living-room'
+  | 'kitchen'
+  | 'bedroom'
+  | 'shop-floor'
+  | 'storeroom'
+  | 'waiting-room'
+  | 'ward'
+  | 'office'
+  | 'workshop'
+  | 'outdoors';
+
+export type ThingKind =
+  | 'window'
+  | 'back-door'
+  | 'papers'
+  | 'cupboard'
+  | 'shelf'
+  | 'fridge'
+  | 'drawers'
+  | 'sink'
+  | 'table'
+  | 'bed'
+  | 'wardrobe'
+  | 'sofa'
+  | 'cabinet'
+  | 'desk'
+  | 'counter'
+  | 'crate'
+  | 'sacks'
+  | 'toolbox'
+  | 'workbench'
+  | 'curtain'
+  | 'bush'
+  | 'fallen-log'
+  | 'tracks'
+  | 'disturbed-earth'
+  | 'hollow-tree'
+  | 'undergrowth'
+  | 'tall-grass'
+  | 'stone-pile'
+  | 'ditch'
+  | 'scarecrow'
+  | 'fruit-tree'
+  | 'driftwood'
+  | 'rock-pool'
+  | 'seaweed'
+  | 'boulder'
+  | 'burrow';
+
+/** Roughly where something is in a scene, as seen on coming in. No two in a room share a spot. */
+export interface Spot {
+  side: 'left' | 'middle' | 'right';
+  depth: 'near' | 'far';
+  surface: 'wall' | 'floor';
+}
+
+/** Which place a contestant is in, and which of its rooms. */
+export interface Location {
+  place: PlaceId;
+  room: number;
+}
+
+/** What people have done to a place. Not for the UI, which has `visibleScene`. */
+export interface Trace {
+  /** Ids of things that were opened. */
+  opened: readonly number[];
+  /** Which of the items were taken, as indexes. */
+  taken: readonly number[];
+  /** When the first thing was opened. Open ground recovers some time after. */
+  since: Ticks;
+}
+
+export interface VisibleThing {
+  /** Stays the same on every visit. For the `inspect` action. */
+  id: number;
+  kind: ThingKind;
+  spot: Spot;
+  /** Someone has been through it, perhaps this contestant. It can still be inspected again. */
+  isOpened: boolean;
+  /** Could be hidden in or behind. No effect yet. */
+  canHide: boolean;
+}
+
+/** What a contestant can see of the place they are in: one room, but not what is inside things. */
+export interface Scene {
+  place: PlaceId;
+  placeKind: PlaceKind;
+  /** Room 0 is the one people come in by. */
+  room: number;
+  roomKind: RoomKind;
+  /** Rooms that can be reached from this one with the `go` action. */
+  doors: readonly number[];
+  /** Another way out of the building, also among the things. No effect yet. */
+  secondExit: 'window' | 'back-door' | null;
+  things: readonly VisibleThing[];
 }
 
 /** What a contestant can know about a site from the outside. */
@@ -78,7 +192,15 @@ export type Direction = 'north' | 'east' | 'south' | 'west';
 export type Action =
   /** Walk one tile. */
   | { type: 'move'; direction: Direction }
-  /** Look for items on the current tile, for hidden sites close by, and for wild food. */
+  /** Go into the place on this tile, to search it: a building, or a spot outdoors. */
+  | { type: 'enter' }
+  /** Look through one thing in this room. See `visibleScene`. */
+  | { type: 'inspect'; thing: number }
+  /** Go through a door to another room. */
+  | { type: 'go'; room: number }
+  /** Back out onto the map, from any room. */
+  | { type: 'leave' }
+  /** TEMPORARY: one hour of searching from the map. Replaced by the four above. */
   | { type: 'search' }
   /** Look for hidden sites from a distance. */
   | { type: 'scan' }
@@ -134,14 +256,16 @@ export interface Mind {
   temperament: Temperament;
   /** Steps left to where they are going, one letter each: n, e, s or w. */
   route: string;
+  /** Whether they missed which areas close next, and the dawn until which that holds. */
+  announcement: { isMissed: boolean; until: Ticks };
   /** How long to wait outside the base for a friend. Null before leaving it. */
   lingerUntil: Ticks | null;
   /** Whether they have left the surroundings of the base in a direction of their own. */
   hasScattered: boolean;
   /** How the search they just finished went. Null after anything else. */
   searched: { found: boolean; pickedClean: boolean } | null;
-  /** Searches in a row without success on this spot. */
-  failures: number;
+  /** Rooms of the place they are in that they are done with. */
+  finishedRooms: readonly number[];
   /** The last few areas that they foraged and will not go back to, oldest first. */
   foraged: readonly { position: Position; range: number }[];
   /** Ids of sites they have given up on. */
@@ -180,6 +304,8 @@ export interface Contestant {
   maxHealth: number;
   stats: Stats;
   items: readonly Item[];
+  /** The place they are in, or null out on the map. */
+  location: Location | null;
   /** Ids of the hidden sites this contestant has found. See `visibleSites`. */
   discovered: readonly number[];
   /** Ticks spent awake that sleep has not yet made up for. */
@@ -218,6 +344,8 @@ export interface GameState {
   map: IslandMap;
   sites: readonly Site[];
   foraged: readonly ForagedSpot[];
+  /** What has been opened and taken, for places where anything has. */
+  traces: Readonly<Record<PlaceId, Trace>>;
   contestants: readonly Contestant[];
   zones: Zones;
   /** Every contact so far, oldest first. Not for the UI, except those that involve the player. */
@@ -235,6 +363,7 @@ export interface DraftState extends GameState {
   sites: Site[];
   contestants: Contestant[];
   contacts: Contact[];
+  traces: Record<PlaceId, Trace>;
 }
 
 export type RejectionReason =
@@ -250,8 +379,14 @@ export type RejectionReason =
   | 'not-your-turn'
   /** The way is sea, mountain or off the map. */
   | 'blocked'
-  /** The base cannot be searched. */
+  /** The base cannot be entered. */
   | 'locked'
+  /** Not possible inside a place. Leave it first. */
+  | 'in-location'
+  /** Only possible inside a place. */
+  | 'not-in-location'
+  /** There is no such thing in this room, or no such door. */
+  | 'out-of-reach'
   | 'no-food';
 
 /** Something that happened to one contestant. */
@@ -259,7 +394,23 @@ export type ContestantEvent = { contestantId: ContestantId } & (
   /** Sent out of the base. Not sent for whoever leaves at the very start of the run. */
   | { type: 'departed' }
   | { type: 'moved'; from: Position; to: Position }
-  /** `found` is null if the search turned up nothing, even if something is still hidden there. */
+  | { type: 'entered'; place: PlaceId; placeKind: PlaceKind }
+  | { type: 'changed-room'; room: number }
+  | { type: 'left' }
+  | {
+      type: 'inspected';
+      thing: number;
+      thingKind: ThingKind;
+      /** Null if nothing turned up, even if something well hidden is still in there. */
+      found: Item | null;
+      /** It had been opened before, by anyone. */
+      wasOpened: boolean;
+      /** Ids of hidden sites close by that came to light. Only outdoors. */
+      discovered: readonly number[];
+      /** There is no wild food here because someone foraged nearby recently. */
+      pickedClean: boolean;
+    }
+  /** TEMPORARY, with the `search` action. `found` is null if the search turned up nothing, even if something is still hidden there. */
   | {
       type: 'searched';
       found: Item | null;

@@ -2,7 +2,8 @@ import { hoursToTicks } from './clock.ts';
 import { injurySlowdown, isStarving, slowdown } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { isWalkable, siteAt, terrainAt } from './map.ts';
-import { scan, search } from './search.ts';
+import { describePlace, placeHere } from './places.ts';
+import { inspect, scan, search, type SearchResult } from './search.ts';
 import type {
   Action,
   Activity,
@@ -36,15 +37,36 @@ export function checkAction(
   contestant: Contestant,
   action: Action,
 ): RejectionReason | null {
+  const { location } = contestant;
   switch (action?.type) {
     case 'move': {
       const target = neighbour(contestant.position, action.direction);
       if (target === null) return 'invalid-action';
+      if (location) return 'in-location';
       return isWalkable(terrainAt(state.map, target)) ? null : 'blocked';
     }
+    case 'enter':
     case 'search':
+      if (location) return 'in-location';
       return siteAt(state.sites, contestant.position)?.kind === 'base' ? 'locked' : null;
+    case 'inspect': {
+      const { thing } = action;
+      if (!Number.isInteger(thing)) return 'invalid-action';
+      if (!location) return 'not-in-location';
+      const room = describePlace(state, location.place).things[thing]?.room;
+      return room === location.room ? null : 'out-of-reach';
+    }
+    case 'go': {
+      const { room } = action;
+      if (!Number.isInteger(room)) return 'invalid-action';
+      if (!location) return 'not-in-location';
+      const here = describePlace(state, location.place).rooms[location.room];
+      return here?.doors.includes(room) ? null : 'out-of-reach';
+    }
+    case 'leave':
+      return location ? null : 'not-in-location';
     case 'scan':
+      return location ? 'in-location' : null;
     case 'rest':
       return null;
     case 'eat':
@@ -75,7 +97,14 @@ export function slowestCost(action: Action): Ticks {
 
 function baseCost(action: Action): Ticks {
   const { walkTilesPerHour, searchHours, scanHours, restHours, eatHours } = CONFIG.actions;
+  const { moveMinutes, inspectMinutes } = CONFIG.locations;
   switch (action.type) {
+    case 'enter':
+    case 'go':
+    case 'leave':
+      return hoursToTicks(moveMinutes / 60);
+    case 'inspect':
+      return hoursToTicks(inspectMinutes / 60);
     case 'move':
       return hoursToTicks(1) / walkTilesPerHour;
     case 'search':
@@ -110,19 +139,33 @@ export function completeAction(
       update({ position: to, fatigue });
       return [{ type: 'moved', contestantId, from, to }];
     }
+    case 'enter': {
+      const place = placeHere(draft, contestant);
+      update({ location: { place, room: 0 }, fatigue });
+      const placeKind = describePlace(draft, place).kind;
+      return [{ type: 'entered', contestantId, place, placeKind }];
+    }
+    case 'go': {
+      const { room } = action;
+      update({ location: contestant.location && { ...contestant.location, room }, fatigue });
+      return [{ type: 'changed-room', contestantId, room }];
+    }
+    case 'leave':
+      update({ location: null, fatigue });
+      return [{ type: 'left', contestantId }];
+    case 'inspect': {
+      const { thing } = action;
+      const place = contestant.location?.place;
+      const thingKind = place && describePlace(draft, place).things[thing]?.kind;
+      if (!place || !thingKind) return [];
+      const result = inspect(draft, { ...contestant, fatigue }, place, thing);
+      update({ ...learnFrom(contestant, result), fatigue });
+      return [{ type: 'inspected', contestantId, thing, thingKind, ...result }];
+    }
     case 'search': {
-      const { found, ...rest } = search(draft, { ...contestant, fatigue });
-      const discovered = [...contestant.discovered, ...rest.discovered];
-      update({
-        items: found ? [...contestant.items, found] : contestant.items,
-        discovered,
-        fatigue,
-        mind: contestant.mind && {
-          ...contestant.mind,
-          searched: { found: found !== null, pickedClean: rest.pickedClean },
-        },
-      });
-      return [{ type: 'searched', contestantId, found, ...rest }];
+      const result = search(draft, { ...contestant, fatigue });
+      update({ ...learnFrom(contestant, result), fatigue });
+      return [{ type: 'searched', contestantId, ...result }];
     }
     case 'scan': {
       const discovered = scan(draft, { ...contestant, fatigue });
@@ -156,6 +199,18 @@ export function completeAction(
       return [{ type: 'slept', contestantId }];
     }
   }
+}
+
+/** Pocket what a search turned up, and remember it. */
+function learnFrom(
+  { items, discovered, mind }: Contestant,
+  { found, pickedClean, ...result }: SearchResult,
+): Partial<Contestant> {
+  return {
+    items: found ? [...items, found] : items,
+    discovered: [...discovered, ...result.discovered],
+    mind: mind && { ...mind, searched: { found: found !== null, pickedClean } },
+  };
 }
 
 const sleepRecovery = (hours: number): Ticks => hoursToTicks(hours) * CONFIG.sleep.recoveryPerHour;

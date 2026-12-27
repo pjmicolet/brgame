@@ -11,6 +11,7 @@ import {
   step,
   takeTurn,
   terrainAt,
+  visibleScene,
   visibleSites,
   type Action,
   type Contestant,
@@ -135,8 +136,9 @@ describe('what an NPC knows', () => {
     const state = accept(step(game, { type: 'sleep', hours: 10 }));
     for (const { id, position } of state.contestants) {
       const view = viewOf(state, id);
-      expect(Object.keys(view).sort()).toEqual(['map', 'me', 'nearby', 'sites', 'time', 'zones']);
+      expect(Object.keys(view).sort()).toEqual(['map', 'me', 'nearby', 'scene', 'sites', 'time', 'zones']);
       expect(view.sites).toEqual(visibleSites(state, id));
+      expect(view.scene).toEqual(visibleScene(state, id));
       for (const other of view.nearby) {
         expect(gap(other.position, position)).toBeLessThanOrEqual(CONFIG.contact.distance);
         expect(Object.keys(other).sort()).toEqual(['activity', 'id', 'position']);

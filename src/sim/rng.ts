@@ -10,7 +10,17 @@ export interface Rng {
 }
 
 /** Separate streams keep, say, map generation unaffected by changes to other seeded setup. */
-export const RNG_STREAM = { play: 0, map: 1, setup: 2, cast: 3, spectator: 4 } as const;
+export const RNG_STREAM = {
+  play: 0,
+  map: 1,
+  setup: 2,
+  cast: 3,
+  spectator: 4,
+  siteLayout: 5,
+  siteContents: 6,
+  tileLayout: 7,
+  wildFood: 8,
+} as const;
 
 const WARM_UP_ROUNDS = 15;
 
@@ -22,6 +32,16 @@ export function createRng(seed: number, stream: number): Rng {
   if (!isValidSeed(seed)) throw new RangeError(`Seed must be a 32-bit unsigned integer: ${seed}`);
   const rng: Rng = { a: seed, b: stream, c: 0x9e3779b9, d: 1 };
   for (let i = 0; i < WARM_UP_ROUNDS; i++) nextUint32(rng);
+  return rng;
+}
+
+/** A generator for one particular thing, such as a tile. The same keys always give the same one. */
+export function deriveRng(seed: number, stream: number, ...keys: number[]): Rng {
+  const rng = createRng(seed, stream);
+  for (const key of keys) {
+    rng.a = (rng.a ^ key) >>> 0;
+    for (let i = 0; i < WARM_UP_ROUNDS; i++) nextUint32(rng);
+  }
   return rng;
 }
 

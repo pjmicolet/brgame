@@ -3,10 +3,12 @@ import { clockAt, hoursToTicks, startOfDay } from './clock.ts';
 import { isExhausted, isStarving, slowdown } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { nearbyContestants } from './contacts.ts';
+import { THINGS } from './furniture.ts';
 import { distance, quadrantAt, siteAt, terrainAt } from './map.ts';
 import { directionOf, explore, nearest, type Reach } from './paths.ts';
+import { isOpenGround, visibleScene } from './places.ts';
 import { between, nextInt, type Rng } from './rng.ts';
-import { visibleSites } from './search.ts';
+import { visibleSites } from './knowledge.ts';
 import type {
   Action,
   Activity,
@@ -16,6 +18,7 @@ import type {
   IslandMap,
   Mind,
   Position,
+  Scene,
   Ticks,
   TieKind,
   VisibleSite,
@@ -40,6 +43,8 @@ export interface View {
   zones: Zones;
   sites: readonly VisibleSite[];
   nearby: readonly Sighting[];
+  /** The room or spot they are searching, if they are in one. */
+  scene: Scene | null;
 }
 
 export interface Decision {
@@ -59,6 +64,7 @@ export function viewOf(state: GameState, id: ContestantId): View {
       position,
       activity,
     })),
+    scene: visibleScene(state, id),
   };
 }
 
@@ -68,10 +74,11 @@ export function createMind(rng: Rng): Mind {
   return {
     temperament: names[nextInt(rng, names.length)] as keyof typeof temperaments,
     route: '',
+    announcement: { isMissed: false, until: 0 },
     lingerUntil: null,
     hasScattered: false,
     searched: null,
-    failures: 0,
+    finishedRooms: [],
     foraged: [],
     finishedSites: [],
     friendSeenAt: null,
@@ -86,29 +93,32 @@ const isIn = (zones: readonly Position[], position: Position): boolean => {
 };
 
 const REST: Action = { type: 'rest' };
-const SEARCH: Action = { type: 'search' };
+const LEAVE: Action = { type: 'leave' };
 const EVERYWHERE = CONFIG.map.quadrants ** 2 * CONFIG.map.quadrantTiles ** 2;
 
 /** Choose what an NPC who is free to act does next. Draws on `rng`; changes nothing else. */
 export function decide(view: View, current: Mind, rng: Rng): Decision {
-  const { me, time, map, zones, sites, nearby } = view;
+  const { me, time, map, zones, sites, nearby, scene } = view;
   const temper = CONFIG.npc.temperaments[current.temperament];
   const mind: Mind = { ...learn(view, current) };
 
   const act = (action: Action): Decision => ({ action, mind });
-  /** Take the next step of the route, or null if there is none or it has become deadly. */
+  /**
+   * Take the next step of the route, or null if there is none or it has become deadly. That means
+   * going outside first, if need be.
+   */
   const walk = (): Decision | null => {
     const direction = directionOf(mind.route.charAt(0));
     if (!direction) return null;
     const next = step(me.position, mind.route.charAt(0));
     const arrival = time + actionCost(me, { type: 'move', direction });
-    const deadly = arrival >= nextDawn ? zones.announced : zones.active;
+    const deadly = arrival >= nextDawn ? announced : zones.active;
     if (me.collar === 'live' && isIn(deadly, next)) {
       mind.route = '';
       return null;
     }
+    if (scene) return act(LEAVE);
     mind.route = mind.route.slice(1);
-    mind.failures = 0;
     return act({ type: 'move', direction });
   };
   const walkTo = (reach: Reach, index: number): Decision | null => {
@@ -119,11 +129,17 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
 
   const nextDawn = startOfDay(clockAt(time).day + 1);
   const hoursLeft = (nextDawn - time) / hoursToTicks(1);
-  const isClosing = (position: Position) => isIn(zones.announced, position);
+  if (mind.announcement.until <= time) {
+    // Anyone would notice that their own area was named, but the rest can pass them by.
+    const isMissed = !isIn(zones.announced, me.position) && nextInt(rng, 100) < temper.missesPercent;
+    mind.announcement = { isMissed, until: nextDawn };
+  }
+  const announced = mind.announcement.isMissed ? [] : zones.announced;
+  const isClosing = (position: Position) => isIn(announced, position);
   const mustLeave = me.collar === 'live' && isClosing(me.position);
   /** Places worth going to: not about to close, and not through a zone that is or will be. */
   const lookAround = (maxSteps: number): Reach =>
-    explore(map, me.position, [...zones.active, ...(mustLeave ? [] : zones.announced)], maxSteps);
+    explore(map, me.position, [...zones.active, ...(mustLeave ? [] : announced)], maxSteps);
 
   const friends = nearby.filter(({ id }) => tieWith(me, id, true));
   const leader = [...friends].sort((a, b) => a.id - b.id).find(({ id }) => id < me.id);
@@ -155,9 +171,7 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
     const needed = Math.ceil(awakeHours(me) / CONFIG.sleep.recoveryPerHour);
     const hours = Math.min(maxHours, Math.max(minHours, needed));
     const asleep = actionCost(me, { type: 'sleep', hours }) / hoursToTicks(1);
-    // Those already on their way out have their mind on it.
-    const isCareless = mind.route === '' && nextInt(rng, 100) < temper.carelessPercent;
-    if (mustLeave && hoursLeft - asleep <= margin && !isCareless) {
+    if (mustLeave && hoursLeft - asleep <= margin) {
       const out = leave();
       if (out) return out;
     }
@@ -178,7 +192,7 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
   } else if (friends.some(({ activity }) => activity && activity.action.type !== 'move')) {
     // Lead only when everyone can come along.
     const asleep = friends.some(({ activity }) => activity?.action.type === 'sleep');
-    return (asleep ? null : shuffleAbout()) ?? workHere() ?? act(REST);
+    return workHere() ?? (asleep ? null : shuffleAbout()) ?? act(REST);
   }
 
   if (friends.length === 0 && mind.friendSeenAt) {
@@ -224,7 +238,8 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
     const there = walkTo(reach, wanted);
     if (there) return there;
     // Fields have less to offer, but are better than nothing.
-    if (terrainAt(map, me.position) === 'field' && !isPickedOver(me.position)) return act(SEARCH);
+    const isOpenField = terrainAt(map, me.position) === 'field' && !siteAt(sites, me.position);
+    if (!scene && isOpenField && !isPickedOver(me.position)) return goSearching();
   }
 
   // Nothing pressing.
@@ -233,7 +248,8 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
     const goal = wander(CONFIG.npc.wanderSteps);
     if (goal) return goal;
   }
-  return act(mood % 2 === 0 ? { type: 'scan' } : REST);
+  if (mood % 2 !== 0) return act(REST);
+  return act(scene ? LEAVE : { type: 'scan' });
 
   /** Set off for a random place, about as likely in any direction as there is land that way. */
   function wander({ min, max }: { min: number; max: number }): Decision | null {
@@ -246,7 +262,10 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
   function hasWork(tile: Position): boolean {
     const site = siteAt(sites, tile);
     if (site) return site.kind !== 'base' && !mind.finishedSites.includes(site.id);
-    return terrainAt(map, tile) === 'forest' && !isPickedOver(tile);
+    // They only bother with fields once they are already searching one.
+    const isHere = scene !== null && distance(tile, me.position) === 0;
+    const terrain = terrainAt(map, tile);
+    return (terrain === 'forest' || (terrain === 'field' && isHere)) && !isPickedOver(tile);
   }
 
   function isPickedOver(tile: Position): boolean {
@@ -254,7 +273,33 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
   }
 
   function workHere(): Decision | null {
-    return hasWork(me.position) ? act(SEARCH) : null;
+    if (!hasWork(me.position)) return null;
+    return scene ? searchOn(scene) : goSearching();
+  }
+
+  function goSearching(): Decision {
+    mind.finishedRooms = [];
+    return act({ type: 'enter' });
+  }
+
+  /** Go through what nobody has opened, room by room. Null once there is nothing left to try. */
+  function searchOn({ place, room, doors, things }: Scene): Decision | null {
+    const site = siteAt(sites, me.position);
+    // They came here for wild food, and have just noticed that there is more to it.
+    if (site && isOpenGround(place)) return act(LEAVE);
+
+    const promising = things.filter(({ kind, isOpened }) => !isOpened && THINGS[kind].suits.length > 0);
+    const pick = promising[promising.length > 0 ? nextInt(rng, promising.length) : 0];
+    if (pick) return act({ type: 'inspect', thing: pick.id });
+
+    mind.finishedRooms = [...mind.finishedRooms, room];
+    const onward = doors.find((door) => !mind.finishedRooms.includes(door));
+    // The first room leads to all the others, so go back there before giving up.
+    const next = onward ?? (room === 0 ? undefined : 0);
+    if (next !== undefined) return act({ type: 'go', room: next });
+    if (site) mind.finishedSites = [...mind.finishedSites, site.id];
+    else mind.foraged = remember(mind, me.position, CONFIG.forage.spotRange);
+    return null;
   }
 
   /** Stay close to the one with the lowest id, doing much the same as they do. */
@@ -319,16 +364,14 @@ function learn({ me, sites, nearby }: View, mind: Mind): Mind {
   const { searched } = known;
   if (!searched) return known;
 
-  const failures = searched.found ? 0 : known.failures + 1;
-  const site = siteAt(sites, me.position);
-  const givesUp = failures >= CONFIG.npc.searchTries;
-  const next = { ...known, searched: null, failures };
-  if (site) {
-    return givesUp ? { ...next, finishedSites: [...known.finishedSites, site.id] } : next;
-  }
-  if (!searched.found && !searched.pickedClean && !givesUp) return next;
+  const next = { ...known, searched: null };
+  const isDone = searched.found || searched.pickedClean;
+  if (siteAt(sites, me.position) || !isDone) return next;
   // Where someone else has been, they are likely to have picked over the surroundings as well.
   const range = searched.pickedClean ? CONFIG.npc.pickedCleanRange : CONFIG.forage.spotRange;
-  const foraged = [...known.foraged, { position: me.position, range }];
-  return { ...next, foraged: foraged.slice(-CONFIG.npc.spotsRemembered) };
+  return { ...next, foraged: remember(known, me.position, range) };
 }
+
+/** Add an area that is not worth going back to, forgetting the oldest. */
+const remember = ({ foraged }: Mind, position: Position, range: number): Mind['foraged'] =>
+  [...foraged, { position, range }].slice(-CONFIG.npc.spotsRemembered);

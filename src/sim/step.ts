@@ -69,6 +69,7 @@ function copyState(state: GameState): DraftState {
     sites: [...state.sites],
     contestants: [...state.contestants],
     contacts: [...state.contacts],
+    traces: { ...state.traces },
   };
 }
 

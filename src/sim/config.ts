@@ -77,11 +77,33 @@ export const CONFIG = {
     /** Placeholder: at or below this percentage of full health, actions take double time. */
     slowestHealthPercent: 10,
   },
-  /** The odds and ranges here are at 100% perception. */
+  /** The odds and ranges in this block and the next three are at 100% perception. */
+  locations: {
+    /** Placeholder: to go in or out, or from one room to another. */
+    moveMinutes: 1,
+    /** Placeholder: to open one thing and look through it. */
+    inspectMinutes: 10,
+    /** Placeholder: rooms in a building, inclusive. */
+    rooms: { min: 1, max: 4 },
+    /** Placeholder: things in each room, and in an outdoor place, inclusive. */
+    thingsPerRoom: { min: 4, max: 5 },
+    thingsOutdoors: { min: 5, max: 7 },
+    /** Placeholder: chance that a room has a window or back door to get out by. */
+    secondExitPercent: 40,
+    /** Placeholder: chance that an item is well hidden, and the odds of finding it when it is. */
+    wellHiddenPercent: 50,
+    wellHiddenFindPercent: 70,
+    /** Placeholder: odds of noticing each hidden site this close, each time something is inspected. */
+    discoverPercent: 20,
+    nearbyRange: 2,
+  },
+  /** TEMPORARY: for the one-hour search. */
   search: {
-    /** Placeholder: chance that a search finds one item, if any are left. */
+    /** Chance that a search finds one item, if any are left. */
     findPercent: 75,
-    /** Placeholder: tiles around the searcher where hidden sites can come to light. */
+    /** Chance that a search on open ground finds food. */
+    foragePercent: { forest: 35, field: 20 },
+    /** Tiles around the searcher where hidden sites can come to light. */
     nearbyRange: 2,
   },
   scan: {
@@ -91,8 +113,8 @@ export const CONFIG = {
     findPercent: 60,
   },
   forage: {
-    /** Placeholder: chance that a search finds food. */
-    findPercent: { forest: 35, field: 20 },
+    /** Placeholder: chance that there is food somewhere on a tile. It is always well hidden. */
+    presentPercent: { forest: 50, field: 29 },
     /** Placeholder: tiles around a find that are used up along with it. */
     spotRange: 3,
     /** Placeholder: hours before used-up ground has food again. */
@@ -220,8 +242,8 @@ export const CONFIG = {
       cautious: {
         /** Hours before an area closes when they set out to leave it, at full speed. */
         leaveHours: 18,
-        /** Chance of settling down to sleep in a closing area without watching the time. */
-        carelessPercent: 5,
+        /** Chance each day of missing the announcement, unless it names the area they are in. */
+        missesPercent: 1,
         /** Hours awake after which they go to sleep, if it is night. */
         sleepyAfterHours: 13,
         /** Hours to wait outside the base for a friend. */
@@ -234,7 +256,7 @@ export const CONFIG = {
       },
       bold: {
         leaveHours: 2,
-        carelessPercent: 40,
+        missesPercent: 4,
         sleepyAfterHours: 16,
         lingerHours: 2,
         foodWanted: 2,
@@ -243,7 +265,7 @@ export const CONFIG = {
       },
       restless: {
         leaveHours: 5,
-        carelessPercent: 20,
+        missesPercent: 2,
         sleepyAfterHours: 17,
         lingerHours: 1,
         foodWanted: 3,
@@ -260,8 +282,6 @@ export const CONFIG = {
     /** Hours awake after which they sleep when the friend they follow does. */
     sleepAlongAfterHours: 5,
     restBelowHealthPercent: 60,
-    /** Searches without success before trying somewhere else. */
-    searchTries: 2,
     /** Foraged spots that they avoid going back to. */
     spotsRemembered: 8,
     /** How far they move on from ground that someone else has foraged. */
