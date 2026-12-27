@@ -1,19 +1,22 @@
 import {
   CONFIG,
+  visibleSites,
   type Contestant,
   type GameState,
   type Position,
+  type SiteKind,
+  type Ticks,
   type Terrain,
 } from '../sim/index.ts';
 import { LEFT, RIGHT, UI } from './box.ts';
 import { zoneStatus, type ZoneStatus } from './danger.ts';
-import { drawText, textWidth } from './font.ts';
+import { drawText } from './font.ts';
+import { textWidth } from './glyphs.ts';
 import { TERRAINS, type Ground } from './ground.ts';
 import { SCREEN } from './screen.ts';
-import { drawIcon, ICON_NAMES } from './noteIcons.ts';
-import { noteAt, type MapNotes } from './notes.ts';
-import { formatDayAndTime, isSamePlace, quadrantName } from './text.ts';
-import { visibleSites } from './visibility.ts';
+import { drawIcon, ICON_NAMES, ICON_SIZE } from './noteIcons.ts';
+import { noteAt, type MapNotes, type PlayerNote, type SeenNote } from './notes.ts';
+import { describeSeen, formatDayAndTime, isSamePlace, quadrantName } from './text.ts';
 
 type Context = CanvasRenderingContext2D;
 type Rgb = readonly [red: number, green: number, blue: number];
@@ -22,7 +25,7 @@ const { quadrants, quadrantTiles } = CONFIG.map;
 /** Size of a quadrant on the map, in pixels. */
 const CELL = 22;
 const SIZE = quadrants * CELL;
-const ORIGIN = { x: 12, y: 12 } as const;
+const ORIGIN = { x: 12, y: 10 } as const;
 
 /** One green phosphor in a few strengths, as on an old monochrome monitor. */
 const SCREEN_BLACK: Rgb = [2, 12, 6];
@@ -62,15 +65,16 @@ export function drawIslandMap(context: Context, model: IslandMapModel): void {
   paintIsland(image.data, state, ground);
   context.putImageData(image, ORIGIN.x, ORIGIN.y);
   drawLabels(context, cursor);
-  for (const { position } of visibleSites(state)) drawBuilding(context, toMap(position));
-  // The player and a note on the same tile take turns.
-  const underPlayer = noteAt(notes, player.position);
-  if (blink || !underPlayer) drawPlayer(context, toMap(player.position), blink);
   for (const note of notes) {
-    if (note === underPlayer && blink) continue;
-    const { x, y } = toMap(note.place);
-    drawIcon(context, note.icon, x - 3, y - 3, UI.white, UI.black);
+    if (note.source === 'automatic' && note.kind === 'ground') drawSeen(context, note);
   }
+  for (const { kind, position } of visibleSites(state, player.id)) {
+    const seen = noteAt(notes, position, 'automatic');
+    if (seen) drawSeen(context, seen);
+    else drawPlace(context, kind, toMap(position), false);
+  }
+  drawPlayer(context, toMap(player.position), blink);
+  for (const note of notes) if (note.source === 'player') drawPin(context, note);
   drawCursor(context, toMap(cursor), blink);
   drawLegend(context, blink);
   drawFooter(context, model);
@@ -154,16 +158,58 @@ function drawLabels(context: Context, cursor: Position): void {
     const [letter, number] = [name.slice(0, 1), name.slice(1)];
     const middle = i * CELL + CELL / 2;
     const colour = (label: string) => (here.includes(label) ? UI.white : MIDDLE);
-    drawText(context, letter, ORIGIN.x + middle - 2, 3, colour(letter));
+    drawText(context, letter, ORIGIN.x + middle - 2, 1, colour(letter));
     drawText(context, number, 4, ORIGIN.y + middle - 3, colour(number));
   }
 }
 
-function drawBuilding(context: Context, { x, y }: Position): void {
+/** Places keep to the green of the map. Notes written by the player are white pins above them. */
+const PLACE_ART: Readonly<Record<SiteKind | 'ground', readonly string[]>> = {
+  lot: ['###', '###', '###'],
+  base: ['#######', '#.....#', '#.###.#', '#.###.#', '#.###.#', '#.....#', '#######'],
+  cache: ['#####', '#.#.#', '#####', '#.#.#', '#####'],
+  food: ['..#..', '.###.', '#####', '#####', '.#.#.'],
+  ground: ['#...#', '.#.#.', '..#..'],
+};
+const SEARCHED_LOT = ['#####', '#...#', '#...#', '#...#', '#####'];
+
+/** Places with nothing left, as far as the player knows, are dimmed. */
+function drawSeen(context: Context, { kind, place, lastSearch }: SeenNote): void {
+  const isSpent = lastSearch === 'nothing' || lastSearch === 'picked-clean';
+  drawPlace(context, kind, toMap(place), lastSearch !== 'never', isSpent ? MIDDLE : BRIGHT);
+}
+
+function drawPlace(
+  context: Context,
+  kind: SiteKind | 'ground',
+  { x, y }: Position,
+  isSearched: boolean,
+  colour = BRIGHT,
+): void {
+  const art = kind === 'lot' && isSearched ? SEARCHED_LOT : PLACE_ART[kind];
+  const [width, height] = [art[0]?.length ?? 0, art.length];
+  const [left, top] = [x - (width >> 1), y - (height >> 1)];
   context.fillStyle = UI.black;
-  context.fillRect(x - 2, y - 2, 5, 5);
-  context.fillStyle = BRIGHT;
-  context.fillRect(x - 1, y - 1, 3, 3);
+  context.fillRect(left - 1, top - 1, width + 2, height + 2);
+  context.fillStyle = colour;
+  art.forEach((row, down) => {
+    for (let across = 0; across < width; across++) {
+      if (row[across] === '#') context.fillRect(left + across, top + down, 1, 1);
+    }
+  });
+}
+
+/** A framed picture on a stalk, clear of whatever is at the place itself. */
+function drawPin(context: Context, { icon, place }: PlayerNote): void {
+  const { x, y } = toMap(place);
+  const size = ICON_SIZE + 4;
+  const isBelow = y - size - 5 < ORIGIN.y;
+  const top = isBelow ? y + 5 : y - size - 5;
+  const left = Math.min(ORIGIN.x + SIZE - size, Math.max(ORIGIN.x, x - (size >> 1)));
+  context.fillStyle = UI.white;
+  context.fillRect(left, top, size, size);
+  context.fillRect(x, isBelow ? y + 3 : top + size, 1, 2);
+  drawIcon(context, icon, left + 2, top + 2, UI.black);
 }
 
 const PLAYER_MARK = [
@@ -193,21 +239,26 @@ const LEGEND_X = ORIGIN.x + SIZE + 6;
 
 function drawLegend(context: Context, blink: boolean): void {
   const zones: readonly (readonly [ZoneStatus, string, string])[] = [
-    ['active', 'Closed', 'until dawn'],
-    ['announced', 'Closes', 'at dawn'],
-    ['both', 'Stays', 'closed'],
+    ['active', 'Danger zone', 'until dawn'],
+    ['announced', 'Danger zone', 'from dawn'],
+    ['both', 'Stays a', 'danger zone'],
   ];
   let y = ORIGIN.y;
   for (const [status, first, second] of zones) {
     drawSwatch(context, LEGEND_X, y, status);
     drawText(context, first, LEGEND_X, y + CELL + 3, BRIGHT);
     drawText(context, second, LEGEND_X, y + CELL + 12, BRIGHT);
-    y += CELL + 26;
+    y += CELL + 23;
   }
-  drawPlayer(context, { x: LEGEND_X + 4, y: y + 4 }, blink);
+  const middle = LEGEND_X + 4;
+  drawPlayer(context, { x: middle, y: y + 4 }, blink);
   drawText(context, 'You', LEGEND_X + 13, y + 1, BRIGHT);
-  drawBuilding(context, { x: LEGEND_X + 4, y: y + 18 });
-  drawText(context, 'Building', LEGEND_X + 13, y + 15, BRIGHT);
+  drawPlace(context, 'base', { x: middle, y: y + 15 }, false);
+  drawText(context, 'Base', LEGEND_X + 13, y + 12, BRIGHT);
+  drawPlace(context, 'lot', { x: middle, y: y + 26 }, false);
+  drawText(context, 'Building', LEGEND_X + 13, y + 23, BRIGHT);
+  drawPlace(context, 'lot', { x: middle, y: y + 37 }, true);
+  drawText(context, 'Searched', LEGEND_X + 13, y + 34, BRIGHT);
 }
 
 /** A sample area, drawn by the same rule as the map itself. */
@@ -223,33 +274,46 @@ function drawSwatch(context: Context, left: number, top: number, status: ZoneSta
 
 const PLACE_WARNINGS: Readonly<Record<ZoneStatus, string>> = {
   open: '',
-  active: 'Closed until dawn.',
-  announced: 'Closes at dawn!',
-  both: 'Closed, and stays closed.',
+  active: 'Danger zone until dawn.',
+  announced: 'Danger zone from dawn!',
+  both: 'Stays a danger zone.',
 };
-const FOOTER_LINE = 11;
+const FOOTER_LINE = 9;
+/** Room for what is known of a place, leaving space for the longest date. */
+const SEEN_WIDTH = 194;
 
 /** What is known about the place under the cursor, and the keys that work here. */
 function drawFooter(context: Context, { state, player, notes, cursor }: IslandMapModel): void {
-  let y = ORIGIN.y + SIZE + 3;
-  const isHere = isSamePlace(cursor, player.position);
+  let y = ORIGIN.y + SIZE + 2;
+  const dated = (time: Ticks) => {
+    const text = formatDayAndTime(time);
+    drawText(context, text, RIGHT - textWidth(text), y, MIDDLE);
+  };
   let x = drawText(context, quadrantName(cursor), LEFT, y, UI.white) + 5;
-  if (isHere) x = drawText(context, 'You are here.', x, y, BRIGHT) + 5;
+  if (isSamePlace(cursor, player.position)) {
+    x = drawText(context, 'You are here.', x, y, BRIGHT) + 5;
+  }
   drawText(context, PLACE_WARNINGS[zoneStatus(state, cursor)], x, y, RED);
-  const now = formatDayAndTime(state.time);
-  drawText(context, now, RIGHT - textWidth(now), y, MIDDLE);
+  dated(state.time);
 
   y += FOOTER_LINE;
-  const note = noteAt(notes, cursor);
+  const seen = noteAt(notes, cursor, 'automatic');
+  const sites = visibleSites(state, player.id);
+  const site = sites.find(({ position }) => isSamePlace(position, cursor));
+  if (seen) {
+    drawText(context, describeSeen(seen, SEEN_WIDTH), LEFT, y, BRIGHT);
+    dated(seen.seenAt);
+  } else if (site) {
+    const about = site.kind === 'base' ? 'The base, where you started.' : 'Building. Not searched yet.';
+    drawText(context, about, LEFT, y, BRIGHT);
+  }
+
+  y += FOOTER_LINE;
+  const note = noteAt(notes, cursor, 'player');
   if (note) {
     drawIcon(context, note.icon, LEFT, y, UI.white);
     drawText(context, note.text || ICON_NAMES[note.icon], LEFT + 11, y, UI.white);
-    const seen = formatDayAndTime(note.seenAt);
-    drawText(context, seen, RIGHT - textWidth(seen), y, MIDDLE);
-  } else {
-    const site = visibleSites(state).find(({ position }) => isSamePlace(position, cursor));
-    const about = site?.kind === 'base' ? 'Where you started.' : site ? 'A building.' : 'No note.';
-    drawText(context, about, LEFT, y, MIDDLE);
+    dated(note.seenAt);
   }
 
   y += FOOTER_LINE;

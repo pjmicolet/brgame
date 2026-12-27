@@ -22,7 +22,7 @@ export const LENS = lensThrough({
 /** Nearest scenery worth drawing: anything closer is wholly below the screen. */
 const NEAREST_DEPTH = 45;
 /** Widest any scenery reaches either side of where it stands, in ground pixels. */
-const SCENERY_REACH = 16;
+const SCENERY_REACH = SCENERY.base.width / 2;
 
 /** Rows from the top of the player that scenery may never cover. */
 const PLAYER_ALWAYS_VISIBLE_ROWS = 17;
@@ -38,6 +38,8 @@ export interface Standing {
 
 export interface Walker extends Point {
   facing: Direction;
+  /** Still in the base, so not drawn. */
+  isInside: boolean;
   /** 0 standing, 1 left foot forward, 2 right foot forward. */
   frame: 0 | 1 | 2;
   /** Null while walking. */
@@ -78,7 +80,7 @@ export function drawWorld(
       drawProp(target, camera, shown, palette, playerDrawn);
     }
   }
-  if (player.standing) drawTileMarks(target, camera, player.standing, palette);
+  if (player.standing && !player.isInside) drawTileMarks(target, camera, player.standing, palette);
   drawPlayer(target, player, palette, playerDrawn ? PLAYER_ALWAYS_VISIBLE_ROWS : Infinity);
 }
 
@@ -220,6 +222,7 @@ function drawTileMarks(
 
 /** The player is always the same distance away, so is drawn at exactly the size of the art. */
 function drawPlayer(target: Uint32Array, player: Walker, palette: Palette, rows = Infinity): void {
+  if (player.isInside) return;
   const at = { x: LENS.centreX, y: PLAYER_ROW };
   drawUpright(target, PLAYER[player.facing][player.frame], at, 1, 0, palette, { rows });
 }

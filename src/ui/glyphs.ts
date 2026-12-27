@@ -100,3 +100,26 @@ export const hasGlyph = (character: string): boolean => character === ' ' || PAR
 /** Rows of a character, using "#" for ink. Unknown characters come out as a question mark. */
 export const rowsFor = (character: string): readonly string[] =>
   PARSED.get(character) ?? (PARSED.get(UNKNOWN) as string[]);
+
+const SPACE_WIDTH = 3;
+/** Pixels between characters. */
+export const GAP = 1;
+
+export const widthOf = (character: string): number =>
+  character === ' ' ? SPACE_WIDTH : (rowsFor(character)[0]?.length ?? 0);
+
+export function textWidth(text: string): number {
+  return [...text].reduce((width, character) => width + widthOf(character) + GAP, -GAP);
+}
+
+/** Break text into lines no wider than `width`, between words. */
+export function wrapText(text: string, width: number): string[] {
+  const lines: string[] = [];
+  for (const word of text.split(' ').filter(Boolean)) {
+    const last = lines[lines.length - 1];
+    const longer = `${last} ${word}`;
+    if (last !== undefined && textWidth(longer) <= width) lines[lines.length - 1] = longer;
+    else lines.push(word);
+  }
+  return lines;
+}

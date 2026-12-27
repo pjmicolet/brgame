@@ -1,23 +1,42 @@
-import type { Position, Ticks } from '../sim/index.ts';
+import type { ItemType, Position, SiteKind, Ticks } from '../sim/index.ts';
 
 /**
- * What the player has written down about places. These are not game rules: nothing in the sim
- * reads them. The list is plain JSON data and never changed in place, so it can be saved as it is.
+ * What is written on the player's map. These are not game rules: nothing in the sim reads them.
+ * The list is plain JSON data and never changed in place, so it can be saved as it is.
  */
 export type MapNotes = readonly MapNote[];
 
+export type MapNote = PlayerNote | SeenNote;
+
 export type NoteIcon = 'food' | 'weapon' | 'danger' | 'person' | 'shelter' | 'question';
 
-export interface MapNote {
-  /** The player writes some notes. Others will be kept automatically as things are seen. */
-  source: 'player' | 'automatic';
+/** Written by the player. */
+export interface PlayerNote {
+  source: 'player';
   place: Position;
   icon: NoteIcon;
-  /** What was seen there. May be empty for the player's own notes. */
+  /** May be empty. */
   text: string;
-  /** When this was last known to be true. */
   seenAt: Ticks;
 }
+
+/**
+ * Kept automatically: how a place was when the player last searched or spotted it. It holds only
+ * what they saw for themselves, so it can be out of date.
+ */
+export interface SeenNote {
+  source: 'automatic';
+  place: Position;
+  /** Open ground is noted only where wild food was involved. */
+  kind: SiteKind | 'ground';
+  /** Everything the player has taken from here, in order. */
+  taken: readonly ItemType[];
+  /** How their last search here went. */
+  lastSearch: 'never' | 'found' | 'nothing' | 'picked-clean';
+  seenAt: Ticks;
+}
+
+type NoteFrom<Source extends MapNote['source']> = Extract<MapNote, { source: Source }>;
 
 export const NOTE_ICONS: readonly NoteIcon[] = [
   'food',
@@ -30,15 +49,15 @@ export const NOTE_ICONS: readonly NoteIcon[] = [
 
 export const NO_NOTES: MapNotes = [];
 
-const isAt = (note: MapNote, place: Position, source: MapNote['source']): boolean =>
-  note.source === source && note.place.x === place.x && note.place.y === place.y;
-
-export function noteAt(
+/** The note at a place from one source. The player's own and an automatic one can share a place. */
+export function noteAt<Source extends MapNote['source']>(
   notes: MapNotes,
   place: Position,
-  source: MapNote['source'] = 'player',
-): MapNote | null {
-  return notes.find((note) => isAt(note, place, source)) ?? null;
+  source: Source,
+): NoteFrom<Source> | null {
+  const isMatch = (note: MapNote): note is NoteFrom<Source> =>
+    note.source === source && note.place.x === place.x && note.place.y === place.y;
+  return notes.find(isMatch) ?? null;
 }
 
 /** Write a note, replacing any from the same source at the same place. */
@@ -49,7 +68,8 @@ export function putNote(notes: MapNotes, note: MapNote): MapNotes {
 export function removeNote(
   notes: MapNotes,
   place: Position,
-  source: MapNote['source'] = 'player',
+  source: MapNote['source'],
 ): MapNotes {
-  return notes.filter((note) => !isAt(note, place, source));
+  const old = noteAt(notes, place, source);
+  return notes.filter((note) => note !== old);
 }

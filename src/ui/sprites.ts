@@ -160,6 +160,70 @@ const LOT = fromText(
   },
 );
 
+/** The organisers' base: a big concrete block with barred windows, a flag and a wire fence. */
+const BASE = fromShape(58, 38, (x, y) => {
+  const wing = x < 14 ? x : x >= 44 ? 57 - x : null;
+  if (wing !== null) {
+    if (y < 19) return null;
+    if (wing % 7 === 0) return 'ink';
+    if (y === 19 || y === 37) return 'steel';
+    return (x + y) % 4 === 0 || (x - y + 40) % 4 === 0 ? 'wire' : null;
+  }
+  const across = x - 14;
+  if (y < 10) {
+    if (across === 5) return 'ink';
+    if (across > 5 && across < 14 && y > 0 && y < 6) return y === 3 ? 'line' : 'zoneLine';
+    return null;
+  }
+  if (across === 0 || across === 29 || y === 10 || y === 37) return 'ink';
+  if (y < 14) return y === 13 ? 'concreteDark' : 'concreteLight';
+  const inWindowRow = y >= 17 && y <= 21;
+  if (inWindowRow && across >= 3 && across <= 26 && across % 8 >= 3) {
+    return across % 2 === 0 ? 'steel' : 'hole';
+  }
+  if (y >= 25 && across >= 9 && across <= 20) {
+    if (y === 25 || across === 9 || across === 20) return 'ink';
+    if (y === 26 || y === 27) return (across + y) % 4 < 2 ? 'line' : 'zoneLine';
+    return across === 14 || across === 15 ? 'ink' : 'steel';
+  }
+  return across > 24 ? 'concreteDark' : across < 5 ? 'concreteLight' : 'concrete';
+});
+
+/** Two crates half hidden under branches. */
+const CACHE = fromText(
+  [
+    '......kkkkkk....',
+    '...ggkttttttk...',
+    '..gGgkTTTTTTk.g.',
+    '.ggkkkkkkkkkkgG.',
+    '.gktttttkttttkg.',
+    '..kTttTTkTttTkgg',
+    '..kttttTkttttkG.',
+    '.gkTTTTTkTTTTkg.',
+    'gGkkkkkkkkkkkkgg',
+    '.gg.g......g.gg.',
+  ],
+  { k: 'ink', t: 'sandDark', T: 'trunk', g: 'leafDark', G: 'leafLight' },
+);
+
+/** A low bush heavy with fruit. */
+const FOOD = fromText(
+  [
+    '.....dddd.......',
+    '...ddllllddd....',
+    '..dllgglrggld...',
+    '.dlgrgggggglgd..',
+    '.dlggglggrggggd.',
+    'dlggrggggggglrgd',
+    'dgggggglggrggggd',
+    'dgrgglggggggrgDd',
+    '.dgggggrgggggDd.',
+    '..dDDgggDDgDDd..',
+    '...ddddddddd....',
+  ],
+  { d: 'leafDeep', D: 'leafDark', g: 'leaf', l: 'leafLight', r: 'fruit' },
+);
+
 const PERSON = {
   k: 'ink',
   h: 'hair',
@@ -295,4 +359,7 @@ export const SCENERY = {
   stake: STAKE,
   alarmStake: ALARM_STAKE,
   lot: LOT,
+  base: BASE,
+  cache: CACHE,
+  food: FOOD,
 } as const;

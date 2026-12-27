@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import {
+  CONFIG,
+  createGame,
+  step,
+  type Action,
+  type Contestant,
+  type ContestantEvent,
+  type GameState,
+  type RejectionReason,
+} from '../../src/sim/index.ts';
+import { bearing, describeRejection, describeStep } from '../../src/ui/messages.ts';
+import { listItems } from '../../src/ui/text.ts';
+
+const HOUR = CONFIG.time.ticksPerHour;
+
+function game(player: Partial<Contestant> = {}, changes: Partial<GameState> = {}): GameState {
+  const base = createGame(1, { contestants: 1 });
+  const contestant = { ...(base.contestants[base.playerId] as Contestant), ...player };
+  return { ...base, contestants: [contestant], ...changes };
+}
+
+function tell(state: GameState, action: Action): string {
+  const result = step(state, action);
+  if (!result.ok) return describeRejection(result.reason);
+  return describeStep(state, result.state, result.events);
+}
+
+const event = (what: object): ContestantEvent =>
+  ({ contestantId: 0, ...what }) as unknown as ContestantEvent;
+const say = (...events: ContestantEvent[]) => describeStep(game(), game(), events);
+
+describe('messages', () => {
+  it('has words for everything that can happen to the player', () => {
+    const search = { type: 'searched', found: null, discovered: [], pickedClean: false };
+    expect(say(event(search))).toBe('You find nothing.');
+    expect(say(event({ ...search, pickedClean: true }))).toMatch(/picked clean/);
+    const axe = { kind: 'weapon', type: 'axe', owner: null };
+    expect(say(event({ ...search, found: axe }))).toBe('You find an axe.');
+    expect(say(event({ type: 'scanned', discovered: [] }))).toMatch(/nothing new/);
+    expect(say(event({ type: 'departed' }))).toMatch(/sent out/);
+    expect(say(event({ type: 'woken', cause: 'zone-announced' }))).toMatch(/danger zone/);
+    expect(say(event({ type: 'died', cause: 'hunger' }))).toMatch(/starved/);
+    expect(say(event({ type: 'something-new' }))).toBe('');
+  });
+
+  it('keeps what happens to others to itself', () => {
+    expect(say({ ...event({ type: 'died', cause: 'hunger' }), contestantId: 7 })).toBe('');
+  });
+
+  it('explains eating, an empty bag and locked doors', () => {
+    expect(tell(game(), { type: 'eat' })).toBe('You eat some bread.');
+    expect(tell(game({ items: [] }), { type: 'eat' })).toBe('You have nothing to eat.');
+    expect(tell(game(), { type: 'search' })).toBe('The doors are locked.');
+    expect(tell(game({ departsAt: HOUR }), { type: 'rest' })).toMatch(/still inside/);
+  });
+
+  it('explains a collapse, and warns once when starvation begins', () => {
+    const tired = game({ fatigue: (CONFIG.sleep.exhaustedAfterHours - 0.5) * HOUR });
+    expect(tell(tired, { type: 'rest' })).toMatch(/collapse from exhaustion\. You wake/);
+    expect(tell(game({ nourishedUntil: HOUR / 2 }), { type: 'rest' })).toMatch(/You are starving/);
+    expect(tell(game({ nourishedUntil: -HOUR }), { type: 'rest' })).not.toMatch(/You are starving/);
+  });
+
+  it('has its own words for every reason to refuse the player', () => {
+    const reasons: RejectionReason[] = ['blocked', 'locked', 'no-food', 'inside', 'dead', 'run-over'];
+    expect(new Set(reasons.map(describeRejection)).size).toBe(reasons.length);
+  });
+
+  it('gives directions', () => {
+    const from = { x: 10, y: 10 };
+    expect(bearing(from, from)).toBe('right here');
+    expect(bearing(from, { x: 10, y: 4 })).toBe('to the north');
+    expect(bearing(from, { x: 13, y: 12 })).toBe('to the south-east');
+    expect(bearing(from, { x: 2, y: 11 })).toBe('to the west');
+  });
+
+  it('lists what is carried, counting items of the same type', () => {
+    const bread = { kind: 'food', type: 'bread', owner: 0 } as const;
+    const gun = { kind: 'weapon', type: 'gun', owner: 0 } as const;
+    expect(listItems([bread, gun, bread])).toEqual(['Bread x2', 'Gun']);
+  });
+});

@@ -1,9 +1,15 @@
-const LARGEST_SEED = 0xffffffff;
+import { isValidSeed } from '../sim/index.ts';
 
 /** The seed given in the page address (`?seed=123`), or a random one if there is none usable. */
 export function chooseSeed(search: string): number {
   const given = new URLSearchParams(search).get('seed')?.trim() ?? '';
   const seed = Number(given);
-  if (/^\d+$/.test(given) && seed <= LARGEST_SEED) return seed;
+  if (given !== '' && isValidSeed(seed)) return seed;
   return crypto.getRandomValues(new Uint32Array(1))[0] as number;
+}
+
+/** Number of contestants asked for in the page address (`?contestants=5`), for trying things out. */
+export function chooseContestants(search: string): number | null {
+  const count = Number(new URLSearchParams(search).get('contestants'));
+  return Number.isInteger(count) && count > 0 ? count : null;
 }

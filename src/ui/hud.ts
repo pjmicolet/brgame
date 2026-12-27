@@ -1,17 +1,20 @@
 import {
   actionCost,
   clockAt,
-  isInActiveZone,
+  departureOrder,
+  hasDeparted,
+  hunger,
+  isStarving,
   tiredness,
   type Action,
   type Contestant,
-  type Direction,
   type GameState,
   type Position,
 } from '../sim/index.ts';
-import { drawBox, LEFT, LINE, RIGHT, UI } from './box.ts';
-import { zoneStatus } from './danger.ts';
-import { drawText, textWidth } from './font.ts';
+import { drawBox, drawDialog, LEFT, LINE, RIGHT, UI, type DialogLine } from './box.ts';
+import { zoneStatus, type Risk } from './danger.ts';
+import { drawText } from './font.ts';
+import { textWidth } from './glyphs.ts';
 import { nextTile } from './directions.ts';
 import type { Ground } from './ground.ts';
 import { drawIslandMap } from './islandMap.ts';
@@ -19,14 +22,16 @@ import type { NoteDraft } from './noteEditor.ts';
 import { drawIcon, ICON_NAMES, ICON_SIZE } from './noteIcons.ts';
 import { NOTE_ICONS, type MapNotes } from './notes.ts';
 import { BOTTOM_BAR_HEIGHT, SCREEN, TOP_BAR_HEIGHT, VIEW_HEIGHT } from './screen.ts';
-import { formatDuration, formatTime, quadrantName } from './text.ts';
+import { formatDuration, formatTime, listItems, quadrantName } from './text.ts';
 
 type Context = CanvasRenderingContext2D;
 
 export type Menu =
   | { type: 'help' }
   | { type: 'sleep'; hours: number }
-  | { type: 'danger'; direction: Direction }
+  | { type: 'bag' }
+  /** Asking whether to go through with something that would kill the player. */
+  | { type: 'danger'; action: Action; risk: Risk }
   | MapMenu
   /** `back` is the map if it was open, to return to it. */
   | { type: 'note'; draft: NoteDraft; back: MapMenu | null };
@@ -39,11 +44,12 @@ export interface MapMenu {
 export interface HudModel {
   state: GameState;
   player: Contestant;
-  message: string;
+  /** At most `MESSAGE_LINES` lines. */
+  message: readonly string[];
   menu: Menu | null;
   ground: Ground;
   notes: MapNotes;
-  /** Alternates while a menu is open, for anything that flashes. */
+  /** Alternates, for anything that flashes. */
   blink: boolean;
 }
 
@@ -54,16 +60,23 @@ export function drawHud(context: Context, model: HudModel): void {
   if (map) {
     drawIslandMap(context, { ...model, cursor: map.cursor });
   } else {
-    drawStatus(context, state, player);
+    drawStatus(context, state, player, blink);
     drawMessage(context, message);
   }
+  if (!hasDeparted(player, state.time) && !menu) drawWaiting(context, state, player);
   if (menu?.type === 'note') drawNoteEditor(context, menu.draft, blink);
   if (menu?.type === 'help') drawHelp(context, state, player);
   if (menu?.type === 'sleep') drawSleep(context, state, player, menu.hours);
-  if (menu?.type === 'danger') drawDanger(context, state, player, menu.direction);
+  if (menu?.type === 'danger') drawDanger(context, player, menu.action, menu.risk);
+  if (menu?.type === 'bag') drawBag(context, player);
 }
 
-function drawStatus(context: Context, state: GameState, player: Contestant): void {
+function drawStatus(
+  context: Context,
+  state: GameState,
+  player: Contestant,
+  blink: boolean,
+): void {
   drawBox(context, 0, 0, SCREEN.width, TOP_BAR_HEIGHT);
   const { day, isNight } = clockAt(state.time);
   let y = 7;
@@ -84,6 +97,14 @@ function drawStatus(context: Context, state: GameState, player: Contestant): voi
   x = drawBar(context, x, y, share, share > 0.5 ? UI.green : share > 0.25 ? UI.amber : UI.red) + 4;
   drawText(context, String(health), x, y, UI.white);
 
+  const starving = isStarving(player, state.time);
+  const emptiness = hunger(player, state.time);
+  const hungerLabel = starving ? 'Starving' : 'Hungry';
+  const labelColour = starving ? (blink ? UI.white : UI.red) : UI.grey;
+  drawText(context, hungerLabel, HUNGER_LEFT - 4 - textWidth(hungerLabel), y, labelColour);
+  const hungerColour = starving ? (blink ? UI.red : UI.amber) : emptiness > 0.75 ? UI.red : UI.amber;
+  drawBar(context, HUNGER_LEFT, y, emptiness, hungerColour);
+
   const tired = tiredness(player);
   const barLeft = RIGHT - BAR_WIDTH;
   drawBar(context, barLeft, y, tired, tired < 1 ? UI.blue : UI.red);
@@ -92,9 +113,9 @@ function drawStatus(context: Context, state: GameState, player: Contestant): voi
 
 const ZONE_WARNINGS = {
   open: null,
-  announced: 'Closes at dawn',
-  active: 'Closed area',
-  both: 'Closed area',
+  announced: 'Danger at dawn',
+  active: 'Danger zone',
+  both: 'Danger zone',
 } as const;
 
 /** Black text on a bright strip that ends at `right`. */
@@ -105,10 +126,15 @@ function drawTag(context: Context, text: string, right: number, y: number): void
   drawText(context, text, right - width + 3, y, UI.black);
 }
 
-function drawMessage(context: Context, message: string): void {
+export const MESSAGE_LINES = 2;
+export const MESSAGE_WIDTH = RIGHT - LEFT;
+
+/** A second line of message takes the place of the keys. */
+function drawMessage(context: Context, message: readonly string[]): void {
   drawBox(context, 0, VIEW_HEIGHT, SCREEN.width, BOTTOM_BAR_HEIGHT);
-  drawText(context, message, LEFT, VIEW_HEIGHT + 7, UI.white);
-  drawKeys(context, 'E search F look R rest T sleep N note M map H help', VIEW_HEIGHT + 7 + LINE);
+  message.forEach((line, i) => drawText(context, line, LEFT, VIEW_HEIGHT + 7 + i * LINE, UI.white));
+  if (message.length > 1) return;
+  drawKeys(context, 'E search F look R rest C eat B bag M map H help', VIEW_HEIGHT + 7 + LINE);
 }
 
 /** Text where single capital letters are keys, picked out in white. */
@@ -127,11 +153,13 @@ function drawHelp(context: Context, state: GameState, player: Contestant): void 
     ['F', 'Look around', cost({ type: 'scan' })],
     ['R', 'Rest', cost({ type: 'rest' })],
     ['T', 'Sleep', 'you choose'],
+    ['C', 'Eat', cost({ type: 'eat' })],
+    ['B', 'Look in your bag', 'no time'],
     ['M', 'Look at the map', 'no time'],
     ['N', 'Write a note', 'no time'],
     ['H', 'Close this', ''],
   ];
-  const box = { x: 20, y: 40, width: 216, height: 26 + (lines.length + 1) * LINE };
+  const box = { x: 20, y: 33, width: 216, height: 20 + (lines.length + 1) * LINE };
   drawBox(context, box.x, box.y, box.width, box.height);
   let y = box.y + 9;
   for (const [keys, use, time] of lines) {
@@ -174,38 +202,61 @@ function drawNoteEditor(context: Context, { place, icon, text }: NoteDraft, blin
   drawText(context, 'Enter to keep it, Esc to leave it', left, y + LINE - 1, UI.grey);
 }
 
-function drawDanger(
-  context: Context,
-  state: GameState,
-  player: Contestant,
-  direction: Direction,
-): void {
-  const target = nextTile(player.position, direction);
-  const isClosed = isInActiveZone(state, target);
-  const danger = isClosed ? 'is a closed area.' : 'closes before you get there.';
-  const box = { x: 36, y: 68, width: 184, height: 62 };
-  drawBox(context, box.x, box.y, box.width, box.height);
-  const centre = (text: string, y: number, colour: string) =>
-    drawText(context, text, Math.round(box.x + (box.width - textWidth(text)) / 2), y, colour);
-  centre(`${quadrantName(target)} ${danger}`, box.y + 9, UI.red);
-  centre('Your collar will kill you there.', box.y + 21, UI.white);
-  centre('Esc to stay back', box.y + 34, UI.white);
-  centre('Enter to walk in anyway', box.y + 46, UI.grey);
+const white = (text: string): DialogLine => ({ text, colour: UI.white });
+const grey = (text: string): DialogLine => ({ text, colour: UI.grey });
+
+function drawDanger(context: Context, player: Contestant, action: Action, risk: Risk): void {
+  const { position } = player;
+  const target = action.type === 'move' ? nextTile(position, action.direction) : position;
+  const here = quadrantName(position);
+  const there = quadrantName(target);
+  const reasons: Readonly<Record<Risk, readonly string[]>> = {
+    'enters-zone': [`${there} is a danger zone.`],
+    'arrives-after-dawn': ['Dawn comes before you get there,', `and makes ${there} a danger zone.`],
+    'stays-past-dawn': ['Dawn comes before you are done,', `and makes ${here} a danger zone.`],
+  };
+  drawDialog(context, [
+    ...reasons[risk].map((text) => ({ text, colour: UI.red })),
+    white('Your collar will kill you.'),
+    white('Esc to think again'),
+    grey('Enter to do it anyway'),
+  ]);
 }
 
 function drawSleep(context: Context, state: GameState, player: Contestant, hours: number): void {
-  const box = { x: 44, y: 76, width: 168, height: 62 };
-  drawBox(context, box.x, box.y, box.width, box.height);
-  const centre = (text: string, y: number, colour: string) =>
-    drawText(context, text, Math.round(box.x + (box.width - textWidth(text)) / 2), y, colour);
-  centre('Sleep for how long?', box.y + 9, UI.grey);
-  centre(`<  ${hours} ${hours === 1 ? 'hour' : 'hours'}  >`, box.y + 22, UI.white);
   const wakeTime = state.time + actionCost(player, { type: 'sleep', hours });
-  centre(`You would wake around ${formatTime(wakeTime)}`, box.y + 34, UI.grey);
-  centre('Enter to sleep, Esc to stay up', box.y + 46, UI.grey);
+  drawDialog(context, [
+    grey('Sleep for how long?'),
+    white(`<  ${hours} ${hours === 1 ? 'hour' : 'hours'}  >`),
+    grey(`You would wake around ${formatTime(wakeTime)}`),
+    grey('Enter to sleep, Esc to stay up'),
+  ]);
 }
 
-const BAR_WIDTH = 52;
+function drawBag(context: Context, player: Contestant): void {
+  const items = listItems(player.items);
+  drawDialog(context, [
+    grey('Your bag'),
+    ...(items.length > 0 ? items.map(white) : [white('Empty')]),
+    grey('B to close'),
+  ]);
+}
+
+/** Shown until the player is sent out of the base. */
+function drawWaiting(context: Context, state: GameState, player: Contestant): void {
+  const order = departureOrder(state);
+  const ahead = order
+    .slice(0, order.indexOf(player.id))
+    .filter((id) => !hasDeparted(state.contestants[id] as Contestant, state.time)).length;
+  drawDialog(context, [
+    white('You are inside, waiting for your turn.'),
+    grey(ahead === 0 ? 'You are next.' : `${ahead} still to leave before you.`),
+    grey(`You will be sent out at ${formatTime(player.departsAt)}.`),
+  ]);
+}
+
+const BAR_WIDTH = 36;
+const HUNGER_LEFT = 138;
 
 /** Returns the x position just after the bar. */
 function drawBar(context: Context, x: number, y: number, share: number, colour: string): number {

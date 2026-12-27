@@ -1,14 +1,4 @@
-import { rowsFor } from './glyphs.ts';
-
-const SPACE_WIDTH = 3;
-const GAP = 1;
-
-const widthOf = (character: string): number =>
-  character === ' ' ? SPACE_WIDTH : (rowsFor(character)[0]?.length ?? 0);
-
-export function textWidth(text: string): number {
-  return [...text].reduce((width, character) => width + widthOf(character) + GAP, -GAP);
-}
+import { GAP, rowsFor, widthOf } from './glyphs.ts';
 
 /** Draw text with its top left at `x`, `y` and return the x position just after it. */
 export function drawText(

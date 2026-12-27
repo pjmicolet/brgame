@@ -13,7 +13,7 @@ export const LONGEST_NOTE = 28;
 
 /** Start from the player's note at a place, or a blank one. */
 export function draftFor(notes: MapNotes, place: Position): NoteDraft {
-  const existing = noteAt(notes, place);
+  const existing = noteAt(notes, place, 'player');
   return { place, icon: existing?.icon ?? 'question', text: existing?.text ?? '' };
 }
 

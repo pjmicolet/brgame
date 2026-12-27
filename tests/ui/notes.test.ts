@@ -19,35 +19,36 @@ describe('notes', () => {
   it('writes, finds, replaces and removes a note without changing earlier lists', () => {
     const first = saveDraft(NO_NOTES, type('tins left'), 100);
     expect(NO_NOTES).toEqual([]);
-    expect(noteAt(first, HERE)).toEqual({
+    expect(noteAt(first, HERE, 'player')).toEqual({
       source: 'player',
       place: HERE,
       icon: 'question',
       text: 'tins left',
       seenAt: 100,
     });
-    expect(noteAt(first, THERE)).toBeNull();
+    expect(noteAt(first, THERE, 'player')).toBeNull();
 
     const second = saveDraft(first, type(' gone', draftFor(first, HERE)), 200);
     expect(second).toHaveLength(1);
-    expect(noteAt(second, HERE)).toMatchObject({ text: 'tins left gone', seenAt: 200 });
-    expect(noteAt(first, HERE)?.text).toBe('tins left');
+    expect(noteAt(second, HERE, 'player')).toMatchObject({ text: 'tins left gone', seenAt: 200 });
+    expect(noteAt(first, HERE, 'player')?.text).toBe('tins left');
 
-    expect(removeNote(second, THERE)).toEqual(second);
-    expect(removeNote(second, HERE)).toEqual([]);
+    expect(removeNote(second, THERE, 'player')).toEqual(second);
+    expect(removeNote(second, HERE, 'player')).toEqual([]);
   });
 
   it('keeps automatic notes apart from the player\'s own at the same place', () => {
     const seen: MapNote = {
       source: 'automatic',
       place: HERE,
-      icon: 'food',
-      text: 'some food',
+      kind: 'food',
+      taken: ['fruit'],
+      lastSearch: 'found',
       seenAt: 5,
     };
     const notes = putNote(saveDraft(NO_NOTES, type('mine'), 10), seen);
     expect(noteAt(notes, HERE, 'automatic')).toEqual(seen);
-    expect(removeNote(notes, HERE)).toEqual([seen]);
+    expect(removeNote(notes, HERE, 'player')).toEqual([seen]);
   });
 
   it('survives being saved as JSON', () => {

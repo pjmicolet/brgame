@@ -1,4 +1,4 @@
-import { CONFIG, isWalkable, terrainAt, type IslandMap, type Site } from '../sim/index.ts';
+import { CONFIG, isWalkable, terrainAt, type IslandMap, type VisibleSite } from '../sim/index.ts';
 import { hash } from './noise.ts';
 import { TILE } from './screen.ts';
 import { SCENERY, type Sprite } from './sprites.ts';
@@ -13,18 +13,28 @@ export interface Prop {
 /** Everything standing on the island, listed per row of tiles and from north to south in each. */
 export type Scenery = readonly (readonly Prop[])[];
 
+const SITE_SPRITES: Readonly<Record<VisibleSite['kind'], Sprite>> = {
+  lot: SCENERY.lot,
+  base: SCENERY.base,
+  cache: SCENERY.cache,
+  food: SCENERY.food,
+};
+
 /** Tiles between the stakes that mark a quadrant boundary. */
 const STAKE_SPACING = 4;
 
-export function placeScenery(map: IslandMap, sites: readonly Site[]): Scenery {
-  const lots = new Set(sites.map(({ position }) => position.y * map.width + position.x));
+export function placeScenery(map: IslandMap, sites: readonly VisibleSite[]): Scenery {
+  const built = new Map(sites.map((site) => [site.position.y * map.width + site.position.x, site]));
+  const base = sites.find(({ kind }) => kind === 'base')?.position;
   return Array.from({ length: map.height }, (_, y) => {
     const row: Prop[] = [];
     for (let x = 0; x < map.width; x++) {
-      if (lots.has(y * map.width + x)) {
-        // At the back of its tile, so someone on the tile stands in front of the door.
-        row.push({ x: x * TILE + 8, y: y * TILE + 9, sprite: SCENERY.lot });
-      } else {
+      const site = built.get(y * map.width + x);
+      const isByBase = base && Math.max(Math.abs(base.x - x), Math.abs(base.y - y)) <= 1;
+      if (site) {
+        // At the back of its tile, so someone on the tile stands in front of it.
+        row.push({ x: x * TILE + 8, y: y * TILE + 9, sprite: SITE_SPRITES[site.kind] });
+      } else if (!isByBase) {
         row.push(...wildScenery(map, x, y));
       }
       row.push(...stakes(map, x, y));

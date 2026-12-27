@@ -2,48 +2,13 @@ import {
   clockAt,
   CONFIG,
   quadrantAt,
-  type GameEvent,
   type Item,
+  type ItemType,
   type Position,
-  type RejectionReason,
   type Ticks,
 } from '../sim/index.ts';
-
-/** What to tell the player about something that happened to them, or null to say nothing. */
-export function describeEvent(event: GameEvent, time: Ticks): string | null {
-  switch (event.type) {
-    case 'moved':
-      return isSamePlace(quadrantAt(event.from), quadrantAt(event.to))
-        ? null
-        : `You cross into ${quadrantName(event.to)}.`;
-    case 'searched':
-      return event.found ? `You find ${ITEM_NAMES[event.found.kind] ?? 'something'}.` : 'You find nothing.';
-    case 'scanned':
-      return 'You take a long look around.';
-    case 'rested':
-      return event.healed > 0 ? 'You rest and feel a little better.' : 'You sit and catch your breath.';
-    case 'slept':
-      return `You wake. It is ${formatTime(time)}.`;
-    default:
-      // The sim may report things this screen does not know how to describe yet.
-      return null;
-  }
-}
-
-const ITEM_NAMES: Readonly<Record<Item['kind'], string>> = { food: 'some food', weapon: 'a weapon' };
-
-export function describeRejection(reason: RejectionReason): string {
-  switch (reason) {
-    case 'blocked':
-      return 'The way is blocked.';
-    case 'locked':
-      return 'The doors are locked.';
-    case 'dead':
-      return 'You are dead.';
-    default:
-      return 'You cannot do that now.';
-  }
-}
+import { textWidth } from './glyphs.ts';
+import type { SeenNote } from './notes.ts';
 
 /** Column letter and row number from the north-west, such as "C4". */
 export function quadrantName(position: Position): string {
@@ -60,9 +25,9 @@ export function formatTime(time: Ticks): string {
   return `${twoDigits(hour)}:${twoDigits(minute)}`;
 }
 
-/** Such as "Day 2, 14:05". */
+/** Such as "D2 14:05". */
 export const formatDayAndTime = (time: Ticks): string =>
-  `Day ${clockAt(time).day}, ${formatTime(time)}`;
+  `D${clockAt(time).day} ${formatTime(time)}`;
 
 /** Such as "8 min", "1 h" or "1 h 30 min". */
 export function formatDuration(ticks: Ticks): string {
@@ -71,4 +36,75 @@ export function formatDuration(ticks: Ticks): string {
   const rest = minutes % 60;
   if (hours === 0) return `${rest} min`;
   return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+}
+
+/** Each kind of item on its own in a list, and in a sentence. */
+const ITEMS: Readonly<Record<string, readonly [label: string, phrase: string]>> = {
+  bread: ['Bread', 'some bread'],
+  'tinned-food': ['Tinned food', 'a tin of food'],
+  fruit: ['Fruit', 'some fruit'],
+  'wild-plants': ['Wild plants', 'some wild plants'],
+  gun: ['Gun', 'a gun'],
+  crossbow: ['Crossbow', 'a crossbow'],
+  axe: ['Axe', 'an axe'],
+  sickle: ['Sickle', 'a sickle'],
+  knife: ['Knife', 'a knife'],
+  bat: ['Bat', 'a bat'],
+  'frying-pan': ['Frying pan', 'a frying pan'],
+  fork: ['Fork', 'a fork'],
+  'pot-lid': ['Pot lid', 'a pot lid'],
+  binoculars: ['Binoculars', 'a pair of binoculars'],
+  torch: ['Torch', 'a torch'],
+  rope: ['Rope', 'a length of rope'],
+  whistle: ['Whistle', 'a whistle'],
+};
+
+export const itemName = (type: ItemType): string => ITEMS[type]?.[1] ?? 'something';
+
+/** One line for each type of item carried, such as "Bread x2", in the order first picked up. */
+export const listItems = (items: readonly Item[]): string[] =>
+  countTypes(items.map(({ type }) => type));
+
+function countTypes(types: readonly ItemType[]): string[] {
+  const counts = new Map<ItemType, number>();
+  for (const type of types) counts.set(type, (counts.get(type) ?? 0) + 1);
+  return [...counts].map(([type, count]) => {
+    const label = ITEMS[type]?.[0] ?? type;
+    return count > 1 ? `${label} x${count}` : label;
+  });
+}
+
+const PLACES: Readonly<Record<SeenNote['kind'], string>> = {
+  lot: 'Building',
+  cache: 'Hidden cache',
+  food: 'Food supply',
+  ground: 'Wild food',
+  base: 'The base',
+};
+
+/** What the player remembers of a place, on one line: naming what they took if there is room. */
+export function describeSeen({ kind, taken, lastSearch }: SeenNote, width: number): string {
+  const outcome = describeSearch(kind, lastSearch, taken.length > 0);
+  if (taken.length === 0) return `${PLACES[kind]}. ${outcome}`;
+  const tell = (what: string) => `${PLACES[kind]}. Took ${what}. ${outcome}`.trim();
+  const named = tell(countTypes(taken).join(', ').toLowerCase());
+  if (textWidth(named) <= width) return named;
+  return tell(taken.length === 1 ? 'something' : `${taken.length} things`);
+}
+
+function describeSearch(
+  kind: SeenNote['kind'],
+  lastSearch: SeenNote['lastSearch'],
+  tookSome: boolean,
+): string {
+  switch (lastSearch) {
+    case 'never':
+      return 'Not searched yet.';
+    case 'found':
+      return kind === 'ground' ? '' : 'Maybe more.';
+    case 'nothing':
+      return tookSome ? 'No more found.' : 'Found nothing.';
+    case 'picked-clean':
+      return 'Picked clean.';
+  }
 }

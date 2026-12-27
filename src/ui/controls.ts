@@ -1,6 +1,6 @@
 import type { Direction } from '../sim/index.ts';
 
-/** Physical key positions, so the same fingers work on any keyboard layout. */
+/** Physical key positions, so the same fingers walk on any keyboard layout. */
 const DIRECTION_KEYS: Readonly<Record<string, Direction>> = {
   ArrowUp: 'north',
   KeyW: 'north',
@@ -13,6 +13,10 @@ const DIRECTION_KEYS: Readonly<Record<string, Direction>> = {
 };
 
 export const directionOf = (code: string): Direction | null => DIRECTION_KEYS[code] ?? null;
+
+/** The letter printed on a key, in capitals, or its name if it has none. */
+export const letterOf = ({ key }: KeyboardEvent): string =>
+  key.length === 1 ? key.toUpperCase() : key;
 
 /** Remembers which direction keys are down. The latest one pressed wins. */
 export class WalkKeys {

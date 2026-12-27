@@ -1,4 +1,6 @@
-import { SCREEN } from './screen.ts';
+import { drawText } from './font.ts';
+import { textWidth } from './glyphs.ts';
+import { SCREEN, TOP_BAR_HEIGHT, VIEW_HEIGHT } from './screen.ts';
 
 /** Colours and frames shared by everything drawn over the world. */
 export const UI = {
@@ -33,4 +35,22 @@ export function drawBox(
   context.fillRect(x + 3, y + height - 3, width - 6, 2);
   context.fillRect(x + 1, y + 3, 2, height - 6);
   context.fillRect(x + width - 3, y + 3, 2, height - 6);
+}
+
+export interface DialogLine {
+  text: string;
+  colour: string;
+}
+
+/** Centred lines in a box just big enough for them, in the middle of the world view. */
+export function drawDialog(context: CanvasRenderingContext2D, lines: readonly DialogLine[]): void {
+  const width = Math.max(...lines.map(({ text }) => textWidth(text))) + 24;
+  const height = lines.length * LINE + 15;
+  const left = Math.round((SCREEN.width - width) / 2);
+  const top = Math.round((TOP_BAR_HEIGHT + VIEW_HEIGHT - height) / 2) - 12;
+  drawBox(context, left, top, width, height);
+  lines.forEach(({ text, colour }, i) => {
+    const x = Math.round((SCREEN.width - textWidth(text)) / 2);
+    drawText(context, text, x, top + 9 + i * LINE, colour);
+  });
 }

@@ -3,29 +3,36 @@ import {
   clockAt,
   CONFIG,
   createGame,
+  hasDeparted,
   isAlive,
+  isStarving,
+  actionCost,
   isWalkable,
   step,
   terrainAt,
+  visibleSites,
   type Action,
   type Contestant,
   type Direction,
   type GameState,
   type Position,
+  type StepResult,
 } from '../sim/index.ts';
-import { directionOf, WalkKeys } from './controls.ts';
-import { activeQuadrants, stepNeedsWarning } from './danger.ts';
+import { directionOf, letterOf, WalkKeys } from './controls.ts';
+import { activeQuadrants, riskOf } from './danger.ts';
 import { DIRECTIONS, moveCursor, nextTile } from './directions.ts';
 import { paintGround } from './ground.ts';
-import { drawHud, type MapMenu, type Menu } from './hud.ts';
+import { wrapText } from './glyphs.ts';
+import { drawHud, MESSAGE_LINES, MESSAGE_WIDTH, type MapMenu, type Menu } from './hud.ts';
+import { remember } from './memory.ts';
+import { describeRejection, describeStart, describeStep, playerEvents } from './messages.ts';
 import { draftFor, editDraft, saveDraft } from './noteEditor.ts';
 import { NO_NOTES, removeNote, type MapNotes } from './notes.ts';
 import { createPalette, CYCLE_FRAMES, type Palette } from './palette.ts';
 import { placeScenery } from './scenery.ts';
 import { SCREEN, TILE, VIEW_HEIGHT } from './screen.ts';
-import { chooseSeed } from './seed.ts';
-import { describeEvent, describeRejection } from './text.ts';
-import { visibleSites } from './visibility.ts';
+import { chooseContestants, chooseSeed } from './seed.ts';
+
 import { drawWorld, type Walker, type World } from './worldView.ts';
 
 /** Real time to walk one tile. */
@@ -47,16 +54,18 @@ const USUAL_SLEEP_HOURS = 8;
 const FOOTING = { x: TILE / 2, y: 12 };
 
 const ACTION_KEYS: Readonly<Record<string, Action>> = {
-  KeyE: { type: 'search' },
-  KeyF: { type: 'scan' },
-  KeyR: { type: 'rest' },
+  E: { type: 'search' },
+  F: { type: 'scan' },
+  R: { type: 'rest' },
+  C: { type: 'eat' },
 };
 
 /** The key that opened a menu also closes it. */
 const MENU_KEYS: Readonly<Record<Menu['type'], string | null>> = {
-  help: 'KeyH',
-  sleep: 'KeyT',
-  map: 'KeyM',
+  help: 'H',
+  sleep: 'T',
+  map: 'M',
+  bag: 'B',
   danger: null,
   note: null,
 };
@@ -90,7 +99,8 @@ export class MapScene extends Phaser.Scene {
   private busy = false;
   private menu: Menu | null = null;
 
-  private message = '';
+  /** Lines still to show, a screenful at a time. */
+  private message: string[] = [];
   private messageFor = 0;
   private hudIsStale = true;
   private blink = false;
@@ -104,12 +114,14 @@ export class MapScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.state = createGame(chooseSeed(window.location.search));
+    const { search } = window.location;
+    const contestants = chooseContestants(search);
+    this.state = createGame(chooseSeed(search), contestants ? { contestants } : {});
     this.notes = NO_NOTES;
     const { map } = this.state;
     this.world = {
       ground: paintGround(map),
-      scenery: placeScenery(map, visibleSites(this.state)),
+      scenery: placeScenery(map, visibleSites(this.state, this.state.playerId)),
       closed: activeQuadrants(this.state),
     };
     this.night = this.isNight() ? 1 : 0;
@@ -128,7 +140,7 @@ export class MapScene extends Phaser.Scene {
     keyboard?.on('keyup', (event: KeyboardEvent) => this.walkKeys.release(event.code));
     this.game.events.on(Phaser.Core.Events.BLUR, () => this.walkKeys.clear());
 
-    this.say('You are awake. The island is quiet.');
+    this.say(describeStart(this.state));
   }
 
   override update(time: number, delta: number): void {
@@ -141,14 +153,27 @@ export class MapScene extends Phaser.Scene {
     this.view.refresh();
 
     const blink = Math.floor(time / BLINK_MS) % 2 === 0;
-    if (this.hudIsStale || ((this.menu?.type === 'map' || this.menu?.type === 'note') && blink !== this.blink)) {
+    if (this.hudIsStale || (this.isFlashing() && blink !== this.blink)) {
       this.blink = blink;
       const { state, player, message, menu, notes } = this;
       const { ground } = this.world;
-      drawHud(this.hud.context, { state, player, message, menu, ground, notes, blink });
+      drawHud(this.hud.context, {
+        state,
+        player,
+        message: message.slice(0, MESSAGE_LINES),
+        menu,
+        ground,
+        notes,
+        blink,
+      });
       this.hud.refresh();
       this.hudIsStale = false;
     }
+  }
+
+  private isFlashing(): boolean {
+    const isOnMap = this.menu?.type === 'map' || this.menu?.type === 'note';
+    return isOnMap || isStarving(this.player, this.state.time);
   }
 
   private addCanvas(key: string, width: number, height: number): Phaser.Textures.CanvasTexture {
@@ -176,19 +201,20 @@ export class MapScene extends Phaser.Scene {
       this.onMenuKey(this.menu, event);
     } else if (!event.repeat) {
       if (directionOf(code)) this.walkKeys.press(code);
-      else if (this.walk) this.waitingKey = code;
-      else this.onActionKey(code);
+      else if (this.walk) this.waitingKey = letterOf(event);
+      else this.onActionKey(letterOf(event));
     }
   }
 
-  private onActionKey(code: string): void {
+  private onActionKey(key: string): void {
     if (this.busy) return;
-    const action = ACTION_KEYS[code];
-    if (action) this.spendTime(action);
-    else if (code === 'KeyH') this.openMenu({ type: 'help' });
-    else if (code === 'KeyM') this.openMenu({ type: 'map', cursor: this.player.position });
-    else if (code === 'KeyN') this.writeNote(this.player.position, null);
-    else if (code === 'KeyT') {
+    const action = ACTION_KEYS[key];
+    if (action) this.attempt(action);
+    else if (key === 'H') this.openMenu({ type: 'help' });
+    else if (key === 'B') this.openMenu({ type: 'bag' });
+    else if (key === 'M') this.openMenu({ type: 'map', cursor: this.player.position });
+    else if (key === 'N') this.writeNote(this.player.position, null);
+    else if (key === 'T') {
       const hours = Math.min(USUAL_SLEEP_HOURS, CONFIG.actions.maxSleepHours);
       this.openMenu({ type: 'sleep', hours });
     }
@@ -196,6 +222,7 @@ export class MapScene extends Phaser.Scene {
 
   private onMenuKey(menu: Menu, event: KeyboardEvent): void {
     const { code, repeat: isRepeat } = event;
+    const key = letterOf(event);
     if (menu.type === 'note') {
       this.onNoteKey(menu, event);
       return;
@@ -212,19 +239,19 @@ export class MapScene extends Phaser.Scene {
       return;
     } else if (menu.type === 'sleep' && isConfirm) {
       this.openMenu(null);
-      this.spendTime({ type: 'sleep', hours: menu.hours });
+      this.attempt({ type: 'sleep', hours: menu.hours });
     } else if (menu.type === 'map' && isConfirm) {
       this.writeNote(menu.cursor, menu);
-    } else if (menu.type === 'map' && code === 'KeyN') {
+    } else if (menu.type === 'map' && key === 'N') {
       const cursor = this.player.position;
       this.writeNote(cursor, { type: 'map', cursor });
     } else if (menu.type === 'map' && (code === 'Backspace' || code === 'Delete')) {
-      this.notes = removeNote(this.notes, menu.cursor);
+      this.notes = removeNote(this.notes, menu.cursor, 'player');
       this.hudIsStale = true;
     } else if (menu.type === 'danger' && isConfirm) {
       this.openMenu(null);
-      this.startWalk(menu.direction, 0);
-    } else if (code === 'Escape' || code === MENU_KEYS[menu.type]) {
+      this.perform(menu.action);
+    } else if (code === 'Escape' || key === MENU_KEYS[menu.type]) {
       this.openMenu(null);
     }
   }
@@ -255,6 +282,24 @@ export class MapScene extends Phaser.Scene {
 
   // Actions
 
+  /** Take an action, asking first if it would get the player killed by a danger zone. */
+  private attempt(action: Action, progress = 0): void {
+    const { state, player } = this;
+    const canAct = isAlive(player) && hasDeparted(player, state.time);
+    const risk = canAct ? riskOf(state, player, action) : null;
+    if (!risk) {
+      this.perform(action, progress);
+      return;
+    }
+    if (action.type === 'move') this.facing = action.direction;
+    this.openMenu({ type: 'danger', action, risk });
+  }
+
+  private perform(action: Action, progress = 0): void {
+    if (action.type === 'move') this.startWalk(action, progress);
+    else this.spendTime(action);
+  }
+
   /** Take an action that lasts hours, hiding the jump in time behind a fade. */
   private spendTime(action: Action): void {
     const result = step(this.state, action);
@@ -273,7 +318,7 @@ export class MapScene extends Phaser.Scene {
       onYoyo: () => {
         // Do not leave an old result on screen if there is nothing to say about this one.
         this.say('');
-        this.accept(result);
+        this.accept(action, result);
         this.night = this.isNight() ? 1 : 0;
       },
       onComplete: () => {
@@ -282,34 +327,41 @@ export class MapScene extends Phaser.Scene {
     });
   }
 
-  private startWalk(direction: Direction, progress: number): void {
-    this.facing = direction;
+  private startWalk(action: Extract<Action, { type: 'move' }>, progress: number): void {
+    this.facing = action.direction;
     const from = this.player.position;
-    const result = step(this.state, { type: 'move', direction });
+    const result = step(this.state, action);
     if (!result.ok) {
       this.blockedFor = BLOCKED_MS;
       this.say(describeRejection(isAlive(this.player) ? result.reason : 'dead'));
       return;
     }
-    this.accept(result);
+    this.accept(action, result);
     this.walk = { from, to: this.player.position, progress };
     this.strides++;
   }
 
-  private accept({ state, events }: Extract<ReturnType<typeof step>, { ok: true }>): void {
+  private accept(action: Action, { state, events }: Extract<StepResult, { ok: true }>): void {
+    const before = this.state;
+    const place = this.player.position;
+    // Anything after the action itself, such as a collapse, comes later than what was seen.
+    const time = before.time + actionCost(this.player, action);
+    const known = this.player.discovered.length;
+
     this.state = state;
     this.world.closed = activeQuadrants(state);
+    const sites = visibleSites(state, state.playerId);
+    if (this.player.discovered.length !== known) {
+      this.world.scenery = placeScenery(state.map, sites);
+    }
+    this.notes = remember(this.notes, playerEvents(state, events), { place, time, sites });
     this.hudIsStale = true;
-    const messages = events
-      .filter((event) => !('contestantId' in event) || event.contestantId === state.playerId)
-      .map((event) => describeEvent(event, state.time))
-      .filter((message) => message !== null);
-    if (!isAlive(this.player)) messages.push(describeRejection('dead'));
-    if (messages.length > 0) this.say(messages.join(' '));
+    const message = describeStep(before, state, events);
+    if (message) this.say(message);
   }
 
   private say(message: string): void {
-    this.message = message;
+    this.message = wrapText(message, MESSAGE_WIDTH);
     this.messageFor = MESSAGE_MS;
     this.hudIsStale = true;
   }
@@ -317,10 +369,11 @@ export class MapScene extends Phaser.Scene {
   // Animation
 
   private updateMessage(delta: number): void {
-    if (this.message === '') return;
+    if (this.message.length === 0) return;
     this.messageFor -= delta;
     if (this.messageFor > 0) return;
-    this.message = '';
+    this.message = this.message.slice(MESSAGE_LINES);
+    this.messageFor = MESSAGE_MS;
     this.hudIsStale = true;
   }
 
@@ -341,13 +394,7 @@ export class MapScene extends Phaser.Scene {
     }
     if (this.busy || this.menu || this.blockedFor > 0) return;
     const direction = this.walkKeys.next();
-    if (!direction) return;
-    if (isAlive(this.player) && stepNeedsWarning(this.state, this.player, direction)) {
-      this.facing = direction;
-      this.openMenu({ type: 'danger', direction });
-    } else {
-      this.startWalk(direction, spare);
-    }
+    if (direction) this.attempt({ type: 'move', direction }, spare);
   }
 
   private walker(): Walker {
@@ -362,6 +409,7 @@ export class MapScene extends Phaser.Scene {
       x: (from.x + (to.x - from.x) * progress) * TILE + FOOTING.x,
       y: (from.y + (to.y - from.y) * progress) * TILE + FOOTING.y,
       facing,
+      isInside: !hasDeparted(this.player, this.state.time),
       frame: walk && progress < 0.6 ? foot : 0,
       standing: walk ? null : { tile: to, blocked: this.blockedSides(to) },
     };

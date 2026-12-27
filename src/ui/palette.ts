@@ -73,6 +73,13 @@ const SWATCHES = {
   wallLight: [0xe8e0d0, 0x8088b0],
   wall: [0xb8a898, 0x586088],
   wallDark: [0x807070],
+  concreteLight: [0xd8dce0, 0x7880a8],
+  concrete: [0xa8b0b8, 0x505c88],
+  concreteDark: [0x707880, 0x384068],
+  steel: [0x485868, 0x283058],
+  wire: [0x889098, 0x606890],
+  fruit: [0xe03850, 0x904068],
+
   hole: [0x201820],
 
   hairLight: [0x685048, 0x504868],
