@@ -38,6 +38,23 @@ The game never states that escape is possible. It is only hinted at in the world
 - Walking covers 8 tiles per hour (tune). Searching, scanning and resting cost whole hours.
 - Injury makes actions slower, up to double the time at very low health. This is how health limits actions per day.
 - Sleep is needed. Sleeping contestants can be found and surprised.
+- Going without sleep lowers perception (noticing people, scanning, searching) and makes actions slower, so
+  fewer fit in a day. It gets steadily worse until the contestant collapses asleep where they stand.
+- A dawn announcement that names the quadrant someone is sleeping in wakes them, a full day before it closes.
+  Anyone who sleeps or collapses there after that is not woken again.
+
+## Start of the run
+
+- Everyone starts in the same building and is sent out one at a time, in random order, a few minutes apart (tune).
+- People scatter in random directions. Some are caught early by those who left before them and waited nearby.
+- Tied contestants leave separately and must find each other.
+
+## Food, searching and visibility
+
+- Hunger builds over time and slowly drains health. Eating stops it and helps healing.
+- Buildings are always visible on the map. Caches and food stay hidden until found by scanning or searching nearby.
+- Scanning reveals more, and from further away, with higher Survival. Tiredness and night reduce it.
+- Forests and fields can be foraged for small amounts of food, with odds based on Survival. A spot runs out for a while.
 
 ## Kill zones
 
