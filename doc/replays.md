@@ -18,6 +18,11 @@ uncommitted changes), seed, game options, and the ordered list of player actions
 - One key flags the current moment with an optional short comment, such as "this looks wrong".
 - With the dev server, replays are written to `replays/` in the project (not in git). Elsewhere they can be downloaded.
 
+- `npm run play` serves the stable build and saves recordings the same way. `npm run play:update -- [commit]` refreshes
+  that build from a commit, only if every check passes and the game isn't being served.
+- Crashes, freezes, reloads and closing mid-run are flagged as `crash-N`, `slow-N` and `closed-N`, with details in
+  `ui.flags`.
+
 ## Playback
 
 - Headless: `npm run replay -- <file> [--at <action or flag>]` prints the state, recent events and nearby contestants.

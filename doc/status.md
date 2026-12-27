@@ -6,9 +6,9 @@ Where work stopped, so a new session can pick it up. The Game Designer updates t
 
 ## Playable now
 
-`play/` holds the stable build of `b50e26c`. Start it with
-`python3 -m http.server 4188 --bind 127.0.0.1 -d play` and open `http://127.0.0.1:4188`.
-It does not record runs yet and shows no sightings of other people.
+`play/` holds the stable build of `e2898c2`. Start it with `npm run play` and open `http://127.0.0.1:4188/` exactly
+(`localhost` has separate storage). Runs are saved to `replays/` automatically; P flags a moment, F2 also works while typing.
+New since the user last played: recording, crash capture, mouse everywhere, clear resting, a box for each sighting.
 
 ## From the user's first full game
 
@@ -25,11 +25,14 @@ It does not record runs yet and shows no sightings of other people.
 3. Outdoor food: about 10 clicks per food, with honest visible signs.
 4. E1, first encounters. Then 6d, the full story.
 
-**ui-coder**
-1. `npm run play` with automatic saving, `play:update`, crash capture.
-2. Resting messages, and a box for every sighting.
-3. R3, replay playback in the game. Then E2, encounter screen, and 10c, story reader.
+**ui-coder** (last commit `e2898c2`, nothing uncommitted)
+1. R3, replay playback in the game.
+2. Drawing the food signs, once sim-coder has them. Then E2, encounter screen, and 10c, story reader.
+
+Requests from ui-coder to sim-coder: the noticed person's position and visible activity in the `contact` event;
+`previewEat` and `previewSleep`; crash stack in `npm run replay --at crash-N`.
 
 **Game Designer**
-- When ui-coder's items 1 and 2 are done and checked: ask the user to stop their server, run `play:update`, tell them to use `npm run play`.
+- Ask the user how the new version played, and look at their recordings in `replays/`.
+- Open: should sleep restore some health? Are sightings, only from 1 tile away, frequent enough now that they show?
 - Proposed to the user, not yet answered: do "someone is coming" (hiding in houses) straight after encounters.
