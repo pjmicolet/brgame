@@ -19,11 +19,16 @@ New since the user last played: recording, crash capture, mouse everywhere, clea
 
 ## Next, in order
 
-**sim-coder**
-1. 6c second pass: fewer loners early, lives of their own, useful groups, more theft. Read five random lives before going on.
-2. Resting fix: tiredness doesn't build up, the event says what happened and why.
-3. Outdoor food: about 10 clicks per food, with honest visible signs.
-4. E1, first encounters. Then 6d, the full story.
+**sim-coder** (last commit `0bf2761`, WIP, nothing uncommitted; tests and typecheck reported passing)
+1. Finish the 6c second pass: final figures over 500 runs, speed compared with the old code, then five random lives and a
+   one-line cast list for the Game Designer to read. So far: alone by day 47, 48, 54, 65, 76, 83, 89% (target met); theft
+   2.3 per run, since lowered; people in groups still starve slightly more (36% against 32%, target not met).
+2. Outdoor food: about 10 clicks per food, with honest visible signs. Not started.
+3. Requests from ui-coder, below. Then E1, first encounters, once the lives are good. Then 6d, the full story.
+
+Done: resting fix (`70681ef`). Replays recorded before it diverge on newer code, including those from the current `play/`
+build; replay them on the commit they name.
+Measuring scripts are kept in `.scratch/` (not in git); their paths may need adjusting.
 
 **ui-coder** (last commit `e2898c2`, nothing uncommitted)
 1. R3, replay playback in the game.
