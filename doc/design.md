@@ -46,6 +46,7 @@ The game never states that escape is possible. It is only hinted at in the world
 ## Start of the run
 
 - Everyone starts in the same building and is sent out one at a time, in random order, a few minutes apart (tune).
+- Each person leaves with a little food and one random item, from a gun to a pot lid.
 - People scatter in random directions. Some are caught early by those who left before them and waited nearby.
 - Tied contestants leave separately and must find each other.
 
@@ -61,6 +62,7 @@ The game never states that escape is possible. It is only hinted at in the world
 - Whole quadrants, redrawn every dawn. Announced one full day ahead. None on day 1.
 - Being inside an active zone with a live collar is fatal.
 - Share of land quadrants closed grows daily: 0, 6, 12, 22, 31, 44, 56% (tune). All-sea quadrants don't count.
+- The starting building's quadrant is always closed from day 2 and counts towards the share.
 - From anywhere safe today, tomorrow's safe land must be reachable without crossing an active zone.
 - Each dawn announcement also reads out the names of the dead.
 
@@ -104,8 +106,8 @@ Two halves, each solvable by exploring, by skill, or by recruiting the right per
   Some contestants may know part of it.
 - Dangerous to be in: armed guards patrol it, and staying longer or making noise raises the risk.
 - It may hold escape items, but escape must always be possible without it.
-- Proposed, awaiting the user: its quadrant is a permanent kill zone from day 2, so getting in also needs a
-  disarmed collar.
+- Its quadrant is a permanent kill zone from day 2, so getting in also needs a disarmed collar. Revisit after
+  playtesting if too few players ever see inside.
 
 ## Characters
 
@@ -173,6 +175,5 @@ Two halves, each solvable by exploring, by skill, or by recruiting the right per
 ## Open questions
 
 - What does sanity do at low levels?
-- Does everyone leave the start with a little food and one random item?
 - Overall tone: how dark, and how much humour?
 - Can NPCs lie to the player, and how would the player find out?
