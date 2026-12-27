@@ -50,6 +50,14 @@ The game never states that escape is possible. It is only hinted at in the world
 - People scatter in random directions. Some are caught early by those who left before them and waited nearby.
 - Tied contestants leave separately and must find each other.
 
+## Map notes
+
+- The global map records what the player has seen: buildings visited, supplies found and what was left behind.
+- Entries show what was true when last seen, with the day and time. They don't update if someone else takes things.
+- The player can also place their own markers, with an icon and a short note, and remove them.
+- Later, people encountered are noted at the place they were last seen.
+- Reading the map and making notes costs no time.
+
 ## Food, searching and visibility
 
 - Hunger builds over time and slowly drains health. Eating stops it and helps healing.
@@ -163,7 +171,8 @@ Two halves, each solvable by exploring, by skill, or by recruiting the right per
 - Native resolution 256x224 with 16x16 pixel ground tiles, scaled by whole numbers.
 - **Navigating the map** (Final Fantasy VI overworld): Mode 7 look, with the ground tilted towards a horizon and
   upright sprites for characters, buildings and trees. The camera follows the player and always faces north.
-- **Global map** (Final Fantasy VI minimap): muted land silhouette with small bright markers.
+- **Global map**: an old-school green grid map, like a monochrome monitor: green lines and land on near-black, with
+  areas labelled A-H and 1-8. Red is kept for kill zones.
 - **Exploring** (Shin Megami Tensei): framed first-person view, used to scan, search and look inside abandoned lots.
   Time and place in a corner, group status table underneath.
 - **Combat** (Shin Megami Tensei): its own first-person screen, separate from exploring and entered by a transition, with enemies in front, commands at the side and
