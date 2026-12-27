@@ -78,6 +78,9 @@ The game never states that escape is possible. It is only hinted at in the world
 - Buildings are always visible on the map. Caches and food stay hidden until found by scanning or searching nearby.
 - Scanning reveals more, and from further away, with higher Survival. Tiredness and night reduce it.
 - Forests and fields can be foraged for small amounts of food, with odds based on Survival. A spot runs out for a while.
+- Finding food is a matter of judgement, not of clicking everything. Places show honest signs of whether they are worth
+  the time, and higher Survival reads them better. Target: about 10 clicks per food found, indoors or out.
+- Starving to death should feel like the result of choices. The player is warned early enough to change plans.
 
 ## Kill zones
 
