@@ -1,0 +1,24 @@
+# Replays
+
+A development tool: any moment the user played can be recreated exactly and discussed.
+
+## Principle
+
+The sim is deterministic, so a replay stores inputs, not states: format version, game commit (and whether there were
+uncommitted changes), seed, game options, and the ordered list of player actions. NPC actions follow from these.
+
+- A state fingerprint is stored regularly, so playback detects the first point where it no longer matches.
+- Replays follow the rules they were recorded with. After a rule change an old replay may diverge; it is then played
+  on the commit it names. Divergence is always reported, never hidden.
+- UI-only data that helps explain a moment is kept alongside, marked as such: map notes, open screen, flagged moments.
+
+## Recording
+
+- Every run is recorded from its first action, with no setup, and survives a reload or crash.
+- One key flags the current moment with an optional short comment, such as "this looks wrong".
+- With the dev server, replays are written to `replays/` in the project (not in git). Elsewhere they can be downloaded.
+
+## Playback
+
+- Headless: `npm run replay -- <file> [--at <action or flag>]` prints the state, recent events and nearby contestants.
+- In the game: load a replay, play, pause, change speed, step, jump to an action, a day or a flag, and take over from there.

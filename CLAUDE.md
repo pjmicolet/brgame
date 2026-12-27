@@ -24,4 +24,6 @@ design questions rather than deciding them.
 - `src/sim`: all game rules. Pure and deterministic: no Phaser, DOM, `Math.random` or `Date`.
 - `src/ui`: rendering and input only. Reads sim state and sends actions; contains no rules.
 - The player and NPCs use the same action types.
+- Every run is recorded as a replay (`doc/replays.md`). When the user describes something they saw, reproduce it from
+  the replay before changing code. Any new source of player input to the sim must be recorded.
 - Tunable numbers live in one config module, not scattered through the code.
