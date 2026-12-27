@@ -7,7 +7,7 @@ import { hash, noise } from './noise.ts';
 import { hazeLevel, INK, PALETTE_SIZE, type Palette } from './palette.ts';
 import { depthOfRow, FORWARDS, scaleAtDepth, sightingOf, type Camera, type Lens } from './projection.ts';
 import type { Prop } from './scenery.ts';
-import { SCREEN, TILE, WINDOW } from './screen.ts';
+import { SCREEN, TILE, WINDOW, type Box } from './screen.ts';
 import { SCENERY, type Sprite } from './sprites.ts';
 import type { World } from './worldView.ts';
 
@@ -142,7 +142,30 @@ function drawGround(
   }
 }
 
-const rowAtDepth = (depth: number): number => LENS.horizonY + LENS.height * scaleAtDepth(LENS, depth);
+/** How big something is and where it stands in front of the eye, in ground pixels. */
+export interface Placement {
+  depth: number;
+  /** From the middle of the view to the middle of the thing. Right is positive. */
+  across: number;
+  /** From the ground to the bottom of the thing. */
+  above: number;
+  width: number;
+  height: number;
+}
+
+/** Where on the screen something is seen. It may stick out of `WINDOW`. */
+export function boxOf({ depth, across, above, width, height }: Placement): Box {
+  const scale = scaleAtDepth(LENS, depth);
+  const drawn = {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+  };
+  return {
+    ...drawn,
+    left: Math.round(LENS.centreX + across * scale - drawn.width / 2),
+    top: Math.round(LENS.horizonY + (LENS.height - above) * scale) - drawn.height,
+  };
+}
 
 function drawStanding(
   target: Uint32Array,
@@ -151,13 +174,19 @@ function drawStanding(
   across: number,
   palette: Palette,
 ): void {
-  const scale = scaleAtDepth(LENS, depth);
-  const closeUp = closeUpOf(small);
-  const width = Math.max(1, Math.round(closeUp.width * scale));
-  const height = Math.max(1, Math.round(closeUp.height * scale));
-  const sprite = height > small.height * 1.2 ? closeUp.sprite : small;
-  const left = Math.round(LENS.centreX + across * scale - width / 2);
-  const top = Math.round(rowAtDepth(depth)) - height;
+  const { sprite, width, height } = closeUpOf(small);
+  const box = boxOf({ depth, across, above: 0, width, height });
+  drawInWindow(target, box.height > small.height * 1.2 ? sprite : small, box, palette, depth);
+}
+
+/** Stretch a sprite over a box, leaving out whatever is outside `WINDOW`. */
+export function drawInWindow(
+  target: Uint32Array,
+  sprite: Sprite,
+  { left, top, width, height }: Box,
+  palette: Palette,
+  depth: number,
+): void {
   const haze = hazeLevel(palette, depth) * PALETTE_SIZE;
   const toX = Math.min(width, RIGHT - left);
   const toY = Math.min(height, BOTTOM - top);
@@ -177,9 +206,7 @@ export function pointerTo(place: Position, sprite: Sprite, tile: Position, facin
   const centre = { x: place.x * TILE + TILE / 2, y: place.y * TILE + TILE / 2 };
   const { depth, across } = sightingOf(eyeAt(tile, facing), facing, centre);
   if (depth <= 0 || Math.abs(across) > depth) return across < 0 ? 'left' : 'right';
-  const scale = scaleAtDepth(LENS, depth);
-  return {
-    x: Math.round(LENS.centreX + across * scale),
-    y: Math.round(rowAtDepth(depth) - closeUpOf(sprite).height * scale),
-  };
+  const { width, height } = closeUpOf(sprite);
+  const box = boxOf({ depth, across, above: 0, width, height });
+  return { x: box.left + Math.round(box.width / 2), y: box.top };
 }
