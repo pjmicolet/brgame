@@ -97,6 +97,22 @@ Two halves, each solvable by exploring, by skill, or by recruiting the right per
   the killer, from the dawn announcement.
 - Recruiting one half of a pair makes the other easier to recruit. Harming one makes the other an enemy.
 
+### Lying
+
+- The player can lie when asked about a death. Conversation, current trust and how plausible the lie is
+  decide whether it is believed.
+- Evidence can expose a lie later: a witness, or the victim's belongings in the player's bag.
+- Being caught costs more trust than admitting it would have.
+
+### Reputation for killing
+
+- Each character judges the player only on kills they saw, were told about or worked out.
+- Repeated killing causes **doubt** or **fear**, depending on the character's temperament.
+  - Doubt: questions the player, refuses requests, may leave or warn others.
+  - Fear: obeys, but hides things, and may flee or strike first when the player is weak or asleep.
+- Killing in self-defence counts for less than killing someone helpless or fleeing.
+- Strangers who know of the kills are harder to recruit, but more likely to surrender or run.
+
 ## Presentation
 
 2D, 16-bit pixel style, between Dragon Quest and Final Fantasy. Placeholder art until artists are discussed.
@@ -104,6 +120,5 @@ Two halves, each solvable by exploring, by skill, or by recruiting the right per
 ## Open questions
 
 - What does sanity do at low levels?
-- Can an ally betray the player while they sleep?
 - Overall tone: how dark, and how much humour?
-- Can the player lie about a death, and be caught?
+- Can NPCs lie to the player, and how would the player find out?
