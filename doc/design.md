@@ -96,6 +96,17 @@ Two halves, each solvable by exploring, by skill, or by recruiting the right per
 - Leaving with a live collar is fatal. The boat has 3 seats (tune), so a larger group must choose.
 - Generation must guarantee that every seed is escapable, with key items spread out and never all locked behind early kill zones.
 
+## The starting building (milestone 4)
+
+- The organisers' base. Once everyone has been sent out it is locked, but it can be broken into later.
+- Holds the best loot on the island: plenty of food, medical supplies and stronger weapons.
+- Breaking in takes knowledge found in the world, such as a floor plan, a guard rota, a keycard or a service entrance.
+  Some contestants may know part of it.
+- Dangerous to be in: armed guards patrol it, and staying longer or making noise raises the risk.
+- It may hold escape items, but escape must always be possible without it.
+- Proposed, awaiting the user: its quadrant is a permanent kill zone from day 2, so getting in also needs a
+  disarmed collar.
+
 ## Characters
 
 - Stats are assigned at the start: Conversation, Fighting, Survival. No experience from combat.
@@ -162,5 +173,6 @@ Two halves, each solvable by exploring, by skill, or by recruiting the right per
 ## Open questions
 
 - What does sanity do at low levels?
+- Does everyone leave the start with a little food and one random item?
 - Overall tone: how dark, and how much humour?
 - Can NPCs lie to the player, and how would the player find out?
