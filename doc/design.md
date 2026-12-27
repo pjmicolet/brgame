@@ -34,7 +34,7 @@ The game never states that escape is possible. It is only hinted at in the world
 
 ## Clock
 
-- 24 hours per day, one clock shared by everyone. Day and night are both playable.
+- 24 hours per day, starting at dawn (06:00). Night falls at 20:00. One clock shared by everyone. Day and night are both playable.
 - Walking covers 8 tiles per hour (tune). Searching, scanning and resting cost whole hours.
 - Injury makes actions slower, up to double the time at very low health. This is how health limits actions per day.
 - Sleep is needed. Sleeping contestants can be found and surprised.
@@ -43,7 +43,8 @@ The game never states that escape is possible. It is only hinted at in the world
 
 - Whole quadrants, redrawn every dawn. Announced one full day ahead. None on day 1.
 - Being inside an active zone with a live collar is fatal.
-- Count grows daily: 0, 4, 8, 14, 20, 28, 36 of 64 (tune). Safe land must always remain reachable.
+- Share of land quadrants closed grows daily: 0, 6, 12, 22, 31, 44, 56% (tune). All-sea quadrants don't count.
+- From anywhere safe today, tomorrow's safe land must be reachable without crossing an active zone.
 - Each dawn announcement also reads out the names of the dead.
 
 ## Combat (milestone 2)
@@ -116,6 +117,19 @@ Two halves, each solvable by exploring, by skill, or by recruiting the right per
 ## Presentation
 
 2D, 16-bit pixel style, between Dragon Quest and Final Fantasy. Placeholder art until artists are discussed.
+
+### Art direction (proposed, from the user's references)
+
+- Native resolution 256x224 with 16x16 pixel tiles, scaled by whole numbers. One quadrant is exactly one screen wide.
+- **Local map** (Final Fantasy VI): textured ground, ragged coastlines, small buildings, characters taller than a tile.
+  Flat top-down, without the tilted perspective.
+- **Global map** (Final Fantasy VI minimap): muted land silhouette with small bright markers.
+- **Combat** (Dragon Quest I-II): a window opens over the map showing the enemies in front of a backdrop of the
+  local terrain. White-bordered black boxes for commands, enemy names and counts.
+- **POV scan and mood** (Shin Megami Tensei): framed first-person view, cold colours, deep black, time and place in a corner,
+  group status table underneath.
+- Bright, readable colours by day; the colder palette takes over at night and in encounters.
+- References set direction only. All art is original.
 
 ## Open questions
 
