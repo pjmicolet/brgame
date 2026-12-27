@@ -109,6 +109,7 @@ function distanceTo(
 }
 
 const WAVES = [INK.wave0, INK.wave1, INK.wave2] as const;
+const OPEN_WAVES: ReadonlySet<number> = new Set(WAVES);
 
 /** Sea at a point that is `toLand` pixels from the shore. */
 export function seaInk(x: number, y: number, toLand: number): number {
@@ -127,6 +128,15 @@ export function seaInk(x: number, y: number, toLand: number): number {
   return toLand + noise(x / 9, y / 9, 6) * 6 < SHALLOWS + 3 ? INK.shallows : INK.sea;
 }
 
+/** Size of the repeating patch of open sea shown beyond the edge of the map. */
+const PATCH = 128;
+const OPEN_SEA = Uint8Array.from({ length: PATCH * PATCH }, (_, i) =>
+  seaInk(i % PATCH, Math.floor(i / PATCH), FAR),
+);
+
+export const openSeaInk = (x: number, y: number): number =>
+  OPEN_SEA[(y & (PATCH - 1)) * PATCH + (x & (PATCH - 1))] as number;
+
 /** Ground colours for each kind of land: main, dark and light. */
 const LAND: Record<Exclude<Terrain, 'sea'>, readonly [number, number, number]> = {
   beach: [INK.sand, INK.sandDark, INK.sandLight],
@@ -135,6 +145,25 @@ const LAND: Record<Exclude<Terrain, 'sea'>, readonly [number, number, number]> =
   hill: [INK.hill, INK.hillDark, INK.hillLight],
   mountain: [INK.scree, INK.screeDark, INK.rockDark],
 };
+
+/**
+ * The ground at one point seen from close up. `detail` is how many strokes to fit into each ground
+ * pixel, both across and down, so that it does not turn into large squares.
+ */
+export function closeInk({ levels, terrain }: Ground, x: number, y: number, detail: number): number {
+  const { width, height, pixels } = levels[0] as GroundLevel;
+  const column = Math.floor(x);
+  const row = Math.floor(y);
+  const fineX = Math.floor(x * detail);
+  const fineY = Math.floor(y * detail);
+  if (column < 0 || row < 0 || column >= width || row >= height) return openSeaInk(fineX, fineY);
+  const i = row * width + column;
+  const ink = pixels[i] as number;
+  const kind = TERRAINS[terrain[i] as number] as Terrain;
+  if (kind === 'sea') return ink === INK.sea || OPEN_WAVES.has(ink) ? openSeaInk(fineX, fineY) : ink;
+  const isPlain = ink === INK.tuft || LAND[kind].includes(ink);
+  return isPlain ? landInk(kind, fineX, fineY) : ink;
+}
 
 function landInk(terrain: Exclude<Terrain, 'sea'>, x: number, y: number): number {
   const [main, dark, light] = LAND[terrain];

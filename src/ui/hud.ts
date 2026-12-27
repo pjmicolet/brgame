@@ -18,6 +18,7 @@ import { textWidth } from './glyphs.ts';
 import { nextTile } from './directions.ts';
 import type { Ground } from './ground.ts';
 import { drawIslandMap } from './islandMap.ts';
+import { drawLook, type LookMenu } from './lookScreen.ts';
 import type { NoteDraft } from './noteEditor.ts';
 import { drawIcon, ICON_NAMES, ICON_SIZE } from './noteIcons.ts';
 import { NOTE_ICONS, type MapNotes } from './notes.ts';
@@ -33,6 +34,7 @@ export type Menu =
   /** Asking whether to go through with something that would kill the player. */
   | { type: 'danger'; action: Action; risk: Risk }
   | MapMenu
+  | LookMenu
   /** `back` is the map if it was open, to return to it. */
   | { type: 'note'; draft: NoteDraft; back: MapMenu | null };
 
@@ -56,6 +58,10 @@ export interface HudModel {
 export function drawHud(context: Context, model: HudModel): void {
   const { state, player, message, menu, blink } = model;
   context.clearRect(0, 0, SCREEN.width, SCREEN.height);
+  if (menu?.type === 'look') {
+    drawLook(context, state, player, menu, message, blink);
+    return;
+  }
   const map = menu?.type === 'note' ? menu.back : menu?.type === 'map' ? menu : null;
   if (map) {
     drawIslandMap(context, { ...model, cursor: map.cursor });

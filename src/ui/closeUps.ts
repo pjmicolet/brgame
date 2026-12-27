@@ -1,0 +1,277 @@
+import { hash, noise } from './noise.ts';
+import { fromShape, SCENERY, type Sprite } from './sprites.ts';
+import type { ColourName } from './palette.ts';
+
+/** How something looks to a person standing near it, rather than from high above the island. */
+export interface CloseUp {
+  /** Finely drawn, for when it is near. The small map sprite is clearer from far away. */
+  sprite: Sprite;
+  /** Real size in ground pixels. The map shrinks tall things, which would look like toys here. */
+  width: number;
+  height: number;
+}
+
+interface Clump {
+  x: number;
+  y: number;
+  radius: number;
+}
+
+/** Leaves in round clumps, each lit from the upper left. Later clumps are in front. */
+function leavesAt(
+  clumps: readonly Clump[],
+  x: number,
+  y: number,
+  seed: number,
+): ColourName | null {
+  for (let i = clumps.length - 1; i >= 0; i--) {
+    const clump = clumps[i] as Clump;
+    const dx = (x - clump.x) / clump.radius;
+    const dy = (y - clump.y) / (clump.radius * 0.85);
+    const edge = dx * dx + dy * dy + (noise(x / 3, y / 3, seed + i) - 0.5) * 0.7;
+    if (edge > 1) continue;
+    const speckle = (noise(x / 1.8, y / 1.8, seed + 50) - 0.5) * 1.1;
+    const light = -dx * 0.5 - dy * 0.8 + speckle;
+    if (light > 0.62) return 'leafLight';
+    if (light > 0) return 'leaf';
+    return light > -0.55 ? 'leafDark' : 'leafDeep';
+  }
+  return null;
+}
+
+/** A thick trunk that forks into a wide crown. */
+function broadleaf(seed: number): Sprite {
+  const clumps = Array.from({ length: 13 }, (_, i): Clump => {
+    // From the back and top of the crown to the front and bottom.
+    const angle = (hash(i, 0, seed) % 628) / 100;
+    const reach = i < 4 ? 14 : 19;
+    return {
+      x: 32 + Math.cos(angle) * reach,
+      y: 20 + i * 1.7 + Math.sin(angle) * 9,
+      radius: 11 + (hash(i, 1, seed) % 5),
+    };
+  });
+  return fromShape(64, 88, (x, y) => {
+    const leaves = leavesAt(clumps, x, y, seed);
+    if (leaves) return leaves;
+    if (y < 30) return null;
+    const flare = y > 80 ? (y - 80) * 0.6 : 0;
+    const across = x - 32 - Math.sin(y / 13 + seed) * 1.5;
+    const half = 3.6 + flare;
+    if (Math.abs(across) > half) return null;
+    if (across > half - 2) return 'hole';
+    return hash(x, y >> 2, seed) % 4 === 0 ? 'hole' : 'trunk';
+  });
+}
+
+/** Ragged tiers of branches, each in the shadow of the one above. */
+function conifer(seed: number): Sprite {
+  const height = 100;
+  const trunkFrom = 90;
+  const tiers = 7;
+  return fromShape(52, height, (x, y) => {
+    const dx = x - 26;
+    if (y >= trunkFrom) return Math.abs(dx) <= 2 ? (dx > 0 ? 'hole' : 'trunk') : null;
+    const down = (y / trunkFrom) * tiers;
+    const tier = Math.floor(down);
+    const within = down - tier;
+    const ragged = (noise(x / 2, tier * 5, seed) - 0.5) * 5;
+    const half = 2 + tier * 1.9 + within * (7 + tier * 0.9) + (hash(y, tier, seed) % 3) - 1;
+    if (Math.abs(dx + ragged * 0.3) > Math.min(25, half)) return null;
+    if (within < 0.2 && tier > 0) return 'leafDeep';
+    const light = -dx / 26 + (noise(x / 1.6, y / 3, seed + 1) - 0.5) * 1.2 - within * 0.2;
+    return light > 0.3 ? 'pineLight' : light > -0.15 ? 'pine' : light > -0.6 ? 'pineDark' : 'leafDeep';
+  });
+}
+
+/** A tall broken rock face, lit from the west. */
+function crag(seed: number): Sprite {
+  const width = 128;
+  const height = 100;
+  const peak = 48 + (seed % 32);
+  return fromShape(width, height, (x, y) => {
+    const spread = 2 + y * 0.52;
+    const left = peak - spread - (noise(y / 14, 0, seed) - 0.3) * 24 + noise(y / 3, 1, seed) * 3;
+    const right = peak + spread + (noise(y / 14, 9, seed) - 0.3) * 24 - noise(y / 3, 2, seed) * 3;
+    if (x < left || x > right) return null;
+    const ridge = peak + (noise(y / 17, 5, seed) - 0.5) * 30 + (noise(y / 4, 6, seed) - 0.5) * 6;
+    // Slabs leaning one way on the lit side and the other way in shadow.
+    const lean = x < ridge ? x + y * 0.5 : x - y * 0.6;
+    const slab = noise(lean / 9, y / 26, seed + 3);
+    const grain = noise(lean / 2.4, y / 7, seed + 4);
+    if (grain > 0.8) return x < ridge ? 'rockDark' : 'rockDeep';
+    if (x < ridge) return slab > 0.6 ? 'rockLight' : slab > 0.3 ? 'rockMid' : 'rockDark';
+    return slab > 0.66 ? 'rockMid' : slab > 0.34 ? 'rockDark' : 'rockDeep';
+  });
+}
+
+const MOUND = fromShape(96, 30, (x, y) => {
+  const dx = (x - 47.5) / 48;
+  const top = 28 * (1 - Math.sqrt(Math.max(0, 1 - dx * dx))) + noise(x / 3, 0, 5) * 3;
+  if (y < top) return null;
+  const light = (noise(x / 5, y / 2, 6) - 0.5) * 0.9 - dx * 0.5 + 0.6 - (y - top) / 22;
+  return light > 0.6 ? 'moundLight' : light > 0.1 ? 'moundMid' : 'moundDark';
+});
+
+const STAKE = fromShape(12, 36, (x, y) => {
+  if (x === 0 || x === 11 || y === 0) return 'ink';
+  if (y < 12) return x > 8 ? 'roofDark' : 'stakeRed';
+  return x > 8 ? 'rockMid' : hash(x >> 1, y >> 2, 3) % 6 === 0 ? 'rockMid' : 'line';
+});
+
+/** Red and white bands under two lamps that flash in turn. */
+const ALARM_STAKE = fromShape(20, 60, (x, y) => {
+  if (y < 14) {
+    if (y === 0 || y === 13 || x === 0 || x === 19 || x === 9 || x === 10) return 'ink';
+    return x < 10 ? 'lamp0' : 'lamp1';
+  }
+  if (x < 4 || x > 15) return null;
+  if (x === 4 || x === 15) return 'ink';
+  return Math.floor((y - 14) / 8) % 2 === 0 ? 'zoneLine' : 'line';
+});
+
+/** A wooden house left to rot: boards missing, roof fallen in, the door hanging open. */
+const LOT = fromShape(100, 88, (x, y) => {
+  const weeds = 84 - (hash(x >> 1, 0, 8) % 9);
+  if (y >= weeds && hash(x, 1, 8) % 3 > 0) return y % 3 === 0 ? 'leafLight' : 'leafDark';
+
+  if (x >= 74 && x <= 82 && y < 16) {
+    return y < 2 || x === 74 || x === 82 ? 'ink' : (x + (y >> 2) * 3) % 6 === 0 || y % 4 === 0 ? 'wallDark' : 'roofDark';
+  }
+  const eaves = 40;
+  if (y < eaves) {
+    const slope = 13 - ((y - 8) * 13) / (eaves - 8);
+    const sag = Math.sin((x / 100) * Math.PI) * 2;
+    if (y < 8 + sag || x < slope || x > 99 - slope) return null;
+    const dx = (x - 47) / 17;
+    const dy = (y - 23) / 11;
+    const hole = dx * dx + dy * dy + (noise(x / 4, y / 4, 9) - 0.5) * 0.9;
+    if (hole < 1) return x % 11 < 2 ? 'trunk' : 'hole';
+    if (hole < 1.2 || y < 10 + sag || y >= eaves - 2) return 'ink';
+    const row = Math.floor(y / 5);
+    if (y % 5 === 0) return 'roofDark';
+    if ((x + row * 5) % 10 === 0) return 'roofDark';
+    const worn = hash(Math.floor((x + row * 5) / 10), row, 10) % 9;
+    return worn === 0 ? 'roofDark' : worn < 3 ? 'roofLight' : 'roof';
+  }
+
+  if (x < 7 || x > 92) return null;
+  if (x === 7 || x === 92 || y === 87) return 'ink';
+  if (y < eaves + 4) return 'wallDark';
+  if (x >= 18 && x <= 42 && y >= 50 && y <= 69) {
+    if (x < 20 || x > 40 || y < 52 || y > 67) return 'trunk';
+    // Two boards nailed across.
+    const first = y - 55 - (x - 20) * 0.2;
+    const second = y - 64 + (x - 20) * 0.12;
+    if ((first >= 0 && first < 4) || (second >= 0 && second < 3)) return 'sandDark';
+    return x === 30 ? 'trunk' : 'hole';
+  }
+  if (x >= 60 && x <= 80 && y >= 48) {
+    if (x < 62 || x > 78 || y < 50) return 'trunk';
+    // The door, swung half open.
+    if (x > 70 && y > 50 + (x - 70) * 0.5) return x === 71 ? 'ink' : x % 4 === 0 ? 'wallDark' : 'trunk';
+    return 'hole';
+  }
+  const board = Math.floor(y / 6);
+  if (y % 6 === 0 || (x + board * 17) % 34 === 0) return 'wallDark';
+  if (noise(x / 9, board * 3, 11) > 0.82) return 'hole';
+  return noise(x / 7, y / 2, 12) + x / 300 > 0.62 ? 'wall' : 'wallLight';
+});
+
+/** The organisers' base, behind wire. It must be recognisable at any distance. */
+const BASE = fromShape(232, 152, (x, y) => {
+  const wing = x < 56 ? x : x >= 176 ? 231 - x : null;
+  if (wing !== null) {
+    if (y < 72) return null;
+    if (wing % 28 < 3) return wing % 28 === 2 ? 'ink' : 'steel';
+    if (y < 80) return (x + y) % 6 === 0 || y === 76 ? 'wire' : null;
+    if (y < 82 || y > 149) return 'steel';
+    return (x + y) % 8 === 0 || (x - y + 160) % 8 === 0 ? 'wire' : null;
+  }
+  const across = x - 56;
+  if (y < 40) {
+    if (across === 20 || across === 21) return 'ink';
+    const wave = Math.round(Math.sin(across / 6) * 2);
+    if (across > 21 && across < 56 && y > 3 + wave && y < 24 + wave) {
+      return Math.abs(y - 13 - wave) < 3 ? 'line' : 'zoneLine';
+    }
+    return null;
+  }
+  if (across < 2 || across > 117 || y < 42 || y > 149) return 'ink';
+  if (y < 56) return y > 52 ? 'concreteDark' : 'concreteLight';
+  if (y >= 66 && y <= 86 && across >= 12 && across <= 107 && across % 32 >= 12) {
+    if (y < 68 || y > 84 || across % 32 < 14 || across % 32 > 29) return 'ink';
+    return across % 4 === 0 ? 'steel' : 'hole';
+  }
+  if (y >= 100 && across >= 36 && across <= 83) {
+    if (y < 102 || across < 38 || across > 81) return 'ink';
+    if (y < 112) return (across + y) % 16 < 8 ? 'line' : 'zoneLine';
+    if (across === 59 || across === 60) return 'ink';
+    return y % 9 === 0 ? 'ink' : 'steel';
+  }
+  // Rain streaks and joins between slabs.
+  if (y % 47 === 0 || across % 40 === 0) return 'concreteDark';
+  if (noise(across / 2, y / 22, 13) > 0.8) return 'concreteDark';
+  return across > 100 ? 'concreteDark' : across < 16 ? 'concreteLight' : 'concrete';
+});
+
+const twigs = (width: number, from: number, seed: number): Clump[] =>
+  Array.from({ length: 9 }, (_, i) => ({
+    x: ((i + 0.5) * width) / 9,
+    y: from + (hash(i, 0, seed) % 10),
+    radius: 5 + (hash(i, 1, seed) % 4),
+  }));
+
+/** Two crates pushed under branches. */
+const CACHE_LEAVES = [...twigs(72, 36, 14), { x: 12, y: 14, radius: 9 }, { x: 62, y: 20, radius: 9 }];
+const CACHE = fromShape(72, 46, (x, y) => {
+  const leaves = leavesAt(CACHE_LEAVES, x, y, 15);
+  if (leaves) return leaves;
+  const upper = x >= 20 && x <= 48 && y >= 3 && y < 20;
+  const lower = x >= 10 && x <= 64 && y >= 20;
+  if (!upper && !lower) return null;
+  const left = upper ? 20 : x < 38 ? 10 : 38;
+  const right = upper ? 48 : x < 38 ? 37 : 64;
+  const top = upper ? 3 : 20;
+  if (x === left || x === right || y === top) return 'ink';
+  if (x < left + 4 || x > right - 4 || y < top + 4) return 'sandDark';
+  return (y - top) % 6 === 0 ? 'ink' : hash(x >> 2, (y - top) / 6, 16) % 4 === 0 ? 'sandWet' : 'trunk';
+});
+
+const BUSH = [
+  ...twigs(68, 26, 17),
+  ...[14, 26, 38, 50].map((x, i) => ({ x, y: 14 + (i % 2) * 5, radius: 12 })),
+  { x: 22, y: 28, radius: 11 },
+  { x: 46, y: 29, radius: 11 },
+];
+const FOOD = fromShape(68, 44, (x, y) => {
+  const leaves = leavesAt(BUSH, x, y, 18);
+  const column = x >> 3;
+  const row = y >> 3;
+  const random = hash(column, row, 19);
+  const dx = (x & 7) - 2 - (random % 3);
+  const dy = (y & 7) - 2 - ((random >>> 4) % 3);
+  if (leaves && random % 5 < 2 && dx * dx + dy * dy < 5) return dx < 0 && dy < 0 ? 'line' : 'fruit';
+  return leaves;
+});
+
+const CLOSE_UPS: ReadonlyMap<Sprite, CloseUp> = new Map([
+  [SCENERY.trees[0], { sprite: broadleaf(11), width: 34, height: 46 }],
+  [SCENERY.trees[1], { sprite: broadleaf(23), width: 36, height: 48 }],
+  [SCENERY.trees[2], { sprite: conifer(31), width: 30, height: 58 }],
+  [SCENERY.trees[3], { sprite: broadleaf(47), width: 34, height: 44 }],
+  [SCENERY.trees[4], { sprite: conifer(53), width: 28, height: 54 }],
+  ...SCENERY.crags.map(
+    (small, i): [Sprite, CloseUp] => [small, { sprite: crag(60 + i * 11), width: 74, height: 58 }],
+  ),
+  [SCENERY.mound, { sprite: MOUND, width: 34, height: 10 }],
+  [SCENERY.stake, { sprite: STAKE, width: 3, height: 10 }],
+  [SCENERY.alarmStake, { sprite: ALARM_STAKE, width: 5, height: 16 }],
+  [SCENERY.lot, { sprite: LOT, width: 44, height: 39 }],
+  [SCENERY.base, { sprite: BASE, width: 122, height: 80 }],
+  [SCENERY.cache, { sprite: CACHE, width: 18, height: 11 }],
+  [SCENERY.food, { sprite: FOOD, width: 20, height: 13 }],
+]);
+
+export const closeUpOf = (small: Sprite): CloseUp =>
+  CLOSE_UPS.get(small) ?? { sprite: small, width: small.width, height: small.height };

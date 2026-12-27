@@ -16,6 +16,21 @@ export function nextTile({ x, y }: Position, direction: Direction): Position {
   }
 }
 
+/** The way someone faces after some quarter turns to the right. */
+export function turned(from: Direction, quarters: number): Direction {
+  const { length } = DIRECTIONS;
+  const index = DIRECTIONS.indexOf(from) + quarters;
+  return DIRECTIONS[((index % length) + length) % length] as Direction;
+}
+
+/** The way to face to have a place in view. */
+export function facingTowards(from: Position, to: Position): Direction {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? 'east' : 'west';
+  return dy > 0 ? 'south' : 'north';
+}
+
 /** Move a map cursor by one tile, or by a whole area, staying on the map. */
 export function moveCursor(from: Position, direction: Direction, byArea: boolean): Position {
   const { quadrants, quadrantTiles } = CONFIG.map;

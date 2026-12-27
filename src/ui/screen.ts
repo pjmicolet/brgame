@@ -5,6 +5,9 @@ export const BOTTOM_BAR_HEIGHT = 32;
 /** Bottom edge of the world view. It runs behind the top bar, but only starts being visible below it. */
 export const VIEW_HEIGHT = SCREEN.height - BOTTOM_BAR_HEIGHT;
 
+/** The framed first-person view. */
+export const WINDOW = { left: 8, top: 8, width: 240, height: 120 } as const;
+
 /** Ground pixels along each side of a tile. */
 export const TILE = 16;
 

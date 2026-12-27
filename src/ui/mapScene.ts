@@ -20,7 +20,8 @@ import {
 } from '../sim/index.ts';
 import { directionOf, letterOf, WalkKeys } from './controls.ts';
 import { activeQuadrants, riskOf } from './danger.ts';
-import { DIRECTIONS, moveCursor, nextTile } from './directions.ts';
+import { DIRECTIONS, facingTowards, moveCursor, nextTile, turned } from './directions.ts';
+import { drawFirstPerson } from './firstPerson.ts';
 import { paintGround } from './ground.ts';
 import { wrapText } from './glyphs.ts';
 import { drawHud, MESSAGE_LINES, MESSAGE_WIDTH, type MapMenu, type Menu } from './hud.ts';
@@ -68,7 +69,11 @@ const MENU_KEYS: Readonly<Record<Menu['type'], string | null>> = {
   bag: 'B',
   danger: null,
   note: null,
+  look: 'F',
 };
+
+/** Quarter turns to the right for each direction key while looking around. */
+const TURNS: Readonly<Record<Direction, number>> = { north: 0, east: 1, south: 2, west: -1 };
 
 interface Walk {
   from: Position;
@@ -108,6 +113,8 @@ export class MapScene extends Phaser.Scene {
   private night = 0;
   private palette!: Palette;
   private paletteKey = '';
+  /** What the first-person view last showed. Empty when it is not open. */
+  private lookKey = '';
 
   constructor() {
     super('map');
@@ -148,9 +155,7 @@ export class MapScene extends Phaser.Scene {
     this.updateWalk(delta);
     this.updatePalette(time, delta);
 
-    drawWorld(this.viewPixels, this.world, this.walker(), this.palette);
-    this.view.context.putImageData(this.viewImage, 0, 0);
-    this.view.refresh();
+    this.drawView();
 
     const blink = Math.floor(time / BLINK_MS) % 2 === 0;
     if (this.hudIsStale || (this.isFlashing() && blink !== this.blink)) {
@@ -171,9 +176,26 @@ export class MapScene extends Phaser.Scene {
     }
   }
 
+  private drawView(): void {
+    if (this.menu?.type === 'look') {
+      const { facing } = this.menu;
+      // Nothing moves in this view but the water, so it only needs drawing now and then.
+      const key = `${this.paletteKey}/${facing}`;
+      if (key === this.lookKey) return;
+      this.lookKey = key;
+      drawFirstPerson(this.viewPixels, this.world, this.player.position, facing, this.palette);
+    } else {
+      this.lookKey = '';
+      drawWorld(this.viewPixels, this.world, this.walker(), this.palette);
+    }
+    this.view.context.putImageData(this.viewImage, 0, 0);
+    this.view.refresh();
+  }
+
   private isFlashing(): boolean {
-    const isOnMap = this.menu?.type === 'map' || this.menu?.type === 'note';
-    return isOnMap || isStarving(this.player, this.state.time);
+    const type = this.menu?.type;
+    const flashes = type === 'map' || type === 'note' || type === 'look';
+    return flashes || isStarving(this.player, this.state.time);
   }
 
   private addCanvas(key: string, width: number, height: number): Phaser.Textures.CanvasTexture {
@@ -237,6 +259,12 @@ export class MapScene extends Phaser.Scene {
       this.openMenu({ type: 'sleep', hours });
     } else if (isRepeat) {
       return;
+    } else if (menu.type === 'look' && direction) {
+      this.openMenu({ ...menu, facing: turned(menu.facing, TURNS[direction]) });
+    } else if (menu.type === 'look' && (isConfirm || code === 'Escape' || key === MENU_KEYS.look)) {
+      this.facing = menu.facing;
+      this.openMenu(null);
+      this.messageFor = MESSAGE_MS;
     } else if (menu.type === 'sleep' && isConfirm) {
       this.openMenu(null);
       this.attempt({ type: 'sleep', hours: menu.hours });
@@ -319,6 +347,7 @@ export class MapScene extends Phaser.Scene {
         // Do not leave an old result on screen if there is nothing to say about this one.
         this.say('');
         this.accept(action, result);
+        this.lookAround(result);
         this.night = this.isNight() ? 1 : 0;
       },
       onComplete: () => {
@@ -360,6 +389,18 @@ export class MapScene extends Phaser.Scene {
     if (message) this.say(message);
   }
 
+  /** Show what a scan saw, unless something came of it that the player should see from outside. */
+  private lookAround({ state, events }: Extract<StepResult, { ok: true }>): void {
+    const own = playerEvents(state, events);
+    const [scan] = own;
+    if (scan?.type !== 'scanned' || own.length > 1 || state.outcome !== null) return;
+    const found = scan.discovered;
+    const first = visibleSites(state, state.playerId).find(({ id }) => found.includes(id));
+    const { position } = this.player;
+    const facing = first ? facingTowards(position, first.position) : this.facing;
+    this.openMenu({ type: 'look', facing, found });
+  }
+
   private say(message: string): void {
     this.message = wrapText(message, MESSAGE_WIDTH);
     this.messageFor = MESSAGE_MS;
@@ -369,7 +410,8 @@ export class MapScene extends Phaser.Scene {
   // Animation
 
   private updateMessage(delta: number): void {
-    if (this.message.length === 0) return;
+    // While looking around, what was seen stays up for as long as the player looks.
+    if (this.message.length === 0 || this.menu?.type === 'look') return;
     this.messageFor -= delta;
     if (this.messageFor > 0) return;
     this.message = this.message.slice(MESSAGE_LINES);

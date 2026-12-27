@@ -5,6 +5,8 @@
  * World units are ground pixels: x grows east and y grows south. Screen y grows downwards.
  */
 
+import type { Direction } from '../sim/index.ts';
+
 export interface Lens {
   /** Screen column straight ahead of the camera. */
   centreX: number;
@@ -73,4 +75,25 @@ export function toGround(lens: Lens, camera: Camera, screen: Point): Point | nul
     x: camera.x + (screen.x - lens.centreX) / scaleAtDepth(lens, depth),
     y: camera.y - depth,
   };
+}
+
+/** Where a point is for someone looking one way: how far in front, and how far to the right. */
+export interface Sighting {
+  depth: number;
+  across: number;
+}
+
+/** Which way is forwards on the ground for each way of facing. Right is a quarter turn on. */
+export const FORWARDS: Readonly<Record<Direction, Point>> = {
+  north: { x: 0, y: -1 },
+  east: { x: 1, y: 0 },
+  south: { x: 0, y: 1 },
+  west: { x: -1, y: 0 },
+};
+
+export function sightingOf(eye: Camera, facing: Direction, ground: Point): Sighting {
+  const { x: forwardX, y: forwardY } = FORWARDS[facing];
+  const dx = ground.x - eye.x;
+  const dy = ground.y - eye.y;
+  return { depth: dx * forwardX + dy * forwardY, across: dy * forwardX - dx * forwardY };
 }

@@ -13,7 +13,7 @@ export interface Prop {
 /** Everything standing on the island, listed per row of tiles and from north to south in each. */
 export type Scenery = readonly (readonly Prop[])[];
 
-const SITE_SPRITES: Readonly<Record<VisibleSite['kind'], Sprite>> = {
+export const SITE_SPRITES: Readonly<Record<VisibleSite['kind'], Sprite>> = {
   lot: SCENERY.lot,
   base: SCENERY.base,
   cache: SCENERY.cache,

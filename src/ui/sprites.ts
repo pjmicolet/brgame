@@ -24,7 +24,7 @@ function fromText(rows: readonly string[], key: Readonly<Record<string, ColourNa
 }
 
 /** Compute a sprite pixel by pixel. */
-function fromShape(
+export function fromShape(
   width: number,
   height: number,
   ink: (x: number, y: number) => ColourName | null,

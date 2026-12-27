@@ -1,5 +1,6 @@
-import { CONFIG, type Direction, type Position } from '../sim/index.ts';
-import { seaInk, type Ground } from './ground.ts';
+import type { Direction, Position } from '../sim/index.ts';
+import { isBesideClosed, isNearBoundary } from './closedZones.ts';
+import { openSeaInk, type Ground } from './ground.ts';
 import { hash } from './noise.ts';
 import { hazeLevel, INK, PALETTE_SIZE, type Palette } from './palette.ts';
 import { depthOfRow, lensThrough, scaleAtDepth, toScreen, type Camera, type Point } from './projection.ts';
@@ -99,34 +100,6 @@ function drawSky(target: Uint32Array, palette: Palette): void {
   }
 }
 
-/** Size of the repeating patch of open sea shown beyond the edge of the map. */
-const PATCH = 128;
-const OPEN_SEA = Uint8Array.from({ length: PATCH * PATCH }, (_, i) =>
-  seaInk(i % PATCH, Math.floor(i / PATCH), 255),
-);
-
-const QUADRANT = CONFIG.map.quadrantTiles * TILE;
-
-const isClosedAt = (closed: readonly boolean[], x: number, y: number): boolean => {
-  const { quadrants } = CONFIG.map;
-  const column = Math.floor(x / QUADRANT);
-  const row = Math.floor(y / QUADRANT);
-  const onMap = column >= 0 && column < quadrants && row >= 0 && row < quadrants;
-  return onMap && closed[row * quadrants + column] === true;
-};
-
-/** Whether a closed zone lies within `reach` ground pixels of a point on a quadrant boundary. */
-const isBesideClosed = (closed: readonly boolean[], x: number, y: number, reach = 1): boolean =>
-  isClosedAt(closed, x - reach, y - reach) ||
-  isClosedAt(closed, x + reach, y - reach) ||
-  isClosedAt(closed, x - reach, y + reach) ||
-  isClosedAt(closed, x + reach, y + reach);
-
-const isNearBoundary = (value: number, reach: number): boolean => {
-  const inside = value & (QUADRANT - 1);
-  return inside < reach || inside >= QUADRANT - reach;
-};
-
 /** One straight run of ground samples per screen row, as Mode 7 did. */
 function drawGround(
   target: Uint32Array,
@@ -154,7 +127,7 @@ function drawGround(
       let ink =
         rowOnMap && column >= 0 && column < width
           ? pixels[row * width + column]
-          : OPEN_SEA[(groundY & (PATCH - 1)) * PATCH + (whole & (PATCH - 1))];
+          : openSeaInk(whole, groundY);
       if ((rowOnLine || isNearBoundary(whole, lineReach)) && (ink as number) > INK.foam1) {
         if (isBesideClosed(closed, whole, groundY, lineReach)) ink = INK.zoneLine;
       }
