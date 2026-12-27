@@ -74,6 +74,29 @@ Two halves, each solvable by exploring, by skill, or by recruiting the right per
 - Age trades health against skill: younger is healthier, older is more skilled.
 - Power during a run comes from items, knowledge and allies.
 
+### Cast and relations
+
+- Contestants are adults (18+) of mixed age and sex. Most are strangers.
+- About a third have a tie to someone else on the island (tune): family, partner, ex, friend, coworker or rival.
+- Ties are mostly pairs, sometimes a group of three. The player starts with none.
+- Tied contestants who like each other look for one another, travel together and fight together, so an
+  encounter can be against 2-3 people. Exes and rivals may do the opposite.
+
+### Inspect
+
+- Ties are never shown automatically. The player must inspect someone, from a distance or in an encounter.
+- Inspecting takes time and can be noticed. It shows apparent age, condition and visible gear, plus
+  clues to a tie (matching rings, a shared surname, the way two people stand together).
+- Clues can be incomplete. Survival helps at a distance, Conversation when talking. Belongings can also reveal ties.
+
+### Consequences of a death
+
+- Someone tied to the victim may grieve, leave, refuse to fight or turn on the killer, depending on the tie.
+  Allies without a tie react more mildly, through trust and fear.
+- They only blame the player if they saw it or find evidence. Otherwise they learn of the death, but not
+  the killer, from the dawn announcement.
+- Recruiting one half of a pair makes the other easier to recruit. Harming one makes the other an enemy.
+
 ## Presentation
 
 2D, 16-bit pixel style, between Dragon Quest and Final Fantasy. Placeholder art until artists are discussed.
@@ -82,4 +105,5 @@ Two halves, each solvable by exploring, by skill, or by recruiting the right per
 
 - What does sanity do at low levels?
 - Can an ally betray the player while they sleep?
-- Tone and age range of the contestants.
+- Overall tone: how dark, and how much humour?
+- Can the player lie about a death, and be caught?
