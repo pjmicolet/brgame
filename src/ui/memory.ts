@@ -1,5 +1,5 @@
 import type { ContestantEvent, Position, Ticks, VisibleSite } from '../sim/index.ts';
-import { noteAt, putNote, type MapNotes, type SeenNote } from './notes.ts';
+import { noteAt, putNote, removeNote, type MapNotes, type SeenNote } from './notes.ts';
 
 /** Where the player was when something happened, and the places they know of afterwards. */
 export interface Moment {
@@ -49,8 +49,8 @@ function noteSearch(
 ): MapNotes {
   const site = sites.find(({ position }) => position.x === place.x && position.y === place.y);
   const before = noteAt(notes, place, 'automatic');
-  // Ordinary ground is only worth a note if it gave, or used to give, something.
-  if (!site && !before && !found && !pickedClean) return notes;
+  // Ordinary ground is only worth a note while it is known to have nothing left.
+  if (!site && !pickedClean) return removeNote(notes, place, 'automatic');
   const lastSearch: SeenNote['lastSearch'] = found
     ? 'found'
     : pickedClean

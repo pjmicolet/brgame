@@ -3,7 +3,9 @@ import {
   isAlive,
   isStarving,
   quadrantAt,
+  tiredness,
   visibleSites,
+  type Contestant,
   type ContestantEvent,
   type DeathCause,
   type GameEvent,
@@ -46,7 +48,20 @@ export function describeStep(
   if (was && is && isAlive(is) && isStarving(is, after.time) && !isStarving(was, before.time)) {
     sentences.push('You are starving. Eat something soon.');
   }
+  if (was && is && isAlive(is)) sentences.push(describeTiredness(was, is));
   return sentences.filter((sentence) => sentence !== '').join(' ');
+}
+
+/** Shares of the way to collapsing at which the player is warned, the most urgent first. */
+const TIREDNESS_WARNINGS = [
+  { from: 0.9, text: 'You can barely stand. Sleep now, or you will drop where you are.' },
+  { from: 0.7, text: 'Your eyes keep closing. You need to sleep soon.' },
+] as const;
+
+/** Said once each time the player gets tired enough for it. */
+function describeTiredness(was: Contestant, is: Contestant): string {
+  const reached = TIREDNESS_WARNINGS.find(({ from }) => tiredness(is) >= from);
+  return reached && tiredness(was) < reached.from ? reached.text : '';
 }
 
 function describeEvent(event: ContestantEvent, after: GameState): string {

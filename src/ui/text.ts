@@ -78,30 +78,26 @@ const PLACES: Readonly<Record<SeenNote['kind'], string>> = {
   lot: 'Building',
   cache: 'Hidden cache',
   food: 'Food supply',
-  ground: 'Wild food',
+  ground: 'Open ground',
   base: 'The base',
 };
 
 /** What the player remembers of a place, on one line: naming what they took if there is room. */
 export function describeSeen({ kind, taken, lastSearch }: SeenNote, width: number): string {
-  const outcome = describeSearch(kind, lastSearch, taken.length > 0);
+  const outcome = describeSearch(lastSearch, taken.length > 0);
   if (taken.length === 0) return `${PLACES[kind]}. ${outcome}`;
-  const tell = (what: string) => `${PLACES[kind]}. Took ${what}. ${outcome}`.trim();
+  const tell = (what: string) => `${PLACES[kind]}. Took ${what}. ${outcome}`;
   const named = tell(countTypes(taken).join(', ').toLowerCase());
   if (textWidth(named) <= width) return named;
   return tell(taken.length === 1 ? 'something' : `${taken.length} things`);
 }
 
-function describeSearch(
-  kind: SeenNote['kind'],
-  lastSearch: SeenNote['lastSearch'],
-  tookSome: boolean,
-): string {
+function describeSearch(lastSearch: SeenNote['lastSearch'], tookSome: boolean): string {
   switch (lastSearch) {
     case 'never':
       return 'Not searched yet.';
     case 'found':
-      return kind === 'ground' ? '' : 'Maybe more.';
+      return 'Maybe more.';
     case 'nothing':
       return tookSome ? 'No more found.' : 'Found nothing.';
     case 'picked-clean':

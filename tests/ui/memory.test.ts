@@ -91,7 +91,7 @@ describe('automatic notes', () => {
     expect(much && describeSeen(much, 194)).toBe('Building. Took 4 things. No more found.');
   });
 
-  it('record hidden places when they come to light, and wild food', () => {
+  it('record hidden places when they come to light, and ground while it is picked clean', () => {
     const there = { x: 7, y: 5 };
     const cache = { id: CACHE, kind: 'cache', position: there } as const;
     const scan: ContestantEvent = { type: 'scanned', contestantId: 0, discovered: [CACHE] };
@@ -100,11 +100,11 @@ describe('automatic notes', () => {
     expect(notes).toMatchObject([{ place: there, kind: 'cache', lastSearch: 'never', seenAt: 30 }]);
 
     const plants = { kind: 'food', type: 'wild-plants', owner: null };
-    expect(remember(NO_NOTES, [searched({ found: plants })], moment)).toMatchObject([
-      { place: here, kind: 'ground', taken: ['wild-plants'] },
-    ]);
-    expect(remember(NO_NOTES, [searched({ pickedClean: true })], moment)).toHaveLength(1);
+    expect(remember(NO_NOTES, [searched({ found: plants })], moment)).toEqual([]);
     expect(remember(NO_NOTES, [searched({})], moment)).toEqual([]);
+    const picked = remember(NO_NOTES, [searched({ pickedClean: true })], moment);
+    expect(picked).toMatchObject([{ place: here, kind: 'ground', lastSearch: 'picked-clean' }]);
+    expect(remember(picked, [searched({ found: plants })], moment)).toEqual([]);
   });
 
   it('do not depend on contents the player has not seen', () => {

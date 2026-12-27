@@ -55,6 +55,23 @@ describe('messages', () => {
     expect(tell(game({ departsAt: HOUR }), { type: 'rest' })).toMatch(/still inside/);
   });
 
+  it('warns once when collapse is getting close, and again when it is imminent', () => {
+    let state = game({ fatigue: (CONFIG.sleep.exhaustedAfterHours - 9) * HOUR });
+    const warnings: string[] = [];
+    for (let hours = 0; hours < 9; hours++) {
+      const result = step(state, { type: 'rest' });
+      if (!result.ok) throw new Error(result.reason);
+      const text = describeStep(state, result.state, result.events);
+      if (/eyes|stand|collapse/.test(text)) warnings.push(text);
+      if (/collapse/.test(text)) break;
+      state = result.state;
+    }
+    expect(warnings).toHaveLength(3);
+    expect(warnings[0]).toMatch(/need to sleep soon/);
+    expect(warnings[1]).toMatch(/barely stand/);
+    expect(warnings[2]).not.toMatch(/eyes|barely/);
+  });
+
   it('explains a collapse, and warns once when starvation begins', () => {
     const tired = game({ fatigue: (CONFIG.sleep.exhaustedAfterHours - 0.5) * HOUR });
     expect(tell(tired, { type: 'rest' })).toMatch(/collapse from exhaustion\. You wake/);
