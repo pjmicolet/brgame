@@ -49,6 +49,10 @@ const SWATCHES = {
 
   line: [0xf8f0d8, 0xb0b8d8],
   lineDark: [0x485030],
+  /** Boundary of a zone that is closed now, and the lamps on its stakes. */
+  zoneLine: [0xf82828, 0xf83840],
+  lamp0: [0x701018, 0x500818],
+  lamp1: [0x701018, 0x500818],
   /** Marks on the ground around the tile the player stands on. */
   tileMark: [0xf8f8f8, 0xc0c8f0],
   tileBlocked: [0xe83030, 0xe04050],
@@ -101,6 +105,7 @@ export const INK = Object.fromEntries(NAMES.map((name, index) => [name, index]))
 const CYCLES: readonly { inks: readonly number[]; day: number; night: number }[] = [
   { inks: [INK.wave0, INK.wave1, INK.wave2], day: 0x5090c8, night: 0x203870 },
   { inks: [INK.foam0, INK.foam1], day: 0x90c8e0, night: 0x4868a0 },
+  { inks: [INK.lamp0, INK.lamp1], day: 0xf8f860, night: 0xf8f860 },
 ];
 /** Frames before the cycles above repeat. */
 export const CYCLE_FRAMES = 6;

@@ -14,6 +14,8 @@ import {
   type Position,
 } from '../sim/index.ts';
 import { directionOf, WalkKeys } from './controls.ts';
+import { activeQuadrants, stepNeedsWarning } from './danger.ts';
+import { DIRECTIONS, nextTile } from './directions.ts';
 import { paintGround } from './ground.ts';
 import { drawHud, type Menu } from './hud.ts';
 import { createPalette, CYCLE_FRAMES, type Palette } from './palette.ts';
@@ -35,6 +37,8 @@ const MESSAGE_MS = 5000;
 const NIGHTFALL_MS = 1200;
 const NIGHTFALL_STEPS = 8;
 const WATER_FRAME_MS = 320;
+/** Time that anything flashing on a menu stays in one colour. */
+const BLINK_MS = 400;
 const USUAL_SLEEP_HOURS = 8;
 
 /** Where on a tile someone stands, in ground pixels from its north-west corner. */
@@ -44,6 +48,14 @@ const ACTION_KEYS: Readonly<Record<string, Action>> = {
   KeyE: { type: 'search' },
   KeyF: { type: 'scan' },
   KeyR: { type: 'rest' },
+};
+
+/** The key that opened a menu also closes it. */
+const MENU_KEYS: Readonly<Record<Menu['type'], string | null>> = {
+  help: 'KeyH',
+  sleep: 'KeyT',
+  map: 'KeyM',
+  danger: null,
 };
 
 interface Walk {
@@ -77,6 +89,7 @@ export class MapScene extends Phaser.Scene {
   private message = '';
   private messageFor = 0;
   private hudIsStale = true;
+  private blink = false;
 
   private night = 0;
   private palette!: Palette;
@@ -92,6 +105,7 @@ export class MapScene extends Phaser.Scene {
     this.world = {
       ground: paintGround(map),
       scenery: placeScenery(map, visibleSites(this.state)),
+      closed: activeQuadrants(this.state),
     };
     this.night = this.isNight() ? 1 : 0;
 
@@ -121,9 +135,12 @@ export class MapScene extends Phaser.Scene {
     this.view.context.putImageData(this.viewImage, 0, 0);
     this.view.refresh();
 
-    if (this.hudIsStale) {
+    const blink = Math.floor(time / BLINK_MS) % 2 === 0;
+    if (this.hudIsStale || (this.menu?.type === 'map' && blink !== this.blink)) {
+      this.blink = blink;
       const { state, player, message, menu } = this;
-      drawHud(this.hud.context, { state, player, message, menu });
+      const { ground } = this.world;
+      drawHud(this.hud.context, { state, player, message, menu, ground, blink });
       this.hud.refresh();
       this.hudIsStale = false;
     }
@@ -164,6 +181,7 @@ export class MapScene extends Phaser.Scene {
     const action = ACTION_KEYS[code];
     if (action) this.spendTime(action);
     else if (code === 'KeyH') this.openMenu({ type: 'help' });
+    else if (code === 'KeyM') this.openMenu({ type: 'map' });
     else if (code === 'KeyT') {
       const hours = Math.min(USUAL_SLEEP_HOURS, CONFIG.actions.maxSleepHours);
       this.openMenu({ type: 'sleep', hours });
@@ -182,7 +200,10 @@ export class MapScene extends Phaser.Scene {
     } else if (menu.type === 'sleep' && isConfirm) {
       this.openMenu(null);
       this.spendTime({ type: 'sleep', hours: menu.hours });
-    } else if (code === 'Escape' || code === (menu.type === 'help' ? 'KeyH' : 'KeyT') || isConfirm) {
+    } else if (menu.type === 'danger' && isConfirm) {
+      this.openMenu(null);
+      this.startWalk(menu.direction, 0);
+    } else if (code === 'Escape' || code === MENU_KEYS[menu.type]) {
       this.openMenu(null);
     }
   }
@@ -211,6 +232,8 @@ export class MapScene extends Phaser.Scene {
       easeParams: [5],
       yoyo: true,
       onYoyo: () => {
+        // Do not leave an old result on screen if there is nothing to say about this one.
+        this.say('');
         this.accept(result);
         this.night = this.isNight() ? 1 : 0;
       },
@@ -236,6 +259,7 @@ export class MapScene extends Phaser.Scene {
 
   private accept({ state, events }: Extract<ReturnType<typeof step>, { ok: true }>): void {
     this.state = state;
+    this.world.closed = activeQuadrants(state);
     this.hudIsStale = true;
     const messages = events
       .filter((event) => !('contestantId' in event) || event.contestantId === state.playerId)
@@ -278,7 +302,13 @@ export class MapScene extends Phaser.Scene {
     }
     if (this.busy || this.menu || this.blockedFor > 0) return;
     const direction = this.walkKeys.next();
-    if (direction) this.startWalk(direction, spare);
+    if (!direction) return;
+    if (isAlive(this.player) && stepNeedsWarning(this.state, this.player, direction)) {
+      this.facing = direction;
+      this.openMenu({ type: 'danger', direction });
+    } else {
+      this.startWalk(direction, spare);
+    }
   }
 
   private walker(): Walker {
@@ -298,15 +328,9 @@ export class MapScene extends Phaser.Scene {
     };
   }
 
-  private blockedSides({ x, y }: Position): Direction[] {
+  private blockedSides(tile: Position): Direction[] {
     const { map } = this.state;
-    const sides: readonly [Direction, Position][] = [
-      ['north', { x, y: y - 1 }],
-      ['east', { x: x + 1, y }],
-      ['south', { x, y: y + 1 }],
-      ['west', { x: x - 1, y }],
-    ];
-    return sides.filter(([, next]) => !isWalkable(terrainAt(map, next))).map(([side]) => side);
+    return DIRECTIONS.filter((side) => !isWalkable(terrainAt(map, nextTile(tile, side))));
   }
 
   private updatePalette(time: number, delta: number): void {

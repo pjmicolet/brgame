@@ -1,86 +1,102 @@
 import {
   actionCost,
   clockAt,
-  CONFIG,
+  isInActiveZone,
+  tiredness,
   type Action,
   type Contestant,
+  type Direction,
   type GameState,
 } from '../sim/index.ts';
+import { drawBox, LEFT, LINE, RIGHT, UI } from './box.ts';
+import { zoneStatus } from './danger.ts';
 import { drawText, textWidth } from './font.ts';
+import { nextTile } from './directions.ts';
+import type { Ground } from './ground.ts';
+import { drawIslandMap } from './islandMap.ts';
 import { BOTTOM_BAR_HEIGHT, SCREEN, TOP_BAR_HEIGHT, VIEW_HEIGHT } from './screen.ts';
 import { formatDuration, formatTime, quadrantName } from './text.ts';
 
-const WHITE = '#f8f8f8';
-const GREY = '#a0a0b0';
-const DIM = '#606070';
-const BLACK = '#000000';
-const RED = '#e04840';
-const GREEN = '#58b848';
-const AMBER = '#e0a838';
-const BLUE = '#88a8f8';
-const EMPTY = '#383840';
-
-const LEFT = 8;
-const RIGHT = SCREEN.width - LEFT;
-const LINE = 12;
-
 type Context = CanvasRenderingContext2D;
 
-export type Menu = { type: 'help' } | { type: 'sleep'; hours: number };
+export type Menu = { type: 'help' } | { type: 'sleep'; hours: number } | { type: 'map' } | { type: 'danger'; direction: Direction };
 
 export interface HudModel {
   state: GameState;
   player: Contestant;
   message: string;
   menu: Menu | null;
+  ground: Ground;
+  /** Alternates while a menu is open, for anything that flashes. */
+  blink: boolean;
 }
 
-export function drawHud(context: Context, { state, player, message, menu }: HudModel): void {
+export function drawHud(context: Context, { state, player, message, menu, ground, blink }: HudModel): void {
   context.clearRect(0, 0, SCREEN.width, SCREEN.height);
+  if (menu?.type === 'map') {
+    drawIslandMap(context, state, player, ground, blink);
+    return;
+  }
   drawStatus(context, state, player);
-  drawMessage(context, message, state.seed);
+  drawMessage(context, message);
   if (menu?.type === 'help') drawHelp(context, state, player);
   if (menu?.type === 'sleep') drawSleep(context, state, player, menu.hours);
+  if (menu?.type === 'danger') drawDanger(context, state, player, menu.direction);
 }
 
 function drawStatus(context: Context, state: GameState, player: Contestant): void {
   drawBox(context, 0, 0, SCREEN.width, TOP_BAR_HEIGHT);
   const { day, isNight } = clockAt(state.time);
   let y = 7;
-  let x = drawText(context, `Day ${day}`, LEFT, y, WHITE) + 8;
-  x = drawText(context, formatTime(state.time), x, y, WHITE) + 8;
+  let x = drawText(context, `Day ${day}`, LEFT, y, UI.white) + 8;
+  x = drawText(context, formatTime(state.time), x, y, UI.white) + 8;
   drawSkyIcon(context, x, y, isNight);
-  drawText(context, isNight ? 'Night' : 'Daylight', x + 11, y, isNight ? BLUE : AMBER);
+  drawText(context, isNight ? 'Night' : 'Daylight', x + 11, y, isNight ? UI.blue : UI.amber);
   const place = `Area ${quadrantName(player.position)}`;
-  drawText(context, place, RIGHT - textWidth(place), y, WHITE);
+  const placeLeft = RIGHT - textWidth(place);
+  drawText(context, place, placeLeft, y, UI.white);
+  const warning = ZONE_WARNINGS[zoneStatus(state, player.position)];
+  if (warning) drawTag(context, warning, placeLeft - 5, y);
 
   y += LINE;
-  const { health, maxHealth, fatigue } = player;
-  x = drawText(context, 'Health', LEFT, y, GREY) + 4;
+  const { health, maxHealth } = player;
+  x = drawText(context, 'Health', LEFT, y, UI.grey) + 4;
   const share = health / maxHealth;
-  x = drawBar(context, x, y, share, share > 0.5 ? GREEN : share > 0.25 ? AMBER : RED) + 4;
-  drawText(context, String(health), x, y, WHITE);
+  x = drawBar(context, x, y, share, share > 0.5 ? UI.green : share > 0.25 ? UI.amber : UI.red) + 4;
+  drawText(context, String(health), x, y, UI.white);
 
-  const limit = CONFIG.sleep.exhaustedAfterHours * CONFIG.time.ticksPerHour;
-  const tiredness = Math.min(1, fatigue / limit);
+  const tired = tiredness(player);
   const barLeft = RIGHT - BAR_WIDTH;
-  drawBar(context, barLeft, y, tiredness, tiredness < 1 ? BLUE : RED);
-  drawText(context, 'Tired', barLeft - 4 - textWidth('Tired'), y, GREY);
+  drawBar(context, barLeft, y, tired, tired < 1 ? UI.blue : UI.red);
+  drawText(context, 'Tired', barLeft - 4 - textWidth('Tired'), y, UI.grey);
 }
 
-function drawMessage(context: Context, message: string, seed: number): void {
+const ZONE_WARNINGS = {
+  open: null,
+  announced: 'Closes at dawn',
+  active: 'Closed area',
+  both: 'Closed area',
+} as const;
+
+/** Black text on a bright strip that ends at `right`. */
+function drawTag(context: Context, text: string, right: number, y: number): void {
+  const width = textWidth(text) + 6;
+  context.fillStyle = UI.amber;
+  context.fillRect(right - width, y - 2, width, 11);
+  drawText(context, text, right - width + 3, y, UI.black);
+}
+
+function drawMessage(context: Context, message: string): void {
   drawBox(context, 0, VIEW_HEIGHT, SCREEN.width, BOTTOM_BAR_HEIGHT);
-  drawText(context, message, LEFT, VIEW_HEIGHT + 7, WHITE);
-  drawKeys(context, 'E search  F look  R rest  T sleep  H help', VIEW_HEIGHT + 7 + LINE);
-  const name = String(seed);
-  drawText(context, name, RIGHT - textWidth(name), VIEW_HEIGHT + 7 + LINE, DIM);
+  drawText(context, message, LEFT, VIEW_HEIGHT + 7, UI.white);
+  drawKeys(context, 'E search  F look  R rest  T sleep  M map  H help', VIEW_HEIGHT + 7 + LINE);
 }
 
 /** Text where single capital letters are keys, picked out in white. */
 function drawKeys(context: Context, text: string, y: number): void {
   let x = LEFT;
   for (const word of text.split(' ')) {
-    x = drawText(context, `${word} `, x, y, /^[A-Z]$/.test(word) ? WHITE : GREY);
+    x = drawText(context, `${word} `, x, y, /^[A-Z]$/.test(word) ? UI.white : UI.grey);
   }
 }
 
@@ -92,20 +108,40 @@ function drawHelp(context: Context, state: GameState, player: Contestant): void 
     ['F', 'Look around', cost({ type: 'scan' })],
     ['R', 'Rest', cost({ type: 'rest' })],
     ['T', 'Sleep', 'you choose'],
+    ['M', 'Look at the map', 'no time'],
     ['H', 'Close this', ''],
   ];
   const box = { x: 20, y: 48, width: 216, height: 26 + (lines.length + 1) * LINE };
   drawBox(context, box.x, box.y, box.width, box.height);
   let y = box.y + 9;
   for (const [keys, use, time] of lines) {
-    drawText(context, keys, box.x + 10, y, WHITE);
-    drawText(context, use, box.x + 84, y, GREY);
-    drawText(context, time, box.x + box.width - 10 - textWidth(time), y, GREY);
+    drawText(context, keys, box.x + 10, y, UI.white);
+    drawText(context, use, box.x + 84, y, UI.grey);
+    drawText(context, time, box.x + box.width - 10 - textWidth(time), y, UI.grey);
     y += LINE;
   }
   y += 6;
-  drawText(context, 'Island', box.x + 10, y, GREY);
-  drawText(context, `?seed=${state.seed}`, box.x + 84, y, WHITE);
+  drawText(context, 'Island', box.x + 10, y, UI.grey);
+  drawText(context, `?seed=${state.seed}`, box.x + 84, y, UI.white);
+}
+
+function drawDanger(
+  context: Context,
+  state: GameState,
+  player: Contestant,
+  direction: Direction,
+): void {
+  const target = nextTile(player.position, direction);
+  const isClosed = isInActiveZone(state, target);
+  const danger = isClosed ? 'is a closed area.' : 'closes before you get there.';
+  const box = { x: 36, y: 68, width: 184, height: 62 };
+  drawBox(context, box.x, box.y, box.width, box.height);
+  const centre = (text: string, y: number, colour: string) =>
+    drawText(context, text, Math.round(box.x + (box.width - textWidth(text)) / 2), y, colour);
+  centre(`${quadrantName(target)} ${danger}`, box.y + 9, UI.red);
+  centre('Your collar will kill you there.', box.y + 21, UI.white);
+  centre('Esc to stay back', box.y + 34, UI.white);
+  centre('Enter to walk in anyway', box.y + 46, UI.grey);
 }
 
 function drawSleep(context: Context, state: GameState, player: Contestant, hours: number): void {
@@ -113,31 +149,20 @@ function drawSleep(context: Context, state: GameState, player: Contestant, hours
   drawBox(context, box.x, box.y, box.width, box.height);
   const centre = (text: string, y: number, colour: string) =>
     drawText(context, text, Math.round(box.x + (box.width - textWidth(text)) / 2), y, colour);
-  centre('Sleep for how long?', box.y + 9, GREY);
-  centre(`<  ${hours} ${hours === 1 ? 'hour' : 'hours'}  >`, box.y + 22, WHITE);
+  centre('Sleep for how long?', box.y + 9, UI.grey);
+  centre(`<  ${hours} ${hours === 1 ? 'hour' : 'hours'}  >`, box.y + 22, UI.white);
   const wakeTime = state.time + actionCost(player, { type: 'sleep', hours });
-  centre(`You would wake around ${formatTime(wakeTime)}`, box.y + 34, GREY);
-  centre('Enter to sleep, Esc to stay up', box.y + 46, GREY);
-}
-
-function drawBox(context: Context, x: number, y: number, width: number, height: number): void {
-  context.fillStyle = BLACK;
-  context.fillRect(x, y, width, height);
-  context.fillStyle = WHITE;
-  // Corners are left out to round the border.
-  context.fillRect(x + 3, y + 1, width - 6, 2);
-  context.fillRect(x + 3, y + height - 3, width - 6, 2);
-  context.fillRect(x + 1, y + 3, 2, height - 6);
-  context.fillRect(x + width - 3, y + 3, 2, height - 6);
+  centre(`You would wake around ${formatTime(wakeTime)}`, box.y + 34, UI.grey);
+  centre('Enter to sleep, Esc to stay up', box.y + 46, UI.grey);
 }
 
 const BAR_WIDTH = 52;
 
 /** Returns the x position just after the bar. */
 function drawBar(context: Context, x: number, y: number, share: number, colour: string): number {
-  context.fillStyle = WHITE;
+  context.fillStyle = UI.white;
   context.fillRect(x, y, BAR_WIDTH, 7);
-  context.fillStyle = EMPTY;
+  context.fillStyle = UI.empty;
   context.fillRect(x + 1, y + 1, BAR_WIDTH - 2, 5);
   context.fillStyle = colour;
   const filled = Math.round((BAR_WIDTH - 2) * share);
@@ -149,7 +174,7 @@ const SUN = ['...#...', '.#...#.', '..###..', '#.###.#', '..###..', '.#...#.', '
 const MOON = ['..###..', '.##....', '##.....', '##.....', '##.....', '.##...#', '..####.'];
 
 function drawSkyIcon(context: Context, x: number, y: number, isNight: boolean): void {
-  context.fillStyle = isNight ? BLUE : AMBER;
+  context.fillStyle = isNight ? UI.blue : UI.amber;
   (isNight ? MOON : SUN).forEach((row, down) => {
     for (let across = 0; across < row.length; across++) {
       if (row[across] === '#') context.fillRect(x + across, y + down, 1, 1);

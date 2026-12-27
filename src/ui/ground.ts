@@ -7,6 +7,8 @@ import { TILE } from './screen.ts';
 export interface Ground {
   /** Full size first, then each half the size of the last. Small ones keep the distance calm. */
   levels: readonly GroundLevel[];
+  /** Index into `TERRAINS` of every pixel of the full size level. */
+  terrain: Uint8Array;
 }
 
 export interface GroundLevel {
@@ -46,10 +48,10 @@ export function paintGround(map: IslandMap): Ground {
 
   const levels: GroundLevel[] = [{ width, height, pixels }];
   while (levels.length < LEVELS) levels.push(halve(levels[levels.length - 1] as GroundLevel));
-  return { levels };
+  return { levels, terrain };
 }
 
-const TERRAINS: readonly Terrain[] = ['sea', 'beach', 'field', 'forest', 'hill', 'mountain'];
+export const TERRAINS: readonly Terrain[] = ['sea', 'beach', 'field', 'forest', 'hill', 'mountain'];
 
 /** Terrain of every ground pixel, with the straight tile edges broken up. Tile middles stay true. */
 function raggedTerrain(map: IslandMap, width: number, height: number): Uint8Array {

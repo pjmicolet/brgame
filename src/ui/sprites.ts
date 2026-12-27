@@ -102,6 +102,27 @@ const STAKE = fromText(['kkk', 'rrk', 'rrk', 'llk', 'llk', 'llk', 'llk', 'llk', 
   l: 'line',
 });
 
+/** Stands in for `STAKE` around a closed zone: taller and red, with two lamps flashing in turn. */
+const ALARM_STAKE = fromText(
+  [
+    'aabbk',
+    'aabbk',
+    'aabbk',
+    'kkkkk',
+    '.rrk.',
+    '.rrk.',
+    '.llk.',
+    '.llk.',
+    '.rrk.',
+    '.rrk.',
+    '.llk.',
+    '.llk.',
+    '.rrk.',
+    '.rrk.',
+  ],
+  { k: 'ink', a: 'lamp0', b: 'lamp1', r: 'zoneLine', l: 'line' },
+);
+
 /** An abandoned building with a hole in its roof and a boarded window. */
 const LOT = fromText(
   [
@@ -272,5 +293,6 @@ export const SCENERY = {
   crags: [crag(60), crag(71), crag(83), crag(94)],
   mound: MOUND,
   stake: STAKE,
+  alarmStake: ALARM_STAKE,
   lot: LOT,
 } as const;

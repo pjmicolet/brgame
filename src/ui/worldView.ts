@@ -1,11 +1,11 @@
-import type { Direction, Position } from '../sim/index.ts';
+import { CONFIG, type Direction, type Position } from '../sim/index.ts';
 import { seaInk, type Ground } from './ground.ts';
 import { hash } from './noise.ts';
 import { hazeLevel, INK, PALETTE_SIZE, type Palette } from './palette.ts';
 import { depthOfRow, lensThrough, scaleAtDepth, toScreen, type Camera, type Point } from './projection.ts';
 import type { Scenery } from './scenery.ts';
 import { SCREEN, TILE, TOP_BAR_HEIGHT, VIEW_HEIGHT } from './screen.ts';
-import { PLAYER, type Sprite } from './sprites.ts';
+import { PLAYER, SCENERY, type Sprite } from './sprites.ts';
 
 /** How far the camera stays behind the player, in ground pixels. */
 const FOLLOW_DISTANCE = 112;
@@ -47,18 +47,21 @@ export interface Walker extends Point {
 export interface World {
   ground: Ground;
   scenery: Scenery;
+  /** Whether each quadrant is closed now, in rows from the north-west. */
+  closed: readonly boolean[];
 }
 
 /** Draws the island as the player sees it into packed pixels, `SCREEN.width` by `VIEW_HEIGHT`. */
 export function drawWorld(
   target: Uint32Array,
-  { ground, scenery }: World,
+  world: World,
   player: Walker,
   palette: Palette,
 ): void {
+  const { scenery, closed } = world;
   const camera = { x: player.x, y: player.y + FOLLOW_DISTANCE };
   drawSky(target, palette);
-  drawGround(target, ground, camera, palette);
+  drawGround(target, world, camera, palette);
 
   const farthest = camera.y - palette.hazeTo;
   let playerDrawn = false;
@@ -70,7 +73,9 @@ export function drawWorld(
         drawPlayer(target, player, palette);
         playerDrawn = true;
       }
-      drawProp(target, camera, prop, palette, playerDrawn);
+      const isAlarmed = prop.sprite === SCENERY.stake && isBesideClosed(closed, prop.x, prop.y);
+      const shown = isAlarmed ? { ...prop, sprite: SCENERY.alarmStake } : prop;
+      drawProp(target, camera, shown, palette, playerDrawn);
     }
   }
   if (player.standing) drawTileMarks(target, camera, player.standing, palette);
@@ -98,8 +103,35 @@ const OPEN_SEA = Uint8Array.from({ length: PATCH * PATCH }, (_, i) =>
   seaInk(i % PATCH, Math.floor(i / PATCH), 255),
 );
 
+const QUADRANT = CONFIG.map.quadrantTiles * TILE;
+
+const isClosedAt = (closed: readonly boolean[], x: number, y: number): boolean => {
+  const { quadrants } = CONFIG.map;
+  const column = Math.floor(x / QUADRANT);
+  const row = Math.floor(y / QUADRANT);
+  const onMap = column >= 0 && column < quadrants && row >= 0 && row < quadrants;
+  return onMap && closed[row * quadrants + column] === true;
+};
+
+/** Whether a closed zone lies within `reach` ground pixels of a point on a quadrant boundary. */
+const isBesideClosed = (closed: readonly boolean[], x: number, y: number, reach = 1): boolean =>
+  isClosedAt(closed, x - reach, y - reach) ||
+  isClosedAt(closed, x + reach, y - reach) ||
+  isClosedAt(closed, x - reach, y + reach) ||
+  isClosedAt(closed, x + reach, y + reach);
+
+const isNearBoundary = (value: number, reach: number): boolean => {
+  const inside = value & (QUADRANT - 1);
+  return inside < reach || inside >= QUADRANT - reach;
+};
+
 /** One straight run of ground samples per screen row, as Mode 7 did. */
-function drawGround(target: Uint32Array, ground: Ground, camera: Camera, palette: Palette): void {
+function drawGround(
+  target: Uint32Array,
+  { ground, closed }: World,
+  camera: Camera,
+  palette: Palette,
+): void {
   for (let y = LENS.horizonY + 1; y < VIEW_HEIGHT; y++) {
     const depth = depthOfRow(LENS, y);
     const step = 1 / scaleAtDepth(LENS, depth);
@@ -110,14 +142,20 @@ function drawGround(target: Uint32Array, ground: Ground, camera: Camera, palette
     const groundY = Math.floor(camera.y - depth);
     const row = groundY >> shrink;
     const rowOnMap = row >= 0 && row < height;
+    // Closed zones get an unbroken line, kept from thinning out with distance.
+    const lineReach = Math.max(2, step);
+    const rowOnLine = isNearBoundary(groundY, lineReach);
     let groundX = camera.x - LENS.centreX * step;
     for (let x = 0; x < SCREEN.width; x++, groundX += step) {
       const whole = Math.floor(groundX);
       const column = whole >> shrink;
-      const ink =
+      let ink =
         rowOnMap && column >= 0 && column < width
           ? pixels[row * width + column]
           : OPEN_SEA[(groundY & (PATCH - 1)) * PATCH + (whole & (PATCH - 1))];
+      if ((rowOnLine || isNearBoundary(whole, lineReach)) && (ink as number) > INK.foam1) {
+        if (isBesideClosed(closed, whole, groundY, lineReach)) ink = INK.zoneLine;
+      }
       target[y * SCREEN.width + x] = palette.lookup[haze + (ink as number)] as number;
     }
   }

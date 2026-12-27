@@ -36,8 +36,6 @@ export function describeRejection(reason: RejectionReason): string {
   switch (reason) {
     case 'blocked':
       return 'The way is blocked.';
-    case 'exhausted':
-      return 'You are too tired to go on. You must sleep.';
     case 'dead':
       return 'You are dead.';
     default:
