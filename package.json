@@ -14,6 +14,7 @@
     "test:watch": "vitest",
     "typecheck": "tsc -p src/sim && tsc -p src/ui && tsc -p tsconfig.json",
     "map": "node scripts/dump-map.ts",
+    "replay": "node scripts/replay.ts",
     "simulate": "node scripts/simulate.ts"
   },
   "dependencies": {

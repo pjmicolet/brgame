@@ -4,6 +4,20 @@ export { hasDeparted, hunger, isAlive, isExhausted, isStarving, perception, tire
 export { CONFIG } from './config.ts';
 export { createContestant, createGame, departureOrder, simulateGame, type GameOptions } from './game.ts';
 export { isWalkable, quadrantAt, siteAt, terrainAt, TERRAIN_CODES } from './map.ts';
+export {
+  parseReplay,
+  playReplay,
+  recordAction,
+  REPLAY_FORMAT,
+  startReplay,
+  type Build,
+  type Checkpoint,
+  type Divergence,
+  type Flag,
+  type ParsedReplay,
+  type Playback,
+  type Replay,
+} from './replay.ts';
 export { isValidSeed } from './rng.ts';
 export { visibleSites } from './knowledge.ts';
 export { visibleScene } from './places.ts';

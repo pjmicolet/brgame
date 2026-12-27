@@ -302,4 +302,8 @@ export const CONFIG = {
     /** Placeholder: the player's value for every stat. */
     stat: 5,
   },
+  replay: {
+    /** Placeholder: a replay file that asks for more contestants than this is refused. */
+    maxContestants: 200,
+  },
 } as const;
