@@ -116,6 +116,10 @@ The game never states that escape is possible. It is only hinted at in the world
 
 - Encounters feel random, but the other person is real: they happen when a contestant is actually nearby.
   Chance depends on distance, terrain, day or night, and both sides' Survival.
+- Being close is not enough: each side separately notices the other or doesn't, rolled once per approach. Many people
+  pass by without ever knowing. Target: about one new person met per contestant per day after day 1.
+- Unnoticed near misses are recorded for the end-of-run story, and never shown during play.
+- In a building, people meet in the same room. In different rooms they may only hear each other.
 - **You notice first**: a prompt, "You see someone. What do you do?" Options: talk, attack, watch (inspect),
   hide or slip away. This is most likely while exploring.
 - **They notice first**: they choose, using the same options. They may ambush, call out, hide or leave.
