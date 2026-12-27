@@ -7,3 +7,4 @@ coverage/
 .claude/settings.local.json
 doc/references/
 replays/
+play/

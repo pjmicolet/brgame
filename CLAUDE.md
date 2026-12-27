@@ -26,4 +26,6 @@ design questions rather than deciding them.
 - The player and NPCs use the same action types.
 - Every run is recorded as a replay (`doc/replays.md`). When the user describes something they saw, reproduce it from
   the replay before changing code. Any new source of player input to the sim must be recorded.
+- The user plays the stable build in `play/`, not the dev server, because agents edit the live files. The Game Designer
+  refreshes it only from a commit that passed every check, never while the user is playing.
 - Tunable numbers live in one config module, not scattered through the code.
