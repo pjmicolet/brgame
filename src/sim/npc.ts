@@ -103,6 +103,7 @@ export function createMind(character: Character): Mind {
     foraged: [],
     finishedSites: [],
     companionSeenAt: null,
+    outOfSightSince: null,
   };
 }
 
@@ -160,8 +161,8 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
   const isClosing = (position: Position) => isIn(announced, position);
   const mustLeave = me.collar === 'live' && isClosing(me.position);
   /** Places worth going to: not about to close, and not through a zone that is or will be. */
-  const lookAround = (maxSteps: number): Reach =>
-    explore(map, me.position, [...zones.active, ...(mustLeave ? [] : announced)], maxSteps);
+  const lookAround = (maxSteps: number, from = me.position): Reach =>
+    explore(map, from, [...zones.active, ...(mustLeave ? [] : announced)], maxSteps);
 
   const leader = companions.find(({ id }) => id === view.leader);
   const { goal } = mind;
@@ -192,7 +193,10 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
     const reach = explore(map, me.position, zones.active, EVERYWHERE);
     return walkTo(reach, nearest(reach, (tile) => !isClosing(tile)));
   };
-  if (mustLeave && hoursLeft <= margin) {
+  const isUrgent = mustLeave && hoursLeft <= margin;
+  // Companions leave together, unless it gets late.
+  const isLed = leader !== undefined && hoursLeft > CONFIG.npc.ownWayOutHours * pace;
+  if (isUrgent && !isLed) {
     const out = leave();
     if (out) return out;
   }
@@ -241,11 +245,16 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
   }
 
   if (companions.length === 0 && mind.companionSeenAt) {
-    const { companionSeenAt } = mind;
+    const { companionSeenAt, outOfSightSince } = mind;
+    const waited = (time - (outOfSightSince ?? time)) / hoursToTicks(1);
+    // The leader stays where they are, or they would all walk past each other.
+    const isGivingUp = waited >= CONFIG.npc.waitForCompanionHours;
+    if (view.leader === me.id && !isGivingUp) return act(REST);
+    const reach = lookAround(CONFIG.npc.lookForCompanionSteps);
+    const back = nearest(reach, (tile) => distance(tile, companionSeenAt) === 0);
+    if (!isGivingUp && back !== 0) return walkTo(reach, back) ?? act(REST);
     mind.companionSeenAt = null;
-    const reach = lookAround(CONFIG.npc.lookForFriendSteps);
-    const back = walkTo(reach, nearest(reach, (tile) => distance(tile, companionSeenAt) === 0));
-    if (back) return back;
+    mind.route = '';
   }
 
   const onward = walk();
@@ -402,9 +411,13 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
       const here = workHere();
       if (here) return here;
     }
+    // Only where they can walk back from, and not just as the crow flies.
+    const around = lookAround(forageRange, leader);
+    const isInRange = (tile: Position) => nearest(around, (at) => distance(at, tile) === 0) >= 0;
+    if (!isInRange(me.position)) return null;
     const reach = lookAround(CONFIG.npc.foodSteps);
     const isGood = (tile: Position) =>
-      distance(tile, leader) <= forageRange && !isClosing(tile) && hasWork(tile) && isFree(tile);
+      !isClosing(tile) && hasWork(tile) && isFree(tile) && isInRange(tile);
     return walkTo(reach, nearest(reach, isGood));
   }
 
@@ -414,14 +427,15 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
     const doing = activity?.action;
     // Someone hungry with nothing left stays close to whoever may share with them.
     const isBegging = food === 0 && hoursFed <= CONFIG.npc.eatWhenHoursLeft && hasFood;
-    const isNear = distance(position, me.position) <= forageRange;
-    if (food < foodWanted && isNear && !isBegging && doing?.type !== 'sleep') {
+    if (food < foodWanted && !isBegging && !isUrgent && doing?.type !== 'sleep') {
       const apart = forageNear(position);
       if (apart) return apart;
     }
     if (distance(position, me.position) > 1) {
-      const reach = lookAround(CONFIG.npc.lookForFriendSteps);
-      return walkTo(reach, nearest(reach, (tile) => distance(tile, position) === 0));
+      const reach = lookAround(CONFIG.npc.lookForCompanionSteps);
+      const there = walkTo(reach, nearest(reach, (tile) => distance(tile, position) === 0));
+      // If there is no way for now, such as through an area that is closing, wait for them here.
+      return there ?? (isUrgent ? leave() : null) ?? workHere() ?? act(REST);
     }
     if (doing?.type === 'move') {
       const { day } = clockAt(time);
@@ -478,12 +492,17 @@ function letterTowards(from: Position, to: Position): string {
 }
 
 /** Update the mind with where they are, how the last search went and where companions are. */
-function learn({ me, sites, companions, leader }: View, mind: Mind): Mind {
+function learn({ me, time, sites, companions, leader }: View, mind: Mind): Mind {
   const companion = companions.find(({ id }) => id === leader) ?? companions[0];
   const looked = isIn(mind.looked, me.position)
     ? mind.looked
     : [...mind.looked, quadrantAt(me.position)];
-  const known = { ...mind, looked, companionSeenAt: companion?.position ?? mind.companionSeenAt };
+  const known = {
+    ...mind,
+    looked,
+    companionSeenAt: companion?.position ?? mind.companionSeenAt,
+    outOfSightSince: companion || !mind.companionSeenAt ? null : (mind.outOfSightSince ?? time),
+  };
   const { searched } = known;
   if (!searched) return known;
 

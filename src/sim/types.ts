@@ -436,6 +436,8 @@ export interface Mind {
   finishedSites: readonly number[];
   /** Where to look for a companion who is out of sight. */
   companionSeenAt: Position | null;
+  /** Since when no companion has been in sight. Null while one is. */
+  outOfSightSince: Ticks | null;
 }
 
 /** Two contestants coming within `CONFIG.contact.distance`. One approach is recorded once. */

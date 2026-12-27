@@ -291,6 +291,7 @@ function approach(draft: DraftState, id: ContestantId, otherId: ContestantId): b
 
   const theirs = partyOf(draft, otherId);
   let mine = partyOf(draft, id);
+  if (mine.some((member) => wereTurnedAway(draft, member, theirs))) return false;
   const wish = weighJoining(me, theirs.map((member) => draft.contestants[member] as Contestant), draft.time);
   if (!wish.isYes) {
     keepAway(draft, id, otherId, wish.reasons);
@@ -345,6 +346,17 @@ function approach(draft: DraftState, id: ContestantId, otherId: ContestantId): b
     updateMind(draft, member, (mind) => ({ ...mind, route: '', hasScattered: true, weighed }));
   }
   return true;
+}
+
+/** Whether any of these people have turned someone down not long ago. */
+function wereTurnedAway(
+  { contestants, time }: GameState,
+  id: ContestantId,
+  by: readonly ContestantId[],
+): boolean {
+  const since = time - hoursToTicks(RULES.askEveryHours);
+  const memories = contestants[id]?.mind?.memories ?? [];
+  return memories.some((m) => m.kind === 'turned-away' && by.includes(m.who) && m.time > since);
 }
 
 /** Note why someone keeps to themselves, unless it is for the same reason as last time. */

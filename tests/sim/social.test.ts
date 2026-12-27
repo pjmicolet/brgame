@@ -218,6 +218,12 @@ describe('meeting', () => {
     expect(draft.groups).toEqual([]);
     expect(typesOf(draft)).toEqual(['2 refused']);
     expect(mindOf(draft, 1).memories).toMatchObject([{ kind: 'turned-away', who: 2 }]);
+    // Nor do they or a companion of theirs ask again right away.
+    draft.contestants.push(person(3, friendly));
+    unite(draft, [1, 3]);
+    meet(draft, [1, 2], [1]);
+    meet(draft, [2, 3], [3]);
+    expect(typesOf(draft)).toEqual(['2 refused']);
   });
 
   it('is avoided by those who do not want it, noted once for each main reason', () => {
@@ -372,6 +378,23 @@ describe('living together', () => {
     considerOthers(draft, 1);
     expect(typesOf(draft)).toEqual(['1 lost']);
     expect(draft.groups).toEqual([]);
+  });
+
+  it('gets everyone out of a closing area together', () => {
+    // On the edge between two areas, with the nearest way out different for each.
+    const items = [FOOD, FOOD, FOOD, FOOD, FOOD];
+    const people = [
+      person(1, { position: { x: 40, y: 34 }, items, traits: { bold: 90 } }),
+      person(2, { position: { x: 40, y: 45 }, items }),
+    ];
+    const start = together(people, 5 * HOUR);
+    const zones = { active: [], announced: [sim.quadrantAt({ x: 40, y: 40 })] };
+    const contestants = start.contestants.map((c) => (c.id === 0 ? { ...c, ...asleep, nourishedUntil: DAY * 8 } : c));
+    const { state } = playNpcs({ ...start, zones, contestants });
+    const [, a, b] = state.contestants as [Contestant, Contestant, Contestant];
+    expect(state.time).toBe(DAY);
+    expect(state.groups).toHaveLength(1);
+    expect([a.death, b.death]).toEqual([null, null]);
   });
 
   it('is led by the boldest, and by the next when they go', () => {

@@ -360,6 +360,7 @@ export const CONFIG = {
     stealBelow: { honest: 45, generous: 62, affection: 45 },
     /** From this much fear on they do not dare to say it either. */
     slipAwayFromFear: 35,
+    /** Before asking again for food, or for company after being turned down. */
     askEveryHours: 6,
     /** Hurt enough to slow the others down. */
     slowBelowHealthPercent: 60,
@@ -405,6 +406,8 @@ export const CONFIG = {
     },
     /** People travelling together leave a closing area this many hours ahead. */
     groupLeaveHours: 18,
+    /** With less time than this, each of them finds their own way out. */
+    ownWayOutHours: 9,
     eatWhenHoursLeft: 4,
     sleep: { minHours: 5, maxHours: 9 },
     /** Hours awake after which they sleep even by day. */
@@ -420,7 +423,9 @@ export const CONFIG = {
     foodSteps: 24,
     scatterSteps: { min: 20, max: 80 },
     wanderSteps: { min: 20, max: 60 },
-    lookForFriendSteps: 20,
+    lookForCompanionSteps: 60,
+    /** Hours out of sight after which they stop waiting or looking for their companions. */
+    waitForCompanionHours: 5,
     avoidSteps: 20,
     /** They keep away from people they feel this badly about, or fear this much. */
     unwelcomeBelow: -20,
