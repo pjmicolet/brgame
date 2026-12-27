@@ -43,7 +43,7 @@ export function takeTurn(state: GameState, id: ContestantId, action: Action): St
     activity: {
       action: { ...action },
       startedAt: state.time,
-      endsAt: state.time + actionCost(action),
+      endsAt: state.time + actionCost(actor, action),
     },
   };
   const events = advanceClock(draft);
@@ -72,10 +72,10 @@ function advanceClock(draft: DraftState): GameEvent[] {
   for (const { id } of draft.contestants) {
     const contestant = draft.contestants[id];
     if (!contestant || !isAlive(contestant) || contestant.activity?.endsAt !== draft.time) continue;
-    const { action } = contestant.activity;
+    const { activity } = contestant;
     const freed = { ...contestant, activity: null };
     draft.contestants[id] = freed;
-    events.push(...completeAction(draft, freed, action));
+    events.push(...completeAction(draft, freed, activity));
   }
   return events;
 }

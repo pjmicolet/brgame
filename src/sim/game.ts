@@ -13,6 +13,8 @@ export function createContestant(id: ContestantId, position: Position): Contesta
     health: maxHealth,
     maxHealth,
     stats: { conversation: stat, fighting: stat, survival: stat },
+    items: [],
+    fatigue: 0,
     activity: null,
   };
 }

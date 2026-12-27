@@ -1,4 +1,4 @@
-import type { Contestant, GameState } from '../../src/sim/index.ts';
+import type { Contestant, GameState, StepResult } from '../../src/sim/index.ts';
 
 /** Freeze a state all the way down, so any attempt to mutate it throws. */
 export function deepFreeze<T>(value: T): T {
@@ -23,4 +23,16 @@ export function patchContestant(
     ...state,
     contestants: state.contestants.map((c) => (c.id === id ? { ...c, ...patch } : c)),
   };
+}
+
+/** The state after a step that is expected to succeed. */
+export function accept(result: StepResult): GameState {
+  if (!result.ok) throw new Error(`Rejected: ${result.reason}`);
+  return result.state;
+}
+
+export function playerOf(state: GameState): Contestant {
+  const player = state.contestants[state.playerId];
+  if (!player) throw new Error('No player');
+  return player;
 }

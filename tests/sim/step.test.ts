@@ -7,25 +7,34 @@ import {
   takeTurn,
   type Action,
   type GameState,
-  type StepResult,
 } from '../../src/sim/index.ts';
-import { deepFreeze, patchContestant, roundTrip } from './helpers.ts';
+import { accept, deepFreeze, patchContestant, playerOf, roundTrip } from './helpers.ts';
 
 const REST: Action = { type: 'rest' };
 const HOUR = 3600;
 
-function accept(result: StepResult): GameState {
-  if (!result.ok) throw new Error(`Rejected: ${result.reason}`);
-  return result.state;
-}
-
-function run(state: GameState, actions: Action[]): GameState {
-  return actions.reduce((current, action) => accept(step(current, action)), state);
+/** Play a fixed mix of actions from a stocked site, skipping any that are rejected. */
+function playMixed(state: GameState, count: number): GameState {
+  const stocked = state.sites.find((site) => site.items.length === 3);
+  let current =
+    state.time === 0 && stocked
+      ? patchContestant(state, 0, { position: stocked.position })
+      : state;
+  const mix: Action[] = [
+    { type: 'search' },
+    { type: 'move', direction: 'north' },
+    { type: 'move', direction: 'south' },
+    { type: 'scan' },
+    { type: 'sleep', hours: 3 },
+    REST,
+  ];
+  for (let i = 0; i < count; i++) current = step(current, mix[i % mix.length] as Action).state;
+  return current;
 }
 
 function withContestants(count: number): GameState {
   const game = createGame(1);
-  const start = game.contestants[0]!.position;
+  const start = playerOf(game).position;
   return {
     ...game,
     contestants: Array.from({ length: count }, (_, id) => createContestant(id, start)),
@@ -34,15 +43,19 @@ function withContestants(count: number): GameState {
 
 describe('step', () => {
   it('gives identical state for the same seed and actions', () => {
-    const actions = Array.from({ length: 20 }, () => REST);
-    expect(run(createGame(3), actions)).toEqual(run(createGame(3), actions));
+    const [first, last] = [playMixed(createGame(3), 60), playMixed(createGame(3), 60)];
+    expect(first).toEqual(last);
+    expect(first.rng).not.toEqual(createGame(3).rng);
   });
 
   it('continues identically after a JSON round trip mid-run', () => {
-    const middle = run(createGame(3), [REST, REST]);
+    // Stop after one search, so searches that draw on the RNG are still to come.
+    const middle = playMixed(createGame(3), 1);
     const restored = roundTrip(middle);
-    expect(restored).toEqual(middle);
-    expect(run(restored, [REST, REST])).toEqual(run(middle, [REST, REST]));
+    expect(restored).toStrictEqual(middle);
+    const end = playMixed(middle, 60);
+    expect(playMixed(restored, 60)).toStrictEqual(end);
+    expect(end.rng).not.toEqual(middle.rng);
   });
 
   it('does not mutate the state or action it is given', () => {
@@ -56,6 +69,21 @@ describe('rejections', () => {
   it.each([null, undefined, {}, { type: 'fly' }, 'rest'])('rejects malformed action %j', (bad) => {
     const state = deepFreeze(createGame(3));
     const result = step(state, bad as unknown as Action);
+    expect(result).toEqual({ ok: false, state, reason: 'invalid-action' });
+    expect(result.state).toBe(state);
+  });
+
+  it.each<Action>([
+    { type: 'move', direction: 'up' as 'north' },
+    { type: 'move', direction: 'constructor' as 'north' },
+    { type: 'sleep', hours: 0 },
+    { type: 'sleep', hours: 1.5 },
+    { type: 'sleep', hours: 11 },
+    { type: 'sleep', hours: Number.NaN },
+    { type: 'sleep', hours: '8' as unknown as number },
+  ])('rejects bad parameters %j', (bad) => {
+    const state = deepFreeze(createGame(3));
+    const result = step(state, bad);
     expect(result).toEqual({ ok: false, state, reason: 'invalid-action' });
     expect(result.state).toBe(state);
   });

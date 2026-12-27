@@ -4,9 +4,36 @@ export const CONFIG = {
     /** One tick is one second, so a single step (1/8 hour) is a whole number of ticks. */
     ticksPerHour: 3600,
     hoursPerDay: 24,
+    /** Placeholder: hour of the day when the run starts and each new day begins. */
+    dawnHour: 6,
+    /** Placeholder: hour of the day when night falls. */
+    duskHour: 20,
   },
   actions: {
+    walkTilesPerHour: 8,
+    searchHours: 1,
+    scanHours: 1,
     restHours: 1,
+    /** Placeholder: longest sleep that can be chosen in one action. */
+    maxSleepHours: 10,
+  },
+  injury: {
+    /** Placeholder: at or below this percentage of full health, actions take double time. */
+    slowestHealthPercent: 10,
+  },
+  search: {
+    /** Placeholder: chance in percent that a search finds one item, if any are left. */
+    findPercent: 75,
+  },
+  rest: {
+    /** Placeholder: health regained per rest. */
+    healing: 5,
+  },
+  sleep: {
+    /** Placeholder: hours of being awake that one hour of sleep makes up for. */
+    recoveryPerHour: 2,
+    /** Placeholder: hours awake after which a contestant can do nothing but sleep. */
+    exhaustedAfterHours: 24,
   },
   map: {
     /** Quadrants along each side of the island. */

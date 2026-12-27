@@ -39,7 +39,18 @@ export interface Site {
   items: readonly Item[];
 }
 
-export type Action = { type: 'rest' };
+export type Direction = 'north' | 'east' | 'south' | 'west';
+
+export type Action =
+  /** Walk one tile. */
+  | { type: 'move'; direction: Direction }
+  /** Look for items on the current tile. */
+  | { type: 'search' }
+  /** Costs time only for now. What a scan reveals is still to be designed. */
+  | { type: 'scan' }
+  | { type: 'rest' }
+  /** `hours` is how long it would take at full health. */
+  | { type: 'sleep'; hours: number };
 
 /** What a contestant is busy with. Its effects apply when it ends, so it can be interrupted. */
 export interface Activity {
@@ -62,6 +73,9 @@ export interface Contestant {
   health: number;
   maxHealth: number;
   stats: Stats;
+  items: readonly Item[];
+  /** Ticks spent awake that sleep has not yet made up for. */
+  fatigue: Ticks;
   /** Null when free to act now. */
   activity: Activity | null;
 }
@@ -89,9 +103,21 @@ export type RejectionReason =
   | 'unknown-contestant'
   | 'dead'
   /** Busy, or another contestant is due to act first. */
-  | 'not-your-turn';
+  | 'not-your-turn'
+  /** The way is sea, mountain or off the map. */
+  | 'blocked'
+  /** Too tired to do anything but sleep. */
+  | 'exhausted';
 
-export type GameEvent = { type: 'rested'; contestantId: ContestantId };
+/** Something that finished during a step, for the UI to describe. */
+export type GameEvent = { contestantId: ContestantId } & (
+  | { type: 'moved'; from: Position; to: Position }
+  /** `found` is null if the search turned up nothing, even if something is still hidden there. */
+  | { type: 'searched'; found: Item | null }
+  | { type: 'scanned' }
+  | { type: 'rested'; healed: number }
+  | { type: 'slept' }
+);
 
 export type StepResult =
   | { ok: true; state: GameState; events: GameEvent[] }
