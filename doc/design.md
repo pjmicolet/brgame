@@ -48,7 +48,7 @@ The game never states that escape is possible. It is only hinted at in the world
 - Everyone starts in the same building and is sent out one at a time, in random order, a few minutes apart (tune).
 - Each person leaves with a little food and one random item, from a gun to a pot lid.
 - People scatter in random directions. Some are caught early by those who left before them and waited nearby.
-- Tied contestants leave separately and must find each other.
+- Tied contestants leave separately. Some wait at the door for each other, at the risk of being the first to be killed.
 
 ## Map notes
 
@@ -157,6 +157,30 @@ Two halves, each solvable by exploring, by skill, or by recruiting the right per
 - Tied contestants who like each other look for one another, travel together and fight together, so an
   encounter can be against 2-3 people. Exes and rivals may do the opposite.
 
+### Individuals
+
+Every contestant is a person with their own reasons, in the spirit of Dwarf Fortress. Nobody is just "a friend".
+
+- **Personality**: a few traits on a scale, such as loyal, selfish, bold, calm, trusting, honest, ruthless.
+- **Values**: what they won't easily betray, such as family, fairness, refusing to kill, or their own life.
+- **A goal**: one main thing they want. Examples: get home to a child, protect a particular person, survive at any
+  cost, refuse to play, find out who runs this, get off the island, settle a score, spend the last days with someone.
+- **Memories**: what others did for or to them, such as sharing food, leaving them behind, lying, killing someone.
+- **Feelings are one-way**: each person has their own affection, trust and fear towards another. A may love B while B
+  is planning to leave.
+
+### Staying together
+
+- Finding each other is only the beginning. Each member keeps weighing the bond against their goal, their needs and
+  how many days are left. Only one can officially live, and everyone knows it.
+- Strain comes from hunger, unequal sharing, injury slowing the group, clashing goals, deaths and suspicion.
+  Kept promises, shared food and being protected ease it.
+- Possible outcomes: stay loyal, argue, part openly, slip away at night, steal food and leave, sacrifice something for
+  the other, or betray them (violence from milestone 2).
+- Decisions must follow from who they are and what happened, so the player can understand them afterwards.
+- The player never sees these values. They learn them by talking, watching, inspecting and from what people do.
+- The same model drives the player's own allies.
+
 ### Inspect
 
 - Ties are never shown automatically. The player must inspect someone, from a distance or in an encounter.
@@ -211,5 +235,6 @@ Two halves, each solvable by exploring, by skill, or by recruiting the right per
 ## Open questions
 
 - What does sanity do at low levels?
+- After a run ends, does the game tell the stories of what happened to the others?
 - Overall tone: how dark, and how much humour?
 - Can NPCs lie to the player, and how would the player find out?
