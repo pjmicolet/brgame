@@ -1,3 +1,4 @@
+import type { Spot } from '../sim/index.ts';
 import { boxOf, drawInWindow, type Placement } from './firstPerson.ts';
 import type { Palette } from './palette.ts';
 import { WINDOW, type Box } from './screen.ts';
@@ -7,14 +8,6 @@ import type { Sprite } from './sprites.ts';
  * Things to look at and point to in the first-person window, over any background. This says only
  * where they are and which one is under a point. What they are, and what happens, is up to others.
  */
-
-/** Where something is, in words that do not depend on the size of the window. */
-export interface Spot {
-  side: 'left' | 'middle' | 'right';
-  distance: 'near' | 'far';
-  /** On the floor, or hung at eye height. */
-  surface: 'floor' | 'wall';
-}
 
 export interface SceneObject {
   id: number;
@@ -33,7 +26,7 @@ const SIDES = { left: -0.62, middle: 0, right: 0.62 } as const;
 const EYE_HEIGHT = 13;
 
 function placementOf({ spot, width, height }: SceneObject): Placement {
-  const depth = DEPTHS[spot.distance];
+  const depth = DEPTHS[spot.depth];
   // Half the view is as wide as it is deep.
   const across = SIDES[spot.side] * depth;
   const above = spot.surface === 'wall' ? EYE_HEIGHT - height / 2 : 0;
@@ -45,7 +38,7 @@ export const boxOfObject = (object: SceneObject): Box => boxOf(placementOf(objec
 
 /** From the back to the front. */
 const inOrder = (objects: readonly SceneObject[]): SceneObject[] =>
-  [...objects].sort((a, b) => DEPTHS[b.spot.distance] - DEPTHS[a.spot.distance]);
+  [...objects].sort((a, b) => DEPTHS[b.spot.depth] - DEPTHS[a.spot.depth]);
 
 export function drawObjects(
   target: Uint32Array,
@@ -53,7 +46,7 @@ export function drawObjects(
   palette: Palette,
 ): void {
   for (const object of inOrder(objects)) {
-    drawInWindow(target, object.sprite, boxOfObject(object), palette, DEPTHS[object.spot.distance]);
+    drawInWindow(target, object.sprite, boxOfObject(object), palette, DEPTHS[object.spot.depth]);
   }
 }
 

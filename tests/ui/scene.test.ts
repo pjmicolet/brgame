@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { boxOfObject, objectAt, type SceneObject, type Spot } from '../../src/ui/scene.ts';
+import type { Spot } from '../../src/sim/index.ts';
+import { boxOfObject, objectAt, type SceneObject } from '../../src/ui/scene.ts';
 import { SCREEN, toGamePixel, WINDOW } from '../../src/ui/screen.ts';
 
 const sprite = { width: 1, height: 1, pixels: new Uint8Array(1) };
@@ -20,9 +21,9 @@ describe('a first-person scene', () => {
   it('has room for something in every spot, each where it can be pointed at', () => {
     const objects: SceneObject[] = [];
     for (const side of ['left', 'middle', 'right'] as const) {
-      for (const distance of ['near', 'far'] as const) {
+      for (const depth of ['near', 'far'] as const) {
         for (const surface of ['floor', 'wall'] as const) {
-          const object = thing(objects.length, { side, distance, surface });
+          const object = thing(objects.length, { side, depth, surface });
           objects.push(object);
           const { left, top, width, height } = boxOfObject(object);
           expect(left).toBeGreaterThanOrEqual(WINDOW.left);
@@ -36,8 +37,8 @@ describe('a first-person scene', () => {
   });
 
   it('points at the nearer of two things in line, whatever order they are listed in', () => {
-    const near = thing(1, { side: 'middle', distance: 'near', surface: 'floor' }, 16);
-    const far = thing(2, { side: 'middle', distance: 'far', surface: 'floor' }, 16);
+    const near = thing(1, { side: 'middle', depth: 'near', surface: 'floor' }, 16);
+    const far = thing(2, { side: 'middle', depth: 'far', surface: 'floor' }, 16);
     expect(objectAt([near, far], middleOf(near))).toBe(near);
     expect(objectAt([far, near], middleOf(near))).toBe(near);
     expect(objectAt([near, far], { x: 0, y: 0 })).toBeNull();
