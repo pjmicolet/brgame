@@ -14,7 +14,7 @@ import { formatTime, quadrantName } from './text.ts';
 type Context = CanvasRenderingContext2D;
 
 const COLD = { face: '#384850', light: '#607880', shade: '#182428' } as const;
-const PANEL = 'rgba(16, 40, 104, 0.72)';
+export const PANEL = 'rgba(16, 40, 104, 0.72)';
 export const TABLE_TOP = 136;
 
 /** Fills the screen, apart from the window, which is left clear for the picture under it. */

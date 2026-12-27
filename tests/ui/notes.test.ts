@@ -42,8 +42,9 @@ describe('notes', () => {
       source: 'automatic',
       place: HERE,
       kind: 'food',
+      inside: 'food-source',
       taken: ['fruit'],
-      lastSearch: 'found',
+      searched: 'some',
       seenAt: 5,
     };
     const notes = putNote(saveDraft(NO_NOTES, type('mine'), 10), seen);

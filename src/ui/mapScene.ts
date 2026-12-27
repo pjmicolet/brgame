@@ -24,15 +24,17 @@ import { DIRECTIONS, facingTowards, moveCursor, nextTile, turned } from './direc
 import { drawFirstPerson } from './firstPerson.ts';
 import { paintGround } from './ground.ts';
 import { wrapText } from './glyphs.ts';
-import { drawHud, MESSAGE_LINES, MESSAGE_WIDTH, type MapMenu, type Menu } from './hud.ts';
-import { remember } from './memory.ts';
+import { drawHud, linesShown, MESSAGE_WIDTH, type MapMenu, type Menu } from './hud.ts';
+import { NO_MEMORY, remember, type Memory } from './memory.ts';
 import { describeRejection, describeStep, playerEvents } from './messages.ts';
 import { draftFor, editDraft, saveDraft } from './noteEditor.ts';
-import { NO_NOTES, removeNote, type MapNotes } from './notes.ts';
+import { removeNote } from './notes.ts';
 import { createPalette, CYCLE_FRAMES, type Palette } from './palette.ts';
+import { PlaceMode, type Choice } from './placeMode.ts';
+import { drawPointer, POINTER_SIZE } from './placeScreen.ts';
 import { Run } from './run.ts';
 import { placeScenery } from './scenery.ts';
-import { SCREEN, TILE, VIEW_HEIGHT } from './screen.ts';
+import { SCREEN, TILE, toGamePixel, VIEW_HEIGHT, WINDOW, type Point } from './screen.ts';
 import { chooseContestants, chooseSeed, randomSeed, withSeed } from './seed.ts';
 import { writeOpening } from './story.ts';
 import { ANNOUNCEMENT_WIDTH, END_CHOICES } from './storyScreens.ts';
@@ -45,6 +47,10 @@ const BLOCKED_MS = 200;
 /** Time to fade out, and again to fade in, around an action that takes hours. */
 const FADE_MS = 260;
 const SLEEP_FADE_MS = 600;
+/** Time for the screen to close, and again to open, on the way into a place or another room. */
+const DOORS_MS = 190;
+/** Time spent looking through something, with the pointer busy. */
+const INSPECT_MS = 260;
 const MESSAGE_MS = 5000;
 /** Time to take in what happened before the end screen covers it. */
 const END_PAUSE_MS = 1800;
@@ -60,7 +66,7 @@ const USUAL_SLEEP_HOURS = 8;
 const FOOTING = { x: TILE / 2, y: 12 };
 
 const ACTION_KEYS: Readonly<Record<string, Action>> = {
-  E: { type: 'search' },
+  E: { type: 'enter' },
   F: { type: 'scan' },
   R: { type: 'rest' },
   C: { type: 'eat' },
@@ -105,7 +111,8 @@ export class MapScene extends Phaser.Scene {
   private run!: Run;
   /** What is on screen now. An action that fades out shows its result only half way through. */
   private state!: GameState;
-  private notes: MapNotes = NO_NOTES;
+  private memory: Memory = NO_MEMORY;
+  private readonly place = new PlaceMode();
   private world!: World;
 
   private view!: Phaser.Textures.CanvasTexture;
@@ -113,6 +120,10 @@ export class MapScene extends Phaser.Scene {
   private viewPixels!: Uint32Array;
   private hud!: Phaser.Textures.CanvasTexture;
   private curtain!: Phaser.GameObjects.Rectangle;
+  /** The two halves of a screen that slides shut. */
+  private doors!: Phaser.GameObjects.Rectangle[];
+  private pointer!: Phaser.Textures.CanvasTexture;
+  private pointerImage!: Phaser.GameObjects.Image;
 
   private readonly walkKeys = new WalkKeys();
   private facing: Direction = 'south';
@@ -152,10 +163,22 @@ export class MapScene extends Phaser.Scene {
       .setOrigin(0)
       .setAlpha(0);
     this.hud = this.addCanvas('hud', SCREEN.width, SCREEN.height);
+    this.pointer = this.addCanvas('pointer', POINTER_SIZE.width, POINTER_SIZE.height);
+    this.pointerImage = this.children.list.at(-1) as Phaser.GameObjects.Image;
+    this.drawPointer(false);
+    this.doors = [0, 1].map((side) =>
+      this.add
+        .rectangle(side * SCREEN.width, 0, SCREEN.width / 2, SCREEN.height, 0x000000)
+        .setOrigin(side, 0)
+        .setScale(0, 1),
+    );
 
     const keyboard = this.input.keyboard;
     keyboard?.on('keydown', (event: KeyboardEvent) => this.onKeyDown(event));
     keyboard?.on('keyup', (event: KeyboardEvent) => this.walkKeys.release(event.code));
+    const { canvas } = this.game;
+    canvas.addEventListener('pointermove', (event) => this.onPointerMove(event));
+    canvas.addEventListener('pointerdown', (event) => this.onPointerDown(event));
     this.game.events.on(Phaser.Core.Events.BLUR, () => this.walkKeys.clear());
 
     this.begin(chooseSeed(window.location.search));
@@ -166,7 +189,8 @@ export class MapScene extends Phaser.Scene {
     const contestants = chooseContestants(window.location.search);
     this.run = new Run(seed, contestants ? { contestants } : {});
     this.state = this.run.state;
-    this.notes = NO_NOTES;
+    this.memory = NO_MEMORY;
+    this.place.update(this.state);
     const { map } = this.state;
     this.world = {
       ground: paintGround(map),
@@ -190,6 +214,7 @@ export class MapScene extends Phaser.Scene {
   override update(time: number, delta: number): void {
     this.updateMessage(delta);
     this.updateWalk(delta);
+    this.updatePointer(delta);
     this.updateQueue(delta);
     this.updatePalette(time, delta);
 
@@ -198,13 +223,15 @@ export class MapScene extends Phaser.Scene {
     const blink = Math.floor(time / BLINK_MS) % 2 === 0;
     if (this.hudIsStale || (this.isFlashing() && blink !== this.blink)) {
       this.blink = blink;
-      const { state, player, message, menu, notes } = this;
+      const { state, player, message, menu } = this;
+      const { notes } = this.memory;
       const { ground } = this.world;
       drawHud(this.hud.context, {
         state,
         player,
-        message: message.slice(0, MESSAGE_LINES),
+        message: message.slice(0, this.linesShown()),
         menu,
+        place: this.place.scene && { scene: this.place.scene, choice: this.choice() },
         ground,
         notes,
         blink,
@@ -216,6 +243,7 @@ export class MapScene extends Phaser.Scene {
 
   private drawView(): void {
     const sight = this.sight();
+    if (!this.place.scene || sight) this.place.forgetDrawing();
     if (sight) {
       const { world, tile, facing } = sight;
       // Nothing moves in this view but the water, so it only needs drawing now and then.
@@ -223,6 +251,9 @@ export class MapScene extends Phaser.Scene {
       if (key === this.sightKey) return;
       this.sightKey = key;
       drawFirstPerson(this.viewPixels, world, tile, facing, this.palette);
+    } else if (this.place.scene) {
+      this.sightKey = '';
+      if (!this.place.draw(this.viewPixels, this.nightShown(), this.isPointing())) return;
     } else {
       this.sightKey = '';
       drawWorld(this.viewPixels, this.world, this.walker(), this.palette);
@@ -236,7 +267,7 @@ export class MapScene extends Phaser.Scene {
     const { menu, world, facing } = this;
     const tile = this.player.position;
     if (menu?.type === 'look') return { world, tile, facing: menu.facing };
-    if (menu?.type === 'end') return { world, tile, facing };
+    if (menu?.type === 'end') return this.place.scene ? null : { world, tile, facing };
     if (menu?.type !== 'opening') return null;
     if (menu.pages[menu.page]?.view !== 'base') return { world, tile, facing: 'south' };
     // The base from the south, with nothing standing in the way.
@@ -271,14 +302,66 @@ export class MapScene extends Phaser.Scene {
   private onKeyDown(event: KeyboardEvent): void {
     const { code } = event;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if (this.menu?.type === 'note' || directionOf(code) || code === 'Space') event.preventDefault();
+    const isOwnKey = directionOf(code) || code === 'Space' || (code === 'Tab' && this.place.scene);
+    if (this.menu?.type === 'note' || isOwnKey) event.preventDefault();
     if (this.menu) {
       this.onMenuKey(this.menu, event);
+    } else if (this.place.scene && this.onPlaceKey(event)) {
+      return;
     } else if (!event.repeat) {
       if (directionOf(code)) this.walkKeys.press(code);
       else if (this.walk) this.waitingKey = letterOf(event);
       else this.onActionKey(letterOf(event));
     }
+  }
+
+  /** Keys that mean something else inside a place. Returns whether this was one. */
+  private onPlaceKey(event: KeyboardEvent): boolean {
+    const { code } = event;
+    if (code === 'Tab') {
+      if (this.isPointing() && this.place.jump(event.shiftKey ? -1 : 1)) this.hudIsStale = true;
+      return true;
+    }
+    const isUse = code === 'Enter' || code === 'NumpadEnter' || code === 'Space';
+    if (!isUse && code !== 'Escape' && letterOf(event) !== 'E') return false;
+    if (event.repeat || !this.isPointing()) return true;
+    if (code === 'Escape') this.attempt({ type: 'leave' });
+    else this.use();
+    return true;
+  }
+
+  private onPointerMove(event: PointerEvent): void {
+    if (this.place.followMouse(this.inWindow(event))) this.hudIsStale = true;
+  }
+
+  private onPointerDown(event: PointerEvent): void {
+    const { x, y } = this.inWindow(event);
+    const isInside = x >= 0 && y >= 0 && x < WINDOW.width && y < WINDOW.height;
+    if (event.button !== 0 || !isInside || !this.isPointing()) return;
+    this.onPointerMove(event);
+    this.use();
+  }
+
+  /** The pixel of the first-person window under the mouse. */
+  private inWindow(event: PointerEvent): Point {
+    const { x, y } = toGamePixel(this.game.canvas.getBoundingClientRect(), event);
+    return { x: x - WINDOW.left, y: y - WINDOW.top };
+  }
+
+  /** Whether the player is in a place and free to point at things. */
+  private isPointing(): boolean {
+    return this.place.scene !== null && !this.menu && !this.busy && this.queue.length === 0;
+  }
+
+  private choice(): Choice | null {
+    return this.isPointing() ? this.place.choice(this.memory.visits) : null;
+  }
+
+  /** Do whatever the thing pointed at is for. */
+  private use(): void {
+    const choice = this.choice();
+    if (choice) this.attempt(choice.action);
+    else this.say('There is nothing to search there.');
   }
 
   private onActionKey(key: string): void {
@@ -341,7 +424,7 @@ export class MapScene extends Phaser.Scene {
       const cursor = this.player.position;
       this.writeNote(cursor, { type: 'map', cursor });
     } else if (menu.type === 'map' && (code === 'Backspace' || code === 'Delete')) {
-      this.notes = removeNote(this.notes, menu.cursor, 'player');
+      this.memory = { ...this.memory, notes: removeNote(this.memory.notes, menu.cursor, 'player') };
       this.hudIsStale = true;
     } else if (menu.type === 'danger' && isConfirm) {
       this.openMenu(null);
@@ -352,7 +435,7 @@ export class MapScene extends Phaser.Scene {
   }
 
   private writeNote(place: Position, back: MapMenu | null): void {
-    this.openMenu({ type: 'note', draft: draftFor(this.notes, place), back });
+    this.openMenu({ type: 'note', draft: draftFor(this.memory.notes, place), back });
   }
 
   /** While a note is being typed, every other key is part of the text. */
@@ -361,7 +444,7 @@ export class MapScene extends Phaser.Scene {
       this.openMenu(menu.back);
     } else if (key === 'Enter') {
       if (repeat) return;
-      this.notes = saveDraft(this.notes, menu.draft, this.state.time);
+      this.memory = { ...this.memory, notes: saveDraft(this.memory.notes, menu.draft, this.state.time) };
       this.openMenu(menu.back);
       if (!menu.back) this.say('You note this place on your map.');
     } else {
@@ -402,24 +485,41 @@ export class MapScene extends Phaser.Scene {
       this.say(describeRejection(isAlive(this.player) ? result.reason : 'dead'));
       return;
     }
-    this.busy = true;
-    this.tweens.add({
-      targets: this.curtain,
-      alpha: 1,
-      duration: action.type === 'sleep' ? SLEEP_FADE_MS : FADE_MS,
-      ease: 'Stepped',
-      easeParams: [5],
-      yoyo: true,
-      onYoyo: () => {
-        // Do not leave an old result on screen if there is nothing to say about this one.
-        this.say('');
-        this.accept(action, result);
-        this.night = this.isNight() ? 1 : 0;
-      },
-      onComplete: () => {
-        this.busy = false;
-      },
-    });
+    this.setBusy(true);
+    const show = () => {
+      // Do not leave an old result on screen if there is nothing to say about this one.
+      this.say('');
+      this.accept(action, result);
+      this.night = this.isNight() ? 1 : 0;
+    };
+    const finish = () => this.setBusy(false);
+    if (action.type === 'inspect') {
+      this.time.delayedCall(INSPECT_MS, () => {
+        show();
+        finish();
+      });
+      return;
+    }
+    const change = { ease: 'Stepped', easeParams: [5], yoyo: true, onYoyo: show, onComplete: finish };
+    if (action.type === 'enter' || action.type === 'go' || action.type === 'leave') {
+      const [left, right] = this.doors;
+      this.tweens.add({ ...change, targets: left, scaleX: 1, duration: DOORS_MS });
+      this.tweens.add({ targets: right, scaleX: 1, duration: DOORS_MS, ease: 'Stepped', easeParams: [5], yoyo: true });
+      return;
+    }
+    const duration = action.type === 'sleep' ? SLEEP_FADE_MS : FADE_MS;
+    this.tweens.add({ ...change, targets: this.curtain, alpha: 1, duration });
+  }
+
+  private setBusy(isBusy: boolean): void {
+    this.busy = isBusy;
+    this.drawPointer(isBusy);
+    this.hudIsStale = true;
+  }
+
+  private drawPointer(isBusy: boolean): void {
+    drawPointer(this.pointer.context, isBusy);
+    this.pointer.refresh();
   }
 
   private startWalk(action: Extract<Action, { type: 'move' }>, progress: number): void {
@@ -449,9 +549,11 @@ export class MapScene extends Phaser.Scene {
     if (this.player.discovered.length !== known) {
       this.world.scenery = placeScenery(state.map, sites);
     }
-    this.notes = remember(this.notes, playerEvents(state, events), { place, time, sites });
+    const own = playerEvents(state, events);
+    const message = describeStep(before, state, events, this.memory.visits);
+    this.place.update(state);
+    this.memory = remember(this.memory, own, { place, time, sites, scene: this.place.scene });
     this.hudIsStale = true;
-    const message = describeStep(before, state, events);
     if (message) this.say(message);
     this.queueScreens({ ok: true, state, events });
   }
@@ -497,11 +599,29 @@ export class MapScene extends Phaser.Scene {
   private updateMessage(delta: number): void {
     // Nothing is missed behind a menu, and what a look showed stays up for as long as it lasts.
     if (this.message.length === 0 || this.menu) return;
+    const shown = this.linesShown();
+    // Inside a place, the last thing that happened stays up until something else does.
+    if (this.place.scene && this.message.length <= shown) return;
     this.messageFor -= delta;
     if (this.messageFor > 0) return;
-    this.message = this.message.slice(MESSAGE_LINES);
+    this.message = this.message.slice(shown);
     this.messageFor = MESSAGE_MS;
     this.hudIsStale = true;
+  }
+
+  private linesShown(): number {
+    return linesShown(this.place.scene !== null);
+  }
+
+  private updatePointer(delta: number): void {
+    const isPointing = this.isPointing();
+    if (isPointing && this.place.steer(this.walkKeys.pull(), delta)) this.hudIsStale = true;
+    const isShown = this.place.scene !== null && !this.menu;
+    const { x, y } = this.place.pointer;
+    this.pointerImage
+      .setVisible(isShown)
+      .setPosition(WINDOW.left + Math.floor(x), WINDOW.top + Math.floor(y));
+    this.game.canvas.style.cursor = isShown ? 'none' : 'default';
   }
 
   private updateQueue(delta: number): void {
@@ -525,7 +645,7 @@ export class MapScene extends Phaser.Scene {
       this.waitingKey = null;
       this.onActionKey(code);
     }
-    if (this.busy || this.menu || this.queue.length > 0 || this.blockedFor > 0) return;
+    if (this.busy || this.menu || this.queue.length > 0 || this.blockedFor > 0 || this.place.scene) return;
     const direction = this.walkKeys.next();
     if (direction) this.attempt({ type: 'move', direction }, spare);
   }
@@ -553,12 +673,17 @@ export class MapScene extends Phaser.Scene {
     return DIRECTIONS.filter((side) => !isWalkable(terrainAt(map, nextTile(tile, side))));
   }
 
+  /** Nightfall goes in steps, as a change of palette did. */
+  private nightShown(): number {
+    return Math.round(this.night * NIGHTFALL_STEPS) / NIGHTFALL_STEPS;
+  }
+
   private updatePalette(time: number, delta: number): void {
     const target = this.isNight() && !this.busy ? 1 : this.busy ? this.night : 0;
     const change = delta / NIGHTFALL_MS;
     this.night = target > this.night ? Math.min(target, this.night + change) : Math.max(target, this.night - change);
 
-    const night = Math.round(this.night * NIGHTFALL_STEPS) / NIGHTFALL_STEPS;
+    const night = this.nightShown();
     const frame = Math.floor(time / WATER_FRAME_MS) % CYCLE_FRAMES;
     const key = `${night}/${frame}`;
     if (key === this.paletteKey) return;

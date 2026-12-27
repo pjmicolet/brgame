@@ -29,7 +29,8 @@ import {
   type OpeningMenu,
 } from './storyScreens.ts';
 import { BOTTOM_BAR_HEIGHT, SCREEN, TOP_BAR_HEIGHT, VIEW_HEIGHT } from './screen.ts';
-import { formatDuration, formatTime, listItems, quadrantName } from './text.ts';
+import { drawPlaceScreen, type PlaceModel } from './placeScreen.ts';
+import { formatDuration, formatTime, listItems, quadrantName, ZONE_WARNINGS } from './text.ts';
 
 type Context = CanvasRenderingContext2D;
 
@@ -55,8 +56,10 @@ export interface MapMenu {
 export interface HudModel {
   state: GameState;
   player: Contestant;
-  /** At most `MESSAGE_LINES` lines. */
+  /** At most `linesShown` lines. */
   message: readonly string[];
+  /** The place the player is in, or null out on the map. */
+  place: PlaceModel | null;
   menu: Menu | null;
   ground: Ground;
   notes: MapNotes;
@@ -65,7 +68,7 @@ export interface HudModel {
 }
 
 export function drawHud(context: Context, model: HudModel): void {
-  const { state, player, message, menu, blink } = model;
+  const { state, player, message, menu, place, blink } = model;
   context.clearRect(0, 0, SCREEN.width, SCREEN.height);
   switch (menu?.type) {
     case 'look':
@@ -80,12 +83,14 @@ export function drawHud(context: Context, model: HudModel): void {
   const map = menu?.type === 'note' ? menu.back : menu?.type === 'map' ? menu : null;
   if (map) {
     drawIslandMap(context, { ...model, cursor: map.cursor });
+  } else if (place) {
+    drawPlaceScreen(context, state, player, place, message);
   } else {
     drawStatus(context, state, player, blink);
     drawMessage(context, message);
   }
   if (menu?.type === 'note') drawNoteEditor(context, menu.draft, blink);
-  if (menu?.type === 'help') drawHelp(context, state, player);
+  if (menu?.type === 'help') drawHelp(context, state, player, place !== null);
   if (menu?.type === 'sleep') drawSleep(context, state, player, menu.hours);
   if (menu?.type === 'danger') drawDanger(context, player, menu.action, menu.risk);
   if (menu?.type === 'bag') drawBag(context, player);
@@ -131,13 +136,6 @@ function drawStatus(
   drawText(context, 'Tired', barLeft - 4 - textWidth('Tired'), y, UI.grey);
 }
 
-const ZONE_WARNINGS = {
-  open: null,
-  announced: 'Danger at dawn',
-  active: 'Danger zone',
-  both: 'Danger zone',
-} as const;
-
 /** Black text on a bright strip that ends at `right`. */
 function drawTag(context: Context, text: string, right: number, y: number): void {
   const width = textWidth(text) + 6;
@@ -146,7 +144,8 @@ function drawTag(context: Context, text: string, right: number, y: number): void
   drawText(context, text, right - width + 3, y, UI.black);
 }
 
-export const MESSAGE_LINES = 2;
+/** Lines of message that fit on the screen at once. */
+export const linesShown = (isInPlace: boolean): number => (isInPlace ? 3 : 2);
 export const MESSAGE_WIDTH = RIGHT - LEFT;
 
 /** A second line of message takes the place of the keys. */
@@ -165,12 +164,22 @@ function drawKeys(context: Context, text: string, y: number): void {
   }
 }
 
-function drawHelp(context: Context, state: GameState, player: Contestant): void {
+function drawHelp(context: Context, state: GameState, player: Contestant, isInPlace: boolean): void {
   const cost = (action: Action) => formatDuration(actionCost(player, action));
-  const lines: readonly (readonly [keys: string, use: string, time: string])[] = [
+  type Line = readonly [keys: string, use: string, time: string];
+  const outside: readonly Line[] = [
     ['Arrows, WASD', 'Walk', cost({ type: 'move', direction: 'north' })],
-    ['E', 'Search here', cost({ type: 'search' })],
+    ['E', 'Go in and search', cost({ type: 'enter' })],
     ['F', 'Look around', cost({ type: 'scan' })],
+  ];
+  const inside: readonly Line[] = [
+    ['Mouse, arrows', 'Point at things', 'no time'],
+    ['Tab', 'Next thing', 'no time'],
+    ['Click, Enter', 'Search it', cost({ type: 'inspect', thing: 0 })],
+    ['Esc', 'Way out', cost({ type: 'leave' })],
+  ];
+  const lines: readonly Line[] = [
+    ...(isInPlace ? inside : outside),
     ['R', 'Rest', cost({ type: 'rest' })],
     ['T', 'Sleep', 'you choose'],
     ['C', 'Eat', cost({ type: 'eat' })],

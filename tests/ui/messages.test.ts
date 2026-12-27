@@ -11,6 +11,7 @@ import {
 } from '../../src/sim/index.ts';
 import { bearing, describeRejection, describeStep } from '../../src/ui/messages.ts';
 import { listItems } from '../../src/ui/text.ts';
+import { NO_VISITS } from '../../src/ui/visits.ts';
 
 const HOUR = CONFIG.time.ticksPerHour;
 
@@ -23,20 +24,21 @@ function game(player: Partial<Contestant> = {}, changes: Partial<GameState> = {}
 function tell(state: GameState, action: Action): string {
   const result = step(state, action);
   if (!result.ok) return describeRejection(result.reason);
-  return describeStep(state, result.state, result.events);
+  return describeStep(state, result.state, result.events, NO_VISITS);
 }
 
 const event = (what: object): ContestantEvent =>
   ({ contestantId: 0, ...what }) as unknown as ContestantEvent;
-const say = (...events: ContestantEvent[]) => describeStep(game(), game(), events);
+const say = (...events: ContestantEvent[]) => describeStep(game(), game(), events, NO_VISITS);
 
 describe('messages', () => {
   it('has words for everything that can happen to the player', () => {
-    const search = { type: 'searched', found: null, discovered: [], pickedClean: false };
-    expect(say(event(search))).toBe('You find nothing.');
-    expect(say(event({ ...search, pickedClean: true }))).toMatch(/picked clean/);
+    const search = { type: 'inspected', thing: 1, thingKind: 'drawers', found: null, wasOpened: false, discovered: [], pickedClean: false };
+    expect(say(event(search))).toBe('You pull out the drawers. You find nothing you can use.');
+    expect(say(event({ ...search, thingKind: 'bush', pickedClean: true }))).toMatch(/picked clean/);
     const axe = { kind: 'weapon', type: 'axe', owner: null };
-    expect(say(event({ ...search, found: axe }))).toBe('You find an axe.');
+    expect(say(event({ ...search, found: axe }))).toBe('You pull out the drawers. You find an axe.');
+    expect(say(event({ ...search, wasOpened: true }))).toMatch(/Someone else got to it first/);
     expect(say(event({ type: 'scanned', discovered: [] }))).toMatch(/nothing new/);
     expect(say(event({ type: 'departed' }))).toMatch(/sent out/);
     expect(say(event({ type: 'woken', cause: 'zone-announced' }))).toMatch(/danger zone/);
@@ -51,7 +53,7 @@ describe('messages', () => {
   it('explains eating, an empty bag and locked doors', () => {
     expect(tell(game(), { type: 'eat' })).toBe('You eat some bread.');
     expect(tell(game({ items: [] }), { type: 'eat' })).toBe('You have nothing to eat.');
-    expect(tell(game(), { type: 'search' })).toBe('The doors are locked.');
+    expect(tell(game(), { type: 'enter' })).toBe('The doors are locked.');
     expect(tell(game({ departsAt: HOUR }), { type: 'rest' })).toMatch(/still inside/);
   });
 
@@ -61,7 +63,7 @@ describe('messages', () => {
     for (let hours = 0; hours < 9; hours++) {
       const result = step(state, { type: 'rest' });
       if (!result.ok) throw new Error(result.reason);
-      const text = describeStep(state, result.state, result.events);
+      const text = describeStep(state, result.state, result.events, NO_VISITS);
       if (/eyes|stand|collapse/.test(text)) warnings.push(text);
       if (/collapse/.test(text)) break;
       state = result.state;
@@ -80,7 +82,7 @@ describe('messages', () => {
   });
 
   it('has its own words for every reason to refuse the player', () => {
-    const reasons: RejectionReason[] = ['blocked', 'locked', 'no-food', 'inside', 'dead', 'run-over'];
+    const reasons: RejectionReason[] = ['blocked', 'locked', 'no-food', 'inside', 'dead', 'run-over', 'in-location', 'not-in-location', 'out-of-reach'];
     expect(new Set(reasons.map(describeRejection)).size).toBe(reasons.length);
   });
 

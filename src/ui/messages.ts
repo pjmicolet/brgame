@@ -3,6 +3,7 @@ import {
   isStarving,
   quadrantAt,
   tiredness,
+  visibleScene,
   visibleSites,
   type Contestant,
   type ContestantEvent,
@@ -13,7 +14,9 @@ import {
   type RejectionReason,
   type VisibleSite,
 } from '../sim/index.ts';
+import { describeArrival, describeSearching } from './placeText.ts';
 import { formatTime, isSamePlace, itemName, quadrantName } from './text.ts';
+import { tracesIn, visitTo, type Traces, type Visits } from './visits.ts';
 
 /** The events in a list that happened to the player. */
 export function playerEvents(state: GameState, events: readonly GameEvent[]): ContestantEvent[] {
@@ -23,13 +26,17 @@ export function playerEvents(state: GameState, events: readonly GameEvent[]): Co
   );
 }
 
-/** What to tell the player about everything one of their actions led to. */
+/**
+ * What to tell the player about everything one of their actions led to. `visits` is what they
+ * remembered before it.
+ */
 export function describeStep(
   before: GameState,
   after: GameState,
   events: readonly GameEvent[],
+  visits: Visits,
 ): string {
-  const sentences = playerEvents(after, events).map((event) => describeEvent(event, after));
+  const sentences = playerEvents(after, events).map((event) => describeEvent(event, after, visits));
   const ending = events.find((event) => event.type === 'ended');
   if (ending?.outcome === 'sole-survivor') sentences.push('You are the last one left alive.');
   if (ending?.outcome === 'time-up') sentences.push('The last day is over, and you are alive.');
@@ -54,7 +61,7 @@ function describeTiredness(was: Contestant, is: Contestant): string {
   return reached && tiredness(was) < reached.from ? reached.text : '';
 }
 
-function describeEvent(event: ContestantEvent, after: GameState): string {
+function describeEvent(event: ContestantEvent, after: GameState, visits: Visits): string {
   switch (event.type) {
     case 'departed':
       return 'It is your turn. You are sent out, and the doors lock behind you.';
@@ -62,12 +69,16 @@ function describeEvent(event: ContestantEvent, after: GameState): string {
       return isSamePlace(quadrantAt(event.from), quadrantAt(event.to))
         ? ''
         : `You cross into ${quadrantName(event.to)}.`;
-    case 'searched': {
-      const spotted = describeDiscoveries(event.discovered, after);
-      if (event.found) return `${spotted} You find ${itemName(event.found.type)}.`.trim();
-      if (event.pickedClean) return `${spotted} The ground here has been picked clean.`.trim();
-      return spotted || 'You find nothing.';
+    case 'entered':
+    case 'changed-room': {
+      const scene = visibleScene(after, event.contestantId);
+      if (!scene) return '';
+      return `${describeArrival(scene)} ${TRACES[tracesIn(visits, scene)]}`.trim();
     }
+    case 'left':
+      return '';
+    case 'inspected':
+      return describeInspection(event, after, visits);
     case 'scanned':
       return (
         describeDiscoveries(event.discovered, after) || 'You look around, but see nothing new.'
@@ -95,6 +106,33 @@ function describeEvent(event: ContestantEvent, after: GameState): string {
   }
 }
 
+const TRACES: Readonly<Record<Traces, string>> = {
+  none: '',
+  'someone-was-here': 'Things have been moved. Someone was here before you.',
+  'someone-came-back': 'More has been moved. Someone has been here since you last looked.',
+};
+
+/** The same words whether there was nothing, or something the player missed. */
+function describeInspection(
+  event: Extract<ContestantEvent, { type: 'inspected' }>,
+  after: GameState,
+  visits: Visits,
+): string {
+  const { thing, thingKind, found, discovered, pickedClean, wasOpened } = event;
+  const place = after.contestants[event.contestantId]?.location?.place;
+  const isOwn = place !== undefined && visitTo(visits, place).searched.includes(thing);
+  return [
+    describeSearching(thingKind),
+    wasOpened && !isOwn ? 'Someone else got to it first.' : '',
+    describeDiscoveries(discovered, after),
+    found ? `You find ${itemName(found.type)}.` : '',
+    pickedClean ? 'The ground around here has been picked clean.' : '',
+    found || pickedClean || discovered.length > 0 ? '' : 'You find nothing you can use.',
+  ]
+    .filter((sentence) => sentence !== '')
+    .join(' ');
+}
+
 const DEATHS: Readonly<Record<DeathCause, string>> = {
   'kill-zone': 'Your collar goes off. You are dead.',
   detonation: 'Time is up. Every collar goes off. You are dead.',
@@ -114,6 +152,9 @@ function describeDiscoveries(ids: readonly number[], state: GameState): string {
   const [first] = sites;
   if (!first || !here) return '';
   if (sites.length > 1) return `You spot ${sites.length} hidden places. They are on your map.`;
+  if (isSamePlace(here, first.position)) {
+    return `You spot ${DISCOVERIES[first.kind]} right here. Go out and come back in to get to it.`;
+  }
   return `You spot ${DISCOVERIES[first.kind]} ${bearing(here, first.position)}.`;
 }
 
@@ -136,6 +177,12 @@ export function describeRejection(reason: RejectionReason): string {
       return 'The way is blocked.';
     case 'locked':
       return 'The doors are locked.';
+    case 'in-location':
+      return 'You have to go out first.';
+    case 'not-in-location':
+      return 'You have to go in first.';
+    case 'out-of-reach':
+      return 'You cannot reach that from here.';
     case 'no-food':
       return 'You have nothing to eat.';
     case 'inside':

@@ -95,6 +95,48 @@ const SWATCHES = {
   boot: [0x503028, 0x382838],
   collar: [0xc8d0d8, 0x98a0c0],
   collarLight: [0xf82828, 0xf82828],
+
+  /** Inside places, and things seen from close by. */
+  skyHigh: [0x5c98d8, 0x060a20],
+  skyLow: [0xb8dce8, 0x142048],
+  cloud: [0xe0f0f8, 0x1c2850],
+  woodLight: [0xc89058],
+  wood: [0xa06838],
+  woodDark: [0x704424],
+  woodDeep: [0x402818],
+  plaster: [0xd8c8a0],
+  plasterDark: [0xb8a47c],
+  paperGreen: [0x88a078],
+  paperGreenDark: [0x728a68],
+  paperRose: [0xc8989c],
+  paperRoseDark: [0xb0787c],
+  tileLight: [0xd4e4e4],
+  tile: [0xa4c0c8],
+  tileDark: [0x6c90a0],
+  mint: [0x90c0a8],
+  mintDark: [0x5c9078],
+  brick: [0x9c5840],
+  brickDark: [0x70402c],
+  mortar: [0xb09080],
+  clothRed: [0xb03c48],
+  clothRedDark: [0x7c2838],
+  clothBlue: [0x5474b0],
+  clothBlueDark: [0x384c80],
+  sheet: [0xf0f0f4],
+  sheetDark: [0xb4b8cc],
+  metalLight: [0xd0d8e0],
+  metal: [0x909cac],
+  metalDark: [0x586474],
+  brass: [0xe8c058],
+  paper: [0xf4ecd4],
+  glass: [0x98ccf0, 0x283c70],
+  earth: [0x7c5438],
+  earthDark: [0x503420],
+  straw: [0xe0c060],
+  strawDark: [0xa88838],
+  weed: [0x506828],
+  weedDark: [0x344818],
+  water: [0x58a0d0, 0x183468],
 } satisfies Record<string, Swatch>;
 
 export type ColourName = keyof typeof SWATCHES;
@@ -196,4 +238,21 @@ function pack(colour: number): number {
     number,
   ];
   return ((255 << 24) | (blue << 16) | (green << 8) | red) >>> 0;
+}
+
+export const SHADE_LEVELS = 12;
+
+/**
+ * Colours for the inside of a place: `lookup[level * PALETTE_SIZE + index]`, where each level is
+ * darker than the one before. Unlike haze outdoors, the dark is what hides things here.
+ */
+export function createRoomPalette(night: number): Uint32Array {
+  const lookup = new Uint32Array((SHADE_LEVELS + 1) * PALETTE_SIZE);
+  for (let level = 0; level <= SHADE_LEVELS; level++) {
+    COLOURS.forEach(([day, dark], index) => {
+      const colour = mix(day, dark ?? tintForNight(day), night);
+      lookup[level * PALETTE_SIZE + index] = pack(mix(colour, 0x04040c, level / SHADE_LEVELS));
+    });
+  }
+  return lookup;
 }

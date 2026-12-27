@@ -1,4 +1,4 @@
-import type { ItemType, Position, SiteKind, Ticks } from '../sim/index.ts';
+import type { ItemType, PlaceKind, Position, SiteKind, Ticks } from '../sim/index.ts';
 
 /**
  * What is written on the player's map. These are not game rules: nothing in the sim reads them.
@@ -27,12 +27,14 @@ export interface PlayerNote {
 export interface SeenNote {
   source: 'automatic';
   place: Position;
-  /** Open ground is noted only where wild food was involved. */
+  /** Open ground is noted only while it is picked clean. */
   kind: SiteKind | 'ground';
+  /** What sort of place it turned out to be. Null until the player has been in. */
+  inside: PlaceKind | null;
   /** Everything the player has taken from here, in order. */
   taken: readonly ItemType[];
-  /** How their last search here went. */
-  lastSearch: 'never' | 'found' | 'nothing' | 'picked-clean';
+  /** How much of it they have been through, which says nothing about what they missed. */
+  searched: 'nothing' | 'some' | 'everything' | 'picked-clean';
   seenAt: Ticks;
 }
 

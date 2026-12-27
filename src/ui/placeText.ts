@@ -1,0 +1,103 @@
+import type { PlaceKind, RoomKind, Scene, ThingKind } from '../sim/index.ts';
+
+/** Names for places and what is in them, and what it is like to go through each thing. */
+
+const ROOMS: Readonly<Record<Exclude<RoomKind, 'outdoors'>, string>> = {
+  'living-room': 'Living room',
+  kitchen: 'Kitchen',
+  bedroom: 'Bedroom',
+  'shop-floor': 'Shop',
+  storeroom: 'Storeroom',
+  'waiting-room': 'Waiting room',
+  ward: 'Ward',
+  office: 'Office',
+  workshop: 'Workshop',
+};
+
+/** For the map, and for outdoor places, which have no rooms. */
+const PLACES: Readonly<Record<PlaceKind, string>> = {
+  house: 'House',
+  shop: 'Shop',
+  clinic: 'Clinic',
+  workshop: 'Workshop',
+  farmhouse: 'Farmhouse',
+  cache: 'Hidden cache',
+  'food-source': 'Fruit trees',
+  forest: 'In the woods',
+  field: 'In a field',
+  beach: 'On the beach',
+  hill: 'On a hillside',
+};
+
+/** What the player sees as they come in. */
+const ARRIVALS: Readonly<Record<Exclude<RoomKind, 'outdoors'> | Exclude<PlaceKind, keyof typeof INDOOR>, string>> = {
+  'living-room': 'A living room. There is dust on everything.',
+  kitchen: 'A kitchen. The tap drips.',
+  bedroom: 'A bedroom. The air is stale.',
+  'shop-floor': 'A small shop. The lights are off.',
+  storeroom: 'A storeroom. It smells of dust.',
+  'waiting-room': 'A waiting room. It still smells of disinfectant.',
+  ward: 'A ward. The tiles are cold underfoot.',
+  office: 'An office. The clock has stopped.',
+  workshop: 'A workshop. There is oil on the floor.',
+  cache: 'Someone hid things here, under the branches.',
+  'food-source': 'Fruit trees, long untended.',
+  forest: 'You push in between the trees and look closer.',
+  field: 'You crouch down in the grass and look closer.',
+  beach: 'You look along the tide line.',
+  hill: 'You look among the rocks.',
+};
+const INDOOR = { house: 1, shop: 1, clinic: 1, workshop: 1, farmhouse: 1 } as const;
+
+const THINGS: Readonly<Record<ThingKind, readonly [label: string, searching: string]>> = {
+  window: ['Window', 'You try the window.'],
+  'back-door': ['Back door', 'You try the back door.'],
+  papers: ['Papers', 'You leaf through the papers.'],
+  cupboard: ['Cupboard', 'You empty the cupboard.'],
+  shelf: ['Shelves', 'You clear the shelves.'],
+  fridge: ['Fridge', 'You open the fridge and hold your breath.'],
+  drawers: ['Drawers', 'You pull out the drawers.'],
+  sink: ['Sink', 'You look under the sink.'],
+  table: ['Table', 'You go over the table.'],
+  bed: ['Bed', 'You turn over the bed.'],
+  wardrobe: ['Wardrobe', 'You push the clothes aside.'],
+  sofa: ['Sofa', 'You pull up the cushions.'],
+  cabinet: ['Cabinet', 'You go through the cabinet.'],
+  desk: ['Desk', 'You go through the desk.'],
+  counter: ['Counter', 'You look behind the counter.'],
+  crate: ['Crate', 'You force the lid off the crate.'],
+  sacks: ['Sacks', 'You cut the sacks open.'],
+  toolbox: ['Toolbox', 'You tip out the toolbox.'],
+  workbench: ['Workbench', 'You clear the workbench.'],
+  curtain: ['Curtain', 'You draw the curtain back.'],
+  bush: ['Bush', 'You part the branches.'],
+  'fallen-log': ['Fallen log', 'You roll the log over.'],
+  tracks: ['Tracks', 'You follow the tracks a little way.'],
+  'disturbed-earth': ['Loose earth', 'You dig with your hands.'],
+  'hollow-tree': ['Hollow tree', 'You reach into the hollow.'],
+  undergrowth: ['Undergrowth', 'You trample the undergrowth down.'],
+  'tall-grass': ['Tall grass', 'You feel through the tall grass.'],
+  'stone-pile': ['Stones', 'You pull the stones apart.'],
+  ditch: ['Ditch', 'You climb down into the ditch.'],
+  scarecrow: ['Scarecrow', 'You go through its clothes.'],
+  'fruit-tree': ['Fruit tree', 'You shake the lower branches.'],
+  driftwood: ['Driftwood', 'You lift the driftwood.'],
+  'rock-pool': ['Rock pool', 'You feel around in the pool.'],
+  seaweed: ['Seaweed', 'You kick the seaweed apart.'],
+  boulder: ['Boulder', 'You dig around the boulder.'],
+  burrow: ['Burrow', 'You reach into the burrow.'],
+};
+
+export const thingName = (kind: ThingKind): string => THINGS[kind][0];
+export const describeSearching = (kind: ThingKind): string => THINGS[kind][1];
+export const placeName = (kind: PlaceKind): string => PLACES[kind];
+export const roomName = (kind: Exclude<RoomKind, 'outdoors'>): string => ROOMS[kind];
+
+type Where = Pick<Scene, 'placeKind' | 'roomKind'>;
+
+/** Where the player is, in a word or two. */
+export const sceneName = ({ placeKind, roomKind }: Where): string =>
+  roomKind === 'outdoors' ? PLACES[placeKind] : ROOMS[roomKind];
+
+export const describeArrival = ({ placeKind, roomKind }: Where): string =>
+  ARRIVALS[roomKind === 'outdoors' ? (placeKind as Exclude<PlaceKind, keyof typeof INDOOR>) : roomKind];

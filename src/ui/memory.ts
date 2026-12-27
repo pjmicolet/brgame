@@ -1,67 +1,122 @@
-import type { ContestantEvent, Position, Ticks, VisibleSite } from '../sim/index.ts';
-import { noteAt, putNote, removeNote, type MapNotes, type SeenNote } from './notes.ts';
+import type {
+  ContestantEvent,
+  PlaceKind,
+  Position,
+  Scene,
+  SiteKind,
+  Ticks,
+  VisibleSite,
+} from '../sim/index.ts';
+import { NO_NOTES, noteAt, putNote, removeNote, type MapNotes, type SeenNote } from './notes.ts';
+import { isAllSearched, NO_VISITS, rememberScene, visitTo, type Visits } from './visits.ts';
 
-/** Where the player was when something happened, and the places they know of afterwards. */
+/** What the player remembers, for the map and for finding their way around inside. */
+export interface Memory {
+  notes: MapNotes;
+  visits: Visits;
+}
+export const NO_MEMORY: Memory = { notes: NO_NOTES, visits: NO_VISITS };
+
+/** Where the player was when something happened, and what they can see afterwards. */
 export interface Moment {
   place: Position;
   time: Ticks;
   /** From the sim's `visibleSites`, which leaves out what is inside. */
   sites: readonly VisibleSite[];
+  /** From the sim's `visibleScene`. Null out on the map. */
+  scene: Scene | null;
 }
 
 /**
- * Add what the player just saw to their map. This is the only way automatic notes change. It is
- * given the player's own events and never the game state, so a note cannot show anything that
- * happened out of their sight.
+ * Add what the player just saw to what they remember. This is the only way automatic notes change.
+ * It is given the player's own events and view and never the game state, so a note cannot show
+ * anything that happened out of their sight.
  */
 export function remember(
-  notes: MapNotes,
+  { notes, visits }: Memory,
   events: readonly ContestantEvent[],
   moment: Moment,
-): MapNotes {
-  let result = notes;
+): Memory {
+  const { scene, sites, time } = moment;
+  const search = events.find((event) => event.type === 'inspected');
+  if (scene) visits = rememberScene(visits, scene, search?.thing ?? null);
   for (const event of events) {
-    if (event.type !== 'searched' && event.type !== 'scanned') continue;
-    for (const site of moment.sites) {
-      if (event.discovered.includes(site.id)) result = noteDiscovery(result, site, moment.time);
+    if (event.type === 'entered' || event.type === 'changed-room') notes = noteVisit(notes, visits, moment);
+    if (event.type !== 'inspected' && event.type !== 'scanned') continue;
+    for (const site of sites) {
+      if (event.discovered.includes(site.id)) notes = noteDiscovery(notes, site, time);
     }
-    if (event.type === 'searched') result = noteSearch(result, event, moment);
+    if (event.type === 'inspected') notes = noteSearch(notes, visits, event, moment);
   }
-  return result;
+  return { notes, visits };
 }
 
+/** What each sort of place is on the map. Anywhere else is open ground. */
+const SITES: Readonly<Partial<Record<PlaceKind, SiteKind>>> = {
+  house: 'lot',
+  shop: 'lot',
+  clinic: 'lot',
+  workshop: 'lot',
+  farmhouse: 'lot',
+  cache: 'cache',
+  'food-source': 'food',
+};
+
 function noteDiscovery(notes: MapNotes, { kind, position }: VisibleSite, time: Ticks): MapNotes {
-  const taken = noteAt(notes, position, 'automatic')?.taken ?? [];
   return putNote(notes, {
     source: 'automatic',
     place: position,
     kind,
-    taken,
-    lastSearch: 'never',
+    inside: null,
+    taken: noteAt(notes, position, 'automatic')?.taken ?? [],
+    searched: 'nothing',
+    seenAt: time,
+  });
+}
+
+/** Coming into a place shows what sort it is, and coming into a new room, that there is more. */
+function noteVisit(notes: MapNotes, visits: Visits, { place, time, scene }: Moment): MapNotes {
+  const kind = scene && SITES[scene.placeKind];
+  if (!kind) return notes;
+  const before = noteAt(notes, place, 'automatic');
+  return putNote(notes, {
+    source: 'automatic',
+    place,
+    kind,
+    inside: scene.placeKind,
+    taken: before?.taken ?? [],
+    searched: progressOf(visits, scene),
     seenAt: time,
   });
 }
 
 function noteSearch(
   notes: MapNotes,
-  { found, pickedClean }: Extract<ContestantEvent, { type: 'searched' }>,
-  { place, time, sites }: Moment,
+  visits: Visits,
+  { found, pickedClean }: Extract<ContestantEvent, { type: 'inspected' }>,
+  moment: Moment,
 ): MapNotes {
-  const site = sites.find(({ position }) => position.x === place.x && position.y === place.y);
-  const before = noteAt(notes, place, 'automatic');
+  const { place, time, scene } = moment;
+  if (scene && SITES[scene.placeKind]) {
+    const visited = noteVisit(notes, visits, moment);
+    const note = noteAt(visited, place, 'automatic');
+    return note && found ? putNote(visited, { ...note, taken: [...note.taken, found.type] }) : visited;
+  }
   // Ordinary ground is only worth a note while it is known to have nothing left.
-  if (!site && !pickedClean) return removeNote(notes, place, 'automatic');
-  const lastSearch: SeenNote['lastSearch'] = found
-    ? 'found'
-    : pickedClean
-      ? 'picked-clean'
-      : 'nothing';
+  if (!pickedClean) return removeNote(notes, place, 'automatic');
   return putNote(notes, {
     source: 'automatic',
     place,
-    kind: site?.kind ?? 'ground',
-    taken: [...(before?.taken ?? []), ...(found ? [found.type] : [])],
-    lastSearch,
+    kind: 'ground',
+    inside: null,
+    taken: [],
+    searched: 'picked-clean',
     seenAt: time,
   });
+}
+
+function progressOf(visits: Visits, { place }: Scene): SeenNote['searched'] {
+  const visit = visitTo(visits, place);
+  if (visit.searched.length === 0) return 'nothing';
+  return isAllSearched(visit) ? 'everything' : 'some';
 }

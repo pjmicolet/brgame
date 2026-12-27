@@ -173,10 +173,10 @@ const PLACE_ART: Readonly<Record<SiteKind | 'ground', readonly string[]>> = {
 };
 const SEARCHED_LOT = ['#####', '#...#', '#...#', '#...#', '#####'];
 
-/** Places with nothing left, as far as the player knows, are dimmed. */
-function drawSeen(context: Context, { kind, place, lastSearch }: SeenNote): void {
-  const isSpent = lastSearch === 'nothing' || lastSearch === 'picked-clean';
-  drawPlace(context, kind, toMap(place), lastSearch !== 'never', isSpent ? MIDDLE : BRIGHT);
+/** Places the player has been all through are dimmed. */
+function drawSeen(context: Context, { kind, place, searched }: SeenNote): void {
+  const isSpent = searched === 'everything' || searched === 'picked-clean';
+  drawPlace(context, kind, toMap(place), searched !== 'nothing', isSpent ? MIDDLE : BRIGHT);
 }
 
 function drawPlace(

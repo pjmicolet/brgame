@@ -11,6 +11,11 @@ export const WINDOW = { left: 8, top: 8, width: 240, height: 120 } as const;
 /** Ground pixels along each side of a tile. */
 export const TILE = 16;
 
+export interface Point {
+  x: number;
+  y: number;
+}
+
 export interface Box {
   left: number;
   top: number;
@@ -22,7 +27,7 @@ export interface Box {
  * The game pixel under a point on the page, given where the canvas is on the page. Phaser cannot
  * work this out itself, because `fitToWindow` scales the canvas without telling it.
  */
-export function toGamePixel(canvas: Box, page: { x: number; y: number }): { x: number; y: number } {
+export function toGamePixel(canvas: Box, page: Point): Point {
   return {
     x: Math.floor(((page.x - canvas.left) * SCREEN.width) / canvas.width),
     y: Math.floor(((page.y - canvas.top) * SCREEN.height) / canvas.height),

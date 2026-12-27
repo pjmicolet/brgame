@@ -39,6 +39,14 @@ export class WalkKeys {
     this.tapped = null;
   }
 
+  /** Every direction held down, or tapped since the last call, for moving a pointer. */
+  pull(): Direction[] {
+    const directions = this.held.flatMap((code) => directionOf(code) ?? []);
+    const tapped = this.tapped;
+    this.tapped = null;
+    return tapped && !directions.includes(tapped) ? [...directions, tapped] : directions;
+  }
+
   /** The direction to walk in now, if any. */
   next(): Direction | null {
     const latest = this.held[this.held.length - 1];

@@ -7,8 +7,10 @@ import {
   type Position,
   type Ticks,
 } from '../sim/index.ts';
+import type { ZoneStatus } from './danger.ts';
 import { textWidth } from './glyphs.ts';
 import type { SeenNote } from './notes.ts';
+import { placeName } from './placeText.ts';
 
 /** Column letter and row number from the north-west, such as "C4". */
 export function quadrantName(position: Position): string {
@@ -24,6 +26,9 @@ export function formatTime(time: Ticks): string {
   const { hour, minute } = clockAt(time);
   return `${twoDigits(hour)}:${twoDigits(minute)}`;
 }
+
+/** Such as "Day 2  14:05". */
+export const clockLine = (time: Ticks): string => `Day ${clockAt(time).day}  ${formatTime(time)}`;
 
 /** Such as "D2 14:05". */
 export const formatDayAndTime = (time: Ticks): string =>
@@ -83,24 +88,27 @@ const PLACES: Readonly<Record<SeenNote['kind'], string>> = {
 };
 
 /** What the player remembers of a place, on one line: naming what they took if there is room. */
-export function describeSeen({ kind, taken, lastSearch }: SeenNote, width: number): string {
-  const outcome = describeSearch(lastSearch, taken.length > 0);
-  if (taken.length === 0) return `${PLACES[kind]}. ${outcome}`;
-  const tell = (what: string) => `${PLACES[kind]}. Took ${what}. ${outcome}`;
+export function describeSeen({ kind, inside, taken, searched }: SeenNote, width: number): string {
+  const name = inside && kind === 'lot' ? placeName(inside) : PLACES[kind];
+  const outcome = PROGRESS[searched];
+  if (taken.length === 0) return `${name}. ${outcome}`;
+  const tell = (what: string) => `${name}. Took ${what}. ${outcome}`;
   const named = tell(countTypes(taken).join(', ').toLowerCase());
   if (textWidth(named) <= width) return named;
   return tell(taken.length === 1 ? 'something' : `${taken.length} things`);
 }
 
-function describeSearch(lastSearch: SeenNote['lastSearch'], tookSome: boolean): string {
-  switch (lastSearch) {
-    case 'never':
-      return 'Not searched yet.';
-    case 'found':
-      return 'Maybe more.';
-    case 'nothing':
-      return tookSome ? 'No more found.' : 'Found nothing.';
-    case 'picked-clean':
-      return 'Picked clean.';
-  }
-}
+const PROGRESS: Readonly<Record<SeenNote['searched'], string>> = {
+  nothing: 'Not searched yet.',
+  some: 'Not all searched.',
+  everything: 'All searched.',
+  'picked-clean': 'Picked clean.',
+};
+
+/** Shown wherever the player can see which area they are in. */
+export const ZONE_WARNINGS: Readonly<Record<ZoneStatus, string | null>> = {
+  open: null,
+  announced: 'Danger at dawn',
+  active: 'Danger zone',
+  both: 'Danger zone',
+};
