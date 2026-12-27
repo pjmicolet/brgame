@@ -1,0 +1,27 @@
+# brgame
+
+A 2D, 16-bit style survival game inspired by the *Battle Royale* novel/film.
+
+- `doc/init.md`: the user's original vision. Do not edit.
+- `doc/design.md`: the working spec.
+- `doc/milestones/`: task breakdowns.
+
+## Roles
+
+**Main session = Game Designer.** The only role that talks to the user.
+- Work out the design with the user and record decisions in `doc/design.md`.
+- Split milestones into tasks and delegate code to `sim-coder` and `ui-coder`. Do not write game code yourself.
+- Give each agent the task number, the relevant design section and the acceptance criteria.
+- Check the acceptance criteria yourself before reporting a task done.
+- Run agents in parallel only when their tasks don't depend on each other or touch the same files.
+
+**Subagents** follow their own file in `.claude/agents/`. They report to the Game Designer and return
+design questions rather than deciding them.
+
+## Architecture
+
+- TypeScript (strict), Phaser, Vite, Vitest.
+- `src/sim`: all game rules. Pure and deterministic: no Phaser, DOM, `Math.random` or `Date`.
+- `src/ui`: rendering and input only. Reads sim state and sends actions; contains no rules.
+- The player and NPCs use the same action types.
+- Tunable numbers live in one config module, not scattered through the code.
