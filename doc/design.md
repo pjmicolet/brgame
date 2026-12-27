@@ -74,6 +74,27 @@ The game never states that escape is possible. It is only hinted at in the world
 - From anywhere safe today, tomorrow's safe land must be reachable without crossing an active zone.
 - Each dawn announcement also reads out the names of the dead.
 
+## Inside buildings (milestone 2)
+
+- Entering an abandoned building switches to a framed first-person view of a room, as in the Shin Megami Tensei
+  references. A small cursor, moved by mouse or keys, is used to point and click.
+- Buildings have one or more rooms, generated from the seed: a house, a shop, a clinic and so on, each with
+  fitting furniture and contents. The same building always has the same layout.
+- Things to click: drawers, cupboards, beds, notes, doors, windows. Each takes a few minutes, and supplies are in
+  specific places. This replaces the one-hour search inside buildings.
+- Opened drawers and taken items stay that way. The player can notice that someone was here before, and so can others.
+
+### Someone is coming
+
+- A real contestant may arrive while the player is inside. With good enough perception the player hears them first:
+  footsteps, then the door. Tiredness shortens or removes the warning.
+- The player then has a limited number of clicks to act:
+  - **Hide**: click a hiding place. Success depends on the spot, the other's perception and the traces left behind.
+    While hidden, the player can watch and listen, which also counts as inspecting.
+  - **Confront**: wait for them, with the advantage of being ready to talk or attack.
+  - **Leave**: by a back door or window, if the building has one.
+- It works both ways: someone may already be hiding inside when the player enters.
+
 ## Encounters (milestone 2)
 
 - Encounters feel random, but the other person is real: they happen when a contestant is actually nearby.
@@ -173,7 +194,8 @@ Two halves, each solvable by exploring, by skill, or by recruiting the right per
   upright sprites for characters, buildings and trees. The camera follows the player and always faces north.
 - **Global map**: an old-school green grid map, like a monochrome monitor: green lines and land on near-black, with
   areas labelled A-H and 1-8. Red is kept for kill zones.
-- **Exploring** (Shin Megami Tensei): framed first-person view, used to scan, search and look inside abandoned lots.
+- **Exploring** (Shin Megami Tensei): framed first-person view, used to scan outdoors and to
+  search inside buildings with a point-and-click cursor.
   Time and place in a corner, group status table underneath.
 - **Combat** (Shin Megami Tensei): its own first-person screen, separate from exploring and entered by a transition, with enemies in front, commands at the side and
   the group table underneath. The player is never shown.
