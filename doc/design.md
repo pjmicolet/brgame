@@ -25,6 +25,18 @@ Numbers marked (tune) are starting values, to be adjusted from simulation result
 
 The game never states that escape is possible. It is only hinted at in the world.
 
+### The full story
+
+- When a run ends, the player can read a narrative history of everything that happened on the island.
+- If the player dies early, the rest of the run is played out without them, so every story has an ending.
+- It covers the whole run day by day, and each contestant's own story: who they were, their goal, who they were tied to,
+  the choices they made and why, and how it ended.
+- It reveals what was hidden during play: true feelings, lies, thefts, who killed whom, and near misses with the player.
+- It leads with the most dramatic stories and those that touched the player. The rest can be browsed by person or day.
+- Written by the game from recorded events and reasons, so it is always true to what happened and the same for the
+  same run. Varied, restrained prose, not a log.
+- Nothing from it is available before the run is over.
+
 ## Map
 
 - Global view: 8x8 quadrants, an island surrounded by sea.
@@ -235,6 +247,5 @@ Every contestant is a person with their own reasons, in the spirit of Dwarf Fort
 ## Open questions
 
 - What does sanity do at low levels?
-- After a run ends, does the game tell the stories of what happened to the others?
 - Overall tone: how dark, and how much humour?
 - Can NPCs lie to the player, and how would the player find out?
