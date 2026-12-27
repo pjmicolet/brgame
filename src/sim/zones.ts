@@ -48,7 +48,9 @@ export function wouldDieInZone(state: GameState, contestant: Contestant, action:
   if (crossesDawn) return isInAnnouncedZone(state, end);
   if (isInActiveZone(state, end)) return true;
 
-  const after = { ...contestant, fatigue: contestant.fatigue + cost };
+  // Resting is not tiring.
+  const fatigue = contestant.fatigue + (action.type === 'rest' ? 0 : cost);
+  const after = { ...contestant, fatigue };
   if (action.type === 'sleep' || !isExhausted(after)) return false;
   const wakesAt = collapse(after, endsAt).activity?.endsAt ?? endsAt;
   return wakesAt >= nextDawn && isInAnnouncedZone(state, end);

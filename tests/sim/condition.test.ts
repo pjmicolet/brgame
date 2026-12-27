@@ -113,7 +113,7 @@ describe('collapse', () => {
       ...game,
       contestants: [{ ...base, position: road, fatigue: LIMIT - 1 }, { ...base, id: 1, position: road }],
     };
-    let state = accept(takeTurn(two, 0, REST));
+    let state = accept(takeTurn(two, 0, SCAN));
     state = accept(takeTurn(state, 1, { type: 'sleep', hours: 2 }));
     expect(state.time).toBe(2 * HOUR);
     expect(playerOf(state).activity?.action).toEqual({ type: 'sleep', hours: 8 });

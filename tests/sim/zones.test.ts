@@ -399,6 +399,7 @@ describe('activities that end exactly at dawn', () => {
 
 describe('wouldDieInZone', () => {
   const REST: Action = { type: 'rest' };
+  const SCAN: Action = { type: 'scan' };
   const WEST: Action = { type: 'move', direction: 'west' };
 
   it.each<[string, Action, number, { active?: Position[]; announced?: Position[] }, boolean]>([
@@ -430,9 +431,12 @@ describe('wouldDieInZone', () => {
     ];
     for (const [fatigue, time, announced, expected] of cases) {
       const state = setUp([{ position: from, fatigue }], { time, announced: [announced] });
-      expect(wouldDieInZone(state, playerOf(state), REST)).toBe(expected);
-      const after = playerOf(accept(step(state, REST)));
+      expect(wouldDieInZone(state, playerOf(state), SCAN)).toBe(expected);
+      const after = playerOf(accept(step(state, SCAN)));
       expect(after.death?.cause === 'kill-zone').toBe(expected);
+      // Resting is not tiring, so nobody collapses from it.
+      expect(wouldDieInZone(state, playerOf(state), REST)).toBe(false);
+      expect(playerOf(accept(step(state, REST))).death).toBeNull();
     }
     // Collapsing right after the step into the closing area, and right after the step out of it.
     const walker = { position: from, fatigue: limit - 1 };

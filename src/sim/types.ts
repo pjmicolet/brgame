@@ -574,6 +574,14 @@ export type RejectionReason =
   | 'no-food';
 
 /** Something that happened to one contestant. */
+/** What an hour of rest does for someone's health. Tiredness never builds up meanwhile. */
+export interface RestEffect {
+  /** Points of health gained. */
+  healed: number;
+  /** Why it healed nothing, or null if it did. */
+  blockedBy: 'starving' | 'full-health' | null;
+}
+
 export type ContestantEvent = { contestantId: ContestantId } & (
   /** Sent out of the base. Not sent for whoever leaves at the very start of the run. */
   | { type: 'departed' }
@@ -595,7 +603,7 @@ export type ContestantEvent = { contestantId: ContestantId } & (
       pickedClean: boolean;
     }
   | { type: 'scanned'; discovered: readonly number[] }
-  | { type: 'rested'; healed: number }
+  | ({ type: 'rested' } & RestEffect)
   | { type: 'ate'; food: Item }
   /** Fell asleep from exhaustion. `slept` or `woken` follows, as with any other sleep. */
   | { type: 'collapsed' }

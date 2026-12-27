@@ -15,6 +15,7 @@ import type {
   Item,
   Position,
   RejectionReason,
+  RestEffect,
   Ticks,
 } from './types.ts';
 
@@ -165,12 +166,9 @@ export function completeAction(
       return [{ type: 'scanned', contestantId, discovered }];
     }
     case 'rest': {
-      const { health, maxHealth } = contestant;
-      const healed = isStarving(contestant, endsAt)
-        ? 0
-        : Math.min(CONFIG.rest.healing, maxHealth - health);
-      update({ health: health + healed, fatigue });
-      return [{ type: 'rested', contestantId, healed }];
+      const effect = restEffect(contestant, endsAt);
+      update({ health: contestant.health + effect.healed });
+      return [{ type: 'rested', contestantId, ...effect }];
     }
     case 'eat': {
       const { items, nourishedUntil } = contestant;
@@ -192,6 +190,18 @@ export function completeAction(
     }
   }
 }
+
+/** What a rest that ends at `endsAt` does. */
+function restEffect(contestant: Contestant, endsAt: Ticks): RestEffect {
+  const { health, maxHealth } = contestant;
+  if (isStarving(contestant, endsAt)) return { healed: 0, blockedBy: 'starving' };
+  const healed = Math.min(CONFIG.rest.healing, maxHealth - health);
+  return { healed, blockedBy: healed > 0 ? null : 'full-health' };
+}
+
+/** What a rest would do for a contestant who starts one now, if nothing else happens to them. */
+export const previewRest = (contestant: Contestant, now: Ticks): RestEffect =>
+  restEffect(contestant, now + actionCost(contestant, { type: 'rest' }));
 
 /** Pocket what a search turned up, and remember it. */
 function learnFrom(

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   actionCost,
   clockAt,
+  CONFIG,
   isWalkable,
+  previewRest,
   step,
   terrainAt,
   type Action,
@@ -125,14 +127,34 @@ describe('move', () => {
 
 describe('rest', () => {
   it.each([
-    [50, 55],
-    [95, 100],
-    [98, 100],
-    [100, 100],
-  ])('takes health from %i to %i', (before, after) => {
-    const result = step(patch({ health: before }), { type: 'rest' });
+    [50, 55, null],
+    [95, 100, null],
+    [98, 100, null],
+    [100, 100, 'full-health'],
+  ] as const)('takes health from %i to %i, and says so if it cannot', (before, after, blockedBy) => {
+    const state = patch({ health: before });
+    const result = step(state, { type: 'rest' });
     expect(playerOf(accept(result)).health).toBe(after);
-    expect(result).toMatchObject({ events: [{ type: 'rested', healed: after - before }] });
+    const effect = { healed: after - before, blockedBy };
+    expect(result).toMatchObject({ events: [{ type: 'rested', ...effect }] });
+    expect(previewRest(playerOf(state), state.time)).toEqual(effect);
+  });
+
+  it('does nothing for someone starving, which counts from when it ends', () => {
+    const cost = actionCost(playerOf(patch({ health: 50 })), { type: 'rest' });
+    for (const [nourishedUntil, blockedBy] of [[cost + 1, null], [cost, 'starving'], [0, 'starving']] as const) {
+      const state = patch({ health: 50, nourishedUntil });
+      const preview = previewRest(playerOf(state), state.time);
+      expect(preview).toEqual({ healed: blockedBy ? 0 : CONFIG.rest.healing, blockedBy });
+      const result = step(state, { type: 'rest' });
+      expect(result.ok && result.events).toContainEqual({ type: 'rested', contestantId: 0, ...preview });
+    }
+  });
+
+  it('does not add to tiredness, however long it takes', () => {
+    for (const health of [100, 10]) {
+      expect(playerOf(accept(step(patch({ health, fatigue: 5 * HOUR }), { type: 'rest' }))).fatigue).toBe(5 * HOUR);
+    }
   });
 });
 
