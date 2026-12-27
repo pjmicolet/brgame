@@ -72,6 +72,8 @@ The game never states that escape is possible. It is only hinted at in the world
 
 ## Food, searching and visibility
 
+- Resting heals a little and stops tiredness building up while it lasts. It doesn't heal someone who is starving. The
+  player is always told what a rest did, or why it did nothing, and warned before spending an hour for no gain.
 - Hunger builds over time and slowly drains health. Eating stops it and helps healing.
 - Buildings are always visible on the map. Caches and food stay hidden until found by scanning or searching nearby.
 - Scanning reveals more, and from further away, with higher Survival. Tiredness and night reduce it.
@@ -112,7 +114,7 @@ The game never states that escape is possible. It is only hinted at in the world
   - **Leave**: by a back door or window, if the building has one.
 - It works both ways: someone may already be hiding inside when the player enters.
 
-## Encounters (milestone 2)
+## Encounters (first part in milestone 1)
 
 - Encounters feel random, but the other person is real: they happen when a contestant is actually nearby.
   Chance depends on distance, terrain, day or night, and both sides' Survival.
