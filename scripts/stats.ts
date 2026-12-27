@@ -9,13 +9,20 @@ export interface Stats {
   deathsByDay: Record<DeathCause, number[]>;
   /** Alive at the start of each day, to put contacts into proportion. */
   startedByDay: number[];
-  /** Each contact counts for both people. */
-  contactsByDay: number[];
-  /** The part of day 1's contacts that comes from everyone leaving the same building. */
-  contactsAtStart: number;
+  /** The first contact between two people. Each contact counts for both. */
+  newContacts: Contacts;
+  /** Contacts between people who had met before. */
+  repeatContacts: Contacts;
   friendlyPairs: number;
   /** Hours into the run at which each friendly pair that met did so. */
   friendlyMeetings: number[];
+}
+
+export interface Contacts {
+  /** Without those at the start. */
+  byDay: number[];
+  /** While everyone is leaving the same building, on day 1. */
+  atStart: number;
 }
 
 const DAYS = CONFIG.run.days;
@@ -33,8 +40,8 @@ export function emptyStats(): Stats {
     aliveByDay: perDay(),
     deathsByDay: { 'kill-zone': perDay(), hunger: perDay(), detonation: perDay() },
     startedByDay: perDay(),
-    contactsByDay: perDay(),
-    contactsAtStart: 0,
+    newContacts: { byDay: perDay(), atStart: 0 },
+    repeatContacts: { byDay: perDay(), atStart: 0 },
     friendlyPairs: 0,
     friendlyMeetings: [],
   };
@@ -60,15 +67,19 @@ export function addRun(stats: Stats, { contestants, contacts }: GameState): void
   }
 
   const startEnds = Math.max(...contestants.map(({ departsAt }) => departsAt)) + START_LASTS;
-  for (const { time } of contacts) {
-    bump(stats.contactsByDay, Math.min(DAYS - 1, Math.floor(time / DAY)), 2);
-    if (time < startEnds) stats.contactsAtStart += 2;
+  const met = new Set<string>();
+  for (const { between, time } of contacts) {
+    const pair = between.join();
+    const kind = met.has(pair) ? stats.repeatContacts : stats.newContacts;
+    met.add(pair);
+    if (time < startEnds) kind.atStart += 2;
+    else bump(kind.byDay, Math.min(DAYS - 1, Math.floor(time / DAY)), 2);
   }
 
   for (const [a, b] of friendlyPairs(contestants)) {
     stats.friendlyPairs++;
-    const met = contacts.find(({ between }) => between[0] === a && between[1] === b);
-    if (met) stats.friendlyMeetings.push(met.time / HOUR);
+    const first = contacts.find(({ between }) => between[0] === a && between[1] === b);
+    if (first) stats.friendlyMeetings.push(first.time / HOUR);
   }
 }
 
@@ -90,9 +101,9 @@ export function report(stats: Stats): string {
     whole === 0 ? '-' : `${((100 * part) / whole).toFixed(1)}%`;
   const sum = (list: number[]) => list.reduce((total, n) => total + n, 0);
 
-  const contacts = [...stats.contactsByDay];
-  contacts[0] = (contacts[0] ?? 0) - stats.contactsAtStart;
-  const perPerson = contacts.map((n, day) => (n / (stats.startedByDay[day] || 1)).toFixed(1));
+  const perPerson = ({ byDay }: Contacts) =>
+    byDay.map((n, day) => (n / (stats.startedByDay[day] || 1)).toFixed(2));
+  const atStart = ({ atStart }: Contacts) => (atStart / contestants).toFixed(1);
   const hours = [...stats.friendlyMeetings].sort((a, b) => a - b);
   const median = hours[Math.floor(hours.length / 2)];
 
@@ -100,9 +111,10 @@ export function report(stats: Stats): string {
     row('Per run, by day', stats.aliveByDay.map((_, day) => day + 1)),
     row('Alive at end of day', average(stats.aliveByDay, 1)),
     ...Object.entries(stats.deathsByDay).map(([cause, days]) => row(`Deaths: ${cause}`, average(days))),
-    row('Contacts per person', perPerson),
+    row('New people met, each', perPerson(stats.newContacts)),
+    row('Met again, each', perPerson(stats.repeatContacts)),
     '',
-    `Contacts per person while leaving the base: ${(stats.contactsAtStart / contestants).toFixed(1)}`,
+    `While leaving the base, each: ${atStart(stats.newContacts)} new people, ${atStart(stats.repeatContacts)} met again`,
     ...Object.entries(stats.deathsByDay).map(
       ([cause, days]) => `Contestants killed by ${cause}: ${percent(sum(days), contestants)}`,
     ),

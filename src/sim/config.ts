@@ -15,7 +15,7 @@ export const CONFIG = {
   },
   start: {
     /** Placeholder: time between one contestant leaving the base and the next. */
-    departureGapMinutes: 2,
+    departureGapMinutes: 5,
     /** Placeholder: items of food that each contestant leaves with. */
     food: 2,
   },
@@ -232,9 +232,9 @@ export const CONFIG = {
   },
   contact: {
     /** Placeholder: tiles within which two contestants know of each other. */
-    distance: 2,
+    distance: 1,
     /** Placeholder: tiles beyond which a meeting is over. */
-    endDistance: 4,
+    endDistance: 8,
   },
   /** Placeholder: everything about how NPCs behave. */
   npc: {

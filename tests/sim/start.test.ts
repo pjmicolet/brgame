@@ -18,7 +18,7 @@ import { createRng } from '../../src/sim/rng.ts';
 import { accept, deepFreeze, patchContestant, playerOf, roundTrip } from './helpers.ts';
 
 const HOUR = 3600;
-const GAP = 120;
+const GAP = 300;
 const SLEEP: Action = { type: 'sleep', hours: 10 };
 const full = deepFreeze(setUpGame(42, { contestants: 50 }));
 
@@ -106,7 +106,7 @@ describe('starting bag', () => {
 });
 
 describe('departures', () => {
-  it('are two minutes apart in a random order', () => {
+  it('are five minutes apart in a random order', () => {
     const order = departureOrder(full);
     expect(order.map((id) => full.contestants[id]?.departsAt)).toEqual(
       Array.from({ length: 50 }, (_, place) => place * GAP),

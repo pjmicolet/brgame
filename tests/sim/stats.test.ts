@@ -29,7 +29,7 @@ describe('simulation figures', () => {
     expect(stats.deathsByDay.detonation).toEqual([0, 0, 0, 0, 0, 0, 1]);
   });
 
-  it('count contacts for both people, and friendly pairs that met', () => {
+  it('count contacts for both people, new and repeated, and friendly pairs that met', () => {
     const start = setUpGame(1, { contestants: 5 });
     const ties: Contestant['ties'][] = [
       [],
@@ -49,8 +49,8 @@ describe('simulation figures', () => {
         { between: [1, 2], position: at, time: 3 * DAY },
       ],
     });
-    expect(stats.contactsByDay).toEqual([2, 2, 0, 2, 0, 0, 0]);
-    expect(stats.contactsAtStart).toBe(2);
+    expect(stats.newContacts).toEqual({ byDay: [0, 2, 0, 0, 0, 0, 0], atStart: 2 });
+    expect(stats.repeatContacts).toEqual({ byDay: [0, 0, 0, 2, 0, 0, 0], atStart: 0 });
     expect(stats.friendlyPairs).toBe(1);
     expect(stats.friendlyMeetings).toEqual([30]);
   });
