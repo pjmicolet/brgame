@@ -24,15 +24,18 @@ export function editDraft(draft: NoteDraft, key: string): NoteDraft {
       return { ...draft, icon: besideIcon(draft.icon, -1) };
     case 'ArrowRight':
       return { ...draft, icon: besideIcon(draft.icon, 1) };
-    case 'Backspace':
-      return { ...draft, text: draft.text.slice(0, -1) };
-    default: {
-      if ([...key].length !== 1 || draft.text.length >= LONGEST_NOTE) return draft;
-      // The font has no accents, so keep the plain letter.
-      const letter = key.normalize('NFD').charAt(0);
-      return hasGlyph(letter) ? { ...draft, text: draft.text + letter } : draft;
-    }
+    default:
+      return { ...draft, text: typeKey(draft.text, key, LONGEST_NOTE) };
   }
+}
+
+/** Add what a key types to a text, or take a character away. */
+export function typeKey(text: string, key: string, longest: number): string {
+  if (key === 'Backspace') return text.slice(0, -1);
+  if ([...key].length !== 1 || text.length >= longest) return text;
+  // The font has no accents, so keep the plain letter.
+  const letter = key.normalize('NFD').charAt(0);
+  return hasGlyph(letter) ? text + letter : text;
 }
 
 export function saveDraft(notes: MapNotes, draft: NoteDraft, now: Ticks): MapNotes {

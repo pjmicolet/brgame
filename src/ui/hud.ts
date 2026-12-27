@@ -14,12 +14,14 @@ import { zoneStatus, type Risk } from './danger.ts';
 import { drawText } from './font.ts';
 import { textWidth } from './glyphs.ts';
 import { nextTile } from './directions.ts';
+import { drawFlagBox, drawToast } from './flagBox.ts';
 import type { Ground } from './ground.ts';
 import { drawIslandMap } from './islandMap.ts';
 import { drawLook, type LookMenu } from './lookScreen.ts';
 import type { NoteDraft } from './noteEditor.ts';
 import { drawIcon, ICON_NAMES, ICON_SIZE } from './noteIcons.ts';
 import { NOTE_ICONS, type MapNotes } from './notes.ts';
+import { drawResume, type ResumeMenu } from './resumeScreen.ts';
 import {
   drawAnnouncement,
   drawEnd,
@@ -45,6 +47,7 @@ export type Menu =
   | OpeningMenu
   | AnnouncementMenu
   | EndMenu
+  | ResumeMenu
   /** `back` is the map if it was open, to return to it. */
   | { type: 'note'; draft: NoteDraft; back: MapMenu | null };
 
@@ -65,11 +68,23 @@ export interface HudModel {
   notes: MapNotes;
   /** Alternates, for anything that flashes. */
   blink: boolean;
+  /** The comment being typed for a flag, or null. */
+  flagging: string | null;
+  /** A short notice, or null. */
+  toast: string | null;
+  /** Whether recordings are written to files by themselves, so that there is no need to save one. */
+  writesFiles: boolean;
 }
 
 export function drawHud(context: Context, model: HudModel): void {
-  const { state, player, message, menu, place, blink } = model;
   context.clearRect(0, 0, SCREEN.width, SCREEN.height);
+  drawScreen(context, model);
+  if (model.flagging !== null) drawFlagBox(context, model.flagging, model.blink);
+  if (model.toast !== null) drawToast(context, model.toast);
+}
+
+function drawScreen(context: Context, model: HudModel): void {
+  const { state, player, message, menu, place, blink } = model;
   switch (menu?.type) {
     case 'look':
       return drawLook(context, state, player, menu, message, blink);
@@ -79,6 +94,8 @@ export function drawHud(context: Context, model: HudModel): void {
       return drawAnnouncement(context, menu);
     case 'end':
       return drawEnd(context, state, menu);
+    case 'resume':
+      return drawResume(context, menu, !model.writesFiles);
   }
   const map = menu?.type === 'note' ? menu.back : menu?.type === 'map' ? menu : null;
   if (map) {
@@ -90,7 +107,7 @@ export function drawHud(context: Context, model: HudModel): void {
     drawMessage(context, message);
   }
   if (menu?.type === 'note') drawNoteEditor(context, menu.draft, blink);
-  if (menu?.type === 'help') drawHelp(context, state, player, place !== null);
+  if (menu?.type === 'help') drawHelp(context, model);
   if (menu?.type === 'sleep') drawSleep(context, state, player, menu.hours);
   if (menu?.type === 'danger') drawDanger(context, player, menu.action, menu.risk);
   if (menu?.type === 'bag') drawBag(context, player);
@@ -164,7 +181,7 @@ function drawKeys(context: Context, text: string, y: number): void {
   }
 }
 
-function drawHelp(context: Context, state: GameState, player: Contestant, isInPlace: boolean): void {
+function drawHelp(context: Context, { state, player, place, writesFiles }: HudModel): void {
   const cost = (action: Action) => formatDuration(actionCost(player, action));
   type Line = readonly [keys: string, use: string, time: string];
   const outside: readonly Line[] = [
@@ -179,16 +196,19 @@ function drawHelp(context: Context, state: GameState, player: Contestant, isInPl
     ['Esc', 'Way out', cost({ type: 'leave' })],
   ];
   const lines: readonly Line[] = [
-    ...(isInPlace ? inside : outside),
+    ...(place ? inside : outside),
     ['R', 'Rest', cost({ type: 'rest' })],
     ['T', 'Sleep', 'you choose'],
     ['C', 'Eat', cost({ type: 'eat' })],
     ['B', 'Look in your bag', 'no time'],
     ['M', 'Look at the map', 'no time'],
     ['N', 'Write a note', 'no time'],
+    ['P or F2', 'Flag this moment', 'no time'],
+    ...(writesFiles ? [] : ([['X', 'Save run to a file', 'no time']] as const)),
     ['H', 'Close this', ''],
   ];
-  const box = { x: 20, y: 33, width: 216, height: 20 + (lines.length + 1) * LINE };
+  const height = 20 + (lines.length + 1) * LINE;
+  const box = { x: 20, y: Math.round((SCREEN.height - height) / 2), width: 216, height };
   drawBox(context, box.x, box.y, box.width, box.height);
   let y = box.y + 9;
   for (const [keys, use, time] of lines) {

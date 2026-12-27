@@ -5,7 +5,6 @@ import {
   hasDeparted,
   isAlive,
   isStarving,
-  actionCost,
   isWalkable,
   terrainAt,
   visibleSites,
@@ -15,7 +14,6 @@ import {
   type Direction,
   type GameState,
   type Position,
-  type StepResult,
 } from '../sim/index.ts';
 import { writeAnnouncement } from './announcement.ts';
 import { directionOf, letterOf, WalkKeys } from './controls.ts';
@@ -24,18 +22,22 @@ import { DIRECTIONS, facingTowards, moveCursor, nextTile, turned } from './direc
 import { drawFirstPerson } from './firstPerson.ts';
 import { paintGround } from './ground.ts';
 import { wrapText } from './glyphs.ts';
+import { LONGEST_COMMENT } from './flagBox.ts';
 import { drawHud, linesShown, MESSAGE_WIDTH, type MapMenu, type Menu } from './hud.ts';
-import { NO_MEMORY, remember, type Memory } from './memory.ts';
+import { NO_MEMORY, rememberAction, type Memory } from './memory.ts';
 import { describeRejection, describeStep, playerEvents } from './messages.ts';
-import { draftFor, editDraft, saveDraft } from './noteEditor.ts';
-import { removeNote } from './notes.ts';
+import { draftFor, editDraft, saveDraft, typeKey } from './noteEditor.ts';
+import { putNote, removeNote, type MapNotes } from './notes.ts';
 import { createPalette, CYCLE_FRAMES, type Palette } from './palette.ts';
 import { PlaceMode, type Choice } from './placeMode.ts';
 import { drawPointer, POINTER_SIZE } from './placeScreen.ts';
-import { Run } from './run.ts';
+import { RESUME_CHOICES, type ResumeMenu } from './resumeScreen.ts';
+import type { FlagView } from './runUi.ts';
 import { placeScenery } from './scenery.ts';
 import { SCREEN, TILE, toGamePixel, VIEW_HEIGHT, WINDOW, type Point } from './screen.ts';
 import { chooseContestants, chooseSeed, randomSeed, withSeed } from './seed.ts';
+import { Session, type PlayedStep, type Resumed, type Stepped } from './session.ts';
+import { claim, download, type Startup } from './startup.ts';
 import { writeOpening } from './story.ts';
 import { ANNOUNCEMENT_WIDTH, END_CHOICES } from './storyScreens.ts';
 import { drawWorld, type Walker, type World } from './worldView.ts';
@@ -61,6 +63,9 @@ const WATER_FRAME_MS = 320;
 /** Time that anything flashing on a menu stays in one colour. */
 const BLINK_MS = 400;
 const USUAL_SLEEP_HOURS = 8;
+const TOAST_MS = 2500;
+/** Real time in each frame for playing a recording back, leaving some to draw how far it is. */
+const PLAYBACK_MS = 12;
 
 /** Where on a tile someone stands, in ground pixels from its north-west corner. */
 const FOOTING = { x: TILE / 2, y: 12 };
@@ -84,6 +89,7 @@ const MENU_KEYS: Readonly<Record<Menu['type'], string | null>> = {
   opening: null,
   announcement: null,
   end: null,
+  resume: null,
 };
 
 /** Quarter turns to the right for each direction key while looking around. */
@@ -92,7 +98,12 @@ const TURNS: Readonly<Record<Direction, number>> = { north: 0, east: 1, south: 2
 /** How far away the opening shows the base from. */
 const BASE_VIEW_TILES = 5;
 
-type Stepped = Extract<StepResult, { ok: true }>;
+interface Flagging {
+  comment: string;
+  /** Taken when the key was pressed, since things may go on behind the box. */
+  shown: GameState;
+  view: Omit<FlagView, 'name'>;
+}
 
 interface Walk {
   from: Position;
@@ -101,6 +112,9 @@ interface Walk {
   progress: number;
 }
 
+const isConfirmKey = (code: string): boolean =>
+  code === 'Enter' || code === 'NumpadEnter' || code === 'Space';
+
 /** The same screen on its next page, or null after the last. */
 function nextPage<T extends { page: number; pages: readonly unknown[] }>(menu: T): T | null {
   return menu.page < menu.pages.length - 1 ? { ...menu, page: menu.page + 1 } : null;
@@ -108,7 +122,10 @@ function nextPage<T extends { page: number; pages: readonly unknown[] }>(menu: T
 
 /** Walking around the island. The sim decides what happens; this shows it. */
 export class MapScene extends Phaser.Scene {
-  private run!: Run;
+  private readonly startup: Startup;
+  private session!: Session;
+  /** A recording that is being played back to go on with it. */
+  private playback: { steps: Generator<PlayedStep, Resumed>; last: PlayedStep | null } | null = null;
   /** What is on screen now. An action that fades out shows its result only half way through. */
   private state!: GameState;
   private memory: Memory = NO_MEMORY;
@@ -144,14 +161,20 @@ export class MapScene extends Phaser.Scene {
   private hudIsStale = true;
   private blink = false;
 
+  private flagging: Flagging | null = null;
+  private toasts: string[] = [];
+  private toastFor = 0;
+
   private night = 0;
   private palette!: Palette;
   private paletteKey = '';
   /** What the first-person view last showed. Empty when it is not open. */
   private sightKey = '';
 
-  constructor() {
+  constructor(startup: Startup) {
     super('map');
+    this.startup = startup;
+    startup.recorder.onFailure = (message) => this.notify(message);
   }
 
   create(): void {
@@ -181,28 +204,44 @@ export class MapScene extends Phaser.Scene {
     canvas.addEventListener('pointerdown', (event) => this.onPointerDown(event));
     this.game.events.on(Phaser.Core.Events.BLUR, () => this.walkKeys.clear());
 
-    this.begin(chooseSeed(window.location.search));
+    const { unfinished } = this.startup;
+    if (!unfinished) {
+      this.begin(chooseSeed(window.location.search));
+      return;
+    }
+    const { replay, ui } = unfinished;
+    this.begin(replay.seed);
+    const stage = { type: 'offer', choice: 0 } as const;
+    this.openMenu({ type: 'resume', seed: replay.seed, actions: replay.actions.length, time: ui.time, stage });
   }
 
   /** Start a run from the very beginning. */
   private begin(seed: number): void {
     const contestants = chooseContestants(window.location.search);
-    this.run = new Run(seed, contestants ? { contestants } : {});
-    this.state = this.run.state;
-    this.memory = NO_MEMORY;
-    this.place.update(this.state);
-    const { map } = this.state;
+    const { build, recorder } = this.startup;
+    const id = crypto.randomUUID();
+    void claim(id);
+    this.session = new Session(build, seed, contestants ? { contestants } : {}, recorder, id);
+    this.show(this.session.state, NO_MEMORY);
+    this.openMenu({ type: 'opening', pages: writeOpening(this.state), page: 0 });
+  }
+
+  /** Put a state on screen that did not follow from the one before. */
+  private show(state: GameState, memory: Memory): void {
+    this.state = state;
+    this.memory = memory;
+    this.place.update(state);
+    const { map } = state;
     this.world = {
       ground: paintGround(map),
-      scenery: placeScenery(map, visibleSites(this.state, this.state.playerId)),
-      closed: activeQuadrants(this.state),
+      scenery: placeScenery(map, visibleSites(state, state.playerId)),
+      closed: activeQuadrants(state),
     };
     this.night = this.isNight() ? 1 : 0;
     this.facing = 'south';
     this.sightKey = '';
     this.queue = [];
     this.say('');
-    this.openMenu({ type: 'opening', pages: writeOpening(this.state), page: 0 });
   }
 
   /** Leave for another run, keeping its seed in the address so that it can be shared or reloaded. */
@@ -212,6 +251,8 @@ export class MapScene extends Phaser.Scene {
   }
 
   override update(time: number, delta: number): void {
+    this.updatePlayback();
+    this.updateToast(delta);
     this.updateMessage(delta);
     this.updateWalk(delta);
     this.updatePointer(delta);
@@ -235,6 +276,9 @@ export class MapScene extends Phaser.Scene {
         ground,
         notes,
         blink,
+        flagging: this.flagging?.comment ?? null,
+        toast: this.toasts[0] ?? null,
+        writesFiles: this.startup.recorder.writesFiles,
       });
       this.hud.refresh();
       this.hudIsStale = false;
@@ -268,8 +312,9 @@ export class MapScene extends Phaser.Scene {
     const tile = this.player.position;
     if (menu?.type === 'look') return { world, tile, facing: menu.facing };
     if (menu?.type === 'end') return this.place.scene ? null : { world, tile, facing };
-    if (menu?.type !== 'opening') return null;
-    if (menu.pages[menu.page]?.view !== 'base') return { world, tile, facing: 'south' };
+    if (menu?.type !== 'opening' && menu?.type !== 'resume') return null;
+    const isElsewhere = menu.type === 'opening' && menu.pages[menu.page]?.view !== 'base';
+    if (isElsewhere) return { world, tile, facing: 'south' };
     // The base from the south, with nothing standing in the way.
     const scenery = world.scenery.map((row, y) => (y <= tile.y ? row : []));
     const viewpoint = { x: tile.x, y: tile.y + BASE_VIEW_TILES };
@@ -278,7 +323,7 @@ export class MapScene extends Phaser.Scene {
 
   private isFlashing(): boolean {
     const type = this.menu?.type;
-    const flashes = type === 'map' || type === 'note' || type === 'look';
+    const flashes = type === 'map' || type === 'note' || type === 'look' || this.flagging !== null;
     return flashes || isStarving(this.player, this.state.time);
   }
 
@@ -303,8 +348,13 @@ export class MapScene extends Phaser.Scene {
     const { code } = event;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const isOwnKey = directionOf(code) || code === 'Space' || (code === 'Tab' && this.place.scene);
-    if (this.menu?.type === 'note' || isOwnKey) event.preventDefault();
-    if (this.menu) {
+    const isTyping = this.menu?.type === 'note' || this.flagging !== null;
+    if (isTyping || isOwnKey || code === 'F2') event.preventDefault();
+    if (this.flagging) {
+      this.onFlagKey(this.flagging, event);
+    } else if (code === 'F2' || (letterOf(event) === 'P' && !isTyping)) {
+      if (!event.repeat) this.startFlag();
+    } else if (this.menu) {
       this.onMenuKey(this.menu, event);
     } else if (this.place.scene && this.onPlaceKey(event)) {
       return;
@@ -315,6 +365,137 @@ export class MapScene extends Phaser.Scene {
     }
   }
 
+  // Flags
+
+  private startFlag(): void {
+    const { menu, state } = this;
+    if (menu?.type === 'resume') {
+      this.notify('There is no run to flag yet.');
+      return;
+    }
+    const { type: screen, ...rest } = menu ?? { type: this.place.scene ? 'inside' : 'map' };
+    // Pages of text follow from the state, so only which one was open matters.
+    const details = Object.entries(rest).filter(([name]) => name !== 'pages');
+    const view = {
+      screen: menu?.type === 'map' ? 'island-map' : screen,
+      menu: menu ? Object.fromEntries(details) : null,
+      facing: this.facing,
+      pointedAt: this.choice()?.label ?? null,
+      message: this.message.join(' '),
+      isBusy: this.busy || this.walk !== null,
+    };
+    this.flagging = { comment: '', shown: state, view };
+    this.waitingKey = null;
+    this.walkKeys.clear();
+    this.hudIsStale = true;
+  }
+
+  /** While a comment is being typed, every other key is part of the text. */
+  private onFlagKey(flagging: Flagging, { code, key, repeat }: KeyboardEvent): void {
+    this.hudIsStale = true;
+    const isDone = !repeat && (code === 'Enter' || code === 'NumpadEnter' || code === 'F2');
+    if (isDone) {
+      const name = this.session.flag(flagging.shown, flagging.comment.trim(), flagging.view);
+      this.notify(`Moment flagged as ${name}`);
+    }
+    if (isDone || code === 'Escape') this.flagging = null;
+    else this.flagging = { ...flagging, comment: typeKey(flagging.comment, key, LONGEST_COMMENT) };
+  }
+
+  /** Show a short notice over whatever is on screen. */
+  private notify(message: string): void {
+    if (this.toasts.length === 0) this.toastFor = TOAST_MS;
+    this.toasts.push(message);
+    this.hudIsStale = true;
+  }
+
+  private updateToast(delta: number): void {
+    if (this.toasts.length === 0) return;
+    this.toastFor -= delta;
+    if (this.toastFor > 0) return;
+    this.toasts.shift();
+    this.toastFor = TOAST_MS;
+    this.hudIsStale = true;
+  }
+
+  // Going on with an earlier run
+
+  private onResumeKey(menu: ResumeMenu, event: KeyboardEvent): void {
+    const { stage } = menu;
+    const { unfinished, recorder, build } = this.startup;
+    if (stage.type === 'playing' || !unfinished) return;
+    if (stage.type === 'changed' && letterOf(event) === 'X' && !recorder.writesFiles) {
+      download(unfinished.replay, unfinished.ui.startedAt);
+      return;
+    }
+    if (directionOf(event.code)) {
+      const choice = (stage.choice + 1) % RESUME_CHOICES[stage.type].length;
+      this.openMenu({ ...menu, stage: { ...stage, choice } });
+      return;
+    }
+    if (!isConfirmKey(event.code)) return;
+    if (stage.type === 'offer' && stage.choice === 0) {
+      this.playback = { steps: Session.resume(build, unfinished.replay, recorder), last: null };
+      this.openMenu({ ...menu, stage: { type: 'playing', done: 0 } });
+      return;
+    }
+    // Kept as it is, but not offered again.
+    const { replay, ui } = unfinished;
+    recorder.save({ ...replay, ui: { ...ui, isOpen: false } });
+    if (stage.type === 'offer') this.begin(chooseSeed(window.location.search));
+    else this.restart(stage.choice === 0 ? replay.seed : randomSeed());
+  }
+
+  /** Play back as much of the recording as fits in a frame. */
+  private updatePlayback(): void {
+    const { playback, menu } = this;
+    if (!playback || menu?.type !== 'resume' || menu.stage.type !== 'playing') return;
+    let { done } = menu.stage;
+    const until = performance.now() + PLAYBACK_MS;
+    while (performance.now() < until) {
+      const next = playback.steps.next();
+      if (next.done) {
+        this.playback = null;
+        this.finishPlayback(menu, next.value, playback.last);
+        return;
+      }
+      if (playback.last) this.follow(playback.last);
+      playback.last = next.value;
+      done++;
+    }
+    this.openMenu({ ...menu, stage: { type: 'playing', done } });
+  }
+
+  /** Take in a step of the recording that is not shown. */
+  private follow({ action, before, result }: PlayedStep): void {
+    this.memory = rememberAction(this.memory, before, action, result);
+    if (action.type === 'move') this.facing = action.direction;
+  }
+
+  private finishPlayback(menu: ResumeMenu, resumed: Resumed, last: PlayedStep | null): void {
+    if (!resumed.ok) {
+      this.openMenu({ ...menu, stage: { type: 'changed', matched: resumed.matched, choice: 0 } });
+      return;
+    }
+    this.session = resumed.session;
+    const { facing, memory } = this;
+    this.show(last?.before ?? this.session.state, memory);
+    this.facing = facing;
+    if (last) {
+      this.openMenu(null);
+      if (last.action.type === 'move') this.facing = last.action.direction;
+      // The last step is shown like any other, with whatever it said and opened.
+      this.accept(last.action, last.result);
+    } else {
+      this.openMenu({ type: 'opening', pages: writeOpening(this.state), page: 0 });
+    }
+    this.night = this.isNight() ? 1 : 0;
+    let { notes } = this.memory;
+    for (const note of this.session.notes) notes = putNote(notes, note);
+    this.memory = { ...this.memory, notes };
+    this.session.save();
+  }
+
   /** Keys that mean something else inside a place. Returns whether this was one. */
   private onPlaceKey(event: KeyboardEvent): boolean {
     const { code } = event;
@@ -322,7 +503,7 @@ export class MapScene extends Phaser.Scene {
       if (this.isPointing() && this.place.jump(event.shiftKey ? -1 : 1)) this.hudIsStale = true;
       return true;
     }
-    const isUse = code === 'Enter' || code === 'NumpadEnter' || code === 'Space';
+    const isUse = isConfirmKey(code);
     if (!isUse && code !== 'Escape' && letterOf(event) !== 'E') return false;
     if (event.repeat || !this.isPointing()) return true;
     if (code === 'Escape') this.attempt({ type: 'leave' });
@@ -350,7 +531,7 @@ export class MapScene extends Phaser.Scene {
 
   /** Whether the player is in a place and free to point at things. */
   private isPointing(): boolean {
-    return this.place.scene !== null && !this.menu && !this.busy && this.queue.length === 0;
+    return this.place.scene !== null && !this.menu && !this.flagging && !this.busy && this.queue.length === 0;
   }
 
   private choice(): Choice | null {
@@ -385,8 +566,12 @@ export class MapScene extends Phaser.Scene {
       this.onNoteKey(menu, event);
       return;
     }
+    if (menu.type === 'resume') {
+      if (!isRepeat) this.onResumeKey(menu, event);
+      return;
+    }
     const direction = directionOf(code);
-    const isConfirm = code === 'Enter' || code === 'NumpadEnter' || code === 'Space';
+    const isConfirm = isConfirmKey(code);
     if (menu.type === 'map' && direction) {
       this.openMenu({ type: 'map', cursor: moveCursor(menu.cursor, direction, event.shiftKey) });
     } else if (menu.type === 'sleep' && direction) {
@@ -424,8 +609,10 @@ export class MapScene extends Phaser.Scene {
       const cursor = this.player.position;
       this.writeNote(cursor, { type: 'map', cursor });
     } else if (menu.type === 'map' && (code === 'Backspace' || code === 'Delete')) {
-      this.memory = { ...this.memory, notes: removeNote(this.memory.notes, menu.cursor, 'player') };
-      this.hudIsStale = true;
+      this.changeNotes(removeNote(this.memory.notes, menu.cursor, 'player'));
+    } else if (menu.type === 'help' && key === 'X' && !this.startup.recorder.writesFiles) {
+      download(this.session.replay, this.session.startedAt);
+      this.openMenu(null);
     } else if (menu.type === 'danger' && isConfirm) {
       this.openMenu(null);
       this.perform(menu.action);
@@ -444,12 +631,18 @@ export class MapScene extends Phaser.Scene {
       this.openMenu(menu.back);
     } else if (key === 'Enter') {
       if (repeat) return;
-      this.memory = { ...this.memory, notes: saveDraft(this.memory.notes, menu.draft, this.state.time) };
+      this.changeNotes(saveDraft(this.memory.notes, menu.draft, this.state.time));
       this.openMenu(menu.back);
       if (!menu.back) this.say('You note this place on your map.');
     } else {
       this.openMenu({ ...menu, draft: editDraft(menu.draft, key) });
     }
+  }
+
+  private changeNotes(notes: MapNotes): void {
+    this.memory = { ...this.memory, notes };
+    this.session.keepNotes(notes);
+    this.hudIsStale = true;
   }
 
   private openMenu(menu: Menu | null): void {
@@ -480,7 +673,7 @@ export class MapScene extends Phaser.Scene {
 
   /** Take an action that lasts hours, hiding the jump in time behind a fade. */
   private spendTime(action: Action): void {
-    const result = this.run.act(action);
+    const result = this.session.act(action);
     if (!result.ok) {
       this.say(describeRejection(isAlive(this.player) ? result.reason : 'dead'));
       return;
@@ -525,7 +718,7 @@ export class MapScene extends Phaser.Scene {
   private startWalk(action: Extract<Action, { type: 'move' }>, progress: number): void {
     this.facing = action.direction;
     const from = this.player.position;
-    const result = this.run.act(action);
+    const result = this.session.act(action);
     if (!result.ok) {
       this.blockedFor = BLOCKED_MS;
       this.say(describeRejection(isAlive(this.player) ? result.reason : 'dead'));
@@ -538,21 +731,16 @@ export class MapScene extends Phaser.Scene {
 
   private accept(action: Action, { state, events }: Stepped): void {
     const before = this.state;
-    const place = this.player.position;
-    // Anything after the action itself, such as a collapse, comes later than what was seen.
-    const time = before.time + actionCost(this.player, action);
     const known = this.player.discovered.length;
 
     this.state = state;
     this.world.closed = activeQuadrants(state);
-    const sites = visibleSites(state, state.playerId);
     if (this.player.discovered.length !== known) {
-      this.world.scenery = placeScenery(state.map, sites);
+      this.world.scenery = placeScenery(state.map, visibleSites(state, state.playerId));
     }
-    const own = playerEvents(state, events);
     const message = describeStep(before, state, events, this.memory.visits);
     this.place.update(state);
-    this.memory = remember(this.memory, own, { place, time, sites, scene: this.place.scene });
+    this.memory = rememberAction(this.memory, before, action, { state, events });
     this.hudIsStale = true;
     if (message) this.say(message);
     this.queueScreens({ ok: true, state, events });
@@ -645,7 +833,8 @@ export class MapScene extends Phaser.Scene {
       this.waitingKey = null;
       this.onActionKey(code);
     }
-    if (this.busy || this.menu || this.queue.length > 0 || this.blockedFor > 0 || this.place.scene) return;
+    if (this.busy || this.menu || this.queue.length > 0 || this.blockedFor > 0) return;
+    if (this.place.scene || this.flagging) return;
     const direction = this.walkKeys.next();
     if (direction) this.attempt({ type: 'move', direction }, spare);
   }

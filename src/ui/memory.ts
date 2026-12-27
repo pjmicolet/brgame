@@ -1,12 +1,20 @@
-import type {
-  ContestantEvent,
-  PlaceKind,
-  Position,
-  Scene,
-  SiteKind,
-  Ticks,
-  VisibleSite,
+import {
+  actionCost,
+  visibleScene,
+  visibleSites,
+  type Action,
+  type Contestant,
+  type ContestantEvent,
+  type GameEvent,
+  type GameState,
+  type PlaceKind,
+  type Position,
+  type Scene,
+  type SiteKind,
+  type Ticks,
+  type VisibleSite,
 } from '../sim/index.ts';
+import { playerEvents } from './messages.ts';
 import { NO_NOTES, noteAt, putNote, removeNote, type MapNotes, type SeenNote } from './notes.ts';
 import { isAllSearched, NO_VISITS, rememberScene, visitTo, type Visits } from './visits.ts';
 
@@ -49,6 +57,24 @@ export function remember(
     if (event.type === 'inspected') notes = noteSearch(notes, visits, event, moment);
   }
   return { notes, visits };
+}
+
+/** Add everything that came of one of the player's actions, taken in the state `before`. */
+export function rememberAction(
+  memory: Memory,
+  before: GameState,
+  action: Action,
+  { state, events }: { state: GameState; events: readonly GameEvent[] },
+): Memory {
+  const { playerId } = state;
+  const player = before.contestants[playerId] as Contestant;
+  return remember(memory, playerEvents(state, events), {
+    place: player.position,
+    // Anything after the action itself, such as a collapse, comes later than what was seen.
+    time: before.time + actionCost(player, action),
+    sites: visibleSites(state, playerId),
+    scene: visibleScene(state, playerId),
+  });
 }
 
 /** What each sort of place is on the map. Anywhere else is open ground. */

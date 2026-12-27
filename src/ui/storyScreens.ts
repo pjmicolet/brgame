@@ -127,8 +127,13 @@ export function drawEnd(context: Context, state: GameState, { choice }: EndMenu)
   drawText(context, ending.survived, x, y, UI.white);
   const island = `Island ${state.seed}`;
   drawText(context, island, RIGHT - textWidth(island), y, UI.grey);
-  END_CHOICES.forEach((label, i) => {
-    const row = y + LINE + 7 + i * LINE;
+  drawChoices(context, END_CHOICES, choice, y + LINE + 7);
+}
+
+/** One choice to a line, with an arrow at the current one. */
+export function drawChoices(context: Context, labels: readonly string[], choice: number, y: number): void {
+  labels.forEach((label, i) => {
+    const row = y + i * LINE;
     const isChosen = i === choice;
     if (isChosen) drawText(context, '>', LEFT, row, UI.amber);
     drawText(context, label, LEFT + 10, row, isChosen ? UI.white : UI.grey);
