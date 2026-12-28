@@ -1,6 +1,7 @@
 import {
   actionCost,
   companionsView,
+  goalsView,
   type Action,
   type Contestant,
   type GameState,
@@ -8,6 +9,7 @@ import {
 } from '../sim/index.ts';
 import type { Clicks } from './clicks.ts';
 import type { Risk } from './danger.ts';
+import { keysFor } from './controls.ts';
 import { drawDialog, type DialogLine } from './dialog.ts';
 import { drawText } from './font.ts';
 import { textWidth } from './glyphs.ts';
@@ -41,7 +43,7 @@ import type { ScenarioTag } from './scenarioMenu.ts';
 import { drawScenarioTag } from './scenarioScreen.ts';
 import { drawPlaceScreen, type PlaceModel } from './placeScreen.ts';
 import { drawStrip } from './strip.ts';
-import { LEFT, LINE, TEXT_LINES, TEXT_WIDTH, UI } from './style.ts';
+import { LEFT, LINE, TEXT_WIDTH, textLines, UI } from './style.ts';
 import { formatDuration, formatTime, listItems, quadrantName } from './text.ts';
 import { describeWaste, type Waste } from './waste.ts';
 
@@ -160,11 +162,11 @@ function drawScreen(context: Context, clicks: Clicks, model: HudModel): void {
 
 /** Everything around and over the world view. */
 function drawMap(context: Context, clicks: Clicks, { state, player, message, blink, isMuted }: HudModel): void {
-  const layout = mapLayout(1 + companionsView(state).length);
+  const layout = mapLayout(companionsView(state).length);
   drawFrame(context, layout);
   drawStrip(context, state, player);
   drawGroup(context, clicks, state, { contestant: player, canTalk: true }, blink);
-  drawKeys(context, clicks, HINT_Y, isMuted);
+  drawKeys(context, clicks, HINT_Y, isMuted, keysFor(goalsView(state).some(({ status }) => status === 'open')));
   if (message.length === 0) return;
   // Only up for a moment, so it goes over the picture, right above where a place has its text.
   const { left, top, width, height } = layout.picture;
@@ -175,25 +177,15 @@ function drawMap(context: Context, clicks: Clicks, { state, player, message, bli
 }
 
 /** Lines of message that fit on the screen at once. */
-export const linesShown = (isInPlace: boolean): number => (isInPlace ? TEXT_LINES : 2);
+export const linesShown = (isInPlace: boolean, companions: number): number => (isInPlace ? textLines(companions) : 2);
 export const MESSAGE_WIDTH = TEXT_WIDTH;
-
-const KEYS = [
-  ['E', 'search'],
-  ['F', 'look'],
-  ['R', 'rest'],
-  ['C', 'eat'],
-  ['B', 'bag'],
-  ['M', 'map'],
-  ['H', 'help'],
-] as const;
 
 const NOTE = ['..####.', '..#..#.', '..#..#.', '..#..#.', '###.###', '###.###'];
 
 /** There is only room for a picture of what V does. It is dark while the music is off. */
-function drawKeys(context: Context, clicks: Clicks, y: number, isMuted: boolean): void {
+function drawKeys(context: Context, clicks: Clicks, y: number, isMuted: boolean, keys: ReturnType<typeof keysFor>): void {
   let x = LEFT;
-  for (const [key, use] of KEYS) {
+  for (const [key, use] of keys) {
     const click = { type: 'press', key } as const;
     x = drawClickable(context, clicks, key, x, y, UI.white, click) + 3;
     x = drawClickable(context, clicks, use, x, y, UI.grey, click) + 4;

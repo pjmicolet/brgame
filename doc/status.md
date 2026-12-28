@@ -56,11 +56,11 @@ The user chose to get a playable version first and tighten it after playing.
 
 1. Done: E1 `eb2b9fa`, F1 `8422a32`, E2 `061f2ed`, F2 `02cc31d`.
 2. **Now:** the tasks in `doc/milestones/people.md`. Done: P1, P2 (`?debug`), P3, P5, P5b, P6, P7. P8 (companions in fights,
-   rules only) is done too. P9, its screen, was started on 28 December: until then the fight screen shows one opponent and
-   nothing of what companions do. P10 waits for the user to say which rooms look messiest. P4 waits for the first sprite: the user is learning Pixelorama and draws the
+   rules only) is done too. P9, its screen, is done too. P10 waits for the user to say which rooms look messiest. P4 waits for the first sprite: the user is learning Pixelorama and draws the
    people at 64x64 (`art/people/`).
-   Small fixes for the next UI task: companions' rows need headings of their own (now under Hunger and Tired), and J (goals)
-   is missing from the keys on the map.
+   **Now the user plays**: nothing since `c3f59c4` has been played yet, so build nothing large before hearing from them.
+   Small sim requests: someone who joins gives their name; say whether a body was a companion's and how many are left; an
+   event when a companion's plea leads to an offer, and when the player accepts peace with one person.
    Run full test suites one at a time: two at once make tests time out. Recordings from before P5 (`80916d3`) and P6
    (`eeef839`) only play back on the commit they were made with.
 3. Music, once the user has exported `music/battle_start.wav` (a 1-2 s transition) and `music/battle_music.wav`: get the

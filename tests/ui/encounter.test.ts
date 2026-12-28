@@ -4,6 +4,7 @@ import {
   createGame,
   encounterChoices,
   encounterView,
+  fightChoices,
   isAlive,
   step,
   type Contestant,
@@ -16,12 +17,14 @@ import {
   CHOICES_WIDTH,
   choose,
   entriesOf,
+  isCrowd,
   isDeciding,
   isOngoing,
   LOOKS_WIDTH,
   PAGE_LINES,
   reopen,
   ROWS,
+  targetsIn,
   writeStep,
   type EncounterMenu,
   type StepScreen,
@@ -98,11 +101,13 @@ describe('encounters on screen', () => {
   it('offers exactly what the sim does', () => {
     for (const { after } of steps) {
       if (!isOngoing(after)) continue;
-      const offered = [false, true].flatMap((isArming) => entriesOf(after, isArming).map(({ use }) => use));
+      const offered = [null, ...targetsIn(after)].flatMap((aim) => [false, true].flatMap((isArming) => entriesOf(after, isArming, aim).map(({ use }) => use)));
       const actions = new Set(offered.filter((use) => typeof use === 'object').map((use) => JSON.stringify(use)));
       const talk = conversationView(after);
       const isAsked = (type: string) => type === 'ask-name' || type === 'ask-seen' || type === 'give-food';
-      const choices = encounterChoices(after).map((choice) => JSON.stringify(choice));
+      const isGroupFight = (encounterView(after)?.fight?.people.length ?? 0) > 2;
+      // In a fight of several people, those that need a target have one.
+      const choices = (isGroupFight ? fightChoices(after) : encounterChoices(after)).map((choice) => JSON.stringify(choice));
       for (const action of actions) if (!action.startsWith('{"type":"say"')) expect(choices).toContain(action);
       // In a conversation the lines come first, and stand for some of the choices.
       const missing = choices.filter((choice) => !actions.has(choice)).map((choice) => JSON.parse(choice).type);
@@ -119,8 +124,9 @@ describe('encounters on screen', () => {
     };
     for (const step of steps) {
       for (const { pages } of write(step).screens.filter(isEncounter)) {
-        for (const { lines, view, speech } of pages) {
-          expect(lines.length + (speech ? 1 : 0)).toBeGreaterThan(0);
+        for (const { lines, view, speech, fighters } of pages) {
+          // Several opponents have the choices under them, where the lines were.
+          if (!isCrowd({ fighters })) expect(lines.length + (speech ? 1 : 0)).toBeGreaterThan(0);
           expect(lines.length).toBeLessThanOrEqual(PAGE_LINES);
           for (const { text } of lines) fits(text, TEXT_WIDTH);
           if (view) for (const { text } of listLooks(view)) fits(text, LOOKS_WIDTH - 6);
@@ -173,8 +179,7 @@ describe('encounters on screen', () => {
   });
 
   it('shows who killed the player, even if it only took one step', () => {
-    // With companions, it need not be the one in the picture. See task P9.
-    const deaths = steps.filter(({ after }) => playerOf(after).death?.cause === 'killed' && !after.fights.at(-1)?.sides);
+    const deaths = steps.filter(({ after }) => playerOf(after).death?.cause === 'killed');
     expect(deaths.length).toBeGreaterThan(0);
     for (const step of deaths) {
       const by = playerOf(step.after).death?.by as number;

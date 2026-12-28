@@ -31,6 +31,9 @@ export function drawTalk(context: Context, clicks: Clicks, state: GameState, pla
   drawHints(context, clicks, hint, LEFT, HINT_Y, UI.grey);
 }
 
+/** Under their last words, when the player has asked once too often. */
+export const WARNING = 'That was a warning.';
+
 function drawSpeech(context: Context, { view, speech }: EncounterPage): void {
   if (!speech) return;
   drawGlass(context, SPEECH);
@@ -47,6 +50,7 @@ function drawSpeech(context: Context, { view, speech }: EncounterPage): void {
   write(speech.says, UI.white);
   y += 3;
   if (speech.hint) write(speech.hint, UI.grey);
+  if (speech.isWarning) write(WARNING, UI.amber);
 }
 
 function drawChoices(context: Context, clicks: Clicks, layout: ReturnType<typeof layoutTalk>, choice: number): void {

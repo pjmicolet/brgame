@@ -1,5 +1,7 @@
 import type { Compass, Direction, EncounterView } from '../sim/index.ts';
-import type { EncounterPage } from './encounterMenu.ts';
+import { PERSON, standsFor } from './crowdLayout.ts';
+import { isCrowd, type EncounterPage } from './encounterMenu.ts';
+import { foesIn } from './fightText.ts';
 import { figureSprite, type Figure } from './figureArt.ts';
 import { drawInWindow } from './firstPerson.ts';
 import { pack, type Palette } from './palette.ts';
@@ -21,12 +23,17 @@ const PLACES = [
 ] as const;
 
 /** Everything that decides how the picture looks, to know when to draw it again. */
-export const pictureKey = ({ view, figure, screen }: EncounterPage): string =>
+export const pictureKey = ({ view, figure, screen, fighters }: EncounterPage): string =>
+  fighters ? JSON.stringify([screen, figure, foesIn(fighters).map(({ id, doing, weapon }) => [id, doing === 'dead' || doing === 'fled' ? doing : '', weapon])]) :
   view && figure !== 'gone'
     ? JSON.stringify([screen, figure, view.otherId, view.stage, view.doing, view.weapon, view.distance, view.companions])
     : screen;
 
-export function drawPeople(target: Uint32Array, { view, figure, screen }: EncounterPage, palette: Palette): void {
+export function drawPeople(target: Uint32Array, page: EncounterPage, palette: Palette): void {
+  if (isCrowd(page)) return drawCrowd(target, page, palette);
+  const { figure, screen, fighters } = page;
+  const [foe] = foesIn(fighters ?? []);
+  const view = page.view && foe ? { ...page.view, weapon: foe.weapon, companions: [] } : page.view;
   if (!view || figure === 'gone') return;
   const isClose = view.stage !== 'spotted';
   const { height, feet } = PLACES[isClose ? 0 : Math.min(view.distance, PLACES.length - 1)] as (typeof PLACES)[number];
@@ -40,6 +47,22 @@ export function drawPeople(target: Uint32Array, { view, figure, screen }: Encoun
     put(target, other, middle + Math.round(side * height * 0.24), ground - Math.round(height * 0.08), height * 0.85, palette);
   });
   put(target, figureOf(view, isDown), middle, ground, height, palette);
+}
+
+/** Two or three opponents side by side, the dead on the ground and those who ran gone. */
+function drawCrowd(target: Uint32Array, { fighters }: EncounterPage, palette: Palette): void {
+  const foes = foesIn(fighters ?? []);
+  standsFor(foes.length).forEach(({ person }, i) => {
+    const { id, sex, apparentAge, doing, weapon } = foes[i] as (typeof foes)[number];
+    if (doing === 'fled') return;
+    const middle = person.left + PERSON / 2;
+    const look = { id, sex, apparentAge, weapon: weapon === 'none' ? null : weapon } as const;
+    if (doing === 'dead') return put(target, { ...look, pose: 'lying' }, middle, person.top + PERSON, 104, palette);
+    // The placeholder figures are taller than the space, so their legs are behind the plate.
+    const sprite = figureSprite({ ...look, pose: 'standing' });
+    const box = { left: Math.round(middle - sprite.width / 2), top: person.top, width: sprite.width, height: sprite.height };
+    drawInWindow(target, sprite, box, palette, 0);
+  });
 }
 
 function figureOf(view: EncounterView, isDown: boolean): Figure {

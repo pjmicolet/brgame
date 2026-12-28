@@ -7,6 +7,8 @@ export type Click =
   | { type: 'press'; key: KeyName }
   /** Take a choice from a list, given by its index. */
   | { type: 'choose'; choice: number }
+  /** Aim at one of several opponents. */
+  | { type: 'aim'; target: number }
   | { type: 'icon'; icon: NoteIcon }
   /** Turn to someone who travels with the player. */
   | { type: 'talk-to'; companion: number }

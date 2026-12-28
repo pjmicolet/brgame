@@ -1,6 +1,8 @@
-import { encounterView, type Contestant, type GameState } from '../sim/index.ts';
+import { encounterView, type Contestant, type GameState, type ItemType } from '../sim/index.ts';
 import type { Clicks } from './clicks.ts';
-import { CHOICES_WIDTH, entriesOf, isDeciding, LOOKS_WIDTH, ROWS, type EncounterMenu, type EncounterPage, type Entry } from './encounterMenu.ts';
+import { drawCrowd, drawCrowdChoices } from './crowdScreen.ts';
+import { CHOICES_WIDTH, entriesOf, isCrowd, isDeciding, LOOKS_WIDTH, ROWS, type EncounterMenu, type EncounterPage, type Entry } from './encounterMenu.ts';
+import { foesIn, nameAll, noteOn } from './fightText.ts';
 import { listLooks, nameInHand, TONE_COLOURS } from './encounterText.ts';
 import { drawText } from './font.ts';
 import { drawFrame, drawGlass } from './frame.ts';
@@ -28,35 +30,52 @@ export function drawEncounter(
   const isFight = page.screen === 'fight';
   // A red edge, so that a fight is never taken for anything else.
   drawFrame(context, { picture: WINDOW, panel: TEXT_PANEL, ...(isFight ? { accent: PANEL.alarm } : {}) });
-  const alarm = page.isAttack ? { isAlarm: true, end: 'You are under attack!' } : {};
-  const top = drawStrip(context, state, player, alarm);
-  if (page.view && page.figure !== 'gone') drawLooks(context, page, top);
+  const isGroup = isCrowd(page);
+  const alarm = page.isAttack ? { isAlarm: true, end: page.fighters ? 'Your group is under attack!' : 'You are under attack!' } : {};
+  const round = isGroup && page.view?.fight && !page.isAttack ? { about: `Round ${page.view.fight.round}` } : {};
+  const top = drawStrip(context, state, player, { ...alarm, ...round });
 
   const isChoosing = isDeciding(menu, state);
-  if (isChoosing) drawChoices(context, clicks, entriesOf(state, menu.isArming), menu, top);
-  else clicks.add(WHOLE_SCREEN, { type: 'press', key: 'Enter' });
+  if (!isChoosing) clicks.add(WHOLE_SCREEN, { type: 'press', key: 'Enter' });
+  if (isGroup) {
+    drawCrowd(context, clicks, state, menu, isChoosing);
+    if (isChoosing) drawCrowdChoices(context, clicks, state, menu);
+  } else {
+    if (page.view && page.figure !== 'gone') drawLooks(context, page, top);
+    if (isChoosing) drawChoices(context, clicks, entriesOf(state, menu.isArming, menu.aim), menu, top);
+  }
 
   // Only a fight has someone's weapon in the state, and only while it lasts.
   const fight = (isChoosing ? encounterView(state) : page.view)?.fight;
-  const hand = isFight && fight ? { hand: nameInHand(fight.inHand, fight.shots) } : {};
+  const you = page.fighters?.find(({ isYou }) => isYou);
+  const hand = isFight && you ? { hand: nameHand(you.weapon, player) } : isFight && fight ? { hand: nameInHand(fight.inHand, fight.shots) } : {};
   const contestant = { ...player, health: isChoosing ? player.health : page.health };
   const lines = page.lines.map(({ text, tone }) => ({ text, colour: TONE_COLOURS[tone] }));
   const hint = !isChoosing
-    ? 'Enter: go on   P: flag'
+    ? page.fighters && menu.page < menu.pages.length - 1 ? 'Enter: go on   Esc: skip   P: flag' : 'Enter: go on   P: flag'
+    : isGroup
+      ? 'Left, right: whom   Up, down: what   Enter: do it'
     : menu.isArming
       ? 'Up, down: choose   Enter: do it   Esc: back'
       : 'Up, down: choose   Enter: do it   P: flag';
   drawLines(context, lines);
-  drawGroup(context, clicks, state, { contestant, ...hand }, blink);
+  drawGroup(context, clicks, state, { contestant, ...hand, fighters: page.fighters }, blink);
   drawHints(context, clicks, hint, LEFT, HINT_Y, UI.grey);
 }
 
+const nameHand = (weapon: ItemType | 'none', { items }: Contestant): string =>
+  weapon === 'none' ? nameInHand(null, null) : nameInHand(weapon, items.find(({ type }) => type === weapon)?.shots ?? null);
+
 /** What the player can make out about them. */
-function drawLooks(context: Context, { view, screen, figure }: EncounterPage, top: number): void {
-  if (!view) return;
+function drawLooks(context: Context, { view: latest, fighters, screen, figure }: EncounterPage, top: number): void {
+  if (!latest) return;
+  const [foe] = foesIn(fighters ?? []);
+  // How they were by this page, which may be before others struck them.
+  const view = foe?.condition ? { ...latest, condition: foe.condition, weapon: foe.weapon } : latest;
   const looks = listLooks(figure === 'body' ? { ...view, stage: 'spoils' } : view);
   const isFighting = screen === 'fight' && figure !== 'body' && view.fight !== null;
-  const lines = [...(isFighting ? [{ text: `Round ${view.fight?.round}`, isDim: true }] : []), ...looks];
+  const note = foe && fighters && isFighting ? noteOn(foe, nameAll(fighters), null) : null;
+  const lines = [...(isFighting ? [{ text: `Round ${view.fight?.round}`, isDim: true }] : []), ...looks, ...(note ? [{ text: note.text, isDim: false }] : [])];
   drawGlass(context, { left: WINDOW.left, top, width: LOOKS_WIDTH, height: lines.length * LINE + 3 });
   lines.forEach(({ text, isDim }, i) =>
     drawText(context, text, WINDOW.left + 4, top + 2 + i * LINE, isDim ? UI.grey : UI.white),

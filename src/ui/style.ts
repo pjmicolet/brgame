@@ -34,5 +34,7 @@ export const RIGHT = SCREEN.width - LEFT;
 export const TEXT_WIDTH = RIGHT - LEFT;
 /** From the top of one line of text to the next. */
 export const LINE = 11;
-/** Lines that fit in the panel under a picture, above a group table of three. */
+/** Lines that fit in the panel under a picture, above the table of a fight with everyone in it. */
 export const TEXT_LINES = 3;
+/** The same outside of a fight, where companions have headings of their own. */
+export const textLines = (companions: number): number => (companions > 1 ? 2 : TEXT_LINES);

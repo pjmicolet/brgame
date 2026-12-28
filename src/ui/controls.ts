@@ -15,6 +15,18 @@ const DIRECTION_KEYS: Readonly<Record<string, Direction>> = {
 
 export const directionOf = (code: string): Direction | null => DIRECTION_KEYS[code] ?? null;
 
+const MAP_KEYS = [
+  ['E', 'search'],
+  ['F', 'look'],
+  ['R', 'rest'],
+  ['C', 'eat'],
+  ['B', 'bag'],
+  ['M', 'map'],
+] as const;
+
+/** The keys under the map. There is no room for all of them, and whoever has a goal has found the help. */
+export const keysFor = (hasGoals: boolean) => [...MAP_KEYS, hasGoals ? (['J', 'goals'] as const) : (['H', 'help'] as const)];
+
 /** The letter printed on a key, in capitals, or its name if it has none. */
 export const letterOf = ({ key }: KeyPress): string =>
   key.length === 1 ? key.toUpperCase() : key;

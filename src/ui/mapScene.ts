@@ -27,7 +27,8 @@ import { Clicks, pressOf, type Click, type KeyPress } from './clicks.ts';
 import { directionOf, letterOf, WalkKeys } from './controls.ts';
 import { activeQuadrants, riskOf } from './danger.ts';
 import { DIRECTIONS, facingTowards, moveCursor, nextTile, turned } from './directions.ts';
-import { choose, entriesOf, isDeciding, isOngoing, openScene, reopen, ROWS, writeStep, type EncounterMenu, type EncounterPage, type StepScreen } from './encounterMenu.ts';
+import { orderOf } from './crowdLayout.ts';
+import { choose, entriesOf, isCrowd, isDeciding, isOngoing, openScene, reopen, ROWS, skipAhead, turnAim, writeStep, type EncounterMenu, type EncounterPage, type StepScreen } from './encounterMenu.ts';
 import { drawFightBackdrop, drawPeople, facingOf, pictureKey } from './encounterPicture.ts';
 import { drawFirstPerson } from './firstPerson.ts';
 import { listGoals, steerGoals, type GoalMenu } from './goalMenu.ts';
@@ -338,7 +339,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     this.scenarios = null;
     const { state } = this.session;
     this.show(state, rememberStart(state));
-    this.openMenu(openScene(state, id === 'attacked-asleep'));
+    this.openMenu(openScene(state, id === 'attacked-asleep' || id === 'attacked-guarded'));
     this.newScreenFor = NEW_SCREEN_MS;
     if (this.place.scene) this.say(describeArrival(this.place.scene));
     else if (companionsView(state).length > 0) this.say('You are not alone. Press G to talk to whoever is with you.');
@@ -602,7 +603,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     // Pages of text follow from the state, so only which one was open matters.
     const details = Object.entries(rest).filter(([name]) => name !== 'pages' && name !== 'back');
     const page = encounterPage(menu);
-    const entry = menu?.type === 'encounter' && isDeciding(menu, this.state) ? entriesOf(this.state, menu.isArming)[menu.choice] : null;
+    const entry = menu?.type === 'encounter' && isDeciding(menu, this.state) ? entriesOf(this.state, menu.isArming, menu.aim)[menu.choice] : null;
     return {
       screen: menu?.type === 'map' ? 'island-map' : page && page.screen !== 'sight' ? page.screen : screen,
       menu: menu ? Object.fromEntries(details) : null,
@@ -842,6 +843,8 @@ export class MapScene extends Phaser.Scene implements Witness {
       this.onKeyPress(pressOf(click.key));
     } else if (click.type === 'point-on-map') {
       if (menu?.type === 'map') this.openMenu({ type: 'map', cursor: tileAt(at) });
+    } else if (click.type === 'aim') {
+      if (menu?.type === 'encounter' && !this.busy) this.openMenu({ ...menu, aim: click.target });
     } else if (click.type === 'icon') {
       if (menu?.type === 'note') this.openMenu({ ...menu, draft: { ...menu.draft, icon: click.icon } });
     } else if (click.type === 'talk-to') {
@@ -1033,28 +1036,37 @@ export class MapScene extends Phaser.Scene implements Witness {
     const { code } = event;
     const isConfirm = isConfirmKey(code);
     if (!isDeciding(menu, this.state)) {
+      const isSkip = code === 'Escape' && encounterPage(menu)?.fighters && menu.page < menu.pages.length - 1;
       // Nobody should miss this because they were pressing something else.
-      if (!isConfirm || this.newScreenFor > 0) return;
-      const next = nextPage(menu);
+      if ((!isConfirm && !isSkip) || this.newScreenFor > 0) return;
+      const next = isSkip ? skipAhead(menu) : nextPage(menu);
       if (next) this.queue.unshift(next);
       this.openNext();
       return;
     }
-    const entries = entriesOf(this.state, menu.isArming);
+    const entries = entriesOf(this.state, menu.isArming, menu.aim);
     const isTalk = encounterPage(menu)?.screen === 'talk';
     const { length } = entries;
     const direction = directionOf(code);
     const digit = /^(?:Digit|Numpad)([1-9])$/.exec(code)?.[1];
     // Short choices in a conversation are side by side.
     const isSideways = isTalk && (direction === 'west' || direction === 'east');
-    if (direction === 'north' || direction === 'south' || isSideways) {
+    const page = encounterPage(menu);
+    if (page && isCrowd(page) && (direction === 'west' || direction === 'east')) {
+      this.openMenu(turnAim(menu, this.state, direction === 'east' ? 1 : -1));
+    } else if (page && isCrowd(page) && direction) {
+      const order = orderOf(entries, menu.isArming);
+      const by = direction === 'north' ? length - 1 : 1;
+      this.openMenu(choose(menu, order[(order.indexOf(menu.choice) + by) % length] ?? 0));
+    } else if (direction === 'north' || direction === 'south' || isSideways) {
       const by = direction === 'north' || direction === 'west' ? -1 : 1;
       this.openMenu(choose(menu, (menu.choice + by + length) % length));
     } else if (code === 'Tab' && length > 0) {
       const last = length - 1;
       this.openMenu(choose(menu, menu.choice === last ? 0 : Math.min(last, menu.choice + ROWS)));
     } else if (digit && Number(digit) <= length) {
-      this.openMenu(choose(menu, Number(digit) - 1));
+      const at = Number(digit) - 1;
+      this.openMenu(choose(menu, page && isCrowd(page) ? (orderOf(entries, menu.isArming)[at] ?? 0) : at));
     } else if (code === 'Escape' && menu.isArming) {
       this.openMenu({ ...choose(menu, 0), isArming: false });
     } else if (isConfirm && this.newScreenFor === 0) {
@@ -1267,6 +1279,9 @@ export class MapScene extends Phaser.Scene implements Witness {
       if (screen.type === 'dawn') {
         const pages = writeAnnouncement(state, screen.event, ANNOUNCEMENT_WIDTH);
         this.queue.push({ type: 'announcement', day: screen.event.day, pages, page: 0 });
+      } else if (screen.type === 'encounter') {
+        // The player goes on aiming at the same person, if they are still there.
+        this.queue.push({ ...screen, aim: this.menu?.type === 'encounter' ? this.menu.aim : null });
       } else if (screen.type !== 'scanned') {
         this.queue.push(screen);
       } else if (state.outcome === null && !isCollapsed) {
@@ -1312,7 +1327,7 @@ export class MapScene extends Phaser.Scene implements Witness {
   }
 
   private linesShown(): number {
-    return linesShown(this.place.scene !== null);
+    return linesShown(this.place.scene !== null, companionsView(this.state).length);
   }
 
   private updatePointer(delta: number): void {

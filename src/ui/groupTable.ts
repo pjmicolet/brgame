@@ -9,9 +9,12 @@ import {
 } from '../sim/index.ts';
 import type { Clicks } from './clicks.ts';
 import { describeCompanion, shortNameOf } from './companionText.ts';
+import { stateOf, type Fighters } from './fightText.ts';
+import { SHORT_CONDITIONS } from './encounterText.ts';
 import { drawText } from './font.ts';
+import { itemLabel } from './text.ts';
 import { drawClickable } from './hints.ts';
-import { ROW, tableTop, TEXT_PANEL, WINDOW } from './screen.ts';
+import { ROW, tableRows, tableTop, TEXT_PANEL, WINDOW } from './screen.ts';
 import { LEFT, LINE, UI } from './style.ts';
 
 type Context = CanvasRenderingContext2D;
@@ -20,12 +23,14 @@ export interface You {
   contestant: Contestant;
   /** What they are holding. In a fight this takes the place of hunger and tiredness. */
   hand?: string;
+  /** Everyone in a fight of several people. Those on the player's side stay in the table to its end. */
+  fighters?: Fighters | null;
   /** Whether the player is free to turn to a companion. */
   canTalk?: boolean;
 }
 
 /** The last two columns are hunger and tiredness, or condition and weapon. */
-const COLUMNS = { number: LEFT, name: 24, health: 84, third: 142, fourth: 188, key: 218 } as const;
+const COLUMNS = { number: LEFT, name: 24, health: 84, third: 142, fourth: 191, key: 218 } as const;
 const BAR_WIDTH = 36;
 
 /** How everyone in the group is doing, one row each. It sits right above the keys, whatever the screen. */
@@ -33,20 +38,25 @@ export function drawGroup(
   context: Context,
   clicks: Clicks,
   state: GameState,
-  { contestant, hand, canTalk = false }: You,
+  { contestant, hand, fighters = null, canTalk = false }: You,
   blink: boolean,
 ): void {
-  const companions = companionsView(state);
+  const mates = (fighters ?? []).filter(({ side, isYou }) => side === 'yours' && !isYou);
+  // Anyone who was too far away to take part is told of as usual.
+  const companions = companionsView(state).filter(({ id }) => !mates.some((mate) => mate.id === id));
   const isArmed = hand !== undefined;
-  let y = tableTop(1 + companions.length);
+  const rows = isArmed ? 1 + mates.length + companions.length : tableRows(companions.length);
+  let y = tableTop(rows);
+  const drawHeadings = (third: string, fourth: string) => {
+    drawText(context, third, COLUMNS.third, y, UI.blue);
+    drawText(context, fourth, COLUMNS.fourth, y, UI.blue);
+  };
   drawText(context, '#', COLUMNS.number, y, UI.blue);
   drawText(context, 'Name', COLUMNS.name, y, UI.blue);
   drawText(context, 'Health', COLUMNS.health, y, UI.blue);
-  drawText(context, isArmed ? 'Condition' : 'Hunger', COLUMNS.third, y, UI.blue);
-  drawText(context, isArmed ? 'In hand' : 'Tired', COLUMNS.fourth, y, UI.blue);
-  if (canTalk && companions.some((one) => one.canTalk)) {
-    drawClickable(context, clicks, 'G: talk', COLUMNS.key, y, UI.grey, { type: 'press', key: 'G' });
-  }
+  if (!isArmed) drawHeadings('Hunger', 'Tired');
+  // With others in it, the column has what they are doing as well.
+  else drawHeadings(rows > 1 ? 'State' : 'Condition', 'In hand');
   y += ROW;
   drawText(context, '1', COLUMNS.number, y, UI.white);
   drawText(context, 'You', COLUMNS.name, y, UI.white);
@@ -58,16 +68,44 @@ export function drawGroup(
   } else {
     drawNeeds(context, contestant, state, y, blink);
   }
-  companions.forEach((companion, i) => {
+  mates.forEach((mate, i) => {
     y += ROW;
     drawText(context, String(i + 2), COLUMNS.number, y, UI.white);
+    drawMate(context, mate, state.playerId, y);
+  });
+  if (!isArmed && companions.length > 0) {
+    y += ROW;
+    drawHeadings('Doing', 'Where');
+    if (canTalk && companions.some((one) => one.canTalk)) {
+      drawClickable(context, clicks, 'G: talk', COLUMNS.key, y, UI.grey, { type: 'press', key: 'G' });
+    }
+  }
+  companions.forEach((companion, i) => {
+    y += ROW;
+    drawText(context, String(mates.length + i + 2), COLUMNS.number, y, UI.white);
     drawCompanion(context, companion, isArmed, y);
     if (!canTalk || !companion.canTalk) return;
     clicks.add({ left: WINDOW.left, top: y - 2, width: WINDOW.width, height: ROW }, { type: 'talk-to', companion: companion.id });
   });
 }
 
-const CONDITION_COLOURS: Readonly<Record<NonNullable<CompanionView['condition']>, string>> = {
+/** Someone who fights on the player's side, or did. */
+function drawMate(context: Context, mate: Fighters[number], playerId: number, y: number): void {
+  const { condition, doing, weapon } = mate;
+  const isGone = doing === 'dead' || doing === 'fled';
+  drawText(context, shortNameOf(mate), COLUMNS.name, y, isGone ? UI.grey : UI.white);
+  const state = stateOf(mate, playerId);
+  if (isGone) {
+    drawText(context, state, COLUMNS.health, y, doing === 'dead' ? UI.red : UI.grey);
+    return;
+  }
+  if (condition) drawText(context, SHORT_CONDITIONS[condition], COLUMNS.health, y, CONDITION_COLOURS[condition]);
+  const isFighting = doing === 'ready' || doing === 'striking' || doing === 'protecting';
+  drawText(context, state, COLUMNS.third, y, isFighting ? UI.white : UI.amber);
+  drawText(context, weapon === 'none' ? 'Bare hands' : itemLabel(weapon), COLUMNS.fourth, y, UI.white);
+}
+
+export const CONDITION_COLOURS: Readonly<Record<NonNullable<CompanionView['condition']>, string>> = {
   unhurt: UI.green,
   hurt: UI.amber,
   'badly-hurt': UI.red,
@@ -113,6 +151,7 @@ function drawBar(context: Context, x: number, y: number, share: number, colour: 
 
 /** The most pressing thing about how someone is doing. */
 function conditionOf(contestant: Contestant, { time }: GameState): { label: string; colour: string } {
+  if (contestant.health === 0) return { label: 'Dead', colour: UI.red };
   if (isStarving(contestant, time)) return { label: 'Starving', colour: UI.red };
   if (tiredness(contestant) > 0.7) return { label: 'Exhausted', colour: UI.red };
   if (hunger(contestant, time) > 0.75) return { label: 'Hungry', colour: UI.amber };

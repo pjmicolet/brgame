@@ -14,13 +14,18 @@ A steel edge, lit from the top left, around openings for a picture or a navy pan
 | Text over a picture | No edge, see-through | `drawGlass` |
 
 - **Picture**: always from x 8 to 248, starting at y 6. In places, looks, encounters, fights and the story it is 240x120
-  (`WINDOW`). On the map it reaches down to the group table (`mapLayout`): 172 px tall for one person, 10 less for each other.
+  (`WINDOW`). On the map it reaches down to the group table (`mapLayout`): 172 px tall when
+  alone, 20 less with one companion and 30 with two.
 - **One opening for everything** (`PAGE`): the dawn announcement, the crash screen, the debug menu and the global map, which is a green
   monitor inside the frame.
 - **Conversation** (`talkLayout.ts`): the person stands in the left 100 px of the picture, which stay free of text so that
   a large portrait fits there later. Their words are on glass beside them, with the hint in grey under them. The panel has
   what the player said and what came of it, then the lines to choose from, then the short choices side by side.
 - **Fight**: the edge of the picture is red (`accent`). Nothing else about the frame changes.
+- **Fight against two or three** (`crowdLayout.ts`): opponents side by side, 80 px each, with room for a drawing of 64x64 and
+  under it their name, condition and weapon on glass. What else they are up to is on a small label over their head. The one
+  the player aims at has an amber bar and corners. The choices are in the panel, in three columns (opponents, companions, ending
+  it), where the news was. Without names, opponents are "man A" and "woman B" from left to right, and companions go by their number in the table.
 
 ## Same spot on every screen
 
@@ -29,8 +34,10 @@ A steel edge, lit from the top left, around openings for a picture or a navy pan
   the strip if something else is there.
 - **Condition**: `drawGroup` in `groupTable.ts`, one row each, for up to three people. The last row is always right above
   the keys. In a fight, condition and weapon replace hunger and tiredness. The global map, story screens and conversations
-  have no table. Companions are described in words: how hurt they look, what they are doing and how far away they are.
-- **What happened**: `drawLines`, up to 3 lines at the top of the panel. The map shows up to 2 lines on glass at the
+  have no table. Companions are described in words: how hurt they look, what they are doing and how far away they are, under
+  headings of their own. In a fight everyone shares the headings, and the dead and those who ran stay in the table until it is over.
+- **What happened**: `drawLines`, up to 3 lines at the top of the panel, or 2 with two companions outside of a fight. In a
+  fight of several people each deed has its own line. Esc skips to the next page with a death, an offer, someone running or refusing. The map shows up to 2 lines on glass at the
   bottom of the picture, for a few seconds.
 - **News about a companion**: a box in the middle that has to be closed. In an encounter, a page of its own.
 - **News about a goal**: the same box. In a conversation or encounter, an amber line among the rest.
@@ -38,7 +45,8 @@ A steel edge, lit from the top left, around openings for a picture or a navy pan
   (done), red (failed) or grey (given up). Below it how it ended, what you were told in white and what you found out in
   blue, the latest first. Giving one up asks first.
 - **How a conversation ended**, a warning included: their words in the picture, on a page to close before anything else.
-- **Keys**: the bottom line, at `HINT_Y`, by `drawHints`. The global map lists them under its legend instead.
+  A warning says so in amber under them.
+- **Keys**: the bottom line, at `HINT_Y`, by `drawHints`. On the map, J (goals) takes the place of H (help) while a goal is open. The global map lists them under its legend instead.
 - **Scenario name, seed and keys**: in 3x5 letters (`tinyText.ts`) on the bottom edge of the steel, only in a debug
   scenario. Nothing else goes there.
 

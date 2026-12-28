@@ -14,6 +14,7 @@ import {
   type TalkOutcome,
   type Testimony,
 } from '../sim/index.ts';
+import { describeStandoff } from './fightText.ts';
 import { bearing } from './messages.ts';
 import { UI } from './style.ts';
 import { formatTime, itemLabel, itemName, quadrantName } from './text.ts';
@@ -42,7 +43,7 @@ export interface Said {
 type Looks = Pick<EncounterView, 'sex' | 'apparentAge'>;
 
 /** How to speak of someone. Every form takes a verb in the third person singular. */
-interface Person {
+export interface Person {
   /** Their name once given, or such as "the man". */
   who: string;
   he: string;
@@ -56,7 +57,7 @@ const PRONOUNS = {
 } as const;
 const UNKNOWN: Person = { who: 'the stranger', he: 'the stranger', him: 'them', his: 'their' };
 
-function personOf(view: EncounterView | null): Person {
+export function personOf(view: Pick<EncounterView, 'sex' | 'name'> | null): Person {
   if (!view) return UNKNOWN;
   const pronouns = PRONOUNS[view.sex];
   return view.name ? { ...pronouns, who: view.name.given } : pronouns;
@@ -67,7 +68,7 @@ export const describeLooks = ({ sex, apparentAge }: Looks): string =>
   `a ${sex === 'female' ? 'woman' : 'man'} of about ${apparentAge}`;
 
 /** Such as "Kaori Mori" or "a man of about 30 you have met before". */
-export function introduce(view: EncounterView): string {
+export function introduce(view: Looks & Pick<EncounterView, 'name' | 'hasMet'>): string {
   if (view.name) return `${view.name.given} ${view.name.family}`;
   return `${describeLooks(view)}${view.hasMet ? ' you have met before' : ''}`;
 }
@@ -291,6 +292,8 @@ export function describeScene(state: GameState, wasAsleep: boolean): Said[] {
     return alert(`You see ${introduce(view)}${where}. ${capital(personOf(view).he)} has seen you too,${company} and is willing to talk.`);
   }
   if (view?.stage !== 'fight') return plain('What do you do?');
+  const standoff = describeStandoff(view, wasAsleep);
+  if (standoff.length > 0) return standoff;
   const someone = capital(introduce(view));
   if (!wasAsleep) return alert(`${someone} attacks you!`);
   // Whether the first blow hit is not known here.

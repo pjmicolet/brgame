@@ -1,8 +1,10 @@
 import {
   actionCost,
+  companionsView,
   conversationView,
   encounterChoices,
   encounterView,
+  fightChoices,
   isAlive,
   type Action,
   type Contestant,
@@ -16,11 +18,12 @@ import {
   type SayAction,
 } from '../sim/index.ts';
 import { describeEncounterEvent, describeOutcome, describeScene, describeTestimony, nameSpoil, nameWeapon, viewWith, type Said, type Telling, type Tone } from './encounterText.ts';
+import { describeFightEvent, describeOpenOffer, describeOwnMove, fightersIn, FightTracker, foesIn, gatherFighters, isOut, nameAll, type Fighters, type Told } from './fightText.ts';
 import { textWidth, wrapText } from './glyphs.ts';
 import { describeEvent, describeNeeds, playerEvents } from './messages.ts';
 import { describeSighting } from './sighting.ts';
 import { formatDuration } from './text.ts';
-import { TEXT_LINES, TEXT_WIDTH } from './style.ts';
+import { TEXT_WIDTH, TEXT_LINES, textLines } from './style.ts';
 import { fitsWithChoices } from './talkLayout.ts';
 import type { Visits } from './visits.ts';
 
@@ -34,6 +37,10 @@ export interface EncounterPage {
   /** Null while there is nobody to see yet. */
   view: EncounterView | null;
   figure: 'there' | 'body' | 'gone';
+  /** Everyone in a fight of several people, as they are once the player has read this page. Null in any other. */
+  fighters: Fighters | null;
+  /** Someone fell, ran, refused or offered peace, so this cannot be skipped. */
+  isNews: boolean;
   /** Says so in large letters. */
   isAttack: boolean;
   lines: readonly { text: string; tone: Tone }[];
@@ -47,6 +54,8 @@ export interface Speech {
   says: string;
   /** How they are taking it. Null once it is over. */
   hint: string | null;
+  /** They have had enough of being asked. */
+  isWarning?: boolean;
 }
 
 export interface EncounterMenu {
@@ -59,6 +68,8 @@ export interface EncounterMenu {
   first: number;
   /** Choosing between weapons. */
   isArming: boolean;
+  /** Which of several opponents the player is aiming at. Null for whoever they are facing. */
+  aim: number | null;
 }
 
 /** Lines of text that fit under the picture. */
@@ -74,6 +85,9 @@ export const ROWS = 8;
 export const isDeciding = ({ pages, page }: EncounterMenu, state: GameState): boolean =>
   page >= pages.length - 1 && isOngoing(state);
 
+/** Whether there are several opponents, who stand side by side with the choices under them. */
+export const isCrowd = ({ fighters }: Pick<EncounterPage, 'fighters'>): boolean => fighters !== null && foesIn(fighters).length > 1;
+
 const playerIn = (state: GameState): Contestant => state.contestants[state.playerId] as Contestant;
 
 /** Whether the player has to do something about someone before anything else. */
@@ -84,6 +98,32 @@ export const isOngoing = (state: GameState): boolean =>
 export function choose(menu: EncounterMenu, choice: number): EncounterMenu {
   const first = Math.max(choice - ROWS + 1, Math.min(choice, menu.first));
   return { ...menu, choice, first };
+}
+
+/** Opponents that the player can turn to, from left to right. */
+export function targetsIn(state: GameState): number[] {
+  const targets = fightChoices(state).flatMap((choice) => (choice.type === 'attack' && choice.target !== undefined ? [choice.target] : []));
+  const order = (fightersIn(encounterView(state)) ?? []).map(({ id }) => id);
+  return targets.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+}
+
+/** Whom the player is aiming at. The sim remembers whom they turned to last. */
+export function aimOf({ aim }: Pick<EncounterMenu, 'aim'>, state: GameState): number | null {
+  const targets = targetsIn(state);
+  return [aim, encounterView(state)?.otherId].find((id) => id != null && targets.includes(id)) ?? targets[0] ?? null;
+}
+
+/** Aim at the next one to the left or right. */
+export function turnAim(menu: EncounterMenu, state: GameState, by: 1 | -1): EncounterMenu {
+  const targets = targetsIn(state);
+  const at = targets.indexOf(aimOf(menu, state) ?? -1);
+  return { ...menu, aim: targets[(at + by + targets.length) % targets.length] ?? null };
+}
+
+/** The next page worth stopping at for someone in a hurry: the next with news, or else the last. */
+export function skipAhead(menu: EncounterMenu): EncounterMenu {
+  const next = menu.pages.findIndex(({ isNews }, i) => i > menu.page && isNews);
+  return { ...menu, page: next < 0 ? menu.pages.length - 1 : next };
 }
 
 // Choices
@@ -99,16 +139,20 @@ export interface Entry {
 type Weapon = Extract<EncounterAction, { type: 'use-weapon' }>;
 
 /** Everything the sim offers, with a label. Weapons have a list of their own. */
-export function entriesOf(state: GameState, isArming: boolean): Entry[] {
+export function entriesOf(state: GameState, isArming: boolean, aim: number | null = null): Entry[] {
   const view = encounterView(state);
   if (!view || !isOngoing(state)) return [];
   const player = playerIn(state);
   const talk = conversationView(state);
   const lines = (talk?.lines ?? []).map(({ id, text }): Entry => ({ label: text, cost: '', use: { type: 'say', line: id } }));
-  const choices = encounterChoices(state).filter((choice) => !isCovered(choice, talk, view));
+  const fighters = fightersIn(view);
+  const aimed = aimOf({ aim }, state);
+  const all = fighters ? fightChoices(state).filter((choice) => !('target' in choice) || choice.target === aimed) : encounterChoices(state);
+  const choices = all.filter((choice) => !isCovered(choice, talk, view));
   const entry = (action: EncounterAction): Entry => {
     const cost = actionCost(player, action);
-    return { label: labelOf(action, view, player, talk?.isCompanion ?? false), cost: cost > 0 ? formatDuration(cost) : '', use: action };
+    const label = (fighters && labelInFight(action, view, fighters)) ?? labelOf(action, view, player, talk?.isCompanion ?? false);
+    return { label, cost: cost > 0 ? formatDuration(cost) : '', use: action };
   };
   const weapons = choices.filter((choice): choice is Weapon => choice.type === 'use-weapon');
   if (isArming && weapons.length > 0) return [...weapons.map(entry), { label: 'Back', cost: '', use: 'back' }];
@@ -129,6 +173,15 @@ function isCovered({ type }: EncounterAction, talk: ReturnType<typeof conversati
   if (type === 'ask-name') return !talk.isCompanion || name !== null;
   if (type === 'ask-seen') return !talk.isCompanion;
   return type === 'give-food' && talk.lines.some(({ id }) => LINES_FOR_FOOD.includes(id));
+}
+
+/** What is different with several people around. */
+function labelInFight(action: EncounterAction, { fight }: EncounterView, fighters: Fighters): string | null {
+  const nameOf = nameAll(fighters);
+  if (action.type === 'protect') return `Guard ${nameOf(action.companion).tag}`;
+  const offer = fight?.offeredBy;
+  if (action.type !== 'accept-truce' || !offer || foesIn(fighters).length === 1) return null;
+  return offer.isForAll ? 'Peace for all' : `Peace with ${nameOf(offer.id).him}`;
 }
 
 function labelOf(action: EncounterAction, view: EncounterView, { items }: Contestant, isCompanion: boolean): string {
@@ -194,15 +247,25 @@ class PageWriter {
   private hasSaid = false;
   private isTalkOver = false;
   private hasNews = false;
+  /** Null outside of fights with several people. */
+  private tracker: FightTracker | null = null;
+  private readonly events: readonly ContestantEvent[];
+  private readonly mostLines: number;
 
-  constructor(telling: Telling) {
+  constructor(telling: Telling, events: readonly ContestantEvent[]) {
     this.telling = telling;
+    this.events = events;
+    this.mostLines = textLines(companionsView(telling.after).length);
     const view = encounterView(telling.before);
+    const fighters = fightersIn(view);
+    if (fighters) this.tracker = new FightTracker(fighters, telling.after, events);
     this.scene = {
       screen: screenFor(view),
       speech: this.speechNow(conversationView(telling.before)?.says),
       view,
       figure: view?.stage === 'spoils' ? 'body' : 'there',
+      fighters,
+      isNews: false,
       isAttack: false,
       isOver: false,
     };
@@ -233,6 +296,20 @@ class PageWriter {
 
   add(event: ContestantEvent, said: readonly Said[]): void {
     this.arrange(event);
+    if (this.tracker && this.scene.screen === 'fight') {
+      const told = describeFightEvent(event, this.tracker.now, this.telling);
+      this.tracker.follow(event);
+      this.scene = { ...this.scene, fighters: this.tracker.now };
+      if (event.type === 'died') this.showKiller();
+      this.tell(told ?? said);
+      if (event.type === 'fight-started') this.scene = { ...this.scene, isAttack: false };
+      if (event.type === 'struck' && event.damage && this.page) this.page.damage += event.damage;
+      if (event.type === 'encounter-over') {
+        this.tracker = null;
+        this.scene = { ...this.scene, isOver: true };
+      }
+      return;
+    }
     // Their words are worth a page, even with nothing else to tell.
     if (this.scene.screen === 'talk' && !this.page) this.startPage();
     for (const one of this.scene.screen === 'talk' ? this.inTalk(event, said) : said) this.write(one);
@@ -241,6 +318,39 @@ class PageWriter {
     if (event.type === 'encounter-over') this.finish(event);
     // The first blow gets a page of its own, so that what is going on sinks in first.
     if (event.type === 'fight-started' && event.by === 'them') this.scene = { ...this.scene, isAttack: false };
+  }
+
+  /** Lines of their own in a fight of several people, on the page that shows how things stand by then. */
+  tell(told: readonly Told[]): void {
+    for (const one of told) this.write(one, true);
+    if (!this.page || told.length === 0) return;
+    this.page.fighters = this.scene.fighters;
+    this.page.figure = this.figureNow();
+  }
+
+  /** What the player did, and what is still open, without an event for it. */
+  tellMove(told: (telling: Telling, events: readonly ContestantEvent[], fighters: Fighters) => readonly Told[]): void {
+    if (this.tracker && !this.scene.isOver) this.tell(told(this.telling, this.events, this.tracker.now));
+  }
+
+  /** If there is only one opponent, they are shown like any other. */
+  private figureNow(): Draft['figure'] {
+    const [foe, ...others] = foesIn(this.scene.fighters ?? []);
+    if (!foe || others.length > 0 || !isOut(foe)) return 'there';
+    return foe.doing === 'dead' ? 'body' : 'gone';
+  }
+
+  /** The one who killed the player, on their own. */
+  private showKiller(): void {
+    const by = playerIn(this.telling.after).death?.by;
+    const { fighters } = this.scene;
+    if (by === undefined || !fighters) return;
+    this.scene = {
+      ...this.scene,
+      view: viewWith(by, this.telling),
+      fighters: fighters.filter(({ id, side }) => side === 'yours' || id === by),
+    };
+    this.startPage();
   }
 
   /** What to say about something that happened in a conversation, apart from their words. */
@@ -281,7 +391,7 @@ class PageWriter {
       const isSame = !this.scene.isOver && this.scene.view?.otherId === event.otherId;
       // The pictures of an attack come with the start of the fight.
       if (event.how === 'they-attacked') this.scene = { ...this.scene, view, figure: 'there', isOver: false };
-      else this.set({ screen: 'sight', speech: null, view, figure: 'there', isOver: false }, canJoin || isSame);
+      else this.set({ screen: 'sight', speech: null, view, figure: 'there', fighters: null, isOver: false }, canJoin || isSame);
     } else if (event.type === 'agreed-to-talk') {
       const speech = this.speechNow(conversationView(this.telling.after)?.says);
       if (speech) this.set({ screen: 'talk', speech, view: viewWith(event.otherId, this.telling), figure: 'there', isOver: false }, false);
@@ -290,11 +400,14 @@ class PageWriter {
       this.set({ speech: this.speechNow(event.reply), view: viewWith(event.otherId, this.telling) }, true);
     } else if (event.type === 'talk-over') {
       this.isTalkOver = true;
+      if (event.isWarning && this.scene.speech) this.set({ speech: { ...this.scene.speech, isWarning: true } }, true);
     } else if (event.type === 'fight-started') {
       const isAttack = event.by === 'them';
       const isFresh = this.page === undefined || this.page.view === null;
-      this.set({ screen: 'fight', speech: null, isAttack, view: viewWith(event.otherId, this.telling) }, isFresh);
-    } else if (event.type === 'struck' && this.page?.isAttack) {
+      const fighters = gatherFighters(event, this.telling, this.events);
+      this.tracker = fighters && new FightTracker(fighters, this.telling.after, this.events);
+      this.set({ screen: 'fight', speech: null, isAttack, fighters, view: viewWith(event.otherId, this.telling) }, isFresh);
+    } else if ((event.type === 'struck' || (event.type === 'deed' && event.deed !== 'objects')) && this.page?.isAttack) {
       this.startPage();
     }
   }
@@ -306,27 +419,29 @@ class PageWriter {
     this.set({ isOver: true, ...(isGone ? { figure: 'gone' } : how === 'they-died' ? { figure: 'body' } : {}) }, true);
   }
 
-  private write({ text, tone }: Said): void {
+  private write({ text, tone, isNews = false }: Told, isApart = false): void {
     let page = this.page ?? this.startPage();
+    const most = page.fighters || page.screen === 'talk' ? PAGE_LINES : this.mostLines;
     const last = page.lines.at(-1);
     // Short sentences of a kind share a line.
-    if (last?.tone === tone && textWidth(`${last.text} ${text}`) <= TEXT_WIDTH) {
+    if (!isApart && last?.tone === tone && textWidth(`${last.text} ${text}`) <= TEXT_WIDTH) {
       last.text = `${last.text} ${text}`;
       return;
     }
     // What someone interrupts and who it is make one piece of news.
-    if (tone === 'alert' && page.lines.every((line) => line.tone === 'alert')) {
+    if (!isApart && tone === 'alert' && page.lines.every((line) => line.tone === 'alert')) {
       const joined = wrapText([...page.lines.map((line) => line.text), text].join(' '), TEXT_WIDTH);
-      if (joined.length <= PAGE_LINES) {
+      if (joined.length <= most) {
         page.lines = joined.map((line) => ({ text: line, tone }));
         return;
       }
     }
     const lines = wrapText(text, TEXT_WIDTH);
-    if (page.lines.length > 0 && page.lines.length + lines.length > PAGE_LINES) page = this.startPage();
+    if (page.lines.length > 0 && page.lines.length + lines.length > most) page = this.startPage();
     for (const line of lines) {
-      if (page.lines.length === PAGE_LINES) page = this.startPage();
+      if (page.lines.length === most) page = this.startPage();
       page.lines.push({ text: line, tone });
+      if (isNews) page.isNews = true;
     }
   }
 
@@ -334,7 +449,7 @@ class PageWriter {
   addNews(text: string): void {
     if (!this.hasNews && this.page) this.startPage();
     this.hasNews = true;
-    this.write({ text: `Your companion: ${text}`, tone: 'alert' });
+    this.write({ text: `Your companion: ${text}`, tone: 'alert', isNews: true });
   }
 
   /** Hand over the pages so far. */
@@ -419,7 +534,10 @@ export function writeStep(
   const telling: Telling = { action, before, after, wasAsleep: own.some((event) => event.type === 'interrupted' && event.action === 'sleep') };
   const met = new Set(own.flatMap((event) => (event.type === 'encounter' ? [event.otherId] : [])));
   const hasEncounter = encounterView(before) !== null || encounterView(after) !== null || own.some(isEncounterEvent);
-  const writer = new PageWriter(telling);
+  const writer = new PageWriter(telling, own);
+  writer.tellMove(describeOwnMove);
+  /** Companions the player has seen fall already. */
+  const fallen = new Set(own.flatMap((event) => (event.type === 'deed' && event.deed === 'killed' ? [event.target] : [])));
 
   const written: { screens: StepScreen[]; pages: Draft[] } = { screens: [], pages: [] };
   const flush = () => {
@@ -442,6 +560,7 @@ export function writeStep(
     } else if (event.type === 'talk-over') {
       writer.add(event, describeOutcome(event.outcome, event.otherId, telling));
     } else if (event.type === 'companion') {
+      if (event.what === 'died' && fallen.has(event.otherId)) continue;
       if (hasEncounter) writer.addNews(event.text);
       else written.screens.push({ type: 'news', title: 'Your companion', lines: wrapText(event.text, NEWS_WIDTH) });
     } else if (event.type === 'goal') {
@@ -464,26 +583,36 @@ export function writeStep(
       if (text) writer.add(event, [{ text, tone: event.type === 'died' ? 'hurt' : 'plain' }]);
     }
   }
+  writer.tellMove(describeOpenOffer);
   flush();
   if (!hasEncounter) return { screens: written.screens, message: null };
 
   setHealth(written.pages, before, after, own);
-  const last = written.screens.at(-1);
-  const isShown = last?.type === 'encounter' && last.pages.at(-1)?.view?.otherId === encounterView(after)?.otherId;
-  if (isOngoing(after) && !isShown) written.screens.push(reopen(after));
-  // On the page with the choices, everything is as it is now.
-  const deciding = written.screens.at(-1);
-  if (isOngoing(after) && deciding?.type === 'encounter') {
-    const page = deciding.pages.at(-1) as Draft;
-    page.view = encounterView(after);
-    written.screens[written.screens.length - 1] = withRoomForChoices(deciding, after);
+  if (isOngoing(after)) {
+    const now = encounterView(after);
+    const last = written.screens.at(-1);
+    const shown = last?.type === 'encounter' ? last.pages.at(-1) : undefined;
+    // What is left of a fight of several people comes one body at a time, after the fight.
+    const isShown = shown?.view?.otherId === now?.otherId && (!shown?.fighters || now?.stage === 'fight');
+    if (last?.type !== 'encounter' || !shown) {
+      written.screens.push(reopen(after));
+    } else if (!isShown || isCrowd(shown)) {
+      // The choices go with the last page, so this has to be in the same menu.
+      const isNext = encounterView(before)?.stage === 'spoils' && now?.stage === 'spoils';
+      written.screens[written.screens.length - 1] = { ...last, pages: [...last.pages, ...reopen(after, isNext).pages] };
+    } else {
+      // On the page with the choices, everything is as it is now.
+      Object.assign(shown, { view: now, fighters: fightersIn(now) });
+      written.screens[written.screens.length - 1] = withRoomForChoices(last, after);
+    }
   }
   return { screens: written.screens, message: [...looked, describeNeeds(before, after, events)].filter(Boolean).join(' ') };
 }
 
-/** A conversation has its choices where the news is, so these may have to wait for the next page. */
+/** Conversations and big fights have their choices where the news is, so these may have to wait for the next page. */
 function withRoomForChoices(menu: EncounterMenu, state: GameState): EncounterMenu {
   const last = menu.pages.at(-1) as EncounterPage;
+  if (isCrowd(last)) return last.lines.length === 0 ? menu : { ...menu, pages: [...menu.pages, ...reopen(state).pages] };
   if (last.screen !== 'talk' || last.lines.length === 0 || fitsWithChoices(last, entriesOf(state, false))) return menu;
   return { ...menu, pages: [...menu.pages, { ...last, lines: [], damage: 0 }] };
 }
@@ -498,19 +627,24 @@ const menuOf = (pages: readonly EncounterPage[]): EncounterMenu => ({
   choice: 0,
   first: 0,
   isArming: false,
+  aim: null,
 });
 
-/** The encounter as it stands, with nothing new to tell. */
-export function reopen(state: GameState): EncounterMenu {
+/** The encounter as it stands, with nothing new to tell. `isNext` after the body of someone else. */
+export function reopen(state: GameState, isNext = false): EncounterMenu {
   const view = encounterView(state);
   const talk = conversationView(state);
+  const fighters = fightersIn(view);
+  const question = isNext ? 'You go on to the next body.' : view?.stage === 'spoils' ? 'What do you take?' : 'What do you do?';
   const page: EncounterPage = {
     screen: screenFor(view),
     speech: talk && { says: talk.says, hint: talk.hint },
     view,
     figure: view?.stage === 'spoils' ? 'body' : 'there',
+    fighters,
+    isNews: false,
     isAttack: false,
-    lines: talk ? [] : [{ text: 'What do you do?', tone: 'plain' }],
+    lines: talk || isCrowd({ fighters }) ? [] : [{ text: question, tone: 'plain' }],
     health: playerIn(state).health,
     damage: 0,
   };
@@ -526,7 +660,7 @@ export function openScene(state: GameState, wasAsleep: boolean): EncounterMenu |
   const lines = said.flatMap(({ text, tone }) => wrapText(text, TEXT_WIDTH).map((line) => ({ text: line, tone })));
   const pages: EncounterPage[] = [];
   for (let i = 0; i < lines.length; i += PAGE_LINES) {
-    pages.push({ ...page, isAttack: page.view?.stage === 'fight', lines: lines.slice(i, i + PAGE_LINES) });
+    pages.push({ ...page, isAttack: page.view?.stage === 'fight', isNews: true, lines: lines.slice(i, i + PAGE_LINES) });
   }
   return withRoomForChoices({ ...menu, pages }, state);
 }

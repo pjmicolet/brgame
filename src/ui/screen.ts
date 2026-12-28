@@ -21,15 +21,17 @@ export const PAGE = { left: SIDE, top: TOP, width: WIDTH, height: BOTTOM - TOP }
 export const HINT_Y = BOTTOM - 9;
 /** From one row of the group table to the next. */
 export const ROW = 10;
+/** Rows of the group table outside of a fight, below the first headings: companions have some of their own. */
+export const tableRows = (companions: number): number => (companions > 0 ? companions + 2 : 1);
 /** The top of the headings of the group table. Its last row always sits right above the keys. */
-export const tableTop = (people: number): number => HINT_Y - 11 - people * ROW;
+export const tableTop = (rows: number): number => HINT_Y - 11 - rows * ROW;
 
 /** The map has nothing but the group table under it, so its picture goes further down. */
-export function mapLayout(people: number): { picture: Box; panel: Box } {
-  const bottom = tableTop(people) - 5 - DIVIDER;
+export function mapLayout(companions: number): { picture: Box; panel: Box } {
+  const bottom = tableTop(tableRows(companions)) - 5 - DIVIDER;
   return { picture: { left: SIDE, top: TOP, width: WIDTH, height: bottom - TOP }, panel: panelBelow(bottom) };
 }
-/** Bottom edge of the world view, with one person in the table. */
+/** Bottom edge of the world view, with nobody else in the table. */
 export const VIEW_HEIGHT = tableTop(1) - 5 - DIVIDER;
 
 function panelBelow(bottom: number): Box {
