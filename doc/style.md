@@ -15,7 +15,7 @@ A steel edge, lit from the top left, around openings for a picture or a navy pan
 
 - **Picture**: always from x 8 to 248, starting at y 6. In places, looks, encounters, fights and the story it is 240x120
   (`WINDOW`). On the map it reaches down to the group table (`mapLayout`): 172 px tall for one person, 10 less for each other.
-- **One opening for everything** (`PAGE`): the dawn announcement, the crash screen and the global map, which is a green
+- **One opening for everything** (`PAGE`): the dawn announcement, the crash screen, the debug menu and the global map, which is a green
   monitor inside the frame.
 - **Fight**: the edge of the picture is red (`accent`). Nothing else about the frame changes.
 
@@ -29,6 +29,8 @@ A steel edge, lit from the top left, around openings for a picture or a navy pan
 - **What happened**: `drawLines`, up to 3 lines at the top of the panel. The map shows up to 2 lines on glass at the
   bottom of the picture, for a few seconds.
 - **Keys**: the bottom line, at `HINT_Y`, by `drawHints`. The global map lists them under its legend instead.
+- **Scenario name, seed and keys**: in 3x5 letters (`tinyText.ts`) on the bottom edge of the steel, only in a debug
+  scenario. Nothing else goes there.
 
 ## Colours
 

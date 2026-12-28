@@ -56,7 +56,7 @@ The user chose to get a playable version first and tighten it after playing.
 
 1. Done: E1 `eb2b9fa`, F1 `8422a32`, E2 `061f2ed`, F2 `02cc31d`.
 2. **Now:** the tasks in `doc/milestones/people.md`. P1 (debug scenarios) and P3 (one frame, `0daf13f`) are
-   done. P2 and P5 were started together on 28 December. P4 waits for the user: draw the first person, or let an agent try three?
+   done, and so is P2 (debug menu: `?debug`). P5 was started on 28 December. P4 waits for the user: draw the first person, or let an agent try three?
    Run full test suites one at a time: two at once make tests time out.
 3. Music, once the user has exported `music/battle_start.wav` (a 1-2 s transition) and `music/battle_music.wav`: get the
    BPM, bars and loop start from them. Fit the flash and wipe to the clip, start the battle music right after it without

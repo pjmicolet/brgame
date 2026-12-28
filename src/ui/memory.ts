@@ -81,6 +81,16 @@ export function rememberAction(
   });
 }
 
+/** What the player knows in a run that starts in the middle of things: the room they are in, if any. */
+export function rememberStart(state: GameState): Memory {
+  const { playerId, time } = state;
+  const scene = visibleScene(state, playerId);
+  if (!scene) return NO_MEMORY;
+  const { position: place } = state.contestants[playerId] as Contestant;
+  const visits = rememberScene(NO_VISITS, scene, null);
+  return { visits, notes: noteVisit(NO_NOTES, visits, { place, time, sites: [], scene }) };
+}
+
 /** What each sort of place is on the map. Anywhere else is open ground. */
 const SITES: Readonly<Partial<Record<PlaceKind, SiteKind>>> = {
   house: 'lot',

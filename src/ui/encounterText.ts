@@ -196,7 +196,7 @@ export function describeEncounterEvent(event: EncounterEvent, telling: Telling):
 }
 
 function describeStart(
-  { how, asksForFood }: Extract<EncounterEvent, { type: 'encounter' }>,
+  { how, asksForFood }: Pick<Extract<EncounterEvent, { type: 'encounter' }>, 'how' | 'asksForFood'>,
   view: EncounterView | null,
 ): Said[] {
   const { who, he, him } = personOf(view);
@@ -222,6 +222,18 @@ function describeStart(
       // The start of the fight says it.
       return [];
   }
+}
+
+/** The encounter that a run starts in, for which there are no events. */
+export function describeScene(state: GameState, wasAsleep: boolean): Said[] {
+  const view = encounterView(state);
+  if (view?.stage === 'spotted') return describeStart({ how: 'you-noticed', asksForFood: false }, view);
+  if (view?.stage === 'face-off') return describeStart({ how: 'both-noticed', asksForFood: false }, view);
+  if (view?.stage !== 'fight') return plain('What do you do?');
+  const someone = capital(introduce(view));
+  if (!wasAsleep) return alert(`${someone} attacks you!`);
+  // Whether the first blow hit is not known here.
+  return alert(`${someone} attacked you in your sleep!`, `${capital(personOf(view).he)} made the first move. You are awake now.`);
 }
 
 const describeCloser = ({ condition, weapon }: EncounterView, He: string): string =>

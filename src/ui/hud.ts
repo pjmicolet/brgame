@@ -33,6 +33,8 @@ import {
   type OpeningMenu,
 } from './storyScreens.ts';
 import { HINT_Y, mapLayout, SCREEN } from './screen.ts';
+import type { ScenarioTag } from './scenarioMenu.ts';
+import { drawScenarioTag } from './scenarioScreen.ts';
 import { drawPlaceScreen, type PlaceModel } from './placeScreen.ts';
 import { drawStrip } from './strip.ts';
 import { LEFT, LINE, TEXT_LINES, TEXT_WIDTH, UI } from './style.ts';
@@ -85,6 +87,8 @@ export interface HudModel {
   /** Whether recordings are written to files by themselves, so that there is no need to save one. */
   writesFiles: boolean;
   isMuted: boolean;
+  /** Null in an ordinary game. */
+  scenario: ScenarioTag | null;
 }
 
 /** Draw everything over the world, and note what can be clicked. */
@@ -92,6 +96,8 @@ export function drawHud(context: Context, clicks: Clicks, model: HudModel): void
   clicks.clear();
   context.clearRect(0, 0, SCREEN.width, SCREEN.height);
   drawScreen(context, clicks, model);
+  // While a note is typed, a letter is part of the text.
+  if (model.scenario) drawScenarioTag(context, clicks, model.scenario, model.menu?.type !== 'note');
   if (model.flagging !== null) drawFlagBox(context, clicks, model.flagging, model.blink);
   if (model.toast !== null) drawToast(context, model.toast);
 }

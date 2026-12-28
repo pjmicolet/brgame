@@ -7,6 +7,7 @@ import {
   isAlive,
   isStarving,
   isWalkable,
+  SCENARIOS,
   terrainAt,
   visibleSites,
   type Action,
@@ -17,13 +18,14 @@ import {
   type GameState,
   type Position,
   type Replay,
+  type ScenarioId,
 } from '../sim/index.ts';
 import { writeAnnouncement } from './announcement.ts';
 import { Clicks, pressOf, type Click, type KeyPress } from './clicks.ts';
 import { directionOf, letterOf, WalkKeys } from './controls.ts';
 import { activeQuadrants, riskOf } from './danger.ts';
 import { DIRECTIONS, facingTowards, moveCursor, nextTile, turned } from './directions.ts';
-import { choose, entriesOf, isDeciding, isOngoing, reopen, ROWS, writeStep, type EncounterMenu, type EncounterPage, type StepScreen } from './encounterMenu.ts';
+import { choose, entriesOf, isDeciding, isOngoing, openScene, reopen, ROWS, writeStep, type EncounterMenu, type EncounterPage, type StepScreen } from './encounterMenu.ts';
 import { drawFightBackdrop, drawPeople, facingOf, pictureKey } from './encounterPicture.ts';
 import { drawFirstPerson } from './firstPerson.ts';
 import { paintGround } from './ground.ts';
@@ -31,7 +33,7 @@ import { wrapText } from './glyphs.ts';
 import { LONGEST_COMMENT } from './flagBox.ts';
 import { drawHud, linesShown, MESSAGE_WIDTH, type MapMenu, type Menu } from './hud.ts';
 import { tileAt } from './islandMap.ts';
-import { NO_MEMORY, rememberAction, type Memory } from './memory.ts';
+import { NO_MEMORY, rememberAction, rememberStart, type Memory } from './memory.ts';
 import { describeRejection, describeStep } from './messages.ts';
 import { draftFor, editDraft, saveDraft, typeKey } from './noteEditor.ts';
 import type { Loudness, Music } from './music.ts';
@@ -39,13 +41,23 @@ import { putNote, removeNote, type MapNotes } from './notes.ts';
 import { createPalette, CYCLE_FRAMES, type Palette } from './palette.ts';
 import { PlaceMode, type Choice } from './placeMode.ts';
 import { drawPointer, POINTER_SIZE } from './placeScreen.ts';
+import { describeArrival } from './placeText.ts';
 import { addProblem, isCrash, NO_VIEW, type Problem } from './problems.ts';
 import type { Recording } from './recorder.ts';
 import { RESUME_CHOICES, type ResumeMenu } from './resumeScreen.ts';
 import type { FlagView } from './runUi.ts';
+import {
+  isScenarioKey,
+  openScenarios,
+  pickScenario,
+  steerScenarios,
+  type ScenarioKey,
+  type ScenarioMenu,
+} from './scenarioMenu.ts';
+import { drawScenarios } from './scenarioScreen.ts';
 import { placeScenery } from './scenery.ts';
 import { SCREEN, TILE, toGamePixel, VIEW_HEIGHT, WINDOW, type Point } from './screen.ts';
-import { chooseContestants, chooseSeed, randomSeed, withSeed } from './seed.ts';
+import { chooseContestants, chooseSeed, givenSeed, randomSeed, readAsked, withScenario, withSeed } from './seed.ts';
 import { Session, type PlayedStep, type Resumed, type Stepped } from './session.ts';
 import { claim, download, type Startup } from './startup.ts';
 import { writeOpening } from './story.ts';
@@ -158,6 +170,8 @@ export class MapScene extends Phaser.Scene implements Witness {
   private session!: Session;
   /** A recording that is being played back to go on with it. */
   private playback: { steps: Generator<PlayedStep, Resumed>; last: PlayedStep | null } | null = null;
+  /** The debug menu, which stands in for the whole game while it is open: there may be no run at all. */
+  private scenarios: ScenarioMenu | null = null;
   /** What is on screen now. An action that fades out shows its result only half way through. */
   private state!: GameState;
   private memory: Memory = NO_MEMORY;
@@ -245,6 +259,18 @@ export class MapScene extends Phaser.Scene implements Witness {
     canvas.addEventListener('pointerdown', (event) => this.onPointerDown(event));
     this.game.events.on(Phaser.Core.Events.BLUR, () => this.walkKeys.clear());
 
+    const asked = readAsked(window.location.search);
+    if (asked.type === 'menu') {
+      const { unknown } = asked;
+      this.listScenarios(null, unknown === null ? '' : `There is no scenario "${unknown.slice(0, 24)}".`);
+      return;
+    }
+    if (asked.type === 'scenario') {
+      const given = givenSeed(window.location.search);
+      this.startScenario(asked.id, given ?? randomSeed(), given);
+      return;
+    }
+
     const { unfinished, choice } = this.startup;
     if (!unfinished) {
       this.begin(chooseSeed(window.location.search));
@@ -261,13 +287,82 @@ export class MapScene extends Phaser.Scene implements Witness {
 
   /** Start a run from the very beginning. */
   private begin(seed: number): void {
+    this.createRun(seed, null);
+    this.show(this.session.state, NO_MEMORY);
+    this.openMenu({ type: 'opening', pages: writeOpening(this.state), page: 0 });
+  }
+
+  private createRun(seed: number, scenario: ScenarioId | null): void {
     const contestants = chooseContestants(window.location.search);
     const { build, recorder } = this.startup;
     const id = crypto.randomUUID();
+    const options = { ...(contestants && { contestants }), ...(scenario && { scenario }) };
+    this.session = new Session(build, seed, options, recorder, id);
     void claim(id);
-    this.session = new Session(build, seed, contestants ? { contestants } : {}, recorder, id);
-    this.show(this.session.state, NO_MEMORY);
-    this.openMenu({ type: 'opening', pages: writeOpening(this.state), page: 0 });
+  }
+
+  // Scenarios
+
+  /** Null in an ordinary game. */
+  private get scenario(): ScenarioId | null {
+    return this.session?.replay.options.scenario ?? null;
+  }
+
+  private listScenarios(at: ScenarioId | null, notice = ''): void {
+    const given = givenSeed(window.location.search);
+    window.history.replaceState(null, '', withScenario(window.location.search, null, given));
+    this.scenarios = openScenarios(at, given, notice);
+    this.newScreenFor = NEW_SCREEN_MS;
+    this.walkKeys.clear();
+    this.pointerImage.setVisible(false);
+    this.hudIsStale = true;
+  }
+
+  /** Start in the middle of things. `given` is the seed to keep in the address, if it is to stay the same. */
+  private startScenario(id: ScenarioId, seed: number, given: number | null): void {
+    window.history.replaceState(null, '', withScenario(window.location.search, id, given));
+    try {
+      this.createRun(seed, id);
+    } catch (error) {
+      // The sim says so if it cannot be done with this few contestants. Anything else is a fault.
+      if (!(error instanceof RangeError && error.message.startsWith('Scenario '))) throw error;
+      this.listScenarios(id, 'That one needs more than one contestant.');
+      return;
+    }
+    this.scenarios = null;
+    const { state } = this.session;
+    this.show(state, rememberStart(state));
+    this.openMenu(openScene(state, id === 'attacked-asleep'));
+    this.newScreenFor = NEW_SCREEN_MS;
+    if (this.place.scene) this.say(describeArrival(this.place.scene));
+  }
+
+  private onScenarioKey(id: ScenarioId, key: ScenarioKey): void {
+    // An action on its way would come out in the next run.
+    if (this.busy) return;
+    if (key === 'L') this.listScenarios(id);
+    else if (key === 'O') this.startScenario(id, this.state.seed, givenSeed(window.location.search));
+    else this.startScenario(id, randomSeed(), null);
+  }
+
+  private onScenarioListKey(menu: ScenarioMenu, event: KeyPress): void {
+    if (isConfirmKey(event.code)) {
+      const chosen = SCENARIOS[menu.choice];
+      if (chosen && !event.repeat && this.newScreenFor === 0) this.startScenario(chosen.id, menu.seed ?? randomSeed(), menu.seed);
+      return;
+    }
+    this.scenarios = steerScenarios(menu, event);
+    this.hudIsStale = true;
+  }
+
+  private updateScenarios(menu: ScenarioMenu): void {
+    this.music.setLoudness('silent');
+    const isOverLink = this.mouse !== null && this.clicks.at(this.mouse) !== null;
+    this.game.canvas.style.cursor = isOverLink ? 'pointer' : 'default';
+    if (!this.hudIsStale) return;
+    drawScenarios(this.hud.context, this.clicks, menu);
+    this.hud.refresh();
+    this.hudIsStale = false;
   }
 
   /** Put a state on screen that did not follow from the one before. */
@@ -285,7 +380,16 @@ export class MapScene extends Phaser.Scene implements Witness {
     this.facing = 'south';
     this.sightKey = '';
     this.queue = [];
+    this.walk = null;
+    this.waitingKey = null;
     this.say('');
+  }
+
+  /** From the end of a run: the same again, or somewhere else. */
+  private playOn(isSame: boolean): void {
+    const { scenario } = this;
+    if (scenario) this.onScenarioKey(scenario, isSame ? 'O' : 'I');
+    else this.restart(isSame ? this.state.seed : randomSeed());
   }
 
   /** Leave for another run, keeping its seed in the address so that it can be shared or reloaded. */
@@ -296,6 +400,10 @@ export class MapScene extends Phaser.Scene implements Witness {
 
   override update(time: number, delta: number): void {
     this.newScreenFor = Math.max(0, this.newScreenFor - delta);
+    if (this.scenarios) {
+      this.updateScenarios(this.scenarios);
+      return;
+    }
     this.updatePlayback();
     this.updateToast(delta);
     this.updateMessage(delta);
@@ -313,6 +421,7 @@ export class MapScene extends Phaser.Scene implements Witness {
       const { state, player, message, menu } = this;
       const { notes } = this.memory;
       const { ground } = this.world;
+      const { scenario } = this;
       drawHud(this.hud.context, this.clicks, {
         state,
         player,
@@ -326,6 +435,7 @@ export class MapScene extends Phaser.Scene implements Witness {
         toast: this.toasts[0] ?? null,
         writesFiles: this.startup.recorder.writesFiles,
         isMuted: this.music.isMuted,
+        scenario: scenario && { id: scenario, seed: state.seed },
       });
       this.hud.refresh();
       this.hudIsStale = false;
@@ -422,7 +532,7 @@ export class MapScene extends Phaser.Scene implements Witness {
   private onKeyDown(event: KeyboardEvent): void {
     const { code } = event;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    const isOwnKey = directionOf(code) || code === 'Space' || (code === 'Tab' && (this.place.scene || this.menu?.type === 'encounter'));
+    const isOwnKey = directionOf(code) || code === 'Space' || (code === 'Tab' && (this.scenarios || this.place.scene || this.menu?.type === 'encounter'));
     const isTyping = this.menu?.type === 'note' || this.flagging !== null;
     if (isTyping || isOwnKey || code === 'F2') event.preventDefault();
     this.onKeyPress(event);
@@ -431,8 +541,16 @@ export class MapScene extends Phaser.Scene implements Witness {
   /** A key, or a click on something that stands for one. */
   private onKeyPress(event: KeyPress): void {
     const { code } = event;
+    if (this.scenarios) {
+      this.onScenarioListKey(this.scenarios, event);
+      return;
+    }
     const isTyping = this.menu?.type === 'note' || this.flagging !== null;
-    if (this.flagging) {
+    const { scenario } = this;
+    const letter = letterOf(event);
+    if (scenario && !isTyping && isScenarioKey(letter)) {
+      if (!event.repeat) this.onScenarioKey(scenario, letter);
+    } else if (this.flagging) {
       this.onFlagKey(this.flagging, event);
     } else if (code === 'F2' || (letterOf(event) === 'P' && !isTyping)) {
       if (!event.repeat) this.startFlag();
@@ -492,6 +610,8 @@ export class MapScene extends Phaser.Scene implements Witness {
 
   /** Keep something that went wrong with the run it happened in. Works however little still does. */
   report(problem: Problem): Aftermath | null {
+    // The run before the menu is over with, and nothing in the menu is worth keeping.
+    if (this.scenarios) return null;
     const { recorder, unfinished } = this.startup;
     let view = NO_VIEW;
     try {
@@ -514,8 +634,8 @@ export class MapScene extends Phaser.Scene implements Witness {
     }
     if (!this.session) return null;
     this.session.report(problem, this.state, view);
-    const { replay, id, startedAt, isOpen } = this.session;
-    return this.aftermath(replay, id, startedAt, isOpen);
+    const { replay, id, startedAt, canResume } = this.session;
+    return this.aftermath(replay, id, startedAt, canResume);
   }
 
   private aftermath(replay: Replay, runId: string, startedAt: number, isOpen: boolean): Aftermath {
@@ -662,6 +782,14 @@ export class MapScene extends Phaser.Scene implements Witness {
 
   private onPointerMove(event: PointerEvent): void {
     const { x, y } = this.moveMouse(event);
+    if (this.scenarios) {
+      const click = this.clicks.at({ x, y });
+      if (click?.type === 'choose' && click.choice !== this.scenarios.choice) {
+        this.scenarios = pickScenario(this.scenarios, click.choice);
+        this.hudIsStale = true;
+      }
+      return;
+    }
     if (this.place.followMouse({ x: x - WINDOW.left, y: y - WINDOW.top })) this.hudIsStale = true;
     const { menu } = this;
     const click = menu?.type === 'encounter' && !this.busy ? this.clicks.at({ x, y }) : null;
@@ -675,6 +803,13 @@ export class MapScene extends Phaser.Scene implements Witness {
     this.onPointerMove(event);
     if (this.newScreenFor > 0) return;
     const mouse = this.moveMouse(event);
+    if (this.scenarios) {
+      const click = this.clicks.at(mouse);
+      if (click?.type === 'press') this.onKeyPress(pressOf(click.key));
+      // The mouse pointed at it on the way here.
+      else if (click?.type === 'choose') this.onKeyPress(pressOf('Enter'));
+      return;
+    }
     const click = this.clickAt(mouse);
     if (click) this.onClick(click, mouse);
     else if (this.isPointing() && isInWindow(mouse)) this.use();
@@ -786,7 +921,7 @@ export class MapScene extends Phaser.Scene implements Witness {
       this.openMenu({ type: 'map', cursor: this.player.position });
     } else if (menu.type === 'end') {
       if (direction) this.openMenu({ type: 'end', choice: (menu.choice + 1) % END_CHOICES.length });
-      else if (isConfirm) this.restart(menu.choice === 0 ? this.state.seed : randomSeed());
+      else if (isConfirm) this.playOn(menu.choice === 0);
     } else if (menu.type === 'sleep' && isConfirm) {
       this.openMenu(null);
       this.attempt({ type: 'sleep', hours: menu.hours });

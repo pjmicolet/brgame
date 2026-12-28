@@ -212,6 +212,19 @@ describe('what the UI keeps', () => {
     }
   });
 
+  it('keeps a scenario like any run, but never offers to go on with it', () => {
+    const { store, recorder, session } = start();
+    session.act({ type: 'rest' });
+    const trial = new Session(BUILD, 3, { scenario: 'night' }, recorder, id(2));
+    expect(trial.canResume).toBe(false);
+    trial.act({ type: 'rest' });
+    const kept = store?.list() ?? [];
+    expect(kept.filter(({ ui }) => ui.isOpen).map(({ ui }) => ui.id)).toEqual([id(1)]);
+    const { replay } = kept.find(({ ui }) => ui.id === id(2)) ?? {};
+    expect(replay?.options).toEqual({ scenario: 'night' });
+    expect(playReplay(replay as Replay).divergence).toBeNull();
+  });
+
   it('matches a recording with the address of the page', () => {
     const run = { seed: 5, options: { contestants: 2 } };
     expect(matchesAddress('?seed=5&contestants=2', run)).toBe(true);

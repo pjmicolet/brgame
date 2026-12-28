@@ -146,9 +146,17 @@ export class Session {
     return this.run.state.outcome === null;
   }
 
+  /**
+   * Whether to offer to go on with it later. Never for a scenario: its address starts it afresh. So
+   * those count as closed from the start, and are the first to go when the browser is out of room.
+   */
+  get canResume(): boolean {
+    return this.isOpen && this.run.replay.options.scenario === undefined;
+  }
+
   save(now = Date.now(), isUrgent = false): void {
     const { time } = this.run.state;
-    this.ui = { ...this.ui, savedAt: now, time, isOpen: this.isOpen };
+    this.ui = { ...this.ui, savedAt: now, time, isOpen: this.canResume };
     this.recorder.save(this.replay, isUrgent);
   }
 

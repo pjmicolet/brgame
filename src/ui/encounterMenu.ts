@@ -13,7 +13,7 @@ import {
   type GameState,
   type Item,
 } from '../sim/index.ts';
-import { describeEncounterEvent, nameSpoil, nameWeapon, viewWith, type Said, type Telling, type Tone } from './encounterText.ts';
+import { describeEncounterEvent, describeScene, nameSpoil, nameWeapon, viewWith, type Said, type Telling, type Tone } from './encounterText.ts';
 import { textWidth, wrapText } from './glyphs.ts';
 import { describeEvent, describeNeeds, playerEvents } from './messages.ts';
 import { describeSighting } from './sighting.ts';
@@ -402,6 +402,20 @@ export function reopen(state: GameState): EncounterMenu {
     damage: 0,
   };
   return menuOf([page]);
+}
+
+/** The encounter that a run starts in. Null if it starts without one. */
+export function openScene(state: GameState, wasAsleep: boolean): EncounterMenu | null {
+  if (!isOngoing(state)) return null;
+  const menu = reopen(state);
+  const page = menu.pages[0] as EncounterPage;
+  const said = describeScene(state, wasAsleep);
+  const lines = said.flatMap(({ text, tone }) => wrapText(text, TEXT_WIDTH).map((line) => ({ text: line, tone })));
+  const pages: EncounterPage[] = [];
+  for (let i = 0; i < lines.length; i += PAGE_LINES) {
+    pages.push({ ...page, isAttack: page.view?.stage === 'fight', lines: lines.slice(i, i + PAGE_LINES) });
+  }
+  return { ...menu, pages };
 }
 
 /** Work back from how the player is now, so that each page shows what it cost them. */
