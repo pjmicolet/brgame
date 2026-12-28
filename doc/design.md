@@ -137,6 +137,34 @@ The game never states that escape is possible. It is only hinted at in the world
 - **Both notice**: straight to a face-off where the player can talk, fight or flee.
 - Walking carelessly makes being noticed first more likely; exploring makes noticing first more likely.
 
+### First playable version (milestone 1)
+
+Deliberately simple. The user plays it before anything is tightened. Where this differs from the sections around it, this
+applies for now. All numbers (tune).
+
+- **Noticing**: awake, rested and in daylight, the player notices about 40% of those who come close, and 1-2 people a day
+  after leaving the base. Tiredness, night and cover still lower it. One encounter per approach, not one per step.
+- **At the base door** sightings are only reported, with no choice to make, unless the other person acts.
+- **You notice first**: watch, hide, slip away, approach or attack. Watching costs a few minutes and can be noticed.
+- **They notice first**: they choose from the same options by character. If they come to you or attack, you are told.
+- **Both notice**: a face-off with talk, attack or flee.
+- **What the player sees**: apparent age and sex, condition, visible weapon, what they are doing, who is with them, and
+  whether they have met before. No name until it is given. Never stats, feelings or intentions.
+- **Talking**: a short exchange. The player can ask who they are, ask what they have seen, give food, ask for food, or
+  leave. Answers follow from character and from what that person really knows. No recruiting and no lying yet.
+- **Fighting** is one against one, in turns: attack, item, talk, flee.
+  - Item: change weapon, or hand over food to try to end the fight. Talk: try to end it with words.
+  - Hits and damage depend on Fighting, weapon, condition and tiredness. A typical fight lasts 3-6 rounds.
+  - An attacker who was not noticed, or whose victim was asleep, strikes first. One blow never kills someone healthy.
+  - Guns are deadly but have few shots, and are heard from far away.
+  - Either side may flee or stop when losing. Nobody is knocked out yet: it ends in death, flight or a truce.
+  - The winner of a fight to the death can take anything the other carried.
+- **Other people fight each other** by the same rules, on or off screen. Whether someone attacks follows from their goal,
+  traits, values, need, days left, and how the two compare. Someone who values not killing only defends themselves.
+  Every attack has a recorded reason. Companions of a victim don't join in, but remember it and react by character.
+- **Pace**: few killings on day 1, rising as the days run out. About 10 people alive as day 7 ends.
+- Nobody can turn away a companion's partner or family on their behalf. That companion decides.
+
 ## Combat (milestone 2)
 
 - Turn-based and first-person, framed like Shin Megami Tensei: the enemy is visible, the player is not.

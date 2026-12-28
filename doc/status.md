@@ -27,23 +27,19 @@ New since the user last played: recording, crash capture, mouse everywhere, clea
 
 ## Next, in order
 
-**sim-coder** (last commit `0bf2761`, WIP, nothing uncommitted; tests and typecheck reported passing)
-1. Finish the 6c second pass: final figures over 500 runs, speed compared with the old code, then five random lives and a
-   one-line cast list for the Game Designer to read. So far: alone by day 47, 48, 54, 65, 76, 83, 89% (target met); theft
-   2.3 per run, since lowered; people in groups still starve slightly more (36% against 32%, target not met).
-2. Outdoor food: about 10 clicks per food, with honest visible signs. Not started.
-3. Requests from ui-coder, below. Then E1, first encounters, once the lives are good. Then 6d, the full story.
+The user chose to get a playable version first and tighten it after playing.
 
-Done: resting fix (`70681ef`). Replays recorded before it diverge on newer code, including those from the current `play/`
-build; replay them on the commit they name.
-Measuring scripts are kept in `.scratch/` (not in git); their paths may need adjusting.
+1. **sim-coder:** E1 then F1, following "First playable version" in the design. In progress since 28 December.
+2. **ui-coder:** E2 then F2.
+3. Game Designer checks it, refreshes `play/` when the user isn't playing, and the user tests by hand.
 
-**ui-coder** (last commit `e2898c2`, nothing uncommitted)
-1. R3, replay playback in the game.
-2. Drawing the food signs, once sim-coder has them. Then E2, encounter screen, and 10c, story reader.
+Waiting until after that: outdoor food (about 10 clicks per food), 6e, 6d, R3, 10c, balancing.
 
-Requests from ui-coder to sim-coder: the noticed person's position and visible activity in the `contact` event;
-`previewEat` and `previewSleep`; crash stack in `npm run replay --at crash-N`.
+6c is done (`d5cdaee`): figures and the five lives are in `.scratch/`. Groups starve 1.4 points more than the same people
+alone, which is accepted for now. Before 6d, fix three record faults: plans to leave keep outdated reasons, a second spell
+of starving within 36 hours isn't recorded, and the same decision can be entered twice within minutes.
+
+Older requests from ui-coder to sim-coder: `previewEat` and `previewSleep`; crash stack in `npm run replay --at crash-N`.
 
 **Game Designer**
 - Ask the user how the new version played, and look at their recordings in `replays/`.
