@@ -216,8 +216,9 @@ export function takeMeleeTurn(draft: DraftState, before: Fight, by: ContestantId
       return plead(draft, fight, by, move, isTold ? events : null);
     case 'accept-truce': {
       const offer = melee.offeredBy as NonNullable<Melee['offeredBy']>;
-      if (before.offer === 'food') handOver(draft, offer.id, by);
+      const food = before.offer === 'food' ? handOver(draft, offer.id, by) : null;
       if (offer.isForAll) return { fight, ending: { end: 'truce', by: offer.id } };
+      if (isTold) events.push({ type: 'made-peace', contestantId: playerId, otherId: offer.id, food });
       makePeace(draft, by, offer.id);
       return after(patchFighter(fight, offer.id, { stance: 'stopped' }), by);
     }
@@ -310,6 +311,7 @@ function plead(
   // A companion has talked them round, but the player has the last word.
   if (isPlayers && draft.contestants[playerId]?.mind === null) {
     fight = { ...fight, offer: 'words', melee: { ...(fight.melee as Melee), offeredBy: { id: addressee, isForAll } } };
+    events?.push({ type: 'talked-round', contestantId: playerId, otherId: addressee, companion: by });
     return after(fight, by);
   }
   return { fight, ending: { end: 'truce', by } };

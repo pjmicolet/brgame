@@ -244,6 +244,7 @@ describe('scenarios', () => {
       expect(isInAnnouncedZone(state, player.position)).toBe(false);
       for (const one of state.contestants) expect(isWalkable(terrainAt(state.map, one.position))).toBe(true);
       expect(state.sites.map((site) => site.id)).toEqual(range(state.sites.length));
+      for (const { name } of companionsView(state)) expect(name).not.toBeNull();
       checks[id]?.(state);
     }
   });

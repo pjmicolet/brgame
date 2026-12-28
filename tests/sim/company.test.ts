@@ -26,6 +26,7 @@ import { createItem } from '../../src/sim/items.ts';
 import { createRng, nextInt } from '../../src/sim/rng.ts';
 import { fighterIn, patchFighter } from '../../src/sim/sides.ts';
 import { chooseSide, weighApproval } from '../../src/sim/siding.ts';
+import { copyState } from '../../src/sim/step.ts';
 import { weighAttacking } from '../../src/sim/violence.ts';
 import { accept, deepFreeze, FOOD, playerOf, roundTrip } from './helpers.ts';
 import { ASLEEP, HERE, HOUR, person, scene, STILL, typesOf, until, type Changes, type Npc } from './people.ts';
@@ -334,7 +335,7 @@ describe('looking back on a fight', () => {
   it('companions of the player take one thing they can use, or mind it if nothing is left', () => {
     const share = (who: Changes, left: Contestant['items'], hasTaken: boolean) => {
       const draft = scene([person(1, { health: 0, items: left }), person(2, { items: [], ...who })]);
-      const shares = shareSpoils(draft, { dead: [1], next: 1, hasTaken, helpers: [2] });
+      const shares = shareSpoils(draft, { dead: [1], next: 1, hasTaken, companions: [], helpers: [2] });
       return { shares, memories: memoriesOf(draft, 2), left: draft.contestants[1]?.items.length };
     };
     const greedy: Changes = { traits: { generous: 10 } };
@@ -414,11 +415,47 @@ describe('the player and a companion', () => {
     const events: GameEvent[] = [];
     const turn = takeFightTurn(draft, start, 3, { type: 'talk' }, events);
     expect(turn.ending).toBeNull();
-    expect(typesOf(events)).toEqual(['deed', 'deed']);
-    expect(events).toMatchObject([{ by: 3, deed: 'asked-to-stop' }, { by: 1, deed: 'agreed-to-stop' }]);
+    expect(typesOf(events)).toEqual(['deed', 'deed', 'talked-round']);
+    expect(events).toMatchObject([{ by: 3, deed: 'asked-to-stop' }, { by: 1, deed: 'agreed-to-stop' }, { otherId: 1, companion: 3 }]);
     expect(turn.fight).toMatchObject({ offer: 'words', melee: { offeredBy: { id: 1, isForAll: true } } });
     const agreed = takeFightTurn(draft, turn.fight, 0, { type: 'accept-truce' }, []);
     expect(agreed.ending).toEqual({ end: 'truce', by: 1 });
+  });
+
+  it('can make peace with one of them, who hands over what they offered', () => {
+    const draft = scene([person(1, KILLER), person(2, { items: [FOOD] })]);
+    unite(draft, [1, 2]);
+    draft.encounter = { other: 1, stage: 'fight', isWatched: true, cameToTalk: false, asked: [], fight: null };
+    const fight = startFight(draft, 1, 0, false);
+    const accepting = (offer: 'food' | 'words', isForAll: boolean) => {
+      const events: GameEvent[] = [];
+      const offered: Fight = { ...fight, offer, melee: { ...(fight.melee as Melee), offeredBy: { id: 2, isForAll } } };
+      const turn = takeFightTurn(copyState(draft), offered, 0, { type: 'accept-truce' }, events);
+      return { ...turn, events };
+    };
+    const one = accepting('food', false);
+    expect(one.ending).toBeNull();
+    expect(one.events).toEqual([{ type: 'made-peace', contestantId: 0, otherId: 2, food: FOOD }]);
+    expect(accepting('words', false).events).toMatchObject([{ type: 'made-peace', food: null }]);
+    // The end of the fight says it all.
+    expect(accepting('food', true)).toMatchObject({ events: [], ending: { end: 'truce' } });
+  });
+
+  it('are told apart among the dead, with how many are left', () => {
+    const draft = scene([person(1, { health: 0, items: [FOOD] }), person(2, { health: 0, items: [FOOD] }), person(3, { health: 0, items: [] })]);
+    draft.encounter = {
+      other: 1, stage: 'spoils', isWatched: true, cameToTalk: false, asked: [], fight: null,
+      spoils: { dead: [1, 3, 2], next: 1, hasTaken: false, companions: [2], helpers: [] },
+    };
+    // The third has nothing on them, and is passed over.
+    expect(encounterView(draft)?.body).toEqual({ isCompanion: false, left: 1 });
+    const next = accept(step(deepFreeze(draft) as GameState, { type: 'take', item: 0 }));
+    expect(next.encounter?.other).toBe(2);
+    expect(encounterView(next)?.body).toEqual({ isCompanion: true, left: 0 });
+    // In a fight of two there is only the one.
+    const { spoils: _, ...alone } = draft.encounter;
+    expect(encounterView({ ...draft, encounter: alone })?.body).toEqual({ isCompanion: false, left: 0 });
+    expect(encounterView({ ...draft, encounter: { ...alone, stage: 'face-off' } })?.body).toBeUndefined();
   });
 });
 

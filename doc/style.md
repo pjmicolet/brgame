@@ -39,6 +39,9 @@ A steel edge, lit from the top left, around openings for a picture or a navy pan
 - **What happened**: `drawLines`, up to 3 lines at the top of the panel, or 2 with two companions outside of a fight. In a
   fight of several people each deed has its own line. Esc skips to the next page with a death, an offer, someone running or refusing. The map shows up to 2 lines on glass at the
   bottom of the picture, for a few seconds.
+- **Question before something deadly or useless** (`question.ts`): a box in the middle with two answers. Not doing it comes
+  first and is selected. Enter does what is selected, Esc never goes through with it. For half a second after it opens,
+  only Esc works, and a held key never counts. Pointing with the mouse selects nothing, a click answers.
 - **News about a companion**: a box in the middle that has to be closed. In an encounter, a page of its own.
 - **News about a goal**: the same box. In a conversation or encounter, an amber line among the rest.
 - **Goals** (`goalScreen.ts`): one tall panel. The list on top, open ones first, with the status in amber (open), green

@@ -13,6 +13,9 @@ const DIRECTION_KEYS: Readonly<Record<string, Direction>> = {
   KeyA: 'west',
 };
 
+/** Keys that take what is chosen. */
+export const isConfirmKey = (code: string): boolean => code === 'Enter' || code === 'NumpadEnter' || code === 'Space';
+
 export const directionOf = (code: string): Direction | null => DIRECTION_KEYS[code] ?? null;
 
 const MAP_KEYS = [

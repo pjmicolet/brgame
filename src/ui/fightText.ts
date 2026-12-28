@@ -314,6 +314,19 @@ export function describeFightEvent(event: ContestantEvent, fighters: Fighters, t
       const scope = !hasMore || offer?.id !== event.otherId ? '' : offer.isForAll ? 'That would end it for everybody.' : `Only for ${him}: the others fight on.`;
       return news('alert', `${capital(who)} asks you to stop${event.withFood ? ' and offers you food' : ''}.`, scope);
     }
+    case 'talked-round': {
+      const { who, him } = nameOf(event.otherId);
+      const isForAll = encounterView(after)?.fight?.offeredBy?.isForAll ?? true;
+      const terms = !hasMore
+        ? `${capital(who)} will stop, if you do.`
+        : isForAll ? 'They will all stop, if you do.' : `${capital(who)} will stop, if you do. The others fight on.`;
+      return news('alert', `${capital(nameOf(event.companion).who)} has talked ${hasMore && isForAll ? 'them' : him} round.`, terms);
+    }
+    case 'made-peace': {
+      const { who } = nameOf(event.otherId);
+      const food = event.food ? `${capital(who)} gives you ${itemName(event.food.type)}.` : '';
+      return tell('plain', `You and ${who} leave each other alone.`, food, 'The others fight on.');
+    }
     case 'truce-refused':
       return tell('plain', `${capital(nameOf(event.otherId).who)} will not stop.`);
     case 'took':
@@ -324,7 +337,8 @@ export function describeFightEvent(event: ContestantEvent, fighters: Fighters, t
     }
     case 'encounter-over': {
       const offer = encounterView(before)?.fight;
-      const giver = action.type === 'accept-truce' && offer?.offer === 'food' && offer.offeredBy ? nameOf(offer.offeredBy.id) : null;
+      // Peace with only one of them has been told already.
+      const giver = action.type === 'accept-truce' && offer?.offer === 'food' && offer.offeredBy?.isForAll ? nameOf(offer.offeredBy.id) : null;
       const food = giver && event.how === 'truce' ? `${capital(giver.who)} hands you the food.` : '';
       if (event.how === 'truce') return news('alert', 'Everybody stops. The fight is over.', food);
       if (event.how === 'they-fled') return news('alert', 'There is nobody left to fight.');
@@ -393,19 +407,7 @@ export function describeOwnMove({ action, before }: Telling, events: readonly Co
   const hasTold = events.some((event) => event.type === 'deed' && event.by === before.playerId);
   if (hasTold) return [];
   if (action.type === 'protect') return tell('plain', `You go on guarding ${nameOf(action.companion).who}.`);
-  if (action.type === 'hold-back') return tell('plain', 'You keep out of it.');
-  const fight = encounterView(before)?.fight;
-  if (action.type !== 'accept-truce' || !fight?.offeredBy || fight.offeredBy.isForAll) return [];
-  const { who } = nameOf(fight.offeredBy.id);
-  const food = fight.offer === 'food' ? `${capital(who)} hands you the food.` : '';
-  return tell('plain', `You and ${who} leave each other alone.`, food, 'The others fight on.');
-}
-
-/** An offer that came out of what a companion said, which no event tells. */
-export function describeOpenOffer({ after }: Telling, events: readonly ContestantEvent[]): Told[] {
-  const offer = encounterView(after)?.fight?.offeredBy;
-  const isTold = events.some((event) => event.type === 'truce-offered' && event.by === 'them' && event.otherId === offer?.id);
-  return offer && !isTold ? news('alert', 'They will all stop, if you do.') : [];
+  return action.type === 'hold-back' ? tell('plain', 'You keep out of it.') : [];
 }
 
 // Beside the people

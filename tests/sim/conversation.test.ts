@@ -52,6 +52,26 @@ describe('talking', () => {
     expect(linesOf(asked)).not.toContain('ask-their-news');
   });
 
+  it('comes with a name from everyone who joins, if the player does not know it yet', () => {
+    const ask = (setUp?: (draft: DraftState) => void) => say(talking([person(1, WARM), person(2, WARM)], {}, setUp), 'just-talk', 'ask-early');
+    const alone = ask();
+    expect(outcomeOf(alone)).toBe('joins');
+    expect(alone.events.map(({ type }) => type)).toEqual(['said', 'told-name', 'talk-over', 'encounter-over']);
+    expect(alone.events[1]).toMatchObject({ otherId: 1, name: { given: 'Given1' } });
+    expect(replyOf(alone)).toBe("Yes. Gladly. I was hoping somebody would ask. I'm Given1, by the way.");
+    expect(companionsView(alone.state).map(({ name }) => name?.given)).toEqual(['Given1']);
+
+    const known = ask((draft) => void (draft.acquaintances = [{ id: 1, isNamed: true }]));
+    expect(known.events.map(({ type }) => type)).not.toContain('told-name');
+    expect(replyOf(known)).toBe('Yes. Gladly. I was hoping somebody would ask.');
+
+    const both = say(talking([person(1, WARM), person(2, WARM)], {}, (draft) => unite(draft, [1, 2])), 'just-talk', 'ask-early-all');
+    expect(outcomeOf(both)).toBe('joins');
+    expect(both.events.filter(({ type }) => type === 'told-name')).toMatchObject([{ otherId: 1 }, { otherId: 2 }]);
+    expect(replyOf(both)).toMatch(/I'm Given1, by the way\. And this is Given2\.$/);
+    expect(companionsView(both.state).every(({ name }) => name !== null)).toBe(true);
+  });
+
   it('only takes lines that apply, by id', () => {
     const state = talking([person(1)]);
     for (const line of ['nonsense', 'lower-weapon', 'killed-nobody', '', undefined, null]) {

@@ -29,6 +29,7 @@ import { drawLook, type LookMenu } from './lookScreen.ts';
 import type { NoteDraft } from './noteEditor.ts';
 import { drawIcon, ICON_NAMES, ICON_SIZE } from './noteIcons.ts';
 import { NOTE_ICONS, type MapNotes } from './notes.ts';
+import { dangerLabels, GO_ON, QUESTION_HINTS, wasteLabels, type QuestionChoice } from './question.ts';
 import { drawResume, type ResumeMenu } from './resumeScreen.ts';
 import {
   drawAnnouncement,
@@ -53,11 +54,8 @@ export type Menu =
   | { type: 'help' }
   | { type: 'sleep'; hours: number }
   | { type: 'bag' }
-  /** Asking whether to go through with something that would kill the player. `back` is an encounter it came up in. */
-  | { type: 'danger'; action: Action; risk: Risk; back: EncounterMenu | null }
+  | QuestionMenu
   | EncounterMenu
-  /** Asking whether to spend time on something that would do nothing. */
-  | { type: 'waste'; action: Action; waste: Waste }
   /** The player noticed someone. */
   | { type: 'sighting'; lines: readonly string[] }
   /** Something happened to a companion, or about a goal. */
@@ -72,6 +70,12 @@ export type Menu =
   | ResumeMenu
   /** `back` is the map if it was open, to return to it. */
   | { type: 'note'; draft: NoteDraft; back: MapMenu | null };
+
+export type QuestionMenu =
+  /** Asking whether to go through with something that would kill the player. `back` is an encounter it came up in. */
+  | { type: 'danger'; action: Action; risk: Risk; choice: QuestionChoice; back: EncounterMenu | null }
+  /** Asking whether to spend time on something that would do nothing. */
+  | { type: 'waste'; action: Action; waste: Waste; choice: QuestionChoice };
 
 /** Which companion to talk to. */
 export interface CompanyMenu {
@@ -152,8 +156,8 @@ function drawScreen(context: Context, clicks: Clicks, model: HudModel): void {
   if (menu?.type === 'note') drawNoteEditor(context, clicks, menu.draft, blink);
   if (menu?.type === 'help') drawHelp(context, clicks, model);
   if (menu?.type === 'sleep') drawSleep(context, clicks, state, player, menu.hours);
-  if (menu?.type === 'danger') drawDanger(context, clicks, player, menu.action, menu.risk);
-  if (menu?.type === 'waste') drawWaste(context, clicks, player, menu.waste);
+  if (menu?.type === 'danger') drawDanger(context, clicks, player, menu);
+  if (menu?.type === 'waste') drawWaste(context, clicks, player, menu);
   if (menu?.type === 'sighting') drawSighting(context, clicks, menu.lines);
   if (menu?.type === 'news') drawNews(context, clicks, menu.title, menu.lines);
   if (menu?.type === 'company') drawCompany(context, clicks, state, menu);
@@ -285,7 +289,20 @@ function drawNoteEditor(context: Context, clicks: Clicks, { place, icon, text }:
 const white = (text: string): DialogLine => ({ text, colour: UI.white });
 const grey = (text: string): DialogLine => ({ text, colour: UI.grey });
 
-function drawDanger(context: Context, clicks: Clicks, player: Contestant, action: Action, risk: Risk): void {
+type QuestionOf<T extends QuestionMenu['type']> = Extract<QuestionMenu, { type: T }>;
+
+/** The two answers, with room around them, and the keys. `alarm` is the colour of going on once it is chosen. */
+const answers = (labels: readonly string[], choice: QuestionChoice, alarm: string): DialogLine[] => [
+  white(''),
+  ...labels.map((text, i) => {
+    const isChosen = i === choice;
+    return { text, colour: !isChosen ? UI.grey : i === GO_ON ? alarm : UI.white, option: { index: i, isChosen } };
+  }),
+  white(''),
+  grey(QUESTION_HINTS),
+];
+
+function drawDanger(context: Context, clicks: Clicks, player: Contestant, { action, risk, choice }: QuestionOf<'danger'>): void {
   const { position } = player;
   const target = action.type === 'move' ? nextTile(position, action.direction) : position;
   const here = quadrantName(position);
@@ -298,16 +315,14 @@ function drawDanger(context: Context, clicks: Clicks, player: Contestant, action
   drawDialog(context, clicks, [
     ...reasons[risk].map((text) => ({ text, colour: UI.red })),
     white('Your collar will kill you.'),
-    white('Esc to think again'),
-    grey('Enter to do it anyway'),
+    ...answers(dangerLabels(action, risk), choice, UI.red),
   ]);
 }
 
-function drawWaste(context: Context, clicks: Clicks, player: Contestant, waste: Waste): void {
+function drawWaste(context: Context, clicks: Clicks, player: Contestant, { action, waste, choice }: QuestionOf<'waste'>): void {
   drawDialog(context, clicks, [
     ...describeWaste(waste, player).map(white),
-    white('Esc to think again'),
-    grey('Enter to do it anyway'),
+    ...answers(wasteLabels(action), choice, UI.white),
   ]);
 }
 

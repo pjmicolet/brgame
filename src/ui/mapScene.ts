@@ -24,7 +24,7 @@ import {
 } from '../sim/index.ts';
 import { writeAnnouncement } from './announcement.ts';
 import { Clicks, pressOf, type Click, type KeyPress } from './clicks.ts';
-import { directionOf, letterOf, WalkKeys } from './controls.ts';
+import { directionOf, isConfirmKey, letterOf, WalkKeys } from './controls.ts';
 import { activeQuadrants, riskOf } from './danger.ts';
 import { DIRECTIONS, facingTowards, moveCursor, nextTile, turned } from './directions.ts';
 import { orderOf } from './crowdLayout.ts';
@@ -35,7 +35,7 @@ import { listGoals, steerGoals, type GoalMenu } from './goalMenu.ts';
 import { paintGround } from './ground.ts';
 import { wrapText } from './glyphs.ts';
 import { LONGEST_COMMENT } from './flagBox.ts';
-import { companionsToTalkTo, drawHud, linesShown, MESSAGE_WIDTH, type MapMenu, type Menu } from './hud.ts';
+import { companionsToTalkTo, drawHud, linesShown, MESSAGE_WIDTH, type MapMenu, type Menu, type QuestionMenu } from './hud.ts';
 import { tileAt } from './islandMap.ts';
 import { NO_MEMORY, rememberAction, rememberStart, type Memory } from './memory.ts';
 import { describeRejection, describeStep } from './messages.ts';
@@ -48,6 +48,7 @@ import { drawPointer, POINTER_SIZE } from './placeScreen.ts';
 import { describeArrival } from './placeText.ts';
 import { addProblem, isCrash, NO_VIEW, type Problem } from './problems.ts';
 import type { Recording } from './recorder.ts';
+import { answerClick, answerQuestion, BACK, QUESTION_MS, type Answer } from './question.ts';
 import { RESUME_CHOICES, type ResumeMenu } from './resumeScreen.ts';
 import type { FlagView } from './runUi.ts';
 import {
@@ -155,9 +156,6 @@ interface Walk {
 
 const isInWindow = ({ x, y }: Point): boolean =>
   x >= WINDOW.left && y >= WINDOW.top && x < WINDOW.left + WINDOW.width && y < WINDOW.top + WINDOW.height;
-
-const isConfirmKey = (code: string): boolean =>
-  code === 'Enter' || code === 'NumpadEnter' || code === 'Space';
 
 /** The page of an encounter that is on screen, also behind a question about it. */
 function encounterPage(menu: Menu | null): EncounterPage | null {
@@ -857,6 +855,8 @@ export class MapScene extends Phaser.Scene implements Witness {
     } else if (menu?.type === 'company') {
       this.menu = { ...menu, choice: click.choice };
       this.onKeyPress(pressOf('Enter'));
+    } else if (menu?.type === 'danger' || menu?.type === 'waste') {
+      this.settle(menu, answerClick(click.choice, this.newScreenFor));
     } else if (menu?.type === 'end') {
       this.menu = { ...menu, choice: click.choice };
       this.onKeyPress(pressOf('Enter'));
@@ -968,6 +968,10 @@ export class MapScene extends Phaser.Scene implements Witness {
       if (!isRepeat) this.onGoalKey(menu, event);
       return;
     }
+    if (menu.type === 'danger' || menu.type === 'waste') {
+      this.onQuestionKey(menu, event);
+      return;
+    }
     const direction = directionOf(code);
     const isConfirm = isConfirmKey(code);
     if (menu.type === 'map' && direction) {
@@ -1020,14 +1024,30 @@ export class MapScene extends Phaser.Scene implements Witness {
     } else if (menu.type === 'sighting' || menu.type === 'news') {
       // Nobody should miss this because they were pressing something else.
       if (this.newScreenFor === 0 && (isConfirm || code === 'Escape')) this.openMenu(null);
-    } else if ((menu.type === 'danger' || menu.type === 'waste') && isConfirm) {
-      this.openMenu(menu.type === 'danger' ? menu.back : null);
-      this.perform(menu.action);
-    } else if (menu.type === 'danger' && code === 'Escape') {
-      this.openMenu(menu.back);
     } else if (code === 'Escape' || key === MENU_KEYS[menu.type]) {
       this.openMenu(null);
     }
+  }
+
+  private onQuestionKey(menu: QuestionMenu, event: KeyPress): void {
+    this.settle(menu, answerQuestion(menu.choice, event, this.newScreenFor));
+  }
+
+  private settle(menu: QuestionMenu, answer: Answer | null): void {
+    if (!answer) return;
+    if (answer.type === 'wait') {
+      this.newScreenFor = QUESTION_MS;
+    } else if (answer.type === 'choose') {
+      this.openMenu({ ...menu, choice: answer.choice });
+    } else {
+      this.openMenu(menu.type === 'danger' ? menu.back : null);
+      if (answer.type === 'go-on') this.perform(menu.action);
+    }
+  }
+
+  private ask(menu: QuestionMenu): void {
+    this.openMenu(menu);
+    this.newScreenFor = QUESTION_MS;
   }
 
   // Encounters
@@ -1182,11 +1202,11 @@ export class MapScene extends Phaser.Scene implements Witness {
     const risk = canAct && !isInstant ? riskOf(state, player, action) : null;
     if (risk) {
       if (action.type === 'move') this.facing = action.direction;
-      this.openMenu({ type: 'danger', action, risk, back: this.menu?.type === 'encounter' ? this.menu : null });
+      this.ask({ type: 'danger', action, risk, choice: BACK, back: this.menu?.type === 'encounter' ? this.menu : null });
       return;
     }
     const waste = canAct ? wasteOf(state, player, action) : null;
-    if (waste) this.openMenu({ type: 'waste', action, waste });
+    if (waste) this.ask({ type: 'waste', action, waste, choice: BACK });
     else this.perform(action, progress);
   }
 

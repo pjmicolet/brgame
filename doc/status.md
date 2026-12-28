@@ -5,9 +5,11 @@ Where work stopped, so a new session can pick it up. The Game Designer updates t
 **Last updated:** 28 December 2026, late evening. Branch `milestone-1`, local only, nothing pushed. The user agreed to a local
 commit for each finished task.
 
-**Under way:** fixes from the fifth game. The rules are done and tested, the screens were still being worked on by a ui-coder,
-and none of it is committed: the danger zone question ("Turn back" by default), parting words from people who won't talk,
-companions giving their names, bodies and peace with one person in the fight screen. Check, commit, then start H1.
+**Under way:** nothing, no agent is running. The fixes from the fifth game are committed, but not in `play/` yet.
+**Start here:** H1 in `doc/milestones/hospital.md`, with `sim-coder`. The user has agreed to the hospital, so it can start at once.
+
+Not settled: when peace has just been offered in a fight, "Attack" is still selected first, so a quick Enter turns it down.
+Ask the user whether nothing should be selected until they pick.
 
 ## Playable now
 
@@ -58,8 +60,8 @@ The bare-handed fight in that run was the user trying things out, not a fault.
 
 - Good: the conversation, and being turned down because the other already had too many people with them.
 - Died on day 3 by walking into a danger zone. The game asked first, but Enter meant "do it anyway" and only Esc turned back:
-  the user saw no way to stop. Being fixed.
-- Two of the three people met walked off without a word (`refused-talk`). They should say something. Being fixed.
+  the user saw no way to stop. Fixed: "Turn back" is selected first.
+- Two of the three people met walked off without a word (`refused-talk`). Fixed: they say why, in their own manner.
 - Aimless: 271 of 348 actions were steps, and three people were met in two and a half days.
 - Wants next: interesting places to explore, dungeon-like, with clues and tools for escaping, which guide a playthrough.
   Design the story and what is found there with the user before any rooms.
@@ -72,9 +74,7 @@ The user chose to get a playable version first and tighten it after playing.
 2. **Now:** the tasks in `doc/milestones/people.md`. Done: P1, P2 (`?debug`), P3, P5, P5b, P6, P7. P8 (companions in fights,
    rules only) is done too. P9, its screen, is done too. P10 waits for the user to say which rooms look messiest. P4 waits for the first sprite: the user is learning Pixelorama and draws the
    people at 64x64 (`art/people/`).
-   **Next: the hospital**, tasks in `doc/milestones/hospital.md`. H1 starts once the fixes from the fifth game are committed.
-   Small sim requests: someone who joins gives their name; say whether a body was a companion's and how many are left; an
-   event when a companion's plea leads to an offer, and when the player accepts peace with one person.
+   **Next: the hospital**, tasks in `doc/milestones/hospital.md`. Nothing of it is built yet.
    Run full test suites one at a time: two at once make tests time out. Recordings from before P5 (`80916d3`) and P6
    (`eeef839`) only play back on the commit they were made with.
 3. Music, once the user has exported `music/battle_start.wav` (a 1-2 s transition) and `music/battle_music.wav`: get the

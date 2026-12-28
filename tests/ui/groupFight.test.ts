@@ -9,6 +9,7 @@ import {
   type Contestant,
   type ContestantEvent,
   type EncounterAction,
+  type EncounterView,
   type FighterView,
   type GameState,
   type ScenarioId,
@@ -32,7 +33,7 @@ import {
   type EncounterMenu,
   type EncounterPage,
 } from '../../src/ui/encounterMenu.ts';
-import { SHORT_CONDITIONS } from '../../src/ui/encounterText.ts';
+import { listLooks, SHORT_CONDITIONS } from '../../src/ui/encounterText.ts';
 import { describeFightEvent, foesIn, nameAll, noteOn, stateOf } from '../../src/ui/fightText.ts';
 import { hasGlyph, textWidth, wrapText } from '../../src/ui/glyphs.ts';
 import { WINDOW } from '../../src/ui/screen.ts';
@@ -213,6 +214,78 @@ describe('a fight that a companion is at the heart of', () => {
     expect(start([foe.id, mate.id], 'them')).toBe(`${capital(nameOf(foe.id).who)} attacks ${nameOf(mate.id).who}!`);
     expect(start([mate.id, foe.id], 'you')).toBe(`${capital(nameOf(mate.id).who)} attacks ${nameOf(foe.id).who}!`);
     expect(start([state.playerId, foe.id], 'you')).toBe(`You attack ${nameOf(foe.id).who}.`);
+  });
+});
+
+describe('peace', () => {
+  const base = createGame(3, { scenario: 'fight-two-each' });
+  const people = encounterView(base)?.fight?.people ?? [];
+  const nameOf = nameAll(people);
+  const foe = foesIn(people)[0] as FighterView;
+  const mate = people.find(({ side, isYou }) => side === 'yours' && !isYou) as FighterView;
+  const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+  const offering = (offer: 'food' | 'words', isForAll: boolean): GameState => {
+    const encounter = base.encounter as NonNullable<GameState['encounter']>;
+    const fight = encounter.fight as NonNullable<typeof encounter.fight>;
+    const melee = { ...(fight.melee as NonNullable<typeof fight.melee>), offeredBy: { id: foe.id, isForAll } };
+    const contestants = base.contestants.map((one) => (one.id === foe.id ? { ...one, items: [{ type: 'bread', kind: 'food', owner: null } as const, ...one.items] } : one));
+    return { ...base, contestants, encounter: { ...encounter, fight: { ...fight, offer, melee } } };
+  };
+  const accept = (before: GameState) => {
+    const action = { type: 'accept-truce' } as const;
+    const result = step(before, action);
+    if (!result.ok) throw new Error(result.reason);
+    const pages = writeStep(before, action, result.state, result.events, NO_VISITS).screens.flatMap((screen) => (screen.type === 'encounter' ? screen.pages : []));
+    return textOf({ pages });
+  };
+
+  it('with one of them is told once, and with the food', () => {
+    const text = accept(offering('food', false));
+    const { who } = nameOf(foe.id);
+    expect(text.split(`You and ${who} leave each other alone.`)).toHaveLength(2);
+    expect(text.split('some bread')).toHaveLength(2);
+    expect(accept(offering('words', false))).not.toContain('gives you');
+  });
+
+  it('with everybody ends the fight', () => {
+    expect(accept(offering('words', true))).toContain('Everybody stops. The fight is over.');
+  });
+
+  it('that a companion has brought about is up to the player', () => {
+    const tell = (isForAll: boolean) => {
+      const after = offering('words', isForAll);
+      const telling = { action: { type: 'hold-back' }, before: base, after, wasAsleep: false } as const;
+      return describeFightEvent({ type: 'talked-round', contestantId: base.playerId, otherId: foe.id, companion: mate.id }, people, telling);
+    };
+    const by = capital(nameOf(mate.id).who);
+    const { who, him } = nameOf(foe.id);
+    expect(tell(true)).toEqual([{ text: `${by} has talked them round. They will all stop, if you do.`, tone: 'alert', isNews: true }]);
+    expect(tell(false)?.[0]?.text).toBe(`${by} has talked ${him} round. ${capital(who)} will stop, if you do. The others fight on.`);
+  });
+});
+
+describe('the dead', () => {
+  const base = createGame(3, { scenario: 'fight-two-each' });
+  const people = encounterView(base)?.fight?.people ?? [];
+  const mate = people.find(({ side, isYou }) => side === 'yours' && !isYou) as FighterView;
+  const [one, two] = foesIn(people).map(({ id }) => id) as [number, number];
+  const dead = [one, mate.id, two];
+  const contestants = base.contestants.map((who) => (dead.includes(who.id) ? { ...who, health: 0, items: [{ type: 'bread', kind: 'food', owner: null } as const] } : who));
+  const spoils = { dead, next: 1, hasTaken: false, companions: [mate.id], helpers: [] };
+  const state: GameState = { ...base, contestants, encounter: { other: one, stage: 'spoils', isWatched: true, cameToTalk: false, asked: [], fight: null, spoils } };
+  const looksAt = (now: GameState) => listLooks(encounterView(now) as EncounterView).map(({ text }) => text);
+
+  it('are counted, and a companion among them is pointed out', () => {
+    expect(looksAt(state)).toContain('2 more bodies');
+    expect(looksAt(state)).not.toContain('Your companion');
+    const action = { type: 'walk-away' } as const;
+    const next = step(state, action);
+    if (!next.ok) throw new Error(next.reason);
+    expect(looksAt(next.state)).toEqual(expect.arrayContaining(['Your companion', '1 more body']));
+    for (const text of looksAt(next.state)) expectFit(text, LOOKS_WIDTH - 5);
+    const pages = writeStep(state, action, next.state, next.events, NO_VISITS).screens.flatMap((screen) => (screen.type === 'encounter' ? screen.pages : []));
+    expect(textOf({ pages })).toBe('The next body is that of your companion.');
+    expectFit(textOf({ pages }), TEXT_WIDTH);
   });
 });
 

@@ -23,6 +23,7 @@ export const RNG_STREAM = {
   impressions: 9,
   pasts: 10,
   scenarios: 11,
+  silences: 12,
 } as const;
 
 const WARM_UP_ROUNDS = 15;

@@ -7,7 +7,7 @@ Everything people say in a conversation is data. Changing it needs no code.
 | `src/sim/dialogue/stranger.ts` | Talking to someone who is not with the player |
 | `src/sim/dialogue/companion.ts` | Talking to someone who travels with the player |
 | `src/sim/dialogue/goals.ts` | Looking for someone for somebody else: the parts shared by both trees, and the texts of the list of goals |
-| `src/sim/dialogue/remarks.ts` | Hints about how they are taking it, and what companions do |
+| `src/sim/dialogue/remarks.ts` | Hints about how they are taking it, what companions do, what people say who will not talk, and how they give their name on joining |
 | `src/sim/dialogue/types.ts` | Every condition there is, with its values |
 
 After a change, run `npx vitest run tests/sim/dialogue.test.ts`. It takes a second and says what is wrong and where.

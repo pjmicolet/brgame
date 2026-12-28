@@ -1,6 +1,7 @@
 import { interrupt } from './actions.ts';
 import { askToJoin, effectOf, insist, lineFor, moveFeelings, newTalk, nodeOf, rememberTalk, treeOf, weighEnough } from './conversation.ts';
-import { fill, insistenceWith, knowledgeOf, word } from './facts.ts';
+import { INTRODUCTIONS, PRESENTATIONS, unwillingFor, WILL_NOT_TALK } from './dialogue/remarks.ts';
+import { bestFit, factsOf, fill, insistenceWith, knowledgeOf, word } from './facts.ts';
 import { hoursToTicks } from './clock.ts';
 import { isAlive, isStarving } from './condition.ts';
 import { CONFIG } from './config.ts';
@@ -11,7 +12,7 @@ import { foodOf, fromFeelings, fromPressure, isAsleep, npcOf, readiness, type Np
 import { carryOn, concludeFight, fightItOut, startFight, takeFightTurn } from './fight.ts';
 import { actOnGoal, pointTo } from './goals.ts';
 import { getAway, startActivity } from './getaway.ts';
-import { areCompanions, companionsInSight, record } from './groups.ts';
+import { areCompanions, companionsInSight, partyOf, record } from './groups.ts';
 import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
 import { isVisibleTo } from './knowledge.ts';
 import { undergo } from './lives.ts';
@@ -21,7 +22,8 @@ import { canSee, notices, type Showing } from './noticing.ts';
 import { fighterIn, foesOf, frontOf, haveJustFought, isIn, matesOf, muster, partyIn, passTurn, sideOf } from './sides.ts';
 import { impress, keepAway, kinAmong, leave, weighJoining, weighSharing } from './social.ts';
 import { goalToAskAbout } from './player-goals.ts';
-import type { GoalDeed, Line } from './dialogue/types.ts';
+import { deriveRng, nextInt, RNG_STREAM } from './rng.ts';
+import type { GoalDeed, Line, Says } from './dialogue/types.ts';
 import { isAtBase, weighAttacking } from './violence.ts';
 import type {
   Contestant,
@@ -353,7 +355,7 @@ function finishFight(draft: DraftState, fight: Fight, ending: Ending, facing: Co
   change(draft, { stage: 'spoils' });
   if (fight.melee) {
     const helpers = matesOf(fight, playerId).filter((id) => fighterIn(fight, id)?.hasHelped);
-    change(draft, { spoils: { dead, next: 0, hasTaken: false, helpers } });
+    change(draft, { spoils: { dead, next: 0, hasTaken: false, companions: dead.filter((id) => !foes.includes(id)), helpers } });
   }
   if (fight.melee || draft.contestants[other]?.items.length === 0) events.push(...leaveBody(draft));
 }
@@ -399,8 +401,17 @@ function startTalking(draft: DraftState): GameEvent[] {
     return [tell(draft, otherId, { type: 'agreed-to-talk' })];
   }
   record(draft, otherId, 'refused-talk', [draft.playerId], verdict.reasons);
+  const text = partingWords(draft, otherId, verdict.reasons);
   getAway(draft, otherId, draft.playerId, 'flee');
-  return [tell(draft, otherId, { type: 'would-not-talk' }), ...end(draft, 'they-left')];
+  return [tell(draft, otherId, { type: 'would-not-talk', ...(text !== null && { text }) }), ...end(draft, 'they-left')];
+}
+
+/** What someone says who will not talk. Null if they leave without a word. */
+function partingWords(state: GameState, id: ContestantId, reasons: readonly Reason[]): string | null {
+  // Words change nothing, so they do not use up any of the dice of the run.
+  const rng = deriveRng(state.seed, RNG_STREAM.silences, id, state.time);
+  if (nextInt(rng, 100) < RULES.talk.silentPercent) return null;
+  return word(WILL_NOT_TALK[unwillingFor(reasons)], state, id, null);
 }
 
 const inTalk = (me: Npc, player: Contestant, now: number): Factor[] => [
@@ -554,9 +565,29 @@ export function say(draft: DraftState, lineId: string): GameEvent[] {
   const { finish, ...reaction } = react(draft, line, by, heard);
   const talk = { ...heard, ...reaction };
   change(draft, { talk });
-  const reply = word(nodeOf(talk).says, draft, otherId, talk);
+  const says = word(nodeOf(talk).says, draft, otherId, talk);
   if (line.does === 'tell-death') hearOfDeath(draft, otherId);
-  return [tell(draft, otherId, { type: 'said', line: line.id, text, reply }), ...happened, ...(finish?.() ?? [])];
+  const after = finish?.() ?? [];
+  const names = after.flatMap((event) => (event.type === 'told-name' ? [introduce(draft, otherId, event.otherId)] : []));
+  const reply = [says, ...names].join(' ');
+  return [tell(draft, otherId, { type: 'said', line: line.id, text, reply }), ...happened, ...after];
+}
+
+/** How someone who joins the player gives their own name, or that of a companion. */
+function introduce(state: GameState, speaker: ContestantId, who: ContestantId): string {
+  const { text } = bestFit(speaker === who ? INTRODUCTIONS : PRESENTATIONS, factsOf(state, speaker, null)) as Says;
+  return fill(text, state, who, null);
+}
+
+/** Make them one group. Those whose names the player did not know give them, the one who was asked first. */
+function comeAlong(draft: DraftState, id: ContestantId, join: () => void): GameEvent[] {
+  const { playerId, acquaintances } = draft;
+  join();
+  const isNew = (one: ContestantId) => one !== playerId && !acquaintances.some((known) => known.id === one && known.isNamed);
+  return partyOf(draft, playerId)
+    .filter(isNew)
+    .sort((a, b) => Number(b === id) - Number(a === id))
+    .map((one) => tell(draft, one, { type: 'told-name', name: (draft.contestants[one] as Contestant).name }));
 }
 
 const isGoalDeed = (deed: NonNullable<Line['does']>): deed is GoalDeed => deed !== 'ask-name' && deed !== 'ask-seen' && deed !== 'give-food';
@@ -631,8 +662,8 @@ function askAlong(draft: DraftState, to: Exclude<Line['to'], string>, talk: Talk
   if (!insistenceWith(draft, other).isInsisting) {
     const { outcome, obstacle, join } = askToJoin(draft, other, talk);
     const finish = () => {
-      join?.();
-      return finishTalk(draft, outcome);
+      const names = join ? comeAlong(draft, other, join) : [];
+      return [...names, ...finishTalk(draft, outcome)];
     };
     return { node: to[outcome], obstacle, finish };
   }
@@ -641,8 +672,8 @@ function askAlong(draft: DraftState, to: Exclude<Line['to'], string>, talk: Talk
   const moved = { affection: affection + by.affection, trust: trust + by.trust, fear: fear + by.fear };
   const node = outcome === 'joins' || outcome === 'refuses' ? to[outcome] : (treeOf(talk)[outcome] as string);
   const finish = () => {
-    join?.();
-    return finishTalk(draft, outcome, reasons);
+    const names = join ? comeAlong(draft, other, join) : [];
+    return [...names, ...finishTalk(draft, outcome, reasons)];
   };
   return { node, obstacle, moved, insisted, finish };
 }

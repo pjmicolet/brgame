@@ -381,6 +381,7 @@ export function joinUp(
 ): void {
   const all = [...mine, ...theirs];
   unite(draft, all);
+  if (all.includes(draft.playerId) && draft.contestants[draft.playerId]?.mind === null) learnNames(draft, all);
   for (const [member, why] of reasons) {
     record(draft, member, 'joined', theirs.includes(member) ? mine : theirs, why);
   }
@@ -390,6 +391,16 @@ export function joinUp(
     const weighed = { 'new-day': day, 'food-short': day, 'slowed-down': day, death: day };
     updateMind(draft, member, (mind) => ({ ...mind, route: '', hasScattered: true, weighed }));
   }
+}
+
+/** Whoever travels with the player has given their name. */
+function learnNames(draft: DraftState, ids: readonly ContestantId[]): void {
+  const { playerId, acquaintances } = draft;
+  const isNew = (id: ContestantId) => id !== playerId && !acquaintances.some((known) => known.id === id && known.isNamed);
+  const unknown = ids.filter(isNew);
+  if (unknown.length === 0) return;
+  const others = acquaintances.filter(({ id }) => !unknown.includes(id));
+  draft.acquaintances = [...others, ...unknown.map((id) => ({ id, isNamed: true }))];
 }
 
 /**

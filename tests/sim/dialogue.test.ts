@@ -4,7 +4,7 @@ import { linesThatApply } from '../../src/sim/conversation.ts';
 import { checkText, checkTree, LIMITS } from '../../src/sim/dialogue/check.ts';
 import { COMPANION } from '../../src/sim/dialogue/companion.ts';
 import { GOAL_TEXTS } from '../../src/sim/dialogue/goals.ts';
-import { CLEAR_HINTS, HAPPENINGS, NO_HINT, VAGUE_HINTS } from '../../src/sim/dialogue/remarks.ts';
+import { CLEAR_HINTS, HAPPENINGS, INTRODUCTIONS, NO_HINT, PRESENTATIONS, unwillingFor, VAGUE_HINTS, WILL_NOT_TALK } from '../../src/sim/dialogue/remarks.ts';
 import { STRANGER } from '../../src/sim/dialogue/stranger.ts';
 import type { Facts, Manner, Node, Says, Tree } from '../../src/sim/dialogue/types.ts';
 import { applies, bestFit } from '../../src/sim/facts.ts';
@@ -86,12 +86,46 @@ describe('the dialogue as written', () => {
   });
 
   it('has something to say outside of conversations as well', () => {
-    const all: (readonly Says[])[] = [...Object.values(CLEAR_HINTS), ...Object.values(VAGUE_HINTS), [{ text: NO_HINT }], ...Object.values(HAPPENINGS)];
+    const all: (readonly Says[])[] = [...Object.values(CLEAR_HINTS), ...Object.values(VAGUE_HINTS), [{ text: NO_HINT }], ...Object.values(HAPPENINGS), ...Object.values(WILL_NOT_TALK)];
     expect(Object.values(GOAL_TEXTS).flatMap((text) => checkText(text.replace(/\{\w+\}/g, ''), undefined, LIMITS.says))).toEqual([]);
     for (const says of all) {
       expect(says.some((one) => one.if === undefined)).toBe(true);
       expect(says.flatMap(({ text, if: when }) => checkText(text, when, LIMITS.says))).toEqual([]);
     }
+  });
+
+  it('has names that fit in with what people say as they join', () => {
+    const { says: joining } = STRANGER.nodes.joins as Node;
+    const lengthOf = ({ text }: Says) => text.replace(/\{\w*\}/g, '').length;
+    const longest = (says: readonly Says[]) => Math.max(...says.map(lengthOf));
+    for (const says of [INTRODUCTIONS, PRESENTATIONS]) {
+      expect(says.at(-1)?.if).toBeUndefined();
+      // By then they have joined, so the player is told.
+      expect(says.flatMap(({ text, if: when }) => checkText(text, { ...when, name: 'told' }, LIMITS.says))).toEqual([]);
+      for (const { text } of says) expect(text).toMatch(/\{name\}/i);
+    }
+    expect(longest(joining) + longest(INTRODUCTIONS) + 1).toBeLessThanOrEqual(LIMITS.says);
+  });
+
+  it('has words for everyone who will not talk, for each reason and in their manner', () => {
+    const manners: Manner[] = ['frightened', 'friendly', 'hard', 'grieving', 'plain'];
+    const base = anyone({ day: 2, met: false, youArmed: false });
+    for (const [why, says] of Object.entries(WILL_NOT_TALK)) {
+      const texts = new Set(manners.map((manner) => spoken(says, { ...base, manner })));
+      expect(texts.size, why).toBeGreaterThanOrEqual(why === 'other' ? 3 : 5);
+    }
+    const all = Object.values(WILL_NOT_TALK).flat().map(({ text }) => text);
+    expect(new Set(all).size).toBe(all.length);
+
+    const about = { of: 0, time: 0 };
+    expect(unwillingFor([{ type: 'trait', trait: 'trusting', isHigh: false }, { type: 'goal', goal: 'survive', target: null }])).toBe('distrust');
+    expect(unwillingFor([{ type: 'goal', goal: 'survive', target: null }])).toBe('survival');
+    expect(unwillingFor([{ type: 'feeling', feeling: 'fear', isHigh: true, toward: 0 }])).toBe('fear');
+    expect(unwillingFor([{ type: 'memory', memory: 'stole-food', ...about }])).toBe('wronged');
+    expect(unwillingFor([{ type: 'memory', memory: 'parted', ...about }])).toBe('history');
+    // The first that there are words for.
+    expect(unwillingFor([{ type: 'outlook', outlook: 'give-up' }, { type: 'situation', situation: 'days-running-out', about: null }])).toBe('days');
+    expect(unwillingFor([])).toBe('other');
   });
 
   it.each(Object.entries(TREES))('only asks for things that exist, and always leaves a choice: %s', (_, tree) => {

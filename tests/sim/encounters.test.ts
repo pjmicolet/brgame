@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { unwillingFor, WILL_NOT_TALK } from '../../src/sim/dialogue/remarks.ts';
 import { playRun, type PlayedStep } from '../../scripts/player.ts';
 import {
   CONFIG,
@@ -219,6 +220,31 @@ describe('talking', () => {
     expect(result.state.contestants[1]?.activity?.action.type).toBe('flee');
   });
 
+  it('is refused with a word about why, or now and then without one', () => {
+    const refuse = (changes: Changes, seed: number) => {
+      const { state } = arrive(scene([person(1, { ...GUARDED, ...STILL, ...changes })]), 0, noticed(0, 1));
+      const before = { ...state, seed };
+      const result = step(before, { type: 'talk' });
+      const [event] = result.ok ? result.events : [];
+      if (event?.type !== 'would-not-talk') throw new Error('They talked');
+      // It takes none of the dice that decide what happens.
+      expect(result.state.rng).toEqual(accept(step({ ...state, seed: seed + 1 }, { type: 'talk' })).rng);
+      expect(step(before, { type: 'talk' })).toEqual(result);
+      return { text: event.text, reasons: result.state.history.at(-1)?.reasons ?? [] };
+    };
+    const all = Array.from({ length: 100 }, (_, seed) => refuse({}, seed));
+    const silent = all.filter(({ text }) => text === undefined).length;
+    expect(silent).toBeGreaterThan(2);
+    expect(silent).toBeLessThan(30);
+    for (const { text, reasons } of all) {
+      if (text !== undefined) expect(WILL_NOT_TALK[unwillingFor(reasons)].map((one) => one.text)).toContain(text);
+    }
+    const textOf = (changes: Changes) => Array.from({ length: 20 }, (_, seed) => refuse(changes, seed).text).find((text) => text !== undefined);
+    const timid = textOf({ traits: { trusting: 5, bold: 5 } });
+    expect(timid).toMatch(/Please/);
+    expect(textOf({ traits: { trusting: 5, bold: 90 } })).not.toBe(timid);
+  });
+
   it('gives a name only when they tell it, and it is remembered', () => {
     const quiet = told(chat(GUARDED), 'ask-name');
     expect(quiet.event).toMatchObject({ type: 'would-not-say', question: 'ask-name' });
@@ -385,7 +411,10 @@ describe('whole runs with a player who tries everything', () => {
     for (const steps of runs) {
       const named = new Set<number>();
       for (const { after, events } of steps) {
-        for (const event of events) if (event.type === 'told-name') named.add(event.otherId);
+        for (const event of events) {
+          // Someone a companion brings along is introduced by name.
+          if (event.type === 'told-name' || (event.type === 'companion' && event.what === 'brought')) named.add(event.otherId);
+        }
         const view = encounterView(after);
         if (view) expect(view.name !== null).toBe(named.has(view.otherId));
       }

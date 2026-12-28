@@ -764,6 +764,8 @@ export interface Spoils {
   next: number;
   /** The player has taken something. */
   hasTaken: boolean;
+  /** Those of the dead who were on the player's side. */
+  companions: readonly ContestantId[];
   /** Companions who fought and are still there. */
   helpers: readonly ContestantId[];
 }
@@ -1153,6 +1155,13 @@ export interface EncounterView extends Appearance {
   } | null;
   /** What the dead person carried. Empty before then. */
   spoils: readonly Item[];
+  /** Only there while the player is at a body. */
+  body?: {
+    /** They were on the player's side. */
+    isCompanion: boolean;
+    /** How many more bodies with anything on them come after this one. */
+    left: number;
+  };
 }
 
 /** Someone in a fight, as far as the player can tell. */
@@ -1400,8 +1409,8 @@ export type EncounterEvent = { otherId: ContestantId } & (
   /** The player got a better look, without being noticed. */
   | { type: 'watched' }
   | { type: 'agreed-to-talk' }
-  /** They would rather not, and leave. */
-  | { type: 'would-not-talk' }
+  /** They would rather not, and leave. `text` is what they say, and is not there if they say nothing. */
+  | { type: 'would-not-talk'; text?: string }
   | { type: 'told-name'; name: Name }
   | { type: 'told-seen'; seen: Testimony }
   | { type: 'would-not-say'; question: Question }
@@ -1435,6 +1444,10 @@ export type EncounterEvent = { otherId: ContestantId } & (
   | { type: 'truce-offered'; by: Side; withFood: boolean }
   /** They would not stop. */
   | { type: 'truce-refused' }
+  /** `companion` has talked the others into stopping, and the player has the last word, as after a `truce-offered`. */
+  | { type: 'talked-round'; companion: ContestantId }
+  /** The player has accepted peace with this one, who gave them the food if it was offered. The others fight on. */
+  | { type: 'made-peace'; food: Item | null }
   /** The player killed the last of them. While others fight on, or if a companion did it, it is a `deed`. */
   | { type: 'you-killed'; weapon: ItemType | null }
   /** In a fight with companions: what someone did, if it was not between the player and an opponent. */

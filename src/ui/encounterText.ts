@@ -176,7 +176,7 @@ export function describeEncounterEvent(event: EncounterEvent, telling: Telling):
     case 'agreed-to-talk':
       return plain(`${Who} is willing to talk.`);
     case 'would-not-talk':
-      return plain(`${Who} does not want to talk to you.`);
+      return plain(event.text === undefined ? `${Who} looks at you, and leaves without a word.` : `${Who}: "${event.text}"`);
     case 'told-name':
       return plain(`"I am ${event.name.given} ${event.name.family}."`);
     case 'told-seen': {
@@ -215,6 +215,10 @@ export function describeEncounterEvent(event: EncounterEvent, telling: Telling):
       return plain(`${He} will not stop.`);
     case 'you-killed':
       return alert(`${Who} falls. You have killed ${him}.`);
+    case 'talked-round':
+      return alert(`Your companion has talked ${him} round. ${He} will stop, if you do.`);
+    case 'made-peace':
+      return plain(`You and ${who} leave each other alone.`, event.food ? `${He} gives you ${itemName(event.food.type)}.` : '');
     case 'deed':
       return [];
     case 'took':
@@ -397,7 +401,7 @@ const place = (from: { x: number; y: number }, to: { x: number; y: number }): st
 
 /** What the player can make out, one short line each. `isDim` where they cannot tell. */
 export function listLooks(view: EncounterView): { text: string; isDim: boolean }[] {
-  const { stage, name, sex, apparentAge, hasMet, doing, condition, weapon, companions, distance, direction } = view;
+  const { stage, name, sex, apparentAge, hasMet, doing, condition, weapon, companions, distance, direction, body } = view;
   const clear = (text: string) => ({ text, isDim: false });
   const unclear = (text: string) => ({ text, isDim: true });
   const lines = [
@@ -406,7 +410,10 @@ export function listLooks(view: EncounterView): { text: string; isDim: boolean }
     ...(hasMet && !name ? [clear('Met before')] : []),
   ];
   // How hurt they are means nothing any more.
-  if (stage === 'spoils') return [...lines, clear('Dead')];
+  if (stage === 'spoils') {
+    const more = body?.left ? [clear(`${body.left} more ${body.left === 1 ? 'body' : 'bodies'}`)] : [];
+    return [...lines, clear('Dead'), ...(body?.isCompanion ? [clear('Your companion')] : []), ...more];
+  }
   if (stage === 'spotted') {
     lines.push(clear(SHORT_DOING[doing]));
     if (direction) lines.push(clear(`${distance} ${distance === 1 ? 'step' : 'steps'} away`));

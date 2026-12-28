@@ -98,6 +98,24 @@ describe('encounters on screen', () => {
     }
   });
 
+  it('gives the last word to someone who will not talk, or says that there was none', () => {
+    const refused = steps.flatMap((one) => one.events.flatMap((event) => (event.type === 'would-not-talk' ? [{ one, event }] : [])));
+    expect(refused.length).toBeGreaterThan(0);
+    for (const { one, event } of refused) {
+      for (const text of [event.text, undefined, 'No.']) {
+        const { text: _, ...silent } = event;
+        const events = one.events.map((other) => (other === event ? (text === undefined ? silent : { ...silent, text }) : other));
+        const pages = write({ ...one, events }).screens.filter(isEncounter).flatMap((menu) => menu.pages);
+        const said = pages.flatMap(({ lines }) => lines.map((line) => line.text)).join(' ');
+        const speech = pages.flatMap((page) => (page.speech ? [page.speech.says] : []));
+        expect(speech).toEqual(text === undefined ? [] : [text]);
+        expect(said).toMatch(text === undefined ? /leaves without a word\./ : /turns and goes\./);
+        if (text === undefined) expect(said).not.toMatch(/turns and goes/);
+        expect(said).not.toMatch(/does not want to talk/);
+      }
+    }
+  });
+
   it('offers exactly what the sim does', () => {
     for (const { after } of steps) {
       if (!isOngoing(after)) continue;

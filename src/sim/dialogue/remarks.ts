@@ -1,3 +1,4 @@
+import type { MemoryKind, Reason } from '../types.ts';
 import type { Says } from './types.ts';
 
 /** Words outside the trees. They follow the same rules as `says` in stranger.ts. */
@@ -50,3 +51,126 @@ export const HAPPENINGS = {
   hungry: [{ text: '{Who} has nothing left to eat, and asks you for food.' }],
   brought: [{ text: 'Someone your companion knows has found you. {Who} is coming along.' }],
 } as const satisfies Record<string, readonly Says[]>;
+
+/** Why someone will not talk to the player at all, as far as they let on. */
+export type Unwilling = 'distrust' | 'fear' | 'dislike' | 'survival' | 'refuse' | 'score' | 'days' | 'wronged' | 'history' | 'other';
+
+/** What the player did to them, rather than something that passed between the two. */
+const WRONGS: ReadonlySet<MemoryKind> = new Set([
+  'attacked', 'attacked-companion', 'killed-companion', 'attacked-dear', 'needless-attack', 'stole-food', 'refused-food',
+  'slipped-away', 'gave-away', 'let-down', 'left-alone', 'left-with-nothing',
+]);
+
+/** The heaviest of their reasons that there are words for. */
+export function unwillingFor(reasons: readonly Reason[]): Unwilling {
+  for (const reason of reasons) {
+    switch (reason.type) {
+      case 'trait':
+        if (reason.trait === 'trusting') return 'distrust';
+        break;
+      case 'feeling':
+        return reason.feeling === 'trust' ? 'distrust' : reason.feeling === 'fear' ? 'fear' : 'dislike';
+      case 'goal':
+        if (reason.goal === 'survive') return 'survival';
+        if (reason.goal === 'refuse' || reason.goal === 'score') return reason.goal;
+        break;
+      case 'memory':
+        return WRONGS.has(reason.memory) ? 'wronged' : 'history';
+      case 'situation':
+        if (reason.situation === 'days-running-out') return 'days';
+        break;
+    }
+  }
+  return 'other';
+}
+
+/** What they say as they turn away. It should hint at the reason, and never explain it. */
+export const WILL_NOT_TALK: Readonly<Record<Unwilling, readonly Says[]>> = {
+  distrust: [
+    { if: { manner: 'frightened' }, text: "No. I don't know what you want. Stay there. Please, just stay there." },
+    { if: { manner: 'friendly' }, text: "I'm sorry. I'd like to believe you. I can't." },
+    { if: { manner: 'hard' }, text: "Talk? That's how it starts. No." },
+    { if: { manner: 'grieving' }, text: "I'm done believing people. Let me be." },
+    { if: { met: true }, text: "You again. No. I don't trust you." },
+    { text: "I don't know what you're after. I won't wait to find out." },
+  ],
+  fear: [
+    { if: { manner: 'frightened' }, text: "No, no. Don't hurt me. I'm going. I'm going!" },
+    { if: { manner: 'friendly' }, text: 'Sorry. You scare me. I know how that sounds.' },
+    { if: { manner: 'hard' }, text: "Not another step. I'm leaving, and you're staying here." },
+    { if: { manner: 'grieving' }, text: "Not you. ...Please. I haven't got the strength." },
+    { if: { youArmed: true }, text: "I can see what you're carrying. No. Don't follow me." },
+    { text: "You frighten me. There, I said it. Don't follow me." },
+  ],
+  dislike: [
+    { if: { manner: 'frightened' }, text: "I don't like this. I don't like how you look at me. No." },
+    { if: { manner: 'friendly' }, text: "I'd rather not. It's nothing... Well. Maybe it is." },
+    { if: { manner: 'hard' }, text: "I don't like your face. Keep walking." },
+    { if: { manner: 'grieving' }, text: 'Not you. Leave me alone.' },
+    { if: { met: true }, text: 'You again. We have nothing to say to each other.' },
+    { text: "There's something about you. ...No. I'm going." },
+  ],
+  survival: [
+    { if: { manner: 'hard', day: { from: 4 } }, text: "Day {day}. I didn't last this long by talking." },
+    { if: { manner: 'frightened' }, text: "I just want to live. I can't stop for anyone. I'm sorry." },
+    { if: { manner: 'friendly' }, text: "I have to think of myself now. I'm sorry. I really am." },
+    { if: { manner: 'hard' }, text: 'Only one of us gets out of here. So what is there to talk about?' },
+    { if: { manner: 'grieving' }, text: "I'm still breathing. That's all I can manage. Go away." },
+    { text: "I'm trying to stay alive. Talking won't help with that." },
+  ],
+  refuse: [
+    { if: { manner: 'frightened' }, text: 'Leave me out of it. All of it. Please.' },
+    { if: { manner: 'friendly' }, text: 'I want no part in this. Not even a word of it. Sorry.' },
+    { if: { manner: 'hard' }, text: "I'm not playing. Not their game, and not yours." },
+    { if: { manner: 'grieving' }, text: "None of this is worth a word. I'm going." },
+    { text: 'I want nothing to do with any of this. That means you, too.' },
+  ],
+  score: [
+    { if: { manner: 'frightened' }, text: "I can't. There's something I have to do first. Don't ask." },
+    { if: { manner: 'friendly' }, text: 'Not now. I have something to settle. Better if you stay out of it.' },
+    { if: { manner: 'hard' }, text: "I have something to settle here. Don't get in my way." },
+    { if: { manner: 'grieving' }, text: 'There is one thing left for me to do. It is not talking.' },
+    { text: "I have something to settle, and you're holding me up." },
+  ],
+  days: [
+    { if: { manner: 'frightened' }, text: "There's no time. There's no time left! Let me go." },
+    { if: { manner: 'friendly' }, text: 'Day {day}. ...I would have liked to, a few days ago. Not any more.' },
+    { if: { manner: 'hard' }, text: 'Day {day}. The time for talking is over.' },
+    { if: { manner: 'grieving' }, text: "It's nearly over. Let me have the rest of it in peace." },
+    { text: 'Day {day}. You know what that means. Stay away from me.' },
+  ],
+  wronged: [
+    { if: { manner: 'frightened' }, text: "It's you! No. Stay away. I know what you did." },
+    { if: { manner: 'friendly' }, text: "I tried to forget what you did. I can't." },
+    { if: { manner: 'hard' }, text: "I know what you did. Be glad I'm only walking away." },
+    { if: { manner: 'grieving' }, text: 'You. After what you did. ...No.' },
+    { text: "I haven't forgotten what you did. We're not talking." },
+  ],
+  history: [
+    { if: { manner: 'frightened' }, text: 'Not again. Please. I went through that once.' },
+    { if: { manner: 'friendly' }, text: "We tried that, you and I. Let's leave it there." },
+    { if: { manner: 'hard' }, text: "You and I are done. Don't make me say it twice." },
+    { if: { manner: 'grieving' }, text: 'You again. ...No. Not again.' },
+    { text: "We've been through this. No more." },
+  ],
+  other: [
+    { if: { manner: 'frightened' }, text: "I can't. I'm sorry. I have to go." },
+    { if: { manner: 'hard' }, text: 'No. Out of my way.' },
+    { text: "No. I don't want to talk." },
+  ],
+};
+
+/** Added to what someone says as they join the player, who does not know their name yet. Keep it short. */
+export const INTRODUCTIONS: readonly Says[] = [
+  { if: { manner: 'frightened' }, text: "I'm... I'm {name}." },
+  { if: { manner: 'friendly' }, text: "I'm {name}, by the way." },
+  { if: { manner: 'hard' }, text: "{Name}. That's my name." },
+  { if: { manner: 'grieving' }, text: 'My name is {name}.' },
+  { text: "I'm {name}." },
+];
+
+/** The same for someone who comes along with them. The manner is that of the one who speaks. */
+export const PRESENTATIONS: readonly Says[] = [
+  { if: { manner: 'hard' }, text: 'That one is {name}.' },
+  { text: 'And this is {name}.' },
+];

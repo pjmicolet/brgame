@@ -265,6 +265,8 @@ export const CONFIG = {
       /** On top of what they feel, as in `social.feelingPercent`. */
       goals: { survive: -12, home: 0, refuse: -5, protect: 5, company: 20, escape: 5, truth: 15, score: -5 },
       noFood: 15,
+      /** How often someone who will not talk leaves without a word. */
+      silentPercent: 12,
       /** How readily they answer each question. */
       name: 20,
       seen: 8,

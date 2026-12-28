@@ -9,6 +9,7 @@ import type {
   Appearance,
   Compass,
   Contestant,
+  Encounter,
   EncounterAction,
   EncounterView,
   Fight,
@@ -61,6 +62,15 @@ export function encounterView(state: GameState): EncounterView | null {
       turn: playerId,
     },
     spoils: encounter.stage === 'spoils' ? other.items : [],
+    ...(encounter.stage === 'spoils' && { body: bodyOf(state, encounter) }),
+  };
+}
+
+function bodyOf({ contestants }: GameState, { other, spoils }: Encounter): NonNullable<EncounterView['body']> {
+  const waiting = spoils?.dead.slice(spoils.next) ?? [];
+  return {
+    isCompanion: spoils?.companions.includes(other) ?? false,
+    left: waiting.filter((id) => (contestants[id] as Contestant).items.length > 0).length,
   };
 }
 
