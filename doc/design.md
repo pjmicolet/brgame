@@ -324,6 +324,7 @@ Every contestant is a person with their own reasons, in the spirit of Dwarf Fort
 - Other contestants are not drawn on the map or in the exploring view. They appear through encounters.
 - Bright, readable colours by day; the colder palette takes over at night and in encounters.
 - References set direction only. All art is original.
+- The user draws the people, on 64x64 pixels with very few colours. The game recolours and combines the layers.
 
 ### Music
 
