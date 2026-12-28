@@ -3,6 +3,7 @@ import { CONFIG } from './config.ts';
 import { remember } from './feelings.ts';
 import { distance } from './map.ts';
 import type {
+  CompanionHappening,
   Contestant,
   ContestantId,
   DraftState,
@@ -63,11 +64,11 @@ export function record(
   draft.history.push({ time: draft.time, at, who, type, with: others, reasons, ...details });
 }
 
-/** The boldest leads, or the first of them. */
+/** The player leads, or else the boldest, or the first of them. */
 function groupFrom(state: GameState, ids: readonly ContestantId[]): Group {
   const members = [...ids].sort((a, b) => a - b);
-  const boldness = (id: ContestantId) => state.contestants[id]?.mind?.traits.bold ?? 0;
-  const [leader] = [...members].sort((a, b) => boldness(b) - boldness(a) || a - b);
+  const boldness = (id: ContestantId) => state.contestants[id]?.mind?.traits.bold ?? Number.POSITIVE_INFINITY;
+  const [leader] = [...members].sort((a, b) => (boldness(b) > boldness(a) ? 1 : boldness(b) < boldness(a) ? -1 : a - b));
   return { members, leader: leader as ContestantId };
 }
 
@@ -102,6 +103,41 @@ export function separate(
   }
 }
 
+/**
+ * Something happened to `who`, a companion of `others`. If the player is one of them, keep what they
+ * can notice of it until it is their turn.
+ */
+export function tellPlayer(
+  draft: DraftState,
+  who: ContestantId,
+  happened: Exclude<CompanionHappening, 'gone'> | 'slipped-away',
+  others: readonly ContestantId[],
+  reason: Reason | null = null,
+): void {
+  const player = draft.contestants[draft.playerId] as Contestant;
+  if (player.mind || !isAlive(player) || !others.includes(player.id)) return;
+  // They are telling each other to their face.
+  if (draft.encounter?.other === who) return;
+  const isNear = distance((draft.contestants[who] as Contestant).position, player.position) <= CONFIG.social.sight;
+  const isSeen = isNear && player.activity?.action.type !== 'sleep';
+  const what = isSeen ? (happened === 'slipped-away' ? 'gone' : happened) : UNSEEN[happened];
+  if (what === null) return;
+  draft.companionNews = [...draft.companionNews, { who, what, reason: what === 'argued' ? reason : null }];
+}
+
+/** What the player finds out later about what they did not see. */
+const UNSEEN = {
+  argued: null,
+  fought: null,
+  hungry: null,
+  parted: 'gone',
+  'slipped-away': 'gone',
+  'stole-food': 'stole-food',
+  lost: 'lost',
+  died: 'lost',
+  brought: 'brought',
+} as const;
+
 /** Someone in a group died. Those who were there know it at once. */
 export function loseToDeath(draft: DraftState, id: ContestantId): void {
   const others = companionsOf(draft, id).map((companion) => companion.id);
@@ -109,6 +145,7 @@ export function loseToDeath(draft: DraftState, id: ContestantId): void {
   for (const { id: witness } of companionsInSight(draft, id)) {
     updateMind(draft, witness, (mind) => remember(mind, 'death', id, draft.time));
   }
+  tellPlayer(draft, id, 'died', others);
   separate(draft, id);
   record(draft, id, 'died', others);
 }

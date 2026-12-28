@@ -1,0 +1,57 @@
+import { isAlive } from './condition.ts';
+import { CONFIG } from './config.ts';
+import { HAPPENINGS } from './dialogue/remarks.ts';
+import { appearanceOf, compassTo, conditionOf, doingOf } from './encounter-view.ts';
+import { isAsleep } from './factors.ts';
+import { word } from './facts.ts';
+import { areCompanions, companionsOf } from './groups.ts';
+import { distance } from './map.ts';
+import type { CompanionView, Contestant, ContestantId, DraftState, GameEvent, GameState } from './types.ts';
+import { bestWeapon } from './violence.ts';
+
+/** The people who travel with the player, as the player knows them. */
+
+export function companionsView(state: GameState): CompanionView[] {
+  const { playerId, acquaintances } = state;
+  const me = state.contestants[playerId] as Contestant;
+  if (me.mind) return [];
+  return companionsOf(state, playerId).map((other) => {
+    const { id, name, position } = other;
+    const isInSight = distance(position, me.position) <= CONFIG.social.sight;
+    return {
+      id,
+      ...appearanceOf(other),
+      name: acquaintances.some((one) => one.id === id && one.isNamed) ? name : null,
+      condition: isInSight ? conditionOf(other) : null,
+      weapon: isInSight ? (bestWeapon(other) ?? 'none') : null,
+      doing: isInSight ? doingOf(other) : null,
+      direction: isInSight ? compassTo(me.position, position) : null,
+      distance: isInSight ? distance(position, me.position) : null,
+      canTalk: canTalkTo(state, id),
+    };
+  });
+}
+
+/** Whether a companion is awake and near enough to call over, and the player is free to speak to them. */
+export function canTalkTo(state: GameState, id: ContestantId): boolean {
+  const { playerId, contestants } = state;
+  const other = contestants[id];
+  if (!other || !areCompanions(state, id, playerId) || state.encounter) return false;
+  const { position } = contestants[playerId] as Contestant;
+  return isAlive(other) && !isAsleep(other) && distance(position, other.position) <= CONFIG.npc.nearPlayerSteps;
+}
+
+/** Tell the player what they have noticed about their companions since their last turn. */
+export function tellCompanionNews(draft: DraftState): GameEvent[] {
+  const { companionNews: news, playerId } = draft;
+  if (news.length === 0) return [];
+  draft.companionNews = [];
+  if (!isAlive(draft.contestants[playerId] as Contestant)) return [];
+  return news.map(({ who, what, reason }) => ({
+    type: 'companion',
+    contestantId: playerId,
+    otherId: who,
+    what,
+    text: word(HAPPENINGS[what], draft, who, null, reason),
+  }));
+}

@@ -21,6 +21,7 @@ import {
   type Traits,
 } from '../../src/sim/index.ts';
 import { TRAITS } from '../../src/sim/character.ts';
+import { newTalk } from '../../src/sim/conversation.ts';
 import { effectOf, feelingToward, remember } from '../../src/sim/feelings.ts';
 import { companionsOf, separate, unite } from '../../src/sim/groups.ts';
 import { setUpGame } from '../../src/sim/game.ts';
@@ -668,9 +669,13 @@ describe('what the UI can see', () => {
     const REST = { type: 'rest' } as const;
     const encounter = { other: 7, stage: 'talk', isWatched: true, cameToTalk: false, asked: [], fight: null } as const;
     const inEncounter = { ...state, encounter };
+    const inTalk = { ...state, encounter: { ...encounter, talk: newTalk('stranger') } };
+    const inCompany = { ...state, groups: [{ members: [0, 7], leader: 0 }] };
     const results: Record<string, unknown> = {
       actionCost: sim.actionCost(someone, REST),
       clockAt: sim.clockAt(0),
+      companionsView: sim.companionsView(inCompany),
+      conversationView: sim.conversationView(inTalk),
       encounterChoices: sim.encounterChoices(inEncounter),
       encounterView: sim.encounterView(inEncounter),
       departureOrder: sim.departureOrder(state),
@@ -705,7 +710,7 @@ describe('what the UI can see', () => {
 
   it('is not looked up in the state by the UI', () => {
     const folder = join(import.meta.dirname, '../../src/ui');
-    const fields = /(?<!window)\.(?:mind|ties|contacts|meetings|encounter|sightings|acquaintances|groups|history|feelings|memories)\b/;
+    const fields = /(?<!window)\.(?:mind|ties|contacts|meetings|encounter|sightings|acquaintances|talks|heard|companionNews|groups|history|feelings|memories)\b/;
     const users = readdirSync(folder, { recursive: true, encoding: 'utf8' })
       .filter((file) => file.endsWith('.ts'))
       .filter((file) => fields.test(readFileSync(join(folder, file), 'utf8')));

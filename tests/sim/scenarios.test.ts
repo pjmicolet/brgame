@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   clockAt,
+  companionsView,
+  conversationView,
   createGame,
   encounterChoices,
   encounterView,
@@ -22,6 +24,8 @@ import {
   type Mind,
   type ScenarioId,
 } from '../../src/sim/index.ts';
+import type { Manner } from '../../src/sim/dialogue/types.ts';
+import { mannerOf } from '../../src/sim/facts.ts';
 import { weighTalking } from '../../src/sim/encounters.ts';
 import { ROOMS } from '../../src/sim/furniture.ts';
 import { distance } from '../../src/sim/map.ts';
@@ -33,7 +37,7 @@ type Npc = Contestant & { mind: Mind };
 
 const range = (count: number) => Array.from({ length: count }, (_, i) => i);
 /** With everyone there, and with so few that someone usually has to be made to fit. */
-const RUNS = [
+const RUNS: { seed: number; options: { contestants?: number } }[] = [
   ...range(2).map((seed) => ({ seed, options: {} })),
   ...range(6).map((i) => ({ seed: 1000 + i, options: { contestants: 2 + (i % 3) } })),
 ];
@@ -60,6 +64,13 @@ const expectOutdoorsAlone = (state: GameState) => {
   expect(playerOf(state).location).toBeNull();
 };
 
+const expectTalk = (manner: Manner) => (state: GameState) => {
+  expect(state.encounter).toMatchObject({ stage: 'talk', talk: { node: 'opening', said: [] } });
+  expect(mannerOf(otherIn(state), state.time)).toBe(manner);
+  expect(attacks(state, playerOf(state))).toBe(false);
+  expect(conversationView(state)?.lines.length).toBeGreaterThanOrEqual(2);
+};
+
 const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
   'meet-friendly': (state) => {
     expectFaceOff(state);
@@ -72,6 +83,19 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
     expectFaceOff(state);
     expect(attacks(state, { ...playerOf(state), items: [] })).toBe(false);
     expect(isKeenToTalk(state)).toBe(false);
+  },
+  'talk-frightened': expectTalk('frightened'),
+  'talk-friendly': expectTalk('friendly'),
+  'talk-hard': expectTalk('hard'),
+  'talk-grieving': (state) => {
+    expectTalk('grieving')(state);
+    const lost = otherIn(state).mind.memories.find(({ kind }) => kind === 'death')?.who;
+    expect(state.contestants[lost as number]?.health).toBe(0);
+  },
+  'with-companion': (state) => {
+    expect(state.encounter).toBeNull();
+    expect(state.groups.find(({ members }) => members.includes(0))).toMatchObject({ leader: 0 });
+    expect(companionsView(state)[0]).toMatchObject({ canTalk: true });
   },
   'meet-hostile': (state) => {
     expectFaceOff(state);
@@ -143,6 +167,8 @@ describe('scenarios', () => {
 
   it.each(SCENARIOS)('$id starts as it says, on any island', { timeout: 60_000 }, ({ id }) => {
     for (const { seed, options } of RUNS) {
+      // Someone has to be mourned.
+      if (id === 'talk-grieving' && options.contestants === 2) continue;
       const state = deepFreeze(createGame(seed, { ...options, scenario: id }));
       const player = playerOf(state);
       expect(state).toMatchObject({ seed, playerId: 0, outcome: null, sightings: [] });
@@ -175,6 +201,7 @@ describe('scenarios', () => {
 
   it('need someone else, if they are about someone', () => {
     expect(() => createGame(1, { contestants: 1, scenario: 'meet-wary' })).toThrow(RangeError);
+    expect(() => createGame(1, { contestants: 2, scenario: 'talk-grieving' })).toThrow('at least 3');
     expect(() => createGame(1, { scenario: 'nowhere' as ScenarioId })).toThrow('Unknown scenario: "nowhere"');
     expect(playerOf(createGame(1, { contestants: 1, scenario: 'night' })).location).toBeNull();
   });

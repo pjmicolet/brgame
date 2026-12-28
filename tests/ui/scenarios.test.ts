@@ -90,15 +90,17 @@ describe('the start of a scenario', () => {
       if (scene) expect(visits[scene.place]?.rooms[scene.room]?.kind).toBe(scene.roomKind);
       else expect(notes).toEqual([]);
       if (!menu) continue;
+      const isMeeting = id.startsWith('meet') || id.startsWith('talk');
       expect(isDeciding(menu, state)).toBe(menu.pages.length === 1);
       for (const page of menu.pages) {
         expect(page.lines.length).toBeLessThanOrEqual(PAGE_LINES);
-        expect(page.screen).toBe(id.startsWith('meet') ? 'sight' : 'fight');
+        expect(page.screen).toBe(isMeeting ? 'sight' : 'fight');
         for (const { text } of page.lines) expect(textWidth(text)).toBeLessThanOrEqual(TEXT_WIDTH);
       }
       const text = menu.pages.flatMap(({ lines }) => lines.map((line) => line.text)).join(' ');
       expect(text.includes('in your sleep')).toBe(id === 'attacked-asleep');
-      expect(text).toContain(id.startsWith('meet') ? 'You see' : 'attack');
+      // Conversations have no opening words of their own until they have a screen (P7).
+      if (!id.startsWith('talk')) expect(text).toContain(isMeeting ? 'You see' : 'attack');
     }
   });
 });

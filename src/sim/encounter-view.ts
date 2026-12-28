@@ -45,7 +45,7 @@ export function encounterView(state: GameState): EncounterView | null {
     condition: isClear ? conditionOf(other) : null,
     weapon: isClear ? ((theirs === undefined ? bestWeapon(other) : theirs) ?? 'none') : null,
     doing: !isAlive(other) ? 'dead' : encounter.stage === 'spotted' ? doingOf(other) : 'facing-you',
-    companions: companionsOf(state, other.id).filter(isInSight).map(appearanceOf),
+    companions: companionsOf(state, other.id).filter((one) => one.id !== playerId && isInSight(one)).map(appearanceOf),
     direction: compassTo(me.position, other.position),
     distance: distance(me.position, other.position),
     fight: fight && {
@@ -58,7 +58,7 @@ export function encounterView(state: GameState): EncounterView | null {
   };
 }
 
-function conditionOf({ health, maxHealth }: Contestant): NonNullable<EncounterView['condition']> {
+export function conditionOf({ health, maxHealth }: Contestant): NonNullable<EncounterView['condition']> {
   const { unhurtFrom, hurtFrom, badlyHurtFrom } = CONFIG.encounters.looks;
   const percent = (100 * health) / maxHealth;
   if (percent >= unhurtFrom) return 'unhurt';
@@ -66,7 +66,7 @@ function conditionOf({ health, maxHealth }: Contestant): NonNullable<EncounterVi
   return percent >= badlyHurtFrom ? 'badly-hurt' : 'barely-standing';
 }
 
-function doingOf({ activity }: Contestant): EncounterView['doing'] {
+export function doingOf({ activity }: Contestant): Exclude<EncounterView['doing'], 'facing-you'> {
   switch (activity?.action.type) {
     case undefined:
       // They have only just arrived.

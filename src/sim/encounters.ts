@@ -1,4 +1,6 @@
 import { interrupt } from './actions.ts';
+import { askToJoin, effectOf, lineFor, moveFeelings, newTalk, nodeOf, treeOf, weighEnough } from './conversation.ts';
+import { fill, word } from './facts.ts';
 import { hoursToTicks } from './clock.ts';
 import { isAlive, isStarving } from './condition.ts';
 import { CONFIG } from './config.ts';
@@ -6,26 +8,32 @@ import { appearanceOf } from './encounter-view.ts';
 import { foodOf, fromFeelings, fromPressure, isAsleep, npcOf, readiness, type Npc } from './factors.ts';
 import { concludeFight, handOver, moveItem, opponentOf, startFight, takeFightTurn, takeNpcTurn, type Move, type Turn } from './fight.ts';
 import { getAway, startActivity } from './getaway.ts';
-import { areCompanions, record } from './groups.ts';
-import { fromTrait, judge, type Factor, type Verdict } from './judge.ts';
+import { areCompanions, companionsInSight, record } from './groups.ts';
+import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
 import { isVisibleTo } from './knowledge.ts';
 import { undergo } from './lives.ts';
 import { canSee, notices, type Showing } from './noticing.ts';
-import { impress, keepAway, weighJoining, weighSharing } from './social.ts';
+import { impress, keepAway, kinAmong, leave, weighJoining, weighSharing } from './social.ts';
+import type { Line } from './dialogue/types.ts';
 import { isAtBase, weighAttacking } from './violence.ts';
 import type {
   Contestant,
   ContestantId,
+  ConversationEvent,
   DraftState,
   Encounter,
   EncounterAction,
   EncounterEnd,
   EncounterEvent,
   EncounterStart,
+  Feeling,
   Fight,
   GameEvent,
   GameState,
   Question,
+  Reason,
+  Talk,
+  TalkOutcome,
   Testimony,
 } from './types.ts';
 
@@ -42,7 +50,7 @@ export const isInteractive = ({ contestants, playerId }: GameState): boolean =>
 
 const playerIn = (draft: DraftState): Contestant => draft.contestants[draft.playerId] as Contestant;
 
-type Told<T = EncounterEvent> = T extends EncounterEvent ? Omit<T, 'otherId'> : never;
+type Told<T = EncounterEvent | ConversationEvent> = T extends EncounterEvent | ConversationEvent ? Omit<T, 'otherId'> : never;
 
 /** Wrap what happened between the player and someone as an event. */
 const tell = ({ playerId }: DraftState, otherId: ContestantId, told: Told): GameEvent =>
@@ -52,7 +60,7 @@ const tell = ({ playerId }: DraftState, otherId: ContestantId, told: Told): Game
 export function meetPlayer(draft: DraftState, otherId: ContestantId): GameEvent[] {
   const { playerId } = draft;
   const other = npcOf(draft, otherId);
-  if (!other) return [];
+  if (!other || areCompanions(draft, otherId, playerId)) return [];
   const seesPlayer = isAware(draft, otherId, playerId);
   const isSeen = isAware(draft, playerId, otherId);
   if (seesPlayer) impress(draft, otherId, playerId);
@@ -61,7 +69,7 @@ export function meetPlayer(draft: DraftState, otherId: ContestantId): GameEvent[
     return [];
   }
   if (seesPlayer) {
-    const attack = considerAttack(draft, otherId, !isSeen);
+    const attack = considerAttack(draft, otherId, !isSeen && !isWarned(draft, otherId));
     if (attack) return attack;
   }
   if (isAtBase(draft, playerIn(draft).position)) return [];
@@ -72,11 +80,20 @@ export function meetPlayer(draft: DraftState, otherId: ContestantId): GameEvent[
 const isAware = ({ meetings }: DraftState, id: ContestantId, of: ContestantId): boolean =>
   meetings.some(({ between, aware }) => between.includes(id) && between.includes(of) && aware.includes(id));
 
+/** A companion who is awake has noticed someone, and speaks up when it comes to an attack. */
+const isWarned = (draft: DraftState, of: ContestantId): boolean =>
+  companionsInSight(draft, draft.playerId).some((one) => !isAsleep(one) && isAware(draft, one.id, of));
+
 /** Someone who knows that the player is there attacks them, or has no wish to. Null if not. */
 function considerAttack(draft: DraftState, id: ContestantId, isSurprise: boolean): GameEvent[] | null {
+  // Nobody lays a hand on the company of their partner or family.
+  if (kinAmong(draft, id, draft.playerId)) return null;
   const verdict = weighAttacking(draft, npcOf(draft, id) as Npc, playerIn(draft));
-  if (!verdict.isYes) return null;
-  record(draft, id, 'attacked', [draft.playerId], verdict.reasons);
+  return verdict.isYes ? attackPlayer(draft, id, isSurprise, verdict.reasons) : null;
+}
+
+function attackPlayer(draft: DraftState, id: ContestantId, isSurprise: boolean, reasons: readonly Reason[]): GameEvent[] {
+  record(draft, id, 'attacked', [draft.playerId], reasons);
   const events = begin(draft, id, 'they-attacked');
   events.push(tell(draft, id, { type: 'fight-started', by: 'them', isSurprise }));
   const fight = startFight(draft, id, draft.playerId, isSurprise);
@@ -196,6 +213,7 @@ export function respond(draft: DraftState, action: EncounterAction): GameEvent[]
       return draft.contestants[otherId]?.items.length ? [took] : [took, ...end(draft, 'killed')];
     }
     case 'walk-away':
+      if (draft.encounter?.talk?.said.length) return finishTalk(draft, draft.encounter.talk.tree === 'companion' ? 'stays' : 'parted');
       return end(draft, draft.encounter?.stage === 'spoils' ? 'killed' : 'parted');
     default:
       // The rest are only choices in a fight.
@@ -286,7 +304,7 @@ function startTalking(draft: DraftState): GameEvent[] {
   const other = npcOf(draft, otherId) as Npc;
   const verdict = weighTalking(other, playerIn(draft), draft.time);
   if (cameToTalk || verdict.isYes) {
-    change(draft, { stage: 'talk' });
+    change(draft, { stage: 'talk', talk: newTalk('stranger') });
     return [tell(draft, otherId, { type: 'agreed-to-talk' })];
   }
   record(draft, otherId, 'refused-talk', [draft.playerId], verdict.reasons);
@@ -303,10 +321,11 @@ const inTalk = (me: Npc, player: Contestant, now: number): Factor[] => [
   },
 ];
 
-/** Whether to talk to the player at all. */
-export function weighTalking(me: Npc, player: Contestant, now: number): Verdict {
+/** Whether to talk to the player at all. `more` is what else they have to go by. */
+export function weighTalking(me: Npc, player: Contestant, now: number, more: readonly Factor[] = []): Verdict {
   const { willing, noFood } = RULES.talk;
   return judge([
+    ...more,
     ...inTalk(me, player, now),
     readiness(willing, player.id),
     fromPressure(me, now),
@@ -329,13 +348,23 @@ function answer(draft: DraftState, me: Npc, question: Question): Told {
   const verdict = weighAnswering(me, player, question === 'ask-name' ? 'name' : 'seen', draft.time);
   if (!verdict.isYes) {
     record(draft, me.id, 'kept-quiet', [player.id], verdict.reasons);
+    if (question === 'ask-seen') learn(draft, 'refused');
     return { type: 'would-not-say', question };
   }
-  if (question === 'ask-seen') return { type: 'told-seen', seen: testify(draft, me) };
+  if (question === 'ask-seen') {
+    const seen = testify(draft, me);
+    learn(draft, seen);
+    return { type: 'told-seen', seen };
+  }
   const others = draft.acquaintances.filter(({ id }) => id !== me.id);
   draft.acquaintances = [...others, { id: me.id, isNamed: true }];
   return { type: 'told-name', name: me.name };
 }
+
+const learn = (draft: DraftState, news: Talk['news']): void => {
+  const talk = draft.encounter?.talk;
+  if (talk) change(draft, { talk: { ...talk, news } });
+};
 
 /** The most useful thing they know and are willing to tell. */
 function testify(draft: DraftState, me: Npc): Testimony {
@@ -371,6 +400,7 @@ function testify(draft: DraftState, me: Npc): Testimony {
   if (seen) {
     const [a, b] = seen.between;
     const who = draft.contestants[a === me.id ? b : a] as Contestant;
+    draft.heard = [...draft.heard, { who: who.id, from: me.id, position: seen.position, time: seen.time }];
     return { kind: 'person', ...appearanceOf(who), position: seen.position, time: seen.time };
   }
   const searched = draft.sites.find(({ id, kind }) => kind === 'lot' && id === finishedSites.at(-1));
@@ -381,7 +411,7 @@ function testify(draft: DraftState, me: Npc): Testimony {
 function shareFood(draft: DraftState, me: Npc): Told {
   const player = playerIn(draft);
   if (foodOf(me) === 0) return { type: 'no-food-given', why: 'has-none' };
-  const verdict = weighSharing(me, player, draft.time, true);
+  const verdict = weighSharing(me, player, draft.time, !areCompanions(draft, me.id, player.id));
   const kind = !verdict.isYes ? 'refused-food' : foodOf(me) === 1 ? 'gave-last-food' : 'shared-food';
   record(draft, me.id, kind, [player.id], verdict.reasons);
   if (!verdict.isYes) return { type: 'no-food-given', why: 'will-not-share' };
@@ -394,4 +424,94 @@ function giveFood(draft: DraftState, otherId: ContestantId): GameEvent {
   undergo(draft, otherId, kind, draft.playerId);
   record(draft, draft.playerId, kind, [otherId]);
   return tell(draft, otherId, { type: 'gave-food', food });
+}
+
+// Conversations
+
+/** The player says one of the lines on offer, and the other person answers. */
+export function say(draft: DraftState, lineId: string): GameEvent[] {
+  const encounter = draft.encounter as Encounter & { talk: Talk };
+  const { other: otherId, asked, talk: before } = encounter;
+  const line = lineFor(draft, lineId) as Line;
+  const text = fill(line.text, draft, otherId, before);
+  const by = effectOf(draft, otherId, line, before);
+  moveFeelings(draft, otherId, by);
+  const { affection, trust, fear } = before.moved;
+  const moved = { affection: affection + by.affection, trust: trust + by.trust, fear: fear + by.fear };
+  change(draft, { talk: { ...before, said: [...before.said, line.id], moved } });
+
+  const happened: GameEvent[] = [];
+  if (line.does === 'give-food') {
+    happened.push(giveFood(draft, otherId));
+  } else if (line.does) {
+    change(draft, { asked: [...asked, line.does] });
+    happened.push(tell(draft, otherId, answer(draft, npcOf(draft, otherId) as Npc, line.does)));
+  }
+
+  const heard = (draft.encounter as Encounter & { talk: Talk }).talk;
+  const { node, obstacle, finish } = react(draft, line, by, heard);
+  const talk = { ...heard, node, obstacle };
+  change(draft, { talk });
+  const reply = word(nodeOf(talk).says, draft, otherId, talk);
+  return [tell(draft, otherId, { type: 'said', line: line.id, text, reply }), ...happened, ...(finish?.() ?? [])];
+}
+
+interface Reaction extends Pick<Talk, 'node' | 'obstacle'> {
+  /** What is left to do once they have answered, if that was the end of it. */
+  finish: (() => GameEvent[]) | null;
+}
+
+/** Where a line leads, now that it has been said. */
+function react(draft: DraftState, { to }: Line, by: Feeling, talk: Talk): Reaction {
+  const { other } = draft.encounter as Encounter;
+  const enough = weighEnough(draft, npcOf(draft, other) as Npc, talk, by);
+  if (enough) {
+    const { outcome, reasons } = enough;
+    return { node: treeOf(talk)[outcome] as string, obstacle: null, finish: () => finishTalk(draft, outcome, reasons) };
+  }
+  if (typeof to !== 'string') {
+    const { outcome, obstacle, join } = askToJoin(draft, other, talk);
+    const finish = () => {
+      join?.();
+      return finishTalk(draft, outcome);
+    };
+    return { node: to[outcome], obstacle, finish };
+  }
+  const next = nodeOf({ ...talk, node: to });
+  return { node: to, obstacle: null, finish: 'end' in next ? () => finishTalk(draft, next.end) : null };
+}
+
+/** The end of a conversation. Someone who was asked to join has recorded their reasons already. */
+function finishTalk(draft: DraftState, outcome: TalkOutcome, reasons: readonly Reason[] = []): GameEvent[] {
+  const { other, talk } = draft.encounter as Encounter & { talk: Talk };
+  const { playerId } = draft;
+  const { said, moved } = talk;
+  draft.talks = [...draft.talks, { with: other, time: draft.time, outcome, said, moved }];
+  const over = tell(draft, other, { type: 'talk-over', outcome });
+  switch (outcome) {
+    case 'attacks':
+      return [over, ...attackPlayer(draft, other, false, reasons)];
+    case 'leaves':
+      record(draft, other, 'walked-off', [playerId], reasons);
+      getAway(draft, other, playerId, 'flee');
+      return [over, ...end(draft, 'they-left')];
+    case 'parts':
+      leave(draft, other, 'parted', [because('they-ended-it', playerId)]);
+      undergo(draft, other, 'turned-away', playerId);
+      break;
+    case 'parted':
+    case 'stays':
+      record(draft, other, 'talked', [playerId], [because('they-ended-it', playerId)]);
+      break;
+    default:
+  }
+  return [over, ...end(draft, 'parted')];
+}
+
+/** The player turns to someone who travels with them. */
+export function talkToCompanion(draft: DraftState, id: ContestantId): GameEvent[] {
+  draft.encounter = { other: id, stage: 'talk', isWatched: false, cameToTalk: false, asked: [], fight: null, talk: newTalk('companion') };
+  impress(draft, id, draft.playerId);
+  draft.contestants[id] = interrupt(draft.contestants[id] as Contestant, draft.time).contestant;
+  return [tell(draft, id, { type: 'agreed-to-talk' })];
 }

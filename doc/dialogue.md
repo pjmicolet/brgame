@@ -1,0 +1,79 @@
+# Writing dialogue
+
+Everything people say in a conversation is data. Changing it needs no code.
+
+| File | What is in it |
+|---|---|
+| `src/sim/dialogue/stranger.ts` | Talking to someone who is not with the player |
+| `src/sim/dialogue/companion.ts` | Talking to someone who travels with the player |
+| `src/sim/dialogue/remarks.ts` | Hints about how they are taking it, and what companions do |
+| `src/sim/dialogue/types.ts` | Every condition there is, with its values |
+
+After a change, run `npx vitest run tests/sim/dialogue.test.ts`. It takes a second and says what is wrong and where.
+
+## A node
+
+```ts
+know: {
+  says: [
+    { if: { manner: 'hard' }, text: 'So talk. Make it short.' },
+    { text: "All right. I'm listening." },
+  ],
+  lines: [
+    { id: 'ask-goal', text: 'What are you going to do out here?', to: 'goal' },
+    { id: 'leave-early', text: "I'll leave you be.", feels: { affection: 3 }, to: 'parted' },
+  ],
+},
+```
+
+- **`says`**: of the texts that apply, the one with the most conditions is used. If several have as many, the first is.
+  One must have no `if`. At most 110 characters.
+- **`lines`**: the first four that apply are shown, so put the most important first. At least two should always apply.
+  At most 60 characters.
+- **`to`**: the next node. A line that asks them to join has a node for each answer: `to: JOIN`.
+  It is hidden for some hours after they said no. The rules decide the answer, not the text.
+- An ending has `end` instead of `lines`. Every path must end within five lines, and can't go round in circles.
+
+## Conditions
+
+All parts of an `if` must hold. A list means any of them: `manner: ['hard', 'plain']`. Days can be a range:
+`day: { from: 5 }`. The most useful:
+
+- `manner`: `frightened`, `friendly`, `hard`, `grieving` or `plain`. Worked out from who they are and whom they lost.
+- `said`: the id of the line the player just said. Use it to have them react.
+- `goal`, `value`, `outlook`, `likes`, `trusts`, `fears`, `health`, `hungry`, `company`, `seeking`, `guarding`, `lost`, `day`, `night`.
+- `met`, `last` (how the last conversation ended), `watched`.
+- `youArmed`, `youFood`, `youAlone`, `youHurt`, `youKilled`, `sought` (what the player knows of the person they seek).
+
+## What a line does
+
+`feels` adds to their affection, trust and fear, for good. It counts once per person. Use a list to have it differ:
+`feels: [{ trust: 3 }, { if: { manner: 'hard' }, trust: -3 }]`. The best fit is used, as with `says`.
+
+- The same points decide whether they join. About +40 in all (affection + trust - fear) is a very good conversation.
+- After a line with points below zero in all, they may leave or attack, depending on who they are.
+- How much it all counts is in `CONFIG.encounters.conversation`.
+
+`does` makes something happen as well: `ask-name`, `ask-seen` or `give-food`.
+
+## Gaps
+
+`{name}` is filled in by the game, and `{Name}` starts with a capital. The test says which condition each one needs.
+
+| Gap | Example |
+|---|---|
+| `{name}`, `{you}`, `{day}` | Their name, the player's name, the number of the day |
+| `{sought}`, `{soughtLooks}`, `{soughtHe}`, `{soughtHim}` | my brother, man of about 40, he, him |
+| `{seenArea}`, `{seenWhen}` | C4, yesterday: where and when the player saw or heard of that person |
+| `{lost}`, `{yourLost}` | my sister, your sister |
+| `{newsLooks}`, `{newsHe}`, `{newsArea}`, `{newsWhen}` | What they tell when asked what they have seen |
+| `{who}`, `{they}`, `{them}`, `{their}` | the woman, she, her, her: only in `remarks.ts` |
+
+## Rules
+
+- **Never change or reuse an `id`.** Recorded runs refer to it. Text, conditions, points and order can change.
+  Adding a line breaks no recording. Changing points can, since that changes what happens.
+- **The player only says what is true.** A line that states a fact needs a condition that makes sure of it, such as
+  `youArmed: true` for "I'm putting this down".
+- What they say must be true as well. Don't invent a past, clothes or events: the game doesn't know them.
+- Short, plain and tense. Only letters, digits and `. , ? ! ' " -`.

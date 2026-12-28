@@ -2,7 +2,8 @@ import { actionCost, checkAction, collapse, completeAction, isEncounterAction } 
 import { clockAt, startOfDay } from './clock.ts';
 import { hasDeparted, isAlive, isExhausted, nextHungerLoss } from './condition.ts';
 import { updateContacts } from './contacts.ts';
-import { finishWatching, respond } from './encounters.ts';
+import { finishWatching, respond, say, talkToCompanion } from './encounters.ts';
+import { tellCompanionNews } from './companions.ts';
 import { decide, viewOf } from './npc.ts';
 import { recordHiding } from './lives.ts';
 import { breakDawn, endIfDecided, killIfInZone, starve } from './run.ts';
@@ -68,6 +69,7 @@ export function playNpcs(state: GameState): { state: GameState; events: GameEven
     const reason = act(draft, id, action, events);
     if (reason !== null) throw new Error(`NPC ${id} chose ${JSON.stringify(action)}: ${reason}`);
   }
+  events.push(...tellCompanionNews(draft));
   return { state: draft, events };
 }
 
@@ -95,8 +97,13 @@ function act(
   const actor = draft.contestants[id];
   const reason = checkTurn(draft, actor, action);
   if (reason !== null || actor === undefined) return reason ?? 'unknown-contestant';
-  if (isEncounterAction(action)) {
-    const happened = respond(draft, action);
+  if (action.type === 'say' || action.type === 'talk-to' || isEncounterAction(action)) {
+    const happened =
+      action.type === 'say'
+        ? say(draft, action.line)
+        : action.type === 'talk-to'
+          ? talkToCompanion(draft, action.companion)
+          : respond(draft, action);
     events.push(...happened, ...endIfDecided(draft, happened));
     advanceClock(draft, events);
     return null;

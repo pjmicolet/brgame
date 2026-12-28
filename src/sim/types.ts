@@ -209,7 +209,17 @@ export type Action =
   | { type: 'eat' }
   /** `hours` is how long it would take at full health. */
   | { type: 'sleep'; hours: number }
-  | EncounterAction;
+  /** Speak to someone who travels with the player and is close by. See `companionsView`. */
+  | { type: 'talk-to'; companion: ContestantId }
+  | EncounterAction
+  | SayAction;
+
+/** In a conversation: say one of the lines of `conversationView`. */
+export interface SayAction {
+  type: 'say';
+  /** The id of the line, which stays the same when its text is rewritten. */
+  line: string;
+}
 
 /** What the player can do about someone. See `encounterChoices` for what is possible when. */
 export type EncounterAction =
@@ -456,7 +466,15 @@ export type Situation =
   | 'was-attacked'
   /** `about` asked them to stop, and offered food or not. */
   | 'talked-round'
-  | 'offered-food';
+  | 'offered-food'
+  /** What `about`, the player, said to them. */
+  | 'what-was-said'
+  /** `about`, the player, asked a stranger to come along. */
+  | 'asked-by-stranger'
+  /** `about`, the player, ended the conversation, or their time together. */
+  | 'they-ended-it'
+  /** There would be too many of them. */
+  | 'no-room';
 
 export type Clash = Extract<Situation, `wanted-${string}`>;
 
@@ -510,6 +528,12 @@ export type DecisionKind =
   | 'approached'
   /** Would not talk to `with`, the player, and left. */
   | 'refused-talk'
+  /** Told `with`, the player, that they may join later. `refused` and `joined` are the other answers. */
+  | 'put-off'
+  /** Had enough of a conversation with `with`, the player, and left. */
+  | 'walked-off'
+  /** Had a conversation with `with`, the player, that came to a peaceful end. */
+  | 'talked'
   /** Would not answer a question of `with`, the player. */
   | 'kept-quiet'
   | 'attacked'
@@ -642,6 +666,102 @@ export interface Encounter {
   asked: readonly Question[];
   /** Null unless they are fighting. */
   fight: Fight | null;
+  /** Only there while they talk. For the UI there is `conversationView`. */
+  talk?: Talk;
+}
+
+/** How a conversation went, for the person the player talked to. */
+export type TalkOutcome =
+  /** They join the player. */
+  | 'joins'
+  /** They may, if asked again later. */
+  | 'not-yet'
+  | 'refuses'
+  /** They had enough, and left. */
+  | 'leaves'
+  | 'attacks'
+  /** A peaceful end, without an answer to anything. */
+  | 'parted'
+  /** With a companion: they go on together, or not. */
+  | 'stays'
+  | 'parts';
+
+/** A conversation that is going on. It refers to the texts in `dialogue/` by id, and never holds any. */
+export interface Talk {
+  tree: 'stranger' | 'companion';
+  node: string;
+  /** Ids of the lines said so far. */
+  said: readonly string[];
+  /** What these did to their feelings, all together. */
+  moved: Feeling;
+  /** What they told when asked what they have seen. */
+  news: Testimony | 'refused' | null;
+  /** What stood in the way of them joining, apart from their own wishes. */
+  obstacle: 'no-room' | 'their-companion' | 'your-companion' | null;
+}
+
+/** A conversation that is over. */
+export interface TalkRecord extends Pick<Talk, 'said' | 'moved'> {
+  with: ContestantId;
+  time: Ticks;
+  outcome: TalkOutcome;
+}
+
+/** Something the player noticed about a companion, until it is told. */
+export interface CompanionNews {
+  who: ContestantId;
+  what: CompanionHappening;
+  /** The main reason, if they gave one. */
+  reason: Reason | null;
+}
+
+export type CompanionHappening =
+  /** Said what they think of how things are going. */
+  | 'argued'
+  /** Left openly. */
+  | 'parted'
+  /** Was not there any more when the player woke up or came back. */
+  | 'gone'
+  /** The same, with the player's food. */
+  | 'stole-food'
+  /** The two have lost each other. */
+  | 'lost'
+  | 'died'
+  /** Is fighting someone else, close by. */
+  | 'fought'
+  /** Asked the player for food. */
+  | 'hungry'
+  /** Partner or family of a companion, who comes along from now on. */
+  | 'brought';
+
+/** The conversation the player is in, ready to show. */
+export interface ConversationView {
+  otherId: ContestantId;
+  isCompanion: boolean;
+  /** What they say now. */
+  says: string;
+  /** How they are taking it, as far as the player can tell. It depends on Conversation. */
+  hint: string;
+  /** Two to four things to say. Pass the id to `step` as `{ type: 'say', line: id }`. */
+  lines: readonly { id: string; text: string }[];
+  /** How many lines the player has said. */
+  exchanges: number;
+}
+
+/** Someone who travels with the player, as far as the player can tell. */
+export interface CompanionView extends Appearance {
+  id: ContestantId;
+  /** Null until they give it. */
+  name: Name | null;
+  /** The rest is null while they are out of sight. */
+  condition: EncounterView['condition'];
+  weapon: EncounterView['weapon'];
+  doing: Exclude<EncounterView['doing'], 'facing-you'> | null;
+  /** Null also if they are on the same tile. */
+  direction: Compass | null;
+  distance: number | null;
+  /** Whether `talk-to` is possible. */
+  canTalk: boolean;
 }
 
 /** Two people fighting, who take turns. Attacker first in every pair. */
@@ -839,7 +959,13 @@ export interface GameState {
   /** Others the player has noticed and still has to deal with, in order. */
   sightings: readonly ContestantId[];
   acquaintances: readonly Acquaintance[];
-  /** Not for the UI. The player's own companions will need a way to be shown. */
+  /** Conversations of the player that are over, oldest first. */
+  talks: readonly TalkRecord[];
+  /** Where and when others have told the player they saw someone. Not for the UI: it tells who. */
+  heard: readonly { who: ContestantId; from: ContestantId; position: Position; time: Ticks }[];
+  /** Empty whenever it is the player's turn, as they have been told by then. */
+  companionNews: readonly CompanionNews[];
+  /** Not for the UI, which has `companionsView` for the player's own companions. */
   groups: readonly Group[];
   /** What people decided and why, oldest first. Not for the UI before the run is over. */
   history: readonly HistoryEntry[];
@@ -937,6 +1063,17 @@ export type ContestantEvent = { contestantId: ContestantId } & (
   /** Someone fired a gun, out of sight. Null for the same tile. */
   | { type: 'heard-shots'; direction: Compass | null; isNear: boolean }
   | EncounterEvent
+  | ConversationEvent
+);
+
+/** What was said between the player and `otherId`, or what the player noticed about a companion. */
+export type ConversationEvent = { otherId: ContestantId } & (
+  /** The player said a line, and this is the answer. What it led to follows. */
+  | { type: 'said'; line: string; text: string; reply: string }
+  /** How a conversation ended. An `encounter-over` follows, or a `fight-started`. */
+  | { type: 'talk-over'; outcome: TalkOutcome }
+  /** Comes after everything else that happened in the step. */
+  | { type: 'companion'; what: CompanionHappening; text: string }
 );
 
 type Side = 'you' | 'them';

@@ -208,7 +208,7 @@ suite('reading a replay', () => {
     ['an unknown option', { ...replay, options: { hard: true } }, 'Unknown option: "hard"'],
     ['an unknown scenario', { ...replay, options: { scenario: 'nowhere' } }, 'Unknown scenario: "nowhere"'],
     ['a scenario that is not a name', { ...replay, options: { scenario: 3 } }, 'Unknown scenario: 3'],
-    ['a scenario without the people for it', { ...replay, options: { contestants: 1, scenario: 'meet-wary' } }, 'needs more than one'],
+    ['a scenario without the people for it', { ...replay, options: { contestants: 1, scenario: 'meet-wary' } }, 'needs at least 2'],
     ['no actions', { ...replay, actions: undefined }, 'Bad actions: missing'],
     ['an action without a type', { ...replay, actions: [REST, {}] }, 'Bad actions[1]'],
     ['an action with a structure in it', { ...replay, actions: [REST, { type: 'a', b: {} }] }, 'Bad actions[1]'],

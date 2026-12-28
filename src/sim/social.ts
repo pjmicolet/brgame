@@ -15,6 +15,7 @@ import {
   record,
   separate,
   spotsRemembered,
+  tellPlayer,
   unite,
   updateMind,
 } from './groups.ts';
@@ -77,12 +78,13 @@ function fromBadBlood({ ties }: Npc, others: readonly Contestant[], what: 'join'
   return ties.filter(isBad).map((tie) => ({ points, reason: because('bad-blood', tie.with) }));
 }
 
-/** Whether to travel with these people. */
-export function weighJoining(me: Npc, others: readonly Contestant[], now: number): Verdict {
+/** Whether to travel with these people. `more` is what else they have to go by. */
+export function weighJoining(me: Npc, others: readonly Contestant[], now: number, more: readonly Factor[] = []): Verdict {
   const { stranger, familiar, trustingPercent, timidPercent, noFood } = RULES.join;
   const { outlook } = me.mind;
   const strangers = others.filter(({ id }) => !me.ties.some((tie) => tie.with === id));
   return judge([
+    ...more,
     ...fromFeelings(me, others, now),
     fromGoal(me, others, 'join'),
     ...fromFamily(me, others),
@@ -198,7 +200,7 @@ const isSlow = ({ health, maxHealth }: Contestant): boolean =>
   health * 100 < maxHealth * RULES.slowBelowHealthPercent;
 
 /** Of someone they cared about. */
-const recentDeath = (mind: Mind, now: number) =>
+export const recentDeath = (mind: Mind, now: number) =>
   mind.memories.findLast(
     ({ kind, who, time }) =>
       kind === 'death' && now - time <= startOfDay(2) && who !== null && isFondOf(mind, who, now),
@@ -225,6 +227,9 @@ export function meet(draft: DraftState, pair: readonly [ContestantId, Contestant
     const verdict = weighAttacking(draft, me, other);
     if (!verdict.isYes) continue;
     record(draft, id, 'attacked', [otherId], verdict.reasons);
+    for (const one of [id, otherId]) {
+      tellPlayer(draft, one, 'fought', companionsOf(draft, one).map((companion) => companion.id));
+    }
     return fightItOut(draft, id, otherId, !noticedBy.includes(otherId));
   }
   for (const id of noticedBy) {
@@ -275,6 +280,9 @@ function approach(draft: DraftState, id: ContestantId, otherId: ContestantId): b
   let theirs = partyOf(draft, otherId);
   let mine = partyOf(draft, id);
   const isForKin = areKin(me, otherId);
+  // Nobody but partners and family joins the player's group without a word to the player.
+  const isPlayers = [...mine, ...theirs].some((member) => draft.contestants[member]?.mind === null);
+  if (isPlayers && !isForKin) return false;
   if (isForKin ? wereTurnedAway(draft, id, [otherId]) : mine.some((member) => wereTurnedAway(draft, member, theirs))) return false;
   const weigh = (who: Npc, others: readonly ContestantId[]) =>
     weighJoining(who, others.map((member) => draft.contestants[member] as Contestant), draft.time);
@@ -338,6 +346,20 @@ function approach(draft: DraftState, id: ContestantId, otherId: ContestantId): b
 
   if (mine.length === 1) leave(draft, id, 'parted', wish.reasons);
   if (theirs.length === 1) leave(draft, otherId, 'parted', reasons.get(otherId) ?? []);
+  joinUp(draft, mine, theirs, reasons);
+  for (const [side, others] of [[mine, theirs], [theirs, mine]] as const) {
+    for (const newcomer of others) tellPlayer(draft, newcomer, 'brought', side);
+  }
+  return true;
+}
+
+/** Make one group of two parties, none of whose members is in another. Each has their reasons. */
+export function joinUp(
+  draft: DraftState,
+  mine: readonly ContestantId[],
+  theirs: readonly ContestantId[],
+  reasons: ReadonlyMap<ContestantId, readonly Reason[]>,
+): void {
   const all = [...mine, ...theirs];
   unite(draft, all);
   for (const [member, why] of reasons) {
@@ -349,11 +371,12 @@ function approach(draft: DraftState, id: ContestantId, otherId: ContestantId): b
     const weighed = { 'new-day': day, 'food-short': day, 'slowed-down': day, death: day };
     updateMind(draft, member, (mind) => ({ ...mind, route: '', hasScattered: true, weighed }));
   }
-  return true;
 }
 
-/** Partners or relatives among these two and their companions in sight, one from each side. */
-function kinAmong(
+/**
+ * Partners or relatives among these two and their companions in sight, one from each side.
+ */
+export function kinAmong(
   draft: DraftState,
   id: ContestantId,
   otherId: ContestantId,
@@ -463,7 +486,7 @@ function isSameKind(a: Reason, b: Reason): boolean {
 type Departure = 'parted' | 'slipped-away' | 'stole-food';
 
 /** Leave the group, if they are in one. */
-function leave(
+export function leave(
   draft: DraftState,
   id: ContestantId,
   how: Departure,
@@ -473,6 +496,7 @@ function leave(
   const others = companionsOf(draft, id);
   if (others.length === 0) return;
   const ids = others.map((other) => other.id);
+  tellPlayer(draft, id, how === 'stole-food' && victim !== draft.playerId ? 'slipped-away' : how, ids);
   separate(draft, id, others.filter(isAsleep).map((other) => other.id));
   record(draft, id, how, victim === undefined ? ids : [victim], reasons);
   for (const other of ids) {
@@ -498,7 +522,9 @@ export function considerOthers(draft: DraftState, id: ContestantId): void {
   reflect(draft, id);
   if (!groupOf(draft, id)) return;
   if (hasLostThem(draft, id)) {
-    record(draft, id, 'lost', companionsOf(draft, id).map((other) => other.id));
+    const ids = companionsOf(draft, id).map((other) => other.id);
+    tellPlayer(draft, id, 'lost', ids);
+    record(draft, id, 'lost', ids);
     separate(draft, id);
     return;
   }
@@ -568,6 +594,10 @@ function askForFood(draft: DraftState, id: ContestantId): void {
     .filter((other) => foodOf(other) > 0 && !isAsleep(other))
     .sort((a, b) => foodOf(b) - foodOf(a) || a.id - b.id);
   if (giver?.mind) give(draft, giver.id, id, false);
+  if (!giver || giver.mind) return;
+  // The player decides for themselves, and can only be told.
+  updateMind(draft, id, (mind) => ({ ...mind, askedAt: time }));
+  tellPlayer(draft, id, 'hungry', [giver.id]);
 }
 
 /** Someone has been asked for food, and gives it or not. */
@@ -629,6 +659,7 @@ function thinkAgain(draft: DraftState, id: ContestantId): void {
     record(draft, id, 'stayed', ids, verdict.reasons);
   } else if (verdict.score >= RULES.argueFrom) {
     record(draft, id, 'argued', ids, verdict.reasons);
+    tellPlayer(draft, id, 'argued', ids, verdict.reasons[0]);
     for (const other of ids) {
       undergo(draft, other, 'argued', id);
     }

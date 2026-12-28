@@ -272,6 +272,40 @@ export const CONFIG = {
       /** From this generous on, they tell of hidden places that they have yet to search. */
       placesFromGenerous: 55,
     },
+    /** Conversations. What the lines themselves do to feelings is in `dialogue/`. */
+    conversation: {
+      mostLines: 4,
+      /** Someone who is asked to join a stranger thinks twice, on top of `social.join`. */
+      askedByStranger: -18,
+      /** How much what was said counts, on top of the feelings that it leaves behind. */
+      saidPercent: 60,
+      /** The share of what was said in earlier conversations that still counts. */
+      earlierPercent: 50,
+      /** Short of joining by no more than this is "not yet". */
+      notYetFrom: -22,
+      /** Hours before it makes sense to ask again. */
+      askAgainHours: { 'not-yet': 6, refuses: 48 },
+      /** How much harsh words count towards attacking and leaving, and the most they can add. */
+      provokedPercent: 130,
+      mostProvoked: 60,
+      /** Someone who walked up to the player is slower to leave. */
+      cameToTalk: 25,
+      /** From which Conversation on hints are clear, or at least vague. */
+      clearHintsFrom: 7,
+      vagueHintsFrom: 4,
+      /** Scores at which people look as if they might attack, or leave. */
+      looksHostileFrom: -18,
+      looksAwayBelow: 10,
+      /** What counts as low and high in conditions. */
+      traits: { low: 35, high: 65 },
+      feelings: { affection: { low: -10, high: 20 }, trust: { low: -10, high: 20 }, fear: { low: 8, high: 25 } },
+      /** Who comes across as what. Checked in this order, after grief. */
+      manners: {
+        frightened: { boldBelow: 33, nervousBoldBelow: 50, calmBelow: 35 },
+        hard: { trustingBelow: 45, boldFrom: 48 },
+        friendly: { trustingFrom: 56, generousFrom: 40 },
+      },
+    },
   },
   /** Placeholder: everything about fighting. Two people take turns, one move each. */
   fighting: {
@@ -687,6 +721,8 @@ export const CONFIG = {
     scatterSteps: { min: 20, max: 80 },
     wanderSteps: { min: 20, max: 60 },
     lookForCompanionSteps: 60,
+    /** How far from the player companions look for food, unless they are about to starve. */
+    nearPlayerSteps: 6,
     /** Hours out of sight after which they stop waiting or looking for their companions. */
     waitForCompanionHours: 5,
     avoidSteps: 20,

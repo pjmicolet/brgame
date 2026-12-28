@@ -2,6 +2,8 @@ import { hoursToTicks } from './clock.ts';
 import { injurySlowdown, isStarving, slowdown } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { isWalkable, siteAt, terrainAt } from './map.ts';
+import { canTalkTo } from './companions.ts';
+import { canSay } from './conversation.ts';
 import { encounterChoices } from './encounter-view.ts';
 import { describePlace, placeHere } from './places.ts';
 import { inspect, scan, type SearchResult } from './search.ts';
@@ -42,6 +44,10 @@ export function checkAction(
 ): RejectionReason | null {
   const { location } = contestant;
   const inEncounter = state.encounter !== null && contestant.id === state.playerId;
+  if (action?.type === 'say') {
+    if (!inEncounter) return 'no-encounter';
+    return canSay(state, action.line) ? null : 'not-a-choice';
+  }
   if (isEncounterAction(action)) {
     if (!inEncounter) return 'no-encounter';
     return encounterChoices(state).some((choice) => isSame(choice, action)) ? null : 'not-a-choice';
@@ -77,6 +83,9 @@ export function checkAction(
       return location ? 'in-location' : null;
     case 'rest':
       return null;
+    case 'talk-to':
+      if (contestant.id !== state.playerId || !Number.isInteger(action.companion)) return 'invalid-action';
+      return canTalkTo(state, action.companion) ? null : 'out-of-reach';
     case 'eat':
       return contestant.items.some(isFood) ? null : 'no-food';
     case 'sleep': {
@@ -90,7 +99,7 @@ export function checkAction(
 }
 
 const MAP_ACTIONS: ReadonlySet<unknown> = new Set<Action['type']>([
-  'move', 'enter', 'inspect', 'go', 'leave', 'scan', 'rest', 'eat', 'sleep',
+  'move', 'enter', 'inspect', 'go', 'leave', 'scan', 'rest', 'eat', 'sleep', 'talk-to',
 ]);
 const ENCOUNTER_ACTIONS: Readonly<Record<EncounterAction['type'], true>> = {
   watch: true,

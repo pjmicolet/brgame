@@ -7,13 +7,14 @@ import type { Character } from './character.ts';
 import { npcOf, type Npc } from './factors.ts';
 import type { IndoorRoomKind } from './furniture.ts';
 import { neighbours, tilesWhere, toPosition } from './grid.ts';
-import { groupOf, separate } from './groups.ts';
+import { groupOf, separate, unite, updateMind } from './groups.ts';
 import { stock } from './island.ts';
 import { createItem } from './items.ts';
 import { distance, isWalkable, siteAt, terrainAt } from './map.ts';
 import { createPasts } from './pasts.ts';
 import { describePlace, placeOfSite } from './places.ts';
 import { deriveRng, nextInt, RNG_STREAM, shuffle, type Rng } from './rng.ts';
+import { kill } from './run.ts';
 import { impress } from './social.ts';
 import { copyState, playNpcs } from './step.ts';
 import type {
@@ -27,6 +28,7 @@ import type {
   Past,
   Position,
   Site,
+  TieKind,
 } from './types.ts';
 import { isInAnnouncedZone } from './zones.ts';
 import { isAtBase } from './violence.ts';
@@ -153,6 +155,8 @@ export interface Meeting {
   strangerDoes?: Action;
   /** How long the player has been asleep. */
   sleptHours?: number;
+  /** The stranger was with someone they cared about, who has just been killed. */
+  isMourning?: true;
 }
 
 /** Bring the player and a stranger together outdoors. Returns the state as they meet. */
@@ -185,6 +189,10 @@ function castStranger(draft: DraftState, rng: Rng, meeting: Meeting): { staged: 
   shuffle(rng, people);
   // Better not to take anyone away from their company.
   people.sort((a, b) => Number(groupOf(draft, a) !== null) - Number(groupOf(draft, b) !== null));
+  if (meeting.isMourning) {
+    const isClose = (id: ContestantId) => draft.contestants[id]?.ties.some(({ kind }) => CLOSE.has(kind));
+    people.sort((a, b) => Number(isClose(b)) - Number(isClose(a)));
+  }
   const { x, y } = playerIn(draft).position;
   const beside = neighbours(y * draft.map.width + x)
     .map(toPosition)
@@ -196,12 +204,39 @@ function castStranger(draft: DraftState, rng: Rng, meeting: Meeting): { staged: 
       const staged = copyState(draft);
       if (character) giveCharacter(staged, id, character);
       placeStranger(staged, id, position, meeting);
+      if (meeting.isMourning) bereave(staged, id);
       // What they make of the player depends on who they are, so this comes last.
       impress(staged, id, draft.playerId);
       if (meeting.suits(staged, npcOf(staged, id) as Npc)) return { staged, id };
     }
   }
   throw new Error(`Seed ${draft.seed}: nobody can be made to suit the scenario`);
+}
+
+/** Ties to someone who would be mourned. */
+const CLOSE: ReadonlySet<TieKind> = new Set(['family', 'partner', 'friend']);
+
+/** Have someone be killed at their side: their partner or family if they are here, or else a friend. */
+function bereave(draft: DraftState, id: ContestantId): void {
+  const { ties } = draft.contestants[id] as Contestant;
+  const isThere = (one: ContestantId) => {
+    const other = draft.contestants[one] as Contestant;
+    return one !== id && one !== draft.playerId && isAlive(other) && hasDeparted(other, draft.time);
+  };
+  const close = ties.filter(({ kind }) => CLOSE.has(kind));
+  const strangers = draft.contestants.map((one) => one.id).filter((one) => !ties.some((tie) => tie.with === one));
+  const lost = [...close.map((tie) => tie.with), ...strangers].find(isThere);
+  if (lost === undefined) return;
+  separate(draft, id);
+  separate(draft, lost);
+  bring(draft, lost, (draft.contestants[id] as Contestant).position);
+  updateMind(draft, id, (mind) => ({
+    ...mind,
+    feelings: [...mind.feelings.filter(({ toward }) => toward !== lost), { toward: lost, affection: 70, trust: 60, fear: 0 }],
+  }));
+  unite(draft, [id, lost]);
+  // The killer got away. Nobody else needs to have a part in this.
+  kill(draft, lost, 'killed');
 }
 
 function placeStranger(draft: DraftState, id: ContestantId, position: Position, meeting: Meeting): void {

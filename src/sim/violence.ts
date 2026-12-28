@@ -76,8 +76,8 @@ export function isAtBase({ sites }: GameState, position: Position): boolean {
   return base !== undefined && distance(base.position, position) <= CONFIG.encounters.baseRange;
 }
 
-/** Whether to attack someone they have noticed. */
-export function weighAttacking(state: GameState, me: Npc, other: Contestant): Verdict {
+/** Whether to attack someone they have noticed. `more` is what else they have to go by. */
+export function weighAttacking(state: GameState, me: Npc, other: Contestant, more: readonly Factor[] = []): Verdict {
   const { mind } = me;
   const { value, goal, outlook } = mind;
   const rules = RULES.attack;
@@ -89,6 +89,7 @@ export function weighAttacking(state: GameState, me: Npc, other: Contestant): Ve
   const goalPoints = isAboutThem ? rules.target[goal.kind as 'score' | 'protect'] : rules.goals[goal.kind];
   const edge = within(advantageOver(me, other) * rules.perDoubling, rules.mostFromStrength);
   const factors: Factor[] = [
+    ...more,
     situation(rules.reluctance, 'no-harm-in-it', other.id),
     fromTrait(mind, 'bold', rules.boldPercent),
     fromTrait(mind, 'generous', rules.generousPercent),

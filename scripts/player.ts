@@ -1,6 +1,7 @@
 import { createCharacter } from '../src/sim/character.ts';
 import {
   createGame,
+  conversationView,
   encounterChoices,
   encounterView,
   step,
@@ -11,6 +12,7 @@ import {
   type GameEvent,
   type GameState,
   type Mind,
+  type SayAction,
 } from '../src/sim/index.ts';
 import { createMind, decide, viewOf } from '../src/sim/npc.ts';
 import { createRng, nextInt, type Rng } from '../src/sim/rng.ts';
@@ -19,7 +21,7 @@ import { createRng, nextInt, type Rng } from '../src/sim/rng.ts';
  * A stand-in for the player, for figures and tests that need one: looks for food, sleeps and keeps
  * out of danger zones as an NPC would, and has a policy for encounters.
  */
-export type Policy = (state: GameState, choices: readonly EncounterAction[], rng: Rng) => EncounterAction;
+export type Policy = (state: GameState, choices: readonly EncounterAction[], rng: Rng) => EncounterAction | SayAction;
 
 export interface PlayedStep {
   action: Action;
@@ -34,6 +36,13 @@ export const randomPolicy: Policy = (_, choices, rng) => choices[nextInt(rng, ch
 const pick = (choices: readonly EncounterAction[], ...types: EncounterAction['type'][]): EncounterAction => {
   const wanted = types.map((type) => choices.find((choice) => choice.type === type)).find((choice) => choice);
   return wanted ?? (choices[0] as EncounterAction);
+};
+
+/** Seeks people out and says whatever comes to mind. Fights only when attacked. */
+export const talkingPolicy: Policy = (state, choices, rng) => {
+  const lines = conversationView(state)?.lines ?? [];
+  if (lines.length > 0) return { type: 'say', line: (lines[nextInt(rng, lines.length)] as { id: string }).id };
+  return pick(choices, 'approach', 'talk', 'accept-truce', 'attack', 'walk-away');
 };
 
 /** Looks first, talks to people, never starts a fight, and gets out of one when badly hurt. */

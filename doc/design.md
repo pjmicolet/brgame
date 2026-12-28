@@ -195,6 +195,7 @@ applies for now. All numbers (tune).
 - The player sees words, face and posture, never numbers. Higher Conversation gives clearer hints.
 - Someone who joins stays without a time limit, under the same rules as any group. The player can go on talking to them.
 - Tone: short, plain and tense. People say what they would say with a collar around their neck.
+- How to write and change the lines: `doc/dialogue.md`.
 
 ### Local stories
 

@@ -41,6 +41,8 @@ interface Sighting {
 /** People who travel together tell each other whether they have food. */
 interface Companion extends Sighting {
   hasFood: boolean;
+  /** Decides for themselves whether to share. That is the player, who may never do so. */
+  isPlayer: boolean;
 }
 
 /**
@@ -79,6 +81,7 @@ export function viewOf(state: GameState, id: ContestantId): View {
     companions: companionsInSight(state, id).map((companion) => ({
       ...sightingOf(companion),
       hasFood: companion.items.some(({ kind }) => kind === 'food'),
+      isPlayer: companion.mind === null,
     })),
     leader: groupOf(state, id)?.leader ?? null,
     scene: visibleScene(state, id),
@@ -508,16 +511,16 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
 
   /**
    * Search on their own for a while, out of the others' way and no further from the leader than
-   * they would wait for, or than they already are.
+   * they would wait for, or than they already are. `most` is for those who keep closer.
    */
-  function forageNear(leader: Position): Decision | null {
+  function forageNear(leader: Position, most: number = CONFIG.social.waitBeyond): Decision | null {
     const isFree = (tile: Position) =>
       companions.every(({ position }) => distance(tile, position) > CONFIG.forage.spotRange);
     if (scene || (hasWork(me.position) && isFree(me.position))) {
       const here = workHere();
       if (here) return here;
     }
-    const furthest = Math.max(CONFIG.social.waitBeyond, distance(me.position, leader));
+    const furthest = Math.max(most, distance(me.position, leader));
     const reach = lookAround(foodSteps);
     // Only where they can walk back from, and not just as the crow flies.
     let around: Reach | null = null;
@@ -535,13 +538,17 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
   }
 
   /** Stay close to the leader, doing much the same as they do. */
-  function followLeader({ position, activity, hasFood }: Companion): Decision | null {
+  function followLeader({ position, activity, hasFood, isPlayer }: Companion): Decision | null {
     mind.route = '';
     const doing = activity?.action;
     // Someone hungry with nothing left stays close to whoever may share with them.
-    const isBegging = food === 0 && hoursFed <= CONFIG.npc.eatWhenHoursLeft && hasFood;
-    if (!isFed() && !isBegging && !isUrgent && !(doing?.type === 'sleep' && isTiredAtNight && !isOnWatch)) {
-      const apart = forageNear(position);
+    const isBegging = food === 0 && hoursFed <= CONFIG.npc.eatWhenHoursLeft && hasFood && !isPlayer;
+    // Others wait for those who fall behind. The player may not, so companions stay closer.
+    const isPressing = food === 0 && hoursFed <= CONFIG.npc.eatWhenHoursLeft;
+    const isStrict = isPlayer && !isPressing;
+    const isBehind = isStrict && (doing?.type === 'move' || distance(position, me.position) > CONFIG.npc.nearPlayerSteps);
+    if (!isFed() && !isBegging && !isUrgent && !isBehind && !(doing?.type === 'sleep' && isTiredAtNight && !isOnWatch)) {
+      const apart = forageNear(position, isStrict ? CONFIG.npc.nearPlayerSteps : undefined);
       if (apart) return apart;
     }
     if (distance(position, me.position) > 1) {

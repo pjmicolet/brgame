@@ -1,4 +1,7 @@
 import { CONFIG } from './config.ts';
+import { canSay, newTalk, weighAsking } from './conversation.ts';
+import { STRANGER } from './dialogue/stranger.ts';
+import type { Line, Manner, Node } from './dialogue/types.ts';
 import { weighAnswering, weighTalking } from './encounters.ts';
 import type { Npc } from './factors.ts';
 import { ROOMS, type IndoorRoomKind } from './furniture.ts';
@@ -13,8 +16,9 @@ import {
   standOutside,
   type Meeting,
 } from './staging.ts';
-import { copyState } from './step.ts';
-import type { Contestant, DraftState, GameState, Traits } from './types.ts';
+import { mannerOf } from './facts.ts';
+import { copyState, takeTurn } from './step.ts';
+import type { Action, Contestant, DraftState, GameState, Traits } from './types.ts';
 import { bestWeapon, weighAttacking } from './violence.ts';
 
 /**
@@ -32,8 +36,10 @@ interface Scenario {
   prepare?: (draft: DraftState, rng: Rng) => void;
   /** Put the player in place. It is their turn when this is done. */
   set: (draft: DraftState, rng: Rng) => DraftState;
-  /** Does not work without someone besides the player. */
-  needsOthers?: true;
+  /** What the player has done since. */
+  then?: (state: GameState) => GameState;
+  /** How many contestants it takes at least, the player included. One if left out. */
+  needs?: number;
 }
 
 const RULES = CONFIG.scenarios;
@@ -70,7 +76,7 @@ const encounter = (label: string, hours: number, meeting: Meeting, awakeHours?: 
   label,
   hours,
   ...(awakeHours !== undefined && { awakeHours }),
-  needsOthers: true,
+  needs: 2,
   set: (draft, rng) => meetStranger(draft, rng, meeting),
 });
 
@@ -83,6 +89,33 @@ const fight = (label: string, healthPercent: number): Scenario =>
     characters: [KILLER],
     isRight: ({ encounter }) => encounter?.fight?.isSurprise === false,
   });
+
+/** Someone the player is talking to already, who comes across in a certain way. */
+const talk = (label: string, manner: Manner, characters: Meeting['characters'], needs = 2): Scenario => ({
+  ...encounter(label, RULES.dayHours, {
+    ...(manner === 'grieving' && { isMourning: true }),
+    healthPercent: 100,
+    suits: (state, stranger) =>
+      isPeaceful(state, stranger) && talks(state, stranger) && mannerOf(stranger, state.time) === manner,
+    characters,
+    isRight: isFaceOff,
+  }),
+  needs,
+  then: (state) => act(state, { type: 'talk' }),
+});
+
+const act = (state: GameState, action: Action): GameState => {
+  const result = takeTurn(state, state.playerId, action);
+  if (!result.ok) throw new Error(`Seed ${state.seed}: ${JSON.stringify(action)} was rejected: ${result.reason}`);
+  return result.state;
+};
+
+/** Ask whoever the player is talking to to come along, with the first line that does. */
+function askAlong(state: GameState): GameState {
+  const line = STRANGER.nodes[STRANGER.start] as Extract<Node, { lines: unknown }>;
+  const ask = line.lines.find(({ id, to }) => typeof to !== 'string' && canSay(state, id)) as Line;
+  return act(state, { type: 'say', line: ask.id });
+}
 
 const { unhurtFrom, hurtFrom, badlyHurtFrom } = CONFIG.encounters.looks;
 
@@ -159,6 +192,37 @@ const ALL = {
     },
     RULES.asleepHours - RULES.sleptHours,
   ),
+  'talk-frightened': talk('Talk: frightened', 'frightened', [
+    { traits: { loyal: 60, generous: 55, bold: 25, calm: 25, trusting: 70, honest: 60 }, value: 'no-killing', goal: { kind: 'home', target: null } },
+    { traits: { loyal: 60, generous: 55, bold: 30, calm: 40, trusting: 90, honest: 60 }, value: 'no-killing', goal: { kind: 'company', target: null } },
+  ]),
+  'talk-friendly': talk('Talk: friendly', 'friendly', [
+    { traits: { ...TRUSTING, trusting: 80 }, value: 'fairness', goal: { kind: 'company', target: null } },
+  ]),
+  // Those further down are less likely to attack, or more likely to talk.
+  'talk-hard': talk('Talk: hard', 'hard', [
+    { traits: { loyal: 55, generous: 50, bold: 75, calm: 60, trusting: 42, honest: 70 }, value: 'own-life', goal: { kind: 'truth', target: null } },
+    { traits: { loyal: 55, generous: 60, bold: 60, calm: 70, trusting: 44, honest: 75 }, value: 'family', goal: { kind: 'truth', target: null } },
+    { traits: { loyal: 55, generous: 70, bold: 50, calm: 80, trusting: 44, honest: 80 }, value: 'fairness', goal: { kind: 'company', target: null } },
+  ]),
+  'talk-grieving': talk(
+    'Talk: grieving',
+    'grieving',
+    [
+      { traits: { loyal: 70, generous: 55, bold: 50, calm: 50, trusting: 65, honest: 65 }, value: 'family', goal: { kind: 'home', target: null } },
+      { traits: { loyal: 70, generous: 70, bold: 50, calm: 50, trusting: 90, honest: 65 }, value: 'no-killing', goal: { kind: 'truth', target: null } },
+    ],
+    3,
+  ),
+  'with-companion': {
+    ...encounter('With a companion', RULES.dayHours, {
+      suits: (state, stranger) =>
+        isPeaceful(state, stranger) && talks(state, stranger) && weighAsking(state, stranger, newTalk('stranger')).isYes,
+      characters: [{ traits: { ...TRUSTING, loyal: 90 }, value: 'fairness', goal: { kind: 'company', target: null } }],
+      isRight: isFaceOff,
+    }),
+    then: (state) => askAlong(act(state, { type: 'talk' })),
+  },
   ...roomScenarios,
   night: { label: 'Night, outdoors', hours: RULES.nightHours, set: outside },
   'before-dawn': {
@@ -183,15 +247,15 @@ export const isScenario = (value: unknown): value is ScenarioId =>
 /** Why a game cannot start in this scenario, or null if it can. */
 export function checkScenario(id: ScenarioId, contestants: number = CONFIG.cast.size): string | null {
   if (!isScenario(id)) return `Unknown scenario: ${JSON.stringify(id)}`;
-  const { needsOthers }: Scenario = ALL[id];
-  return needsOthers && contestants < 2 ? `Scenario "${id}" needs more than one contestant` : null;
+  const { needs = 1 }: Scenario = ALL[id];
+  return contestants < needs ? `Scenario "${id}" needs at least ${needs} contestants` : null;
 }
 
 /** Turn a run that has yet to start into one that is in the middle of a scenario. */
 export function setScene(start: GameState, id: ScenarioId): GameState {
-  const { hours, awakeHours = hours, prepare, set }: Scenario = ALL[id];
+  const { hours, awakeHours = hours, prepare, set, then = (state) => state }: Scenario = ALL[id];
   const rng = deriveRng(start.seed, RNG_STREAM.scenarios, 0);
   const draft = copyState(start);
   prepare?.(draft, rng);
-  return set(letTimePass(draft, hours, awakeHours), rng);
+  return then(set(letTimePass(draft, hours, awakeHours), rng));
 }
