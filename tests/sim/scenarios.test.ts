@@ -1,0 +1,191 @@
+import { describe, expect, it } from 'vitest';
+import {
+  clockAt,
+  createGame,
+  encounterChoices,
+  encounterView,
+  isInAnnouncedZone,
+  isScenario,
+  isWalkable,
+  nextActor,
+  parseReplay,
+  playReplay,
+  recordAction,
+  SCENARIOS,
+  startReplay,
+  step,
+  terrainAt,
+  visibleScene,
+  type Action,
+  type Contestant,
+  type GameState,
+  type Mind,
+  type ScenarioId,
+} from '../../src/sim/index.ts';
+import { weighTalking } from '../../src/sim/encounters.ts';
+import { ROOMS } from '../../src/sim/furniture.ts';
+import { distance } from '../../src/sim/map.ts';
+import { weighJoining } from '../../src/sim/social.ts';
+import { weighAttacking } from '../../src/sim/violence.ts';
+import { accept, deepFreeze, playerOf, roundTrip } from './helpers.ts';
+
+type Npc = Contestant & { mind: Mind };
+
+const range = (count: number) => Array.from({ length: count }, (_, i) => i);
+/** With everyone there, and with so few that someone usually has to be made to fit. */
+const RUNS = [
+  ...range(2).map((seed) => ({ seed, options: {} })),
+  ...range(6).map((i) => ({ seed: 1000 + i, options: { contestants: 2 + (i % 3) } })),
+];
+
+const otherIn = (state: GameState): Npc => state.contestants[state.encounter?.other ?? -1] as Npc;
+const attacks = (state: GameState, player: Contestant) => weighAttacking(state, otherIn(state), player).isYes;
+const isKeenToTalk = (state: GameState) => weighTalking(otherIn(state), playerOf(state), state.time).isYes;
+
+function expectFaceOff(state: GameState): void {
+  expect(encounterView(state)?.stage).toBe('face-off');
+  expect(state.encounter?.cameToTalk).toBe(false);
+}
+
+const expectFight = (condition: string) => (state: GameState) => {
+  expect(encounterView(state)).toMatchObject({ stage: 'fight', condition, fight: { round: 1 } });
+  // They started it, and nobody has struck yet.
+  expect(state.encounter?.fight).toMatchObject({ between: [otherIn(state).id, 0], turns: 0, isSurprise: false });
+  expect(playerOf(state).health).toBe(playerOf(state).maxHealth);
+  expect(state.history.at(-1)).toMatchObject({ who: otherIn(state).id, type: 'attacked', with: [0] });
+};
+
+const expectOutdoorsAlone = (state: GameState) => {
+  expect(state.encounter).toBeNull();
+  expect(playerOf(state).location).toBeNull();
+};
+
+const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
+  'meet-friendly': (state) => {
+    expectFaceOff(state);
+    expect(attacks(state, playerOf(state))).toBe(false);
+    expect(weighJoining(otherIn(state), [playerOf(state)], state.time).isYes).toBe(true);
+    const events = step(state, { type: 'talk' });
+    expect(events).toMatchObject({ ok: true, events: [{ type: 'agreed-to-talk' }] });
+  },
+  'meet-wary': (state) => {
+    expectFaceOff(state);
+    expect(attacks(state, { ...playerOf(state), items: [] })).toBe(false);
+    expect(isKeenToTalk(state)).toBe(false);
+  },
+  'meet-hostile': (state) => {
+    expectFaceOff(state);
+    expect(encounterView(state)?.weapon).not.toBe('none');
+    expect(playerOf(state).items.some(({ type }) => type === 'gun')).toBe(true);
+    // Only the gun holds them back.
+    expect(attacks(state, playerOf(state))).toBe(false);
+    expect(attacks(state, { ...playerOf(state), items: [] })).toBe(true);
+  },
+  'meet-unaware': (state) => {
+    expect(encounterView(state)).toMatchObject({ stage: 'spotted', doing: 'resting' });
+    const meeting = state.meetings.find(({ between }) => between.includes(0) && between.includes(otherIn(state).id));
+    expect(meeting?.aware).toEqual([0]);
+    expect(encounterChoices(state)).toContainEqual({ type: 'watch' });
+  },
+  'fight-unhurt': expectFight('unhurt'),
+  'fight-hurt': expectFight('hurt'),
+  'fight-badly-hurt': expectFight('badly-hurt'),
+  'fight-barely-standing': expectFight('barely-standing'),
+  'attacked-asleep': (state) => {
+    expect(clockAt(state.time).isNight).toBe(true);
+    expect(state.encounter?.fight).toMatchObject({ between: [otherIn(state).id, 0], turns: 1, isSurprise: true });
+    expect(playerOf(state).activity).toBeNull();
+  },
+  night: (state) => {
+    expectOutdoorsAlone(state);
+    expect(clockAt(state.time)).toMatchObject({ day: 1, isNight: true });
+  },
+  'before-dawn': (state) => {
+    expectOutdoorsAlone(state);
+    expect(clockAt(state.time)).toMatchObject({ day: 1, hour: 5 });
+    const result = step(state, { type: 'rest' });
+    expect(result.ok && result.events).toContainEqual(expect.objectContaining({ type: 'dawn', day: 2 }));
+  },
+};
+
+const checks: Partial<Record<ScenarioId, (state: GameState) => void>> = {
+  ...people,
+  ...Object.fromEntries(
+    Object.keys(ROOMS).map((kind) => [
+      `room-${kind}`,
+      (state: GameState) => {
+        expect(state.encounter).toBeNull();
+        expect(visibleScene(state, 0)?.roomKind).toBe(kind);
+        const { position } = playerOf(state);
+        const near = state.contestants.filter((one) => one.id !== 0 && one.health > 0 && distance(one.position, position) <= 1);
+        expect(near).toEqual([]);
+      },
+    ]),
+  ),
+};
+
+/** Do something, whatever is going on. */
+function anyAction(state: GameState, turn: number): Action {
+  const choices = encounterChoices(state);
+  const others: Action[] = playerOf(state).location ? [{ type: 'leave' }] : [{ type: 'rest' }, { type: 'enter' }];
+  const actions = choices.length > 0 ? choices : others;
+  return actions[turn % actions.length] as Action;
+}
+
+describe('scenarios', () => {
+  it('are all listed once and all checked here', () => {
+    const ids = SCENARIOS.map(({ id }) => id);
+    expect(new Set(ids)).toEqual(new Set(Object.keys(checks)));
+    expect(new Set(SCENARIOS.map(({ label }) => label)).size).toBe(ids.length);
+    expect(ids.every(isScenario)).toBe(true);
+    for (const value of ['nowhere', 'toString', '', null, 1]) expect(isScenario(value)).toBe(false);
+  });
+
+  it.each(SCENARIOS)('$id starts as it says, on any island', { timeout: 60_000 }, ({ id }) => {
+    for (const { seed, options } of RUNS) {
+      const state = deepFreeze(createGame(seed, { ...options, scenario: id }));
+      const player = playerOf(state);
+      expect(state).toMatchObject({ seed, playerId: 0, outcome: null, sightings: [] });
+      expect(state).toStrictEqual(roundTrip(state));
+      expect(nextActor(state)).toBe(0);
+      expect(player.departsAt).toBeLessThanOrEqual(state.time);
+      expect(isInAnnouncedZone(state, player.position)).toBe(false);
+      for (const one of state.contestants) expect(isWalkable(terrainAt(state.map, one.position))).toBe(true);
+      expect(state.sites.map((site) => site.id)).toEqual(range(state.sites.length));
+      checks[id]?.(state);
+    }
+  });
+
+  it.each(SCENARIOS)('$id plays back exactly from a replay', { timeout: 60_000 }, ({ id }) => {
+    const options = { contestants: 12, scenario: id };
+    let state = createGame(5, options);
+    let replay = startReplay({ commit: 'a', isDirty: false }, 5, options, state);
+    for (let turn = 0; turn < 12 && state.outcome === null; turn++) {
+      const action = anyAction(state, turn);
+      state = accept(step(state, action));
+      replay = recordAction(replay, action, state);
+    }
+    const parsed = parseReplay(JSON.stringify(replay));
+    if (!parsed.ok) throw new Error(parsed.error);
+    expect(parsed.replay.options).toEqual(options);
+    const playback = playReplay(parsed.replay);
+    expect(playback.divergence).toBeNull();
+    expect(playback.state).toStrictEqual(state);
+  });
+
+  it('need someone else, if they are about someone', () => {
+    expect(() => createGame(1, { contestants: 1, scenario: 'meet-wary' })).toThrow(RangeError);
+    expect(() => createGame(1, { scenario: 'nowhere' as ScenarioId })).toThrow('Unknown scenario: "nowhere"');
+    expect(playerOf(createGame(1, { contestants: 1, scenario: 'night' })).location).toBeNull();
+  });
+
+  it('find every room, even on islands that were made without it', { timeout: 60_000 }, () => {
+    const added = range(40).map((seed) => {
+      const state = createGame(seed, { contestants: 1, scenario: 'room-ward' });
+      expect(visibleScene(state, 0)?.roomKind).toBe('ward');
+      return state.sites.length - createGame(seed, { contestants: 1 }).sites.length;
+    });
+    expect(added.some((count) => count > 0)).toBe(true);
+    expect(added.filter((count) => count === 0).length).toBeGreaterThan(20);
+  });
+});

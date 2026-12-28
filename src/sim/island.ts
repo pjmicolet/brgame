@@ -200,7 +200,8 @@ function placeSites(rng: Rng, shuffledTiles: readonly number[], base: Position):
 
 type StockedKind = Exclude<SiteKind, 'base'>;
 
-function stock(rng: Rng, kind: StockedKind): Item[] {
+/** What someone finds in a site that was never touched. */
+export function stock(rng: Rng, kind: StockedKind): Item[] {
   const { lotItems, lotFoodPercent, cacheItems, foodItems } = CONFIG.sites;
   const range = { lot: lotItems, cache: cacheItems, food: foodItems }[kind];
   const count = range.min + nextInt(rng, range.max - range.min + 1);

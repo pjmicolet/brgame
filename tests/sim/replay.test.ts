@@ -185,6 +185,12 @@ suite('reading a replay', () => {
     expect(parsed({ ...replay, ui: undefined }).ui).toBeNull();
   });
 
+  it('keeps the options as they were, with or without a scenario', () => {
+    for (const options of [{}, { contestants: 3 }, { scenario: 'night' }, { contestants: 3, scenario: 'night' }]) {
+      expect(parsed({ ...replay, options }).options).toStrictEqual(options);
+    }
+  });
+
   it('accepts actions it does not know, as they may be newer or older', () => {
     const action = { type: 'negotiate', with: 3, tone: 'calm' };
     expect(parsed({ ...replay, actions: [action, SCAN] }).actions[0]).toEqual(action);
@@ -200,6 +206,9 @@ suite('reading a replay', () => {
     ['too many contestants', { ...replay, options: { contestants: 1e9 } }, 'Bad options.contestants'],
     ['no contestants', { ...replay, options: { contestants: 0 } }, 'Bad options.contestants'],
     ['an unknown option', { ...replay, options: { hard: true } }, 'Unknown option: "hard"'],
+    ['an unknown scenario', { ...replay, options: { scenario: 'nowhere' } }, 'Unknown scenario: "nowhere"'],
+    ['a scenario that is not a name', { ...replay, options: { scenario: 3 } }, 'Unknown scenario: 3'],
+    ['a scenario without the people for it', { ...replay, options: { contestants: 1, scenario: 'meet-wary' } }, 'needs more than one'],
     ['no actions', { ...replay, actions: undefined }, 'Bad actions: missing'],
     ['an action without a type', { ...replay, actions: [REST, {}] }, 'Bad actions[1]'],
     ['an action with a structure in it', { ...replay, actions: [REST, { type: 'a', b: {} }] }, 'Bad actions[1]'],

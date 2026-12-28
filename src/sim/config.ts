@@ -705,6 +705,22 @@ export const CONFIG = {
     /** Placeholder: the player's value for every stat. */
     stat: 5,
   },
+  /** Placeholder: the debug scenarios in scenarios.ts. */
+  scenarios: {
+    /** Hours after the start of the run. */
+    dayHours: 8,
+    nightHours: 16,
+    asleepHours: 20,
+    /** How long before the dawn of day 2, and how long the player has been up by then. */
+    beforeDawnMinutes: 10,
+    beforeDawnAwakeHours: 2,
+    /** How long the player has slept when they are attacked. */
+    sleptHours: 3,
+    /** How long someone who has not noticed the player has been busy. */
+    busyMinutes: 20,
+    /** Tries to get two people to notice each other in the way that was asked for. */
+    attempts: 2000,
+  },
   replay: {
     /** Placeholder: a replay file that asks for more contestants than this is refused. */
     maxContestants: 200,

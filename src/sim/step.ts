@@ -72,7 +72,7 @@ export function playNpcs(state: GameState): { state: GameState; events: GameEven
 }
 
 /** Everything that changes during a turn is replaced rather than edited, except these lists. */
-function copyState(state: GameState): DraftState {
+export function copyState(state: GameState): DraftState {
   return {
     ...state,
     rng: { ...state.rng },

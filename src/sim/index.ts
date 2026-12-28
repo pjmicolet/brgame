@@ -20,6 +20,7 @@ export {
   type Replay,
 } from './replay.ts';
 export { isValidSeed } from './rng.ts';
+export { isScenario, SCENARIOS, type ScenarioId } from './scenarios.ts';
 export { visibleSites } from './knowledge.ts';
 export { visibleScene } from './places.ts';
 export { nextActor, step, takeTurn } from './step.ts';

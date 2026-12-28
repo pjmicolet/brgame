@@ -2,6 +2,7 @@ import { CONFIG } from './config.ts';
 import { fingerprint } from './fingerprint.ts';
 import { createGame, type GameOptions } from './game.ts';
 import { isValidSeed } from './rng.ts';
+import { checkScenario, isScenario } from './scenarios.ts';
 import { step } from './step.ts';
 import type { Action, GameEvent, GameState, RejectionReason } from './types.ts';
 
@@ -200,17 +201,18 @@ function readBuild(build: unknown): Build {
 
 function readOptions(options: unknown): GameOptions {
   demand(isObject(options), `Bad options: ${show(options)}`);
-  const unknown = Object.keys(options).find((key) => key !== 'contestants');
+  const unknown = Object.keys(options).find((key) => key !== 'contestants' && key !== 'scenario');
   demand(unknown === undefined, `Unknown option: ${show(unknown)}`);
-  const { contestants } = options;
-  if (contestants === undefined) return {};
+  const { contestants, scenario } = options;
   const { maxContestants } = CONFIG.replay;
-  const isCount = typeof contestants === 'number' && Number.isInteger(contestants);
-  demand(
-    isCount && contestants >= 1 && contestants <= maxContestants,
-    `Bad options.contestants: ${show(contestants)}`,
-  );
-  return { contestants };
+  const isCount = (value: unknown): value is number | undefined =>
+    value === undefined ||
+    (typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= maxContestants);
+  demand(isCount(contestants), `Bad options.contestants: ${show(contestants)}`);
+  demand(scenario === undefined || isScenario(scenario), `Unknown scenario: ${show(scenario)}`);
+  const problem = scenario === undefined ? null : checkScenario(scenario, contestants);
+  demand(problem === null, problem ?? '');
+  return { ...(contestants !== undefined && { contestants }), ...(scenario !== undefined && { scenario }) };
 }
 
 /** An action has a type, and otherwise only simple values. */

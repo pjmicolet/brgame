@@ -8,6 +8,7 @@ import { createPasts } from './pasts.ts';
 import { createMind } from './npc.ts';
 import { createRng, RNG_STREAM, shuffle } from './rng.ts';
 import { playNpcs } from './step.ts';
+import { checkScenario, setScene, type ScenarioId } from './scenarios.ts';
 import { drawZones, permanentZones } from './zones.ts';
 import type { Contestant, ContestantId, GameState, Past, Position } from './types.ts';
 
@@ -41,6 +42,8 @@ export function createContestant(id: ContestantId, position: Position): Contesta
 export interface GameOptions {
   /** How many contestants to create, the player included. */
   contestants?: number;
+  /** Start in a certain situation instead of at the beginning, for trying things out. See `SCENARIOS`. */
+  scenario?: ScenarioId;
 }
 
 /**
@@ -48,14 +51,18 @@ export interface GameOptions {
  * sent out of the base, and whoever left before them has already been on the move.
  */
 export function createGame(seed: number, options: GameOptions = {}): GameState {
-  return playNpcs(setUpGame(seed, options)).state;
+  const { scenario } = options;
+  if (scenario === undefined) return playNpcs(setUpGame(seed, options)).state;
+  const problem = checkScenario(scenario, options.contestants);
+  if (problem !== null) throw new RangeError(problem);
+  return setScene(setUpGame(seed, options), scenario);
 }
 
 /**
  * Play a whole run without anyone at the controls: the player is an NPC like the others, and the
  * run goes on without them if they die. Normal play never does this.
  */
-export function simulateGame(seed: number, options: GameOptions = {}): GameState {
+export function simulateGame(seed: number, options: Pick<GameOptions, 'contestants'> = {}): GameState {
   const start = setUpGame(seed, options);
   const rng = createRng(seed, RNG_STREAM.spectator);
   const contestants = start.contestants.map((c) => {

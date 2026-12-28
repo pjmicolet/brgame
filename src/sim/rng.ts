@@ -22,6 +22,7 @@ export const RNG_STREAM = {
   wildFood: 8,
   impressions: 9,
   pasts: 10,
+  scenarios: 11,
 } as const;
 
 const WARM_UP_ROUNDS = 15;

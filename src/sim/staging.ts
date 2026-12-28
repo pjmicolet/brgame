@@ -1,0 +1,241 @@
+import { actionCost, interrupt } from './actions.ts';
+import { hoursToTicks } from './clock.ts';
+import { hasDeparted, isAlive } from './condition.ts';
+import { CONFIG } from './config.ts';
+import { updateContacts } from './contacts.ts';
+import type { Character } from './character.ts';
+import { npcOf, type Npc } from './factors.ts';
+import type { IndoorRoomKind } from './furniture.ts';
+import { neighbours, tilesWhere, toPosition } from './grid.ts';
+import { groupOf, separate } from './groups.ts';
+import { stock } from './island.ts';
+import { createItem } from './items.ts';
+import { distance, isWalkable, siteAt, terrainAt } from './map.ts';
+import { createPasts } from './pasts.ts';
+import { describePlace, placeOfSite } from './places.ts';
+import { deriveRng, nextInt, RNG_STREAM, shuffle, type Rng } from './rng.ts';
+import { impress } from './social.ts';
+import { copyState, playNpcs } from './step.ts';
+import type {
+  Action,
+  Contestant,
+  ContestantId,
+  DraftState,
+  GameState,
+  Item,
+  ItemType,
+  Past,
+  Position,
+  Site,
+} from './types.ts';
+import { isInAnnouncedZone } from './zones.ts';
+import { isAtBase } from './violence.ts';
+
+/**
+ * Tools to set up the situations in scenarios.ts. They only decide who is where, in what shape and
+ * of what character. Everything that then happens between people follows from the ordinary rules.
+ */
+
+const RULES = CONFIG.scenarios;
+
+export const playerIn = (state: GameState): Contestant => state.contestants[state.playerId] as Contestant;
+
+const change = (draft: DraftState, id: ContestantId, changes: Partial<Contestant>): void => {
+  draft.contestants[id] = { ...(draft.contestants[id] as Contestant), ...changes };
+};
+
+/**
+ * Let everyone else live through the first hours of the run. The player sits them out in a corner
+ * of the sea, where nobody can meet them, and has eaten when an NPC would have. Only for day 1.
+ */
+export function letTimePass(start: GameState, hours: number, awakeHours: number): DraftState {
+  const until = hoursToTicks(hours);
+  const waiting = copyState(start);
+  const { departsAt } = playerIn(start);
+  change(waiting, start.playerId, {
+    departsAt: Math.min(departsAt, until),
+    position: { x: 0, y: 0 },
+    activity: { action: { type: 'rest' }, startedAt: 0, endsAt: until },
+  });
+  const draft = copyState(playNpcs(waiting).state);
+
+  const { items, nourishedUntil } = playerIn(draft);
+  const isFed = nourishedUntil - until > hoursToTicks(CONFIG.npc.eatWhenHoursLeft);
+  const eaten = isFed ? -1 : items.findIndex(({ kind }) => kind === 'food');
+  change(draft, draft.playerId, {
+    fatigue: hoursToTicks(awakeHours),
+    items: items.filter((_, i) => i !== eaten),
+    nourishedUntil: eaten < 0 ? nourishedUntil : nourishedUntil + hoursToTicks(CONFIG.hunger.hoursPerFood),
+  });
+  return draft;
+}
+
+/** Put the player outdoors, away from everyone. */
+export function standOutside(draft: DraftState, rng: Rng): void {
+  change(draft, draft.playerId, { position: quietest(draft, rng, openGround(draft)) });
+}
+
+const openGround = ({ map, sites }: GameState): Position[] =>
+  tilesWhere((tile) => isWalkable(terrainAt(map, toPosition(tile))))
+    .map(toPosition)
+    .filter((position) => siteAt(sites, position) === null);
+
+/** One of these positions with nobody around, or else the one furthest from anyone. Never where it is about to close. */
+function quietest(draft: DraftState, rng: Rng, positions: readonly Position[]): Position {
+  const others = draft.contestants.filter((one) => one.id !== draft.playerId && isAlive(one));
+  // Beyond a certain distance it makes no difference.
+  const roomAround = (position: Position) =>
+    Math.min(CONFIG.contact.endDistance + 1, ...others.map((other) => distance(other.position, position)));
+  const safe = positions
+    .filter((position) => !isInAnnouncedZone(draft, position) && !isAtBase(draft, position))
+    .map((position) => ({ position, room: roomAround(position) }));
+  const most = Math.max(...safe.map(({ room }) => room));
+  const best = safe.filter(({ room }) => room === most);
+  return (best[nextInt(rng, best.length)] as { position: Position }).position;
+}
+
+const roomOf = (state: GameState, site: Site, kind: IndoorRoomKind): number =>
+  site.kind === 'lot' ? describePlace(state, placeOfSite(site)).rooms.findIndex((room) => room.kind === kind) : -1;
+
+const buildingsWith = (state: GameState, kind: IndoorRoomKind): Site[] =>
+  state.sites.filter((site) => roomOf(state, site, kind) >= 0 && !isInAnnouncedZone(state, site.position));
+
+/** Not every island has every room. Before anyone sets out, add buildings until one of them has it. */
+export function buildUntilThereIs(draft: DraftState, rng: Rng, kind: IndoorRoomKind): void {
+  while (buildingsWith(draft, kind).length === 0) {
+    const position = quietest(draft, rng, openGround(draft));
+    draft.sites.push({ id: draft.sites.length, kind: 'lot', position, items: stock(rng, 'lot') });
+  }
+}
+
+/** Put the player in a room of this kind, with the building to themselves. */
+export function standInRoom(draft: DraftState, rng: Rng, kind: IndoorRoomKind): void {
+  const buildings = buildingsWith(draft, kind);
+  const position = quietest(draft, rng, buildings.map((site) => site.position));
+  const site = siteAt(buildings, position) as Site;
+  const location = { place: placeOfSite(site), room: roomOf(draft, site, kind) };
+  change(draft, draft.playerId, { position, location });
+
+  const isInTheWay = (one: Contestant) =>
+    one.id !== draft.playerId && isAlive(one) && distance(one.position, position) <= CONFIG.contact.distance;
+  const crowd = draft.contestants.filter(isInTheWay);
+  if (crowd.length === 0) return;
+  const elsewhere = quietest(draft, rng, openGround(draft));
+  for (const { id } of crowd) bring(draft, id, elsewhere);
+}
+
+/** Move an NPC, who stops what they were doing. */
+function bring(draft: DraftState, id: ContestantId, position: Position): void {
+  const { contestant } = interrupt(draft.contestants[id] as Contestant, draft.time);
+  const mind = contestant.mind && { ...contestant.mind, route: '', inClosingArea: false };
+  draft.contestants[id] = { ...contestant, mind, position, location: null };
+  draft.meetings = draft.meetings.filter(({ between: [a, b] }) => {
+    if (a !== id && b !== id) return true;
+    const other = draft.contestants[a === id ? b : a] as Contestant;
+    return distance(other.position, position) <= CONFIG.contact.endDistance;
+  });
+}
+
+export interface Meeting {
+  /** Whether someone is right for it, standing next to the player and with a first impression of them. */
+  suits: (state: GameState, stranger: Npc) => boolean;
+  /** If nobody is, someone gets the first of these characters that makes them so. */
+  characters: readonly Pick<Character, 'traits' | 'value' | 'goal'>[];
+  /** What the encounter has to look like. Chance decides who notices whom, so it may take a few tries. */
+  isRight: (state: GameState) => boolean;
+  /** Health of the stranger, as a percentage. As it is if left out. */
+  healthPercent?: number;
+  /** Given to the player, unless they have one. */
+  playerNeeds?: ItemType;
+  /** Given to the stranger, unless they have something of the same kind. */
+  strangerNeeds?: ItemType;
+  /** What the stranger is in the middle of, in which case it is the player who comes along. */
+  strangerDoes?: Action;
+  /** How long the player has been asleep. */
+  sleptHours?: number;
+}
+
+/** Bring the player and a stranger together outdoors. Returns the state as they meet. */
+export function meetStranger(draft: DraftState, rng: Rng, meeting: Meeting): DraftState {
+  const { playerId } = draft;
+  standOutside(draft, rng);
+  const { playerNeeds } = meeting;
+  if (playerNeeds) provide(draft, playerId, playerNeeds, ({ type }) => type === playerNeeds);
+  if (meeting.sleptHours !== undefined) {
+    const action = { type: 'sleep', hours: CONFIG.sleep.collapseHours } as const;
+    begin(draft, playerId, action, hoursToTicks(meeting.sleptHours));
+  }
+  const { staged, id } = castStranger(draft, rng, meeting);
+  const arriving = meeting.strangerDoes ? playerId : id;
+  for (let i = 0; i < RULES.attempts; i++) {
+    const attempt = copyState(staged);
+    attempt.rng = deriveRng(draft.seed, RNG_STREAM.scenarios, 1, i);
+    updateContacts(attempt, arriving);
+    const { encounter, sightings } = attempt;
+    if (encounter?.other === id && sightings.length === 0 && meeting.isRight(attempt)) return attempt;
+  }
+  throw new Error(`Seed ${draft.seed}: the player and contestant ${id} never met as they should`);
+}
+
+/** Find someone who suits, or else make someone suit. */
+function castStranger(draft: DraftState, rng: Rng, meeting: Meeting): { staged: DraftState; id: ContestantId } {
+  const people = draft.contestants
+    .filter((one) => one.mind && isAlive(one) && hasDeparted(one, draft.time))
+    .map(({ id }) => id);
+  shuffle(rng, people);
+  // Better not to take anyone away from their company.
+  people.sort((a, b) => Number(groupOf(draft, a) !== null) - Number(groupOf(draft, b) !== null));
+  const { x, y } = playerIn(draft).position;
+  const beside = neighbours(y * draft.map.width + x)
+    .map(toPosition)
+    .filter((position) => isWalkable(terrainAt(draft.map, position)));
+  const position = beside[nextInt(rng, beside.length)] as Position;
+
+  for (const character of [null, ...meeting.characters]) {
+    for (const id of people) {
+      const staged = copyState(draft);
+      if (character) giveCharacter(staged, id, character);
+      placeStranger(staged, id, position, meeting);
+      // What they make of the player depends on who they are, so this comes last.
+      impress(staged, id, draft.playerId);
+      if (meeting.suits(staged, npcOf(staged, id) as Npc)) return { staged, id };
+    }
+  }
+  throw new Error(`Seed ${draft.seed}: nobody can be made to suit the scenario`);
+}
+
+function placeStranger(draft: DraftState, id: ContestantId, position: Position, meeting: Meeting): void {
+  const { healthPercent, strangerNeeds, strangerDoes } = meeting;
+  separate(draft, id);
+  bring(draft, id, position);
+  if (healthPercent !== undefined) {
+    const { maxHealth } = draft.contestants[id] as Contestant;
+    change(draft, id, { health: Math.max(1, Math.round((maxHealth * healthPercent) / 100)) });
+  }
+  if (strangerNeeds) {
+    const { kind } = createItem(strangerNeeds);
+    provide(draft, id, strangerNeeds, (item) => item.kind === kind);
+  }
+  if (strangerDoes) begin(draft, id, strangerDoes, hoursToTicks(RULES.busyMinutes / 60));
+}
+
+/** Have someone be in the middle of something for a while already. */
+function begin(draft: DraftState, id: ContestantId, action: Action, since: number): void {
+  const startedAt = draft.time - since;
+  const endsAt = startedAt + actionCost(draft.contestants[id] as Contestant, action);
+  change(draft, id, { activity: { action, startedAt, endsAt } });
+}
+
+function provide(draft: DraftState, id: ContestantId, type: ItemType, isEnough: (item: Item) => boolean): void {
+  const { items } = draft.contestants[id] as Contestant;
+  if (!items.some(isEnough)) change(draft, id, { items: [...items, createItem(type)] });
+}
+
+/** Make someone a different person, with a past to match. */
+function giveCharacter(draft: DraftState, id: ContestantId, character: Meeting['characters'][number]): void {
+  const npc = npcOf(draft, id) as Npc;
+  const rng = deriveRng(draft.seed, RNG_STREAM.scenarios, 2, id);
+  const [past] = createPasts(rng, [{ ...npc, ties: [] }], [{ ...character, feelings: [] }]) as [Past];
+  const { job, home } = npc.mind.past;
+  change(draft, id, { mind: { ...npc.mind, ...character, past: { ...past, job, home } } });
+}
