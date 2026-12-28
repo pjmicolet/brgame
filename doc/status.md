@@ -68,7 +68,7 @@ The user chose to get a playable version first and tighten it after playing.
 2. **Now:** the tasks in `doc/milestones/people.md`. Done: P1, P2 (`?debug`), P3, P5, P5b, P6, P7. P8 (companions in fights,
    rules only) is done too. P9, its screen, is done too. P10 waits for the user to say which rooms look messiest. P4 waits for the first sprite: the user is learning Pixelorama and draws the
    people at 64x64 (`art/people/`).
-   **Now: design the large places and their story with the user.** Build nothing for it before they agree.
+   **Next: the hospital**, tasks in `doc/milestones/hospital.md`. H1 starts once the fixes from the fifth game are committed.
    Small sim requests: someone who joins gives their name; say whether a body was a companion's and how many are left; an
    event when a companion's plea leads to an offer, and when the player accepts peace with one person.
    Run full test suites one at a time: two at once make tests time out. Recordings from before P5 (`80916d3`) and P6

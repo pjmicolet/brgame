@@ -240,12 +240,34 @@ Agreed with the user on 28 December 2026. It gives a playthrough something to st
 - Going in should feel too frightening without preparation. It leans towards fighting, alone or with others, and is possible
   either way.
 - The player can tell how dangerous it is well before being in danger.
+- The soldiers never leave the harbour, so it is a danger the player chooses to go to.
+
+### The hospital (first to be built)
+
+- One on each island, large, seen from afar. Corridors join the rooms, on a ground floor and in a basement.
+- A gamble: really good loot, or nothing at all. The signs are honest for whoever looks closely.
+- People are more likely to be met here than elsewhere, above all those who are hurt.
+- Its rooms are laid out by hand, with small differences between runs, so that they look right.
+- Someone who only wants medicine can take it and leave without noticing the trail.
+
+| Room | What is there |
+|---|---|
+| Entrance hall | A barricade, built from the inside |
+| Waiting room | Signs of who came through lately |
+| Ward | Beds with names from the last game. Perhaps someone hurt who needs help |
+| Pharmacy (locked) | The best medicine on the island, if nobody was first |
+| X-ray room | A picture that shows the inside of a collar |
+| Operating theatre (dark) | Fine tools, and signs that someone worked on a collar here |
+| Records (locked) | The dead of the last game, with one name missing |
+| Mortuary (basement, dark) | Numbered drawers. One is empty but for an opened collar and a miner's lamp tag, which leads to the mine |
 
 ## Escape (milestone 4)
 
 Two halves, each solvable by exploring, by skill, or by recruiting the right person.
 
 - **Collar**: find the schematic, a toolkit, and one component per collar. A failed attempt gives a warning; a second failure detonates it.
+- **Disarming raises an alert.** Guards are sent after whoever did it, and can chase them. These are not the soldiers of the
+  harbour. How they find people, and how to shake them off, is still to be designed.
 - **Disarmed collar**: kill zones no longer affect you, and the system records you as dead. Your name is read out at dawn, and people who knew you react.
 - **Boat**: at the guarded harbour. Needs fuel, a battery and a repair.
 - Leaving with a live collar is fatal. The boat has 3 seats (tune), so a larger group must choose.
