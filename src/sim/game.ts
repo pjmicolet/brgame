@@ -86,6 +86,7 @@ export function setUpGame(seed: number, options: GameOptions = {}): GameState {
     contestants: createContestants(seed, count, start),
     zones: { active: [], announced },
     contacts: [],
+    fights: [],
     meetings: [],
     groups: [],
     encounter: null,

@@ -2,9 +2,12 @@ import { createCharacter } from '../src/sim/character.ts';
 import {
   createGame,
   encounterChoices,
+  encounterView,
   step,
   type Action,
+  type Contestant,
   type EncounterAction,
+  type EncounterView,
   type GameEvent,
   type GameState,
   type Mind,
@@ -27,6 +30,31 @@ export interface PlayedStep {
 
 /** Anything goes, so that everything gets tried. */
 export const randomPolicy: Policy = (_, choices, rng) => choices[nextInt(rng, choices.length)] as EncounterAction;
+
+const pick = (choices: readonly EncounterAction[], ...types: EncounterAction['type'][]): EncounterAction => {
+  const wanted = types.map((type) => choices.find((choice) => choice.type === type)).find((choice) => choice);
+  return wanted ?? (choices[0] as EncounterAction);
+};
+
+/** Looks first, talks to people, never starts a fight, and gets out of one when badly hurt. */
+export const carefulPolicy: Policy = (state, choices, rng) => {
+  const view = encounterView(state) as EncounterView;
+  const { health, maxHealth } = state.contestants[state.playerId] as Contestant;
+  const isHurt = health * 2 < maxHealth;
+  switch (view.stage) {
+    case 'spotted':
+      if (view.doing === 'sleeping' || isHurt) return pick(choices, 'slip-away');
+      return pick(choices, 'watch', nextInt(rng, 2) === 0 ? 'approach' : 'hide');
+    case 'face-off':
+      return pick(choices, isHurt ? 'flee' : 'talk');
+    case 'talk':
+      return pick(choices, 'ask-name', 'ask-seen', 'walk-away');
+    case 'fight':
+      return pick(choices, 'accept-truce', isHurt ? 'flee' : 'attack');
+    case 'spoils':
+      return pick(choices, 'take', 'walk-away');
+  }
+};
 
 export interface PlayOptions {
   contestants?: number;

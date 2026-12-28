@@ -80,11 +80,14 @@ export function updateContacts(draft: DraftState, id: ContestantId, isLeavingBas
   draft.meetings = meetings;
   for (const { between, aware } of met) {
     const [a, b] = between;
+    // An earlier one may have ended in a fight.
+    if (!canSee(draft, draft.contestants[a] as Contestant, draft.contestants[b] as Contestant)) continue;
+    if (![a, b].every((one) => isAlive(draft.contestants[one] as Contestant))) continue;
     if (isInteractive(draft) && between.includes(draft.playerId)) {
       events.push(...meetPlayer(draft, a === draft.playerId ? b : a));
     } else if (![a, b].some((one) => one === draft.encounter?.other)) {
       // Whoever is facing the player has no eyes for anyone else.
-      meet(draft, between, aware);
+      events.push(...meet(draft, between, aware));
     }
   }
   return events;

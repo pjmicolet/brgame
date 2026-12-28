@@ -140,7 +140,8 @@ export function rethinkGoal(
   const { avengeFromBold, repayFromLoyal } = RULES;
   const reason: Reason = { type: 'memory', memory: kind, of: who, time: draft.time };
   const { bold, loyal } = mind.traits;
-  if (kind === 'stole-food' && bold >= avengeFromBold && mind.value !== 'no-killing') {
+  const isWrong = kind === 'stole-food' || kind === 'killed-companion';
+  if (isWrong && bold >= avengeFromBold && mind.value !== 'no-killing') {
     changeGoal(draft, id, { kind: 'score', target: who }, [reason]);
   }
   if (kind === 'gave-last-food' && loyal >= repayFromLoyal) {

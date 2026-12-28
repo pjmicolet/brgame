@@ -55,16 +55,18 @@ export function fromFeelings({ mind }: Npc, others: readonly Contestant[], now: 
 
 /** Only one can live. How much that presses on someone depends on who they are. */
 export function fromPressure({ mind }: Npc, now: number): Factor {
-  const { fromDay, most, ownLifePercent, noKillingPercent } = RULES.pressure;
+  const { fromDay, most } = RULES.pressure;
   const share = Math.max(0, clockAt(now).day - fromDay) / (CONFIG.run.days - fromDay);
+  return { points: most * share * nervesOf({ mind }), reason: because('days-running-out') };
+}
+
+/** How much someone lets time press on them. 1 is ordinary. */
+export function nervesOf({ mind }: Pick<Npc, 'mind'>): number {
+  const { ownLifePercent, noKillingPercent } = RULES.pressure;
   const value =
     mind.value === 'own-life' ? ownLifePercent : mind.value === 'no-killing' ? noKillingPercent : 100;
   const goal = RULES.goals[mind.goal.kind].pressurePercent;
-  const nerves = 150 - mind.traits.calm;
-  return {
-    points: (most * share * value * goal * nerves) / 1_000_000,
-    reason: because('days-running-out'),
-  };
+  return (value * goal * (150 - mind.traits.calm)) / 1_000_000;
 }
 
 export const isHungry = ({ nourishedUntil }: Contestant, now: number): boolean =>

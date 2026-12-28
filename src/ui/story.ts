@@ -48,6 +48,7 @@ export interface Ending {
 const DEATHS: Readonly<Record<DeathCause, string>> = {
   'kill-zone': 'You were inside a danger zone, and your collar went off.',
   hunger: 'You had nothing left to live on. Hunger took you.',
+  killed: 'Someone on the island killed you.',
   detonation: 'The last day ended with more than one of you alive. Every collar went off.',
 };
 

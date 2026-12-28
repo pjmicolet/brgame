@@ -79,6 +79,7 @@ function copyState(state: GameState): DraftState {
     sites: [...state.sites],
     contestants: [...state.contestants],
     contacts: [...state.contacts],
+    fights: [...state.fights],
     history: [...state.history],
     traces: { ...state.traces },
   };
@@ -95,7 +96,8 @@ function act(
   const reason = checkTurn(draft, actor, action);
   if (reason !== null || actor === undefined) return reason ?? 'unknown-contestant';
   if (isEncounterAction(action)) {
-    events.push(...respond(draft, action));
+    const happened = respond(draft, action);
+    events.push(...happened, ...endIfDecided(draft, happened));
     advanceClock(draft, events);
     return null;
   }
@@ -144,9 +146,10 @@ function advanceClock(draft: DraftState, events: GameEvent[]): void {
 }
 
 function departures(draft: DraftState): GameEvent[] {
-  return draft.contestants
+  const events = draft.contestants
     .filter((contestant) => isAlive(contestant) && contestant.departsAt === draft.time)
-    .flatMap(({ id }) => [{ type: 'departed', contestantId: id }, ...updateContacts(draft, id, true)]);
+    .flatMap(({ id }): GameEvent[] => [{ type: 'departed', contestantId: id }, ...updateContacts(draft, id, true)]);
+  return [...events, ...endIfDecided(draft, events)];
 }
 
 /**

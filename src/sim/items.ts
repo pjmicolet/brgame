@@ -1,3 +1,4 @@
+import { CONFIG } from './config.ts';
 import { nextInt, type Rng } from './rng.ts';
 import type { ContestantId, Item, ItemKind, ItemType } from './types.ts';
 
@@ -23,7 +24,9 @@ const KINDS: Readonly<Record<ItemType, ItemKind>> = {
 
 /** `owner` is whose starting bag it came from. Things found on the island have none. */
 export function createItem(type: ItemType, owner: ContestantId | null = null): Item {
-  return { kind: KINDS[type], type, owner };
+  const { shots } = CONFIG.fighting;
+  const loaded = type === 'gun' || type === 'crossbow' ? { shots: shots[type] } : {};
+  return { kind: KINDS[type], type, ...loaded, owner };
 }
 
 export type Weighted<T> = readonly { type: T; weight: number }[];

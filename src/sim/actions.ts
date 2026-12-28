@@ -104,6 +104,10 @@ const ENCOUNTER_ACTIONS: Readonly<Record<EncounterAction['type'], true>> = {
   'give-food': true,
   'ask-food': true,
   'walk-away': true,
+  attack: true,
+  'use-weapon': true,
+  'accept-truce': true,
+  take: true,
 };
 
 /** An action that only makes sense towards someone. The value may come from anywhere. */

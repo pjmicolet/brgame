@@ -43,10 +43,12 @@ export type ItemType =
   | 'rope'
   | 'whistle';
 
-/** All food is worth the same. Weapons and tools have no effect yet. */
+/** All food is worth the same. Weapons matter in a fight. Tools have no effect yet. */
 export interface Item {
   kind: ItemKind;
   type: ItemType;
+  /** How often it can still be fired. Only guns and crossbows have this. */
+  shots?: number;
   /** Whose starting bag this came from. Null for things found on the island. */
   owner: ContestantId | null;
 }
@@ -219,15 +221,25 @@ export type EncounterAction =
   | { type: 'slip-away' }
   /** Walk up to them openly. */
   | { type: 'approach' }
-  /** Turn and go, although they have seen you. */
+  /** Turn and go, although they have seen you. Out of a fight, this can fail. */
   | { type: 'flee' }
+  /** In a fight: ask them to stop. */
   | { type: 'talk' }
+  /** Start a fight, or strike a blow in one. */
+  | { type: 'attack' }
+  /** Take a weapon you carry in hand, which costs a turn. Null is bare hands. */
+  | { type: 'use-weapon'; weapon: ItemType | null }
+  /** Stop fighting, as they have asked. */
+  | { type: 'accept-truce' }
+  /** Take one thing from someone you killed, by its index in `EncounterView.spoils`. */
+  | { type: 'take'; item: number }
   | { type: 'ask-name' }
   /** Ask what they have seen. */
   | { type: 'ask-seen' }
+  /** In a fight: to get them to stop. They only get it if they do. */
   | { type: 'give-food' }
   | { type: 'ask-food' }
-  /** End the conversation. */
+  /** End the conversation, or leave the body. */
   | { type: 'walk-away' };
 
 /** What a contestant is busy with. Its effects apply when it ends, so it can be interrupted. */
@@ -248,11 +260,14 @@ export interface Stats {
 /** A disarmed collar is not affected by kill zones or by the detonation at the end. */
 export type Collar = 'live' | 'disarmed';
 
-export type DeathCause = 'kill-zone' | 'detonation' | 'hunger';
+export type DeathCause = 'kill-zone' | 'detonation' | 'hunger' | 'killed';
 
 export interface Death {
   cause: DeathCause;
   time: Ticks;
+  /** For `killed`: by whom, and with what. Null is bare hands. */
+  by?: ContestantId;
+  weapon?: ItemType | null;
 }
 
 export type Sex = 'female' | 'male';
@@ -375,6 +390,12 @@ export type SocialKind =
   /** Left while they slept. */
   | 'slipped-away'
   | 'stole-food'
+  | 'attacked'
+  /** Attacked someone who was with them, or killed them. */
+  | 'attacked-companion'
+  | 'killed-companion'
+  /** Stopped fighting them when they could have gone on. */
+  | 'made-peace'
   /** `who` is dead. */
   | 'death';
 
@@ -423,7 +444,19 @@ export type Situation =
   /** `about` was not looking for the person they want to find. */
   | 'wanted-to-look'
   /** Nothing about them, or about `about`, spoke against it. */
-  | 'no-harm-in-it';
+  | 'no-harm-in-it'
+  /** `about` is weaker, by the look of them, or stronger. */
+  | 'easy-target'
+  | 'outmatched'
+  /** `about` is asleep. */
+  | 'asleep'
+  /** Badly hurt in a fight with `about`. */
+  | 'badly-hurt'
+  /** Never wanted this fight. */
+  | 'was-attacked'
+  /** `about` asked them to stop, and offered food or not. */
+  | 'talked-round'
+  | 'offered-food';
 
 export type Clash = Extract<Situation, `wanted-${string}`>;
 
@@ -442,7 +475,7 @@ export interface HistoryEntry {
   goal?: Goal;
   /** For `lost-hope`: what they turned to. */
   outlook?: Outlook;
-  /** For `found-weapon`. */
+  /** For `found-weapon`, and `killed` unless it was with bare hands. */
   item?: ItemType;
 }
 
@@ -478,13 +511,23 @@ export type DecisionKind =
   /** Would not talk to `with`, the player, and left. */
   | 'refused-talk'
   /** Would not answer a question of `with`, the player. */
-  | 'kept-quiet';
+  | 'kept-quiet'
+  | 'attacked'
+  /** Ran from a fight with `with`. */
+  | 'fled'
+  /** Asked `with` to stop fighting. */
+  | 'offered-peace'
+  /** Agreed to that. */
+  | 'made-peace';
 
 export type HappeningKind =
   /** Lost track of the group. */
   | 'lost'
   /** Died as part of a group. */
   | 'died'
+  | 'killed'
+  /** Fought `with` until neither could go on. */
+  | 'broke-off'
   /** Heard at dawn that `with`, whom they knew, is dead. */
   | 'heard-death'
   | SoloKind;
@@ -597,6 +640,43 @@ export interface Encounter {
   cameToTalk: boolean;
   /** Questions that have been asked. */
   asked: readonly Question[];
+  /** Null unless they are fighting. */
+  fight: Fight | null;
+}
+
+/** Two people fighting, who take turns. Attacker first in every pair. */
+export interface Fight {
+  between: readonly [ContestantId, ContestantId];
+  /** The attacker strikes the first blow, because the other did not see it coming. */
+  isSurprise: boolean;
+  /** Turns taken so far, by either. */
+  turns: number;
+  inHand: readonly [ItemType | null, ItemType | null];
+  /** Who has asked the other to stop already. NPCs only ask once. */
+  hasPleaded: readonly [boolean, boolean];
+  /** What the player has been offered to stop, until they do something else. */
+  offer: 'words' | 'food' | null;
+}
+
+export type FightEnd =
+  /** `by` killed the other. */
+  | 'death'
+  /** `by` got away. */
+  | 'flight'
+  /** `by` asked, and the other agreed. */
+  | 'truce'
+  /** Neither could go on. */
+  | 'broke-off';
+
+/** A fight that is over, between NPCs or with the player. */
+export interface FightRecord {
+  between: readonly [ContestantId, ContestantId];
+  position: Position;
+  time: Ticks;
+  isSurprise: boolean;
+  turns: number;
+  end: FightEnd;
+  by: ContestantId;
 }
 
 export type EncounterStage =
@@ -604,7 +684,10 @@ export type EncounterStage =
   | 'spotted'
   /** Both know of each other. */
   | 'face-off'
-  | 'talk';
+  | 'talk'
+  | 'fight'
+  /** They are dead, and the player can take what they carried. */
+  | 'spoils';
 
 export type Question = Extract<EncounterAction['type'], `ask-${string}`>;
 
@@ -643,17 +726,32 @@ export interface EncounterView extends Appearance {
   condition: 'unhurt' | 'hurt' | 'badly-hurt' | 'barely-standing' | null;
   /** Null as for `condition`. */
   weapon: ItemType | 'none' | null;
-  doing: 'walking' | 'searching' | 'resting' | 'eating' | 'sleeping' | 'facing-you';
+  doing: 'walking' | 'searching' | 'resting' | 'eating' | 'sleeping' | 'facing-you' | 'dead';
   /** Who is with them, as far as the player can see. */
   companions: readonly Appearance[];
   /** Null if they are on the same tile, or in the same room. */
   direction: Compass | null;
   /** Steps away. */
   distance: number;
+  /** Null unless they are fighting. Their weapon is in `weapon`. */
+  fight: {
+    /** From 1. */
+    round: number;
+    /** What the player has in hand. Null is bare hands. */
+    inHand: ItemType | null;
+    /** How often it can still be fired. Null for weapons that are not fired. */
+    shots: number | null;
+    /** They have asked the player to stop, with or without food in return. */
+    offer: 'words' | 'food' | null;
+  } | null;
+  /** What the dead person carried. Empty before then. */
+  spoils: readonly Item[];
 }
 
 /** What someone tells the player they have seen. Always true as far as they know. */
 export type Testimony =
+  /** Someone who attacked them or whoever was with them, and may have killed. */
+  | ({ kind: 'attacker'; hasKilled: boolean; time: Ticks } & Appearance)
   /** Someone they noticed, and where and when. */
   | ({ kind: 'person'; position: Position; time: Ticks } & Appearance)
   /** A building that they have been through. */
@@ -732,6 +830,8 @@ export interface GameState {
   zones: Zones;
   /** Every contact so far, oldest first. Not for the UI, which has the `contact` event. */
   contacts: readonly Contact[];
+  /** Every fight that is over, oldest first. Not for the UI before the run is over. */
+  fights: readonly FightRecord[];
   /** Not for the UI: it tells who noticed the player. */
   meetings: readonly Meeting[];
   /** Null while the player is free to go about their business. For the UI there is `encounterView`. */
@@ -754,6 +854,7 @@ export interface DraftState extends GameState {
   sites: Site[];
   contestants: Contestant[];
   contacts: Contact[];
+  fights: FightRecord[];
   history: HistoryEntry[];
   traces: Record<PlaceId, Trace>;
 }
@@ -824,7 +925,8 @@ export type ContestantEvent = { contestantId: ContestantId } & (
   | { type: 'slept' }
   /** Sleep cut short because the dawn announcement named the quadrant they are in. */
   | { type: 'woken'; cause: 'zone-announced' }
-  | { type: 'died'; cause: DeathCause }
+  /** `by` and `weapon` as in `Death`. */
+  | { type: 'died'; cause: DeathCause; by?: ContestantId; weapon?: ItemType | null }
   /**
    * The player noticed someone close by. Nothing tells the player when only the other did. Away
    * from the base an `encounter` follows, now or after the one that is going on.
@@ -832,8 +934,12 @@ export type ContestantEvent = { contestantId: ContestantId } & (
   | { type: 'contact'; otherId: ContestantId; position: Position }
   /** Someone cut short what the player was doing. Only the hours of a rest or sleep still count. */
   | { type: 'interrupted'; action: Action['type']; healed: number }
+  /** Someone fired a gun, out of sight. Null for the same tile. */
+  | { type: 'heard-shots'; direction: Compass | null; isNear: boolean }
   | EncounterEvent
 );
+
+type Side = 'you' | 'them';
 
 /** What happened between the player and `otherId`. */
 export type EncounterEvent = { otherId: ContestantId } & (
@@ -849,11 +955,33 @@ export type EncounterEvent = { otherId: ContestantId } & (
   | { type: 'gave-food'; food: Item }
   | { type: 'got-food'; food: Item }
   | { type: 'no-food-given'; why: 'has-none' | 'will-not-share' }
+  /** With surprise on their side, whoever attacked has struck already. A `struck` follows. */
+  | { type: 'fight-started'; by: Side; isSurprise: boolean }
+  | {
+      type: 'struck';
+      by: Side;
+      weapon: ItemType | null;
+      result: 'missed' | 'light' | 'solid' | 'heavy';
+      /** Health lost. Null if it was not the player's. */
+      damage: number | null;
+      /** That was the last shot. */
+      isEmpty: boolean;
+    }
+  | { type: 'changed-weapon'; by: Side; weapon: ItemType | null }
+  | { type: 'flee-failed'; by: Side }
+  /** Someone asked the other to stop. The player answers with `accept-truce`, or anything else to refuse. */
+  | { type: 'truce-offered'; by: Side; withFood: boolean }
+  /** They would not stop. */
+  | { type: 'truce-refused' }
+  | { type: 'you-killed'; weapon: ItemType | null }
+  | { type: 'took'; item: Item }
   /** The player can go on. Unless it was the player who left, the other person is still close. */
   | { type: 'encounter-over'; how: EncounterEnd }
 );
 
 export type EncounterStart =
+  /** A `fight-started` follows. */
+  | 'they-attacked'
   | 'you-noticed'
   | 'both-noticed'
   /** They walked up to the player, who had not noticed them. */
@@ -874,6 +1002,14 @@ export type EncounterEnd =
   | 'they-left'
   /** The end of a conversation. */
   | 'parted'
+  /** The player got out of a fight, or they did. */
+  | 'fled'
+  | 'they-fled'
+  | 'truce'
+  /** Neither could go on fighting. */
+  | 'broke-off'
+  /** The player has killed them, and is done with the body. */
+  | 'killed'
   | 'they-died';
 
 /** Something that happened during a step, for the UI to describe. In the order it happened. */

@@ -395,6 +395,7 @@ describe('open ground', () => {
       sites: [...game.sites],
       contestants: [...game.contestants],
       contacts: [],
+      fights: [],
       history: [],
       traces: { 'site:3': trace, 'tile:5000': trace, 'tile:5001': { ...trace, since: 1 } },
     };

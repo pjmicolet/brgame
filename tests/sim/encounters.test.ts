@@ -14,89 +14,26 @@ import {
   type EncounterAction,
   type GameEvent,
   type GameState,
-  type Mind,
   type Tie,
-  type Traits,
 } from '../../src/sim/index.ts';
 import { updateContacts } from '../../src/sim/contacts.ts';
 import { compassTo } from '../../src/sim/encounter-view.ts';
 import { weighAnswering, weighTalking } from '../../src/sim/encounters.ts';
 import { unite } from '../../src/sim/groups.ts';
-import { createMind } from '../../src/sim/npc.ts';
 import { meet } from '../../src/sim/social.ts';
-import { accept, deepFreeze, FOOD, NO_PAST, patchContestant, playerOf, roundTrip, soloGame, WEAPON, WELL_FED } from './helpers.ts';
-
-const HOUR = 3600;
-const HERE = { x: 40, y: 40 };
-const ORDINARY: Traits = { loyal: 50, generous: 50, bold: 50, calm: 50, trusting: 50, honest: 50 };
-type Changes = Partial<Omit<Contestant, 'mind'>> & { traits?: Partial<Traits>; mind?: Partial<Mind> };
-type Npc = Contestant & { mind: Mind };
-
-function person(id: ContestantId, { traits, mind, ...rest }: Changes = {}): Npc {
-  const goal = { kind: 'truth', target: null } as const;
-  const character = { traits: { ...ORDINARY, ...traits }, value: 'no-killing', goal, feelings: [] } as const;
-  const base = { ...createContestant(id, HERE), ...WELL_FED, name: { given: `Given${id}`, family: `Family${id}` } };
-  return {
-    ...base,
-    ...rest,
-    mind: { ...createMind(character, NO_PAST, 0), lingerUntil: 0, hasScattered: true, ...mind },
-  };
-}
+import { accept, deepFreeze, FOOD, patchContestant, playerOf, roundTrip, soloGame, WEAPON } from './helpers.ts';
+import {
+  arrive, ASLEEP, busy, GUARDED, HERE, HOUR, noticed, person, scene, stageOf, STILL, typesOf, until, type Changes, type Npc,
+} from './people.ts';
 
 const solo = soloGame(1);
-/** A meadow, with the player and others all in the same spot unless they say otherwise. */
-function scene(people: Npc[], player: Partial<Contestant> = {}): DraftState {
-  return {
-    ...solo,
-    rng: { ...solo.rng },
-    time: 2 * HOUR,
-    map: { ...solo.map, rows: solo.map.rows.map((row) => ','.repeat(row.length)) },
-    sites: [],
-    zones: { active: [], announced: [] },
-    contestants: [{ ...createContestant(0, HERE), ...WELL_FED, ...player }, ...people],
-    contacts: [],
-    history: [],
-    traces: {},
-  };
-}
-const MANY = 300;
-/** Will not talk to a stranger. */
-const GUARDED: Changes = { traits: { trusting: 5, honest: 10 }, items: [FOOD], mind: { goal: { kind: 'survive', target: null } } };
-const busy = (action: Action, startedAt = HOUR, endsAt = 9 * HOUR) => ({ activity: { action, startedAt, endsAt } });
-const ASLEEP = busy({ type: 'sleep', hours: 8 });
-/** Everyone else stays where they are for a long time. */
-const STILL = busy({ type: 'rest' });
-const typesOf = (events: readonly GameEvent[]) => events.map(({ type }) => type);
-const stageOf = ({ encounter }: GameState) => encounter?.stage ?? null;
-
-/** The first try, over different dice, in which the arrival of `id` goes a certain way. */
-function arrive(start: DraftState, id: ContestantId, test: (state: DraftState, events: GameEvent[]) => boolean) {
-  for (let i = 0; i < MANY; i++) {
-    const state: DraftState = { ...roundTrip(start), rng: { a: i, b: i * 7919, c: 5, d: 1 } };
-    const events = updateContacts(state, id);
-    if (test(state, events)) return { state: deepFreeze(state) as GameState, events };
-  }
-  throw new Error('Never happens');
-}
-const noticed = (...ids: ContestantId[]) => (state: DraftState) =>
-  state.contacts[0]?.noticedBy.join() === ids.join();
-
-/** The first try in which an action leads to a certain kind of event. */
-function until(start: GameState, action: EncounterAction, test: (state: GameState, events: GameEvent[]) => boolean) {
-  for (let i = 0; i < MANY; i++) {
-    const result = step({ ...start, rng: { a: i, b: i * 104729, c: 9, d: 1 } }, action);
-    if (!result.ok) throw new Error(result.reason);
-    if (test(result.state, result.events)) return result;
-  }
-  throw new Error('Never happens');
-}
 
 describe('noticing someone', () => {
   it('gives the player a choice at once, and nothing else is possible', () => {
     const { state, events } = arrive(scene([person(1, STILL)]), 0, noticed(0));
     expect(events).toMatchObject([{ type: 'contact' }, { type: 'encounter', otherId: 1, how: 'you-noticed' }]);
     expect(encounterChoices(state)).toEqual([
-      { type: 'watch' }, { type: 'hide' }, { type: 'slip-away' }, { type: 'approach' },
+      { type: 'watch' }, { type: 'hide' }, { type: 'slip-away' }, { type: 'approach' }, { type: 'attack' },
     ]);
     for (const action of [{ type: 'rest' }, { type: 'move', direction: 'north' }] as const) {
       expect(step(state, action)).toEqual({ ok: false, state, reason: 'in-encounter' });
@@ -112,7 +49,7 @@ describe('noticing someone', () => {
   it('is a face-off if both notice', () => {
     const { state, events } = arrive(scene([person(1, STILL)]), 0, noticed(0, 1));
     expect(events.at(-1)).toMatchObject({ type: 'encounter', how: 'both-noticed' });
-    expect(encounterChoices(state)).toEqual([{ type: 'talk' }, { type: 'flee' }]);
+    expect(encounterChoices(state)).toEqual([{ type: 'talk' }, { type: 'attack' }, { type: 'flee' }]);
     // They stop what they were doing.
     expect(state.contestants[1]?.activity).toBeNull();
   });
@@ -251,7 +188,7 @@ describe('talking', () => {
   /** A conversation with someone who has just agreed to it. */
   function chat(changes: Changes, player: Partial<Contestant> = {}, setUp: (draft: DraftState) => void = () => {}) {
     const draft = scene([person(1, changes)], player);
-    draft.encounter = { other: 1, stage: 'talk', isWatched: false, cameToTalk: false, asked: [] };
+    draft.encounter = { other: 1, stage: 'talk', isWatched: false, cameToTalk: false, asked: [], fight: null };
     setUp(draft);
     return deepFreeze(draft) as GameState;
   }
@@ -349,10 +286,10 @@ describe('what the player can make out', () => {
     ];
     const draft = scene(others);
     unite(draft, [1, 2, 3]);
-    draft.encounter = { other: 1, stage: 'face-off', isWatched: false, cameToTalk: false, asked: [] };
+    draft.encounter = { other: 1, stage: 'face-off', isWatched: false, cameToTalk: false, asked: [], fight: null };
     expect(encounterView(draft)).toEqual({
       stage: 'face-off', otherId: 1, sex: 'male', apparentAge: 30, name: null, hasMet: false, condition: 'badly-hurt',
-      weapon: 'bat', doing: 'facing-you', companions: [{ sex: 'female', apparentAge: 70 }], direction: 'east', distance: 1,
+      weapon: 'bat', doing: 'facing-you', companions: [{ sex: 'female', apparentAge: 70 }], direction: 'east', distance: 1, fight: null, spoils: [],
     });
   });
 

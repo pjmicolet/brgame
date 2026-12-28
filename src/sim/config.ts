@@ -273,6 +273,115 @@ export const CONFIG = {
       placesFromGenerous: 55,
     },
   },
+  /** Placeholder: everything about fighting. Two people take turns, one move each. */
+  fighting: {
+    /** What a gun or crossbow is loaded with. There is no way to get more. */
+    shots: { gun: 5, crossbow: 4 },
+    /** Chance to hit in percent, and health lost, for someone of ordinary skill. */
+    weapons: {
+      gun: { hit: 72, damage: 44 },
+      crossbow: { hit: 64, damage: 37 },
+      axe: { hit: 60, damage: 33 },
+      sickle: { hit: 66, damage: 27 },
+      knife: { hit: 70, damage: 25 },
+      bat: { hit: 70, damage: 23 },
+      'frying-pan': { hit: 68, damage: 18 },
+      fork: { hit: 70, damage: 16 },
+      'pot-lid': { hit: 66, damage: 13 },
+    },
+    bareHands: { hit: 68, damage: 11 },
+    /** A gun or crossbow with nothing left to fire. */
+    empty: { hit: 62, damage: 12 },
+    /** Damage varies this much either way. */
+    spreadPercent: 30,
+    /** What each point of Fighting above 5 adds, and each below takes away. */
+    hitPerSkill: 3,
+    damagePercentPerSkill: 5,
+    /** What someone loses at the most hurt and tired. Both together at most double it. */
+    slowedHit: 20,
+    slowedDamagePercent: 25,
+    /** For the blow that nobody saw coming. */
+    surpriseHit: 20,
+    hitOdds: { least: 10, most: 95 },
+    /** No blow costs more than this share of full health, so nobody healthy dies of one. */
+    mostDamagePercent: 55,
+    /** From how much of full health lost a blow looks solid or heavy. */
+    solidFromPercent: 12,
+    heavyFromPercent: 25,
+    /** Chance of getting away, and what being slowed down oneself, or the other, changes. */
+    flee: { percent: 40, slowedPercent: 40, least: 20, most: 95 },
+    /** Neither can go on after this many turns. */
+    mostTurns: 30,
+    /** In steps. */
+    shotsHeard: { range: 40, near: 16 },
+  },
+  /**
+   * Placeholder: how NPCs decide about violence. As in `social`, points add up and zero or more
+   * means yes.
+   */
+  violence: {
+    /** On top of what they feel for each other: see `social.feelingPercent`. Fear does not count. */
+    feelingPercent: 60,
+    attack: {
+      reluctance: -44,
+      /** What the days running out add on each day, for someone ordinary. */
+      byDay: [0, 0, 8, 28, 70, 130, 190],
+      boldPercent: 35,
+      generousPercent: -45,
+      honestPercent: -15,
+      trustingPercent: -25,
+      /** Those who refuse to kill never attack anyone. */
+      values: { family: -5, fairness: -18, 'own-life': 18 },
+      goals: { survive: 24, home: 4, refuse: -60, protect: 0, company: -30, escape: -6, truth: -10, score: 0 },
+      /** The person they want to get even with, or to protect. */
+      target: { score: 90, protect: -200 },
+      ties: { family: -80, partner: -80, friend: -60, coworker: -25, ex: 5, rival: 12 },
+      noFood: 10,
+      hungry: 18,
+      /** For each time that they seem twice as strong, or half. */
+      perDoubling: 18,
+      mostFromStrength: 32,
+      asleep: 18,
+      /** For each companion with them. */
+      companion: -12,
+      /** In front of everyone at the base. */
+      crowd: -40,
+      outlook: { steady: 0, 'seek-company': -20, 'give-up': -30, 'take-risks': 14 },
+    },
+    /** When to stop fighting. */
+    stop: {
+      eagerness: -45,
+      /** Of `attack.byDay`. */
+      timePercent: -40,
+      /** Hurt below this share of full health. Each percent less adds this much, in percent. */
+      hurtBelow: 60,
+      hurtPercent: 150,
+      perDoubling: 12,
+      mostFromStrength: 24,
+      boldPercent: -40,
+      values: { family: 0, fairness: 0, 'no-killing': 18, 'own-life': 10 },
+      goals: { survive: 0, home: 8, refuse: 25, protect: 0, company: 8, escape: 6, truth: 4, score: -10 },
+      target: { score: -50, protect: 200 },
+      wasAttacked: 12,
+      outlook: { steady: 0, 'seek-company': 10, 'give-up': 0, 'take-risks': -18 },
+    },
+    /** They spare someone hurt below this share of full health, if kind enough or loath to kill. */
+    spare: { belowPercent: 40, fromGenerous: 70 },
+    /** What they expect from asking to stop, in percent, to weigh against running. */
+    plea: { percent: 10, perConversation: 6, food: 15, giveFoodBelowPercent: 50 },
+    /** Whether to stop when asked to. */
+    truce: {
+      reluctance: -40,
+      perConversation: 6,
+      food: 22,
+      foodWhenHungry: 22,
+      generousPercent: 35,
+      boldPercent: -20,
+      values: { family: 0, fairness: 12, 'no-killing': 60, 'own-life': 0 },
+      target: { score: -90, protect: 200 },
+      wasAttacked: 16,
+    },
+  },
   /** Placeholder: everything about who NPCs are. */
   character: {
     traits: { min: 5, max: 95 },
@@ -326,6 +435,10 @@ export const CONFIG = {
     kinds: {
       'stood-by': { affection: 5, trust: 6, fear: -2, hope: 2, halfLifeHours: 96 },
       'shared-food': { affection: 12, trust: 10, fear: 0, hope: 12, halfLifeHours: 72 },
+      attacked: { affection: -50, trust: -70, fear: 30, hope: -14, halfLifeHours: 120 },
+      'attacked-companion': { affection: -30, trust: -40, fear: 20, hope: -6, halfLifeHours: 96 },
+      'killed-companion': { affection: -80, trust: -90, fear: 40, hope: -16, halfLifeHours: 300 },
+      'made-peace': { affection: 15, trust: 15, fear: -10, hope: 6, halfLifeHours: 96 },
       'gave-last-food': { affection: 30, trust: 25, fear: -5, hope: 24, halfLifeHours: 200 },
       'refused-food': { affection: -15, trust: -15, fear: 0, hope: -8, halfLifeHours: 48 },
       argued: { affection: -10, trust: -6, fear: 3, hope: -4, halfLifeHours: 24 },

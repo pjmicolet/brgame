@@ -52,6 +52,13 @@ export function worstMemory(mind: Mind, id: ContestantId, now: Ticks): Memory | 
   return worst && cost(worst) < 0 ? worst : null;
 }
 
+/** What makes them fear someone most, if anything that happened does. */
+export function scariestMemory(mind: Mind, id: ContestantId, now: Ticks): Memory | null {
+  const fear = (memory: Memory) => effectOf(memory, now).fear;
+  const [worst] = mind.memories.filter(({ who }) => who === id).sort((a, b) => fear(b) - fear(a));
+  return worst && fear(worst) > 0 ? worst : null;
+}
+
 /** How much a memory still matters. Deaths change no feelings, but are not forgotten first. */
 function weight(memory: Memory, now: Ticks): number {
   if (memory.kind === 'death') return Number.POSITIVE_INFINITY;

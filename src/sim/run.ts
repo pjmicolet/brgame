@@ -10,6 +10,7 @@ import type {
   DeathCause,
   DraftState,
   GameEvent,
+  ItemType,
   Outcome,
 } from './types.ts';
 import { drawZones, isInActiveZone, isInAnnouncedZone, permanentZones } from './zones.ts';
@@ -84,18 +85,25 @@ export function starve(draft: DraftState): GameEvent[] {
   return [...events, ...endIfDecided(draft, events)];
 }
 
-function kill(draft: DraftState, id: ContestantId, cause: DeathCause): GameEvent[] {
+/** `killer` says who did it and with what, for `killed`. */
+export function kill(
+  draft: DraftState,
+  id: ContestantId,
+  cause: DeathCause,
+  killer?: { by: ContestantId; weapon: ItemType | null },
+): GameEvent[] {
   const contestant = draft.contestants[id] as Contestant;
-  const death = { cause, time: draft.time };
+  const death = { cause, time: draft.time, ...killer };
   draft.meetings = draft.meetings.filter(({ between }) => !between.includes(id));
   draft.contestants[id] = { ...contestant, health: 0, activity: null, death };
   // Those who are left when time runs out stayed together to the end.
   if (cause !== 'detonation') loseToDeath(draft, id);
-  const died: GameEvent = { type: 'died', contestantId: id, cause };
+  const died: GameEvent = { type: 'died', contestantId: id, cause, ...killer };
   const { encounter, playerId } = draft;
   if (encounter === null || (encounter.other !== id && id !== playerId)) return [died];
   draft.encounter = null;
-  if (id === playerId) return [died];
+  // What follows a fight is up to whoever won it.
+  if (id === playerId || cause === 'killed') return [died];
   return [died, { type: 'encounter-over', contestantId: playerId, otherId: id, how: 'they-died' }];
 }
 
@@ -119,5 +127,7 @@ function decidedOutcome({ contestants, playerId, outlivesPlayer }: DraftState): 
 
 function endRun(draft: DraftState, outcome: Outcome): GameEvent[] {
   draft.outcome = outcome;
+  draft.encounter = null;
+  draft.sightings = [];
   return [{ type: 'ended', outcome }];
 }

@@ -4,7 +4,7 @@ import { clockAt, hoursToTicks, startOfDay } from './clock.ts';
 import { isExhausted, isStarving, slowdown } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { nearbyContestants } from './contacts.ts';
-import { feelingToward, firstFeeling, isFondOf, worstMemory } from './feelings.ts';
+import { feelingToward, firstFeeling, isFondOf, scariestMemory, worstMemory } from './feelings.ts';
 import { THINGS } from './furniture.ts';
 import { companionsInSight, groupOf, spotsRemembered } from './groups.ts';
 import { distance, quadrantAt, siteAt, terrainAt } from './map.ts';
@@ -418,7 +418,12 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
     const { affection, fear } = feelingToward(mind, id, time);
     const reasons: Reason[] = [];
     if (fear >= unwelcomeFromFear) {
-      reasons.push({ type: 'feeling', feeling: 'fear', isHigh: true, toward: id });
+      const scare = scariestMemory(mind, id, time);
+      reasons.push(
+        scare && firstFeeling(mind, id).fear < unwelcomeFromFear
+          ? { type: 'memory', memory: scare.kind, of: id, time: scare.time }
+          : { type: 'feeling', feeling: 'fear', isHigh: true, toward: id },
+      );
     }
     if (affection <= unwelcomeBelow) {
       const grudge = worstMemory(mind, id, time);
@@ -428,6 +433,9 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
           : { type: 'feeling', feeling: 'affection', isHigh: false, toward: id },
       );
     }
+    // One thing can be behind both.
+    const [first, second] = reasons;
+    if (first?.type === 'memory' && second?.type === 'memory' && first.memory === second.memory) reasons.pop();
     if (reasons.length > 0) return reasons;
     if (goal.kind === 'refuse' || goal.kind === 'home') {
       reasons.push({ type: 'goal', goal: goal.kind, target: null });

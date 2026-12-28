@@ -72,6 +72,7 @@ function scene(people: Npc[], time = 2 * HOUR): DraftState {
     zones: { active: [], announced: [] },
     contestants: [player, ...people],
     contacts: [],
+    fights: [],
     meetings: [],
     history: [],
     traces: {},
@@ -510,11 +511,11 @@ describe('looking for food together', () => {
 
 describe('whole runs', () => {
   const HAPPENINGS = [
-    'lost', 'died', 'heard-death', 'starving', 'saved-by-food', 'close-call', 'already-searched', 'robbed',
+    'killed', 'broke-off', 'lost', 'died', 'heard-death', 'starving', 'saved-by-food', 'close-call', 'already-searched', 'robbed',
     'lonely', 'at-peace', 'found-weapon', 'stocked-up', 'holed-up', 'searched-for', 'scouted-coast', 'watched-base',
   ];
   /** Things that only concern whoever went through them. */
-  const SOLO = [...HAPPENINGS.slice(3), 'lost-hope', 'found-hope', 'changed-goal'];
+  const SOLO = [...HAPPENINGS.slice(5), 'lost-hope', 'found-hope', 'changed-goal'];
   const runs = [11, 12, 13, 14, 15, 16].map((seed) => deepFreeze(simulateGame(seed)));
 
   it('record true reasons for every decision', () => {
@@ -665,7 +666,7 @@ describe('what the UI can see', () => {
     const someone = state.contestants[7] as Contestant;
     const position = someone.position;
     const REST = { type: 'rest' } as const;
-    const encounter = { other: 7, stage: 'talk', isWatched: true, cameToTalk: false, asked: [] } as const;
+    const encounter = { other: 7, stage: 'talk', isWatched: true, cameToTalk: false, asked: [], fight: null } as const;
     const inEncounter = { ...state, encounter };
     const results: Record<string, unknown> = {
       actionCost: sim.actionCost(someone, REST),

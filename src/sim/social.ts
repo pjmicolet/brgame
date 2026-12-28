@@ -4,6 +4,7 @@ import { clockAt, hoursToTicks, startOfDay } from './clock.ts';
 import { isStarving } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { foodOf, fromFeelings, fromPressure, isAsleep, isHungry, npcOf, type Npc } from './factors.ts';
+import { fightItOut } from './fight.ts';
 import { feelingToward, getToKnow, isFondOf } from './feelings.ts';
 import {
   areCompanions,
@@ -21,11 +22,13 @@ import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts
 import { reflect, rethinkGoal, undergo } from './lives.ts';
 import { distance } from './map.ts';
 import { deriveRng, RNG_STREAM } from './rng.ts';
+import { weighAttacking } from './violence.ts';
 import type {
   Concern,
   Contestant,
   ContestantId,
   DraftState,
+  GameEvent,
   GameState,
   Mind,
   Reason,
@@ -201,16 +204,34 @@ const recentDeath = (mind: Mind, now: number) =>
       kind === 'death' && now - time <= startOfDay(2) && who !== null && isFondOf(mind, who, now),
   );
 
-/** Two people have come close, and at least one of them has noticed the other. */
-export function meet(draft: DraftState, pair: readonly [ContestantId, ContestantId], noticedBy: readonly ContestantId[]): void {
+/**
+ * Two NPCs have come close, and at least one of them has noticed the other. Returns what the player
+ * may hear of it, and any deaths.
+ */
+export function meet(draft: DraftState, pair: readonly [ContestantId, ContestantId], noticedBy: readonly ContestantId[]): GameEvent[] {
   for (const id of noticedBy) {
     const other = pair[0] === id ? pair[1] : pair[0];
     impress(draft, id, other);
   }
   for (const id of noticedBy) {
-    const other = pair[0] === id ? pair[1] : pair[0];
-    if (approach(draft, id, other)) return;
+    const otherId = pair[0] === id ? pair[1] : pair[0];
+    const me = npcOf(draft, id);
+    const other = npcOf(draft, otherId);
+    if (!me || !other) continue;
+    // Nobody lays a hand on the partner or family of a companion.
+    if (kinAmong(draft, id, otherId)) continue;
+    // Those who only want food from a sleeper take it and go.
+    if (isAsleep(other) && robSleeper(draft, id, otherId)) return [];
+    const verdict = weighAttacking(draft, me, other);
+    if (!verdict.isYes) continue;
+    record(draft, id, 'attacked', [otherId], verdict.reasons);
+    return fightItOut(draft, id, otherId, !noticedBy.includes(otherId));
   }
+  for (const id of noticedBy) {
+    const other = pair[0] === id ? pair[1] : pair[0];
+    if (approach(draft, id, other)) break;
+  }
+  return [];
 }
 
 export function impress(draft: DraftState, id: ContestantId, other: ContestantId): void {
@@ -246,10 +267,7 @@ function approach(draft: DraftState, id: ContestantId, otherId: ContestantId): b
     impress(draft, ...kin);
     return approach(draft, ...kin);
   }
-  if (isAsleep(other) && !isFondOf(me.mind, otherId, draft.time)) {
-    robSleeper(draft, id, otherId);
-    return false;
-  }
+  if (isAsleep(other) && !isFondOf(me.mind, otherId, draft.time)) return false;
   helpOut(draft, id, otherId);
   helpOut(draft, otherId, id);
 
@@ -352,17 +370,18 @@ function kinAmong(
   return null;
 }
 
-/** Take the food of a sleeper that nobody is watching over. They find out when they wake up. */
-function robSleeper(draft: DraftState, id: ContestantId, otherId: ContestantId): void {
+/** Take the food of a sleeper that nobody is watching over, or not. They find out when they wake up. */
+function robSleeper(draft: DraftState, id: ContestantId, otherId: ContestantId): boolean {
   const me = npcOf(draft, id) as Npc;
   const other = npcOf(draft, otherId) as Npc;
   const isWatched = companionsInSight(draft, otherId).some((companion) => !isAsleep(companion));
-  if (foodOf(other) === 0 || isWatched || me.ties.some((tie) => tie.with === otherId)) return;
+  if (foodOf(other) === 0 || isWatched || me.ties.some((tie) => tie.with === otherId)) return false;
   const verdict = weighRobbing(me, other, draft.time);
-  if (!verdict.isYes) return;
+  if (!verdict.isYes) return false;
   takeFood(draft, id, otherId);
   updateMind(draft, otherId, (mind) => ({ ...mind, isRobbed: true }));
   record(draft, id, 'robbed-sleeper', [otherId], verdict.reasons);
+  return true;
 }
 
 function takeFood(draft: DraftState, id: ContestantId, victimId: ContestantId): void {

@@ -72,6 +72,7 @@ const draftOf = (state: GameState): DraftState => ({
   contestants: [...state.contestants],
   traces: {},
   contacts: [],
+  fights: [],
   meetings: [],
   history: [],
 });

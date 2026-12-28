@@ -19,6 +19,8 @@ import { accept, deepFreeze, playerOf, roundTrip } from './helpers.ts';
 const BUILD = { commit: 'abc1234', isDirty: false };
 const REST: Action = { type: 'rest' };
 const SCAN: Action = { type: 'scan' };
+/** A run in which the player lives for days. */
+const REPLAYED_SEED = 5;
 /** Unlike the other two, this always leaves its mark on the state. */
 const EAT: Action = { type: 'eat' };
 
@@ -93,7 +95,7 @@ suite('fingerprint', () => {
 
 suite('playing a replay', () => {
   it('ends a whole run with the full cast in the same state', { timeout: 30_000 }, () => {
-    const { replay, state } = playThrough(1, CONFIG.cast.size);
+    const { replay, state } = playThrough(REPLAYED_SEED, CONFIG.cast.size);
     // The player lasted for days, so the recording covers most of what can happen.
     expect(state.time).toBeGreaterThan(5 * 24 * 3600);
     expect(replay.actions.length).toBeGreaterThan(200);

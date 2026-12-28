@@ -1,4 +1,4 @@
-import { CONFIG, type Contestant, type DeathCause, type GameState } from '../src/sim/index.ts';
+import { CONFIG, type Contestant, type DeathCause, type FightEnd, type GameState } from '../src/sim/index.ts';
 
 /** Figures over many finished runs. Days count from 1, so each `byDay` list starts with day 1. */
 export interface Stats {
@@ -7,6 +7,11 @@ export interface Stats {
   /** Alive at the end of each day. On the last day, just before the collars detonate. */
   aliveByDay: number[];
   deathsByDay: Record<DeathCause, number[]>;
+  fightsByDay: number[];
+  /** How many fights ended in each way, and after how many rounds. */
+  fightEnds: Partial<Record<FightEnd, number>>;
+  rounds: Record<string, number>;
+  surprises: number;
   /** Alive at the start of each day, to put contacts into proportion. */
   startedByDay: number[];
   /** The first contact between two people. Each contact counts for both. */
@@ -42,7 +47,11 @@ export function emptyStats(): Stats {
     runs: 0,
     contestants: 0,
     aliveByDay: perDay(),
-    deathsByDay: { 'kill-zone': perDay(), hunger: perDay(), detonation: perDay() },
+    deathsByDay: { 'kill-zone': perDay(), hunger: perDay(), detonation: perDay(), killed: perDay() },
+    fightsByDay: perDay(),
+    fightEnds: {},
+    rounds: {},
+    surprises: 0,
     startedByDay: perDay(),
     newContacts: { byDay: perDay(), atStart: 0 },
     repeatContacts: { byDay: perDay(), atStart: 0 },
@@ -58,7 +67,7 @@ const bump = (list: number[], day: number, by = 1) => {
 };
 
 /** Add a finished run to the figures. */
-export function addRun(stats: Stats, { contestants, contacts }: GameState): void {
+export function addRun(stats: Stats, { contestants, contacts, fights }: GameState): void {
   stats.runs++;
   stats.contestants += contestants.length;
   for (const { death } of contestants) {
@@ -70,6 +79,14 @@ export function addRun(stats: Stats, { contestants, contacts }: GameState): void
       if (survivesDay(day)) bump(stats.aliveByDay, day);
     }
     if (death) bump(stats.deathsByDay[death.cause], lastDay);
+  }
+
+  for (const { time, end, turns, isSurprise } of fights) {
+    bump(stats.fightsByDay, Math.min(DAYS - 1, Math.floor(time / DAY)));
+    stats.fightEnds[end] = (stats.fightEnds[end] ?? 0) + 1;
+    const rounds = Math.ceil(turns / 2);
+    stats.rounds[rounds] = (stats.rounds[rounds] ?? 0) + 1;
+    if (isSurprise) stats.surprises++;
   }
 
   const startEnds = Math.max(...contestants.map(({ departsAt }) => departsAt)) + START_LASTS;
@@ -126,6 +143,7 @@ export function report(stats: Stats): string {
     row('Per run, by day', stats.aliveByDay.map((_, day) => day + 1)),
     row('Alive at end of day', average(stats.aliveByDay, 1)),
     ...Object.entries(stats.deathsByDay).map(([cause, days]) => row(`Deaths: ${cause}`, average(days))),
+    row('Fights', average(stats.fightsByDay)),
     row('New people met, each', perPerson(stats.newContacts)),
     row('Met again, each', perPerson(stats.repeatContacts)),
     row('Only one noticed, each', perPerson(stats.oneSided)),
@@ -136,7 +154,23 @@ export function report(stats: Stats): string {
     ...Object.entries(stats.deathsByDay).map(
       ([cause, days]) => `Contestants killed by ${cause}: ${percent(sum(days), contestants)}`,
     ),
+    ...reportFights(stats),
     `Friendly pairs that met: ${percent(hours.length, stats.friendlyPairs)}` +
       (median === undefined ? '' : `, half of them within ${median.toFixed(1)} h`),
   ].join('\n');
+}
+
+function reportFights({ fightEnds, rounds, surprises }: Stats): string[] {
+  const fights = Object.values(rounds).reduce((sum, n) => sum + n, 0);
+  if (fights === 0) return ['No fights'];
+  const share = (n: number) => `${((100 * n) / fights).toFixed(0)}%`;
+  const byLength = Object.entries(rounds).map(([n, times]) => [Number(n), times] as const);
+  const mean = byLength.reduce((sum, [n, times]) => sum + n * times, 0) / fights;
+  const inRange = (from: number, to: number) =>
+    byLength.reduce((sum, [n, times]) => sum + (n >= from && n <= to ? times : 0), 0);
+  return [
+    `Fights that ended in ${Object.entries(fightEnds).map(([end, n]) => `${end}: ${share(n)}`).join(', ')}`,
+    `Rounds per fight: ${mean.toFixed(1)} on average, 1-2 in ${share(inRange(1, 2))}, 3-6 in ${share(inRange(3, 6))}, ` +
+      `more in ${share(inRange(7, 99))}. Began with a surprise: ${share(surprises)}`,
+  ];
 }

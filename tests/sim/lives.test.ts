@@ -57,6 +57,7 @@ function scene(people: Npc[], time = 2 * HOUR): DraftState {
     zones: { active: [], announced: [] },
     contestants: [player, ...people.map((p) => ({ ...p, mind: { ...p.mind, aloneSince: time, newsDay: 1 } }))],
     contacts: [],
+    fights: [],
     meetings: [],
     history: [],
     traces: {},

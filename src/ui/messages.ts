@@ -160,6 +160,7 @@ const DEATHS: Readonly<Record<DeathCause, string>> = {
   'kill-zone': 'Your collar goes off. You are dead.',
   detonation: 'Time is up. Every collar goes off. You are dead.',
   hunger: 'You have starved to death.',
+  killed: 'You have been killed.',
 };
 
 const DISCOVERIES: Readonly<Record<VisibleSite['kind'], string>> = {
