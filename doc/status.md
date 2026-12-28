@@ -30,7 +30,8 @@ being served, and only the user stops their game. Runs are saved to `replays/`; 
 
 - Met three people. Attacked one, who fled after 7 rounds and left the player on 32 health. Slept 12 hours later, was
   attacked asleep, died on day 3. Chose Attack every time "because it was fun".
-- Sleep heals nothing, so one bad fight nearly decides a run. The Game Designer proposed some healing; not yet answered.
+- Sleep heals nothing, so one bad fight nearly decides a run. Agreed: sleep heals only someone who isn't hungry.
+- Being attacked in their sleep felt fine: keep surprise attacks as they are.
 - Wants to be able to chase someone who flees: in `doc/ideas.md`.
 - The user is making a short transition clip into battle, then battle music.
 - `npm run play:update` looks stuck during the tests. It should say they are running and take about a minute.
@@ -40,12 +41,13 @@ being served, and only the user stops their game. Runs are saved to `replays/`; 
 The user chose to get a playable version first and tighten it after playing.
 
 1. Done: E1 `eb2b9fa`, F1 `8422a32`, E2 `061f2ed`, F2 `02cc31d`.
-2. **Next session starts here:** the user gives feedback on encounters, fights and the music. Replay their runs first.
+2. **Next session starts here:** design deals and recruiting with the user (see the end of this file), and take any more
+   feedback on encounters, fights and the music. Replay their runs first.
 3. Music, once the user has exported `music/battle_start.wav` (a 1-2 s transition) and `music/battle_music.wav`: get the
    BPM, bars and loop start from them. Fit the flash and wipe to the clip, start the battle music right after it without
    waiting for Enter, and pause all music when the tab is in the background. Add tracks through `scripts/tracks.ts`.
    To judge by ear: the loop, the volumes and the 0.7 s fades.
-4. Ask about: surprise attacks (113 of 122 attacks on a scripted player), which may feel unfair; quiet last days
+4. Ask about: quiet last days
    (killings peak on day 5; 14 alive as day 7 ends, target 10); how often people are noticed (1.25 a day).
 
 Small sim requests from ui-coder: keep the killer's looks when the player dies (`viewOfKiller` in `src/ui/encounterText.ts`
@@ -61,5 +63,8 @@ of starving within 36 hours isn't recorded, and the same decision can be entered
 Older requests from ui-coder to sim-coder: `previewEat` and `previewSleep`; crash stack in `npm run replay --at crash-N`.
 
 **Game Designer**
-- Open: should sleep restore some health, unless starving? Recommended, and proposed twice.
-- Proposed to the user, not yet answered: do "someone is coming" (hiding in houses) straight after encounters.
+- **Design next, with the user: getting people to join through deals.** The user calls it core and wants it before chasing or
+  "someone is coming". Design it together before any code. Proposed, not agreed: a deal is what you offer, what you ask,
+  and how long it lasts; the other person weighs it by character, need and trust, may make a counter-offer, and remembers
+  whether it was kept. It should build on how others already join, share, argue and leave each other.
+- Small and agreed, so it can be built any time: healing sleep.
