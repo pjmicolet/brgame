@@ -212,13 +212,42 @@ applies for now. All numbers (tune).
 - These threads are part of the full story at the end.
 - First version: finding someone for someone.
 
+## The trail and the large places
+
+Agreed with the user on 28 December 2026. It gives a playthrough something to steer by, for those who want it.
+
+- **Somebody got out.** The game was held here before, and one person's body was never found. Their traces are spread over
+  the island. Following them is following the way out, but the game never says so. Who runs it all, and what became of the
+  islanders, is background.
+- The trail differs every run. Each important fact can be found in a place, worked out by skill, or learned from someone.
+- Five large places, seen from far away. Each is worth going to for its own sake, adds to the trail, and leads to another.
+
+| Place | Why anyone goes | What it adds to the trail |
+|---|---|---|
+| Old hospital | Medicine | How the collar works |
+| Mine | Shelter, a way under the island | Their camp and notes |
+| Power station | Tools | Parts for the collar, a battery |
+| Lighthouse | A view of who is moving where | Guard times, the coast |
+| Harbour | The boat, fuel, food | The way out |
+
+- The organisers' base stays apart, as the hardest place of all.
+- Other contestants are drawn to these places for the same reasons.
+- They are explored room by room in first person. The rooms of each are designed with the user before they are built.
+
+### The harbour
+
+- Armed soldiers hold it from the start. They are not contestants, and they shoot.
+- Going in should feel too frightening without preparation. It leans towards fighting, alone or with others, and is possible
+  either way.
+- The player can tell how dangerous it is well before being in danger.
+
 ## Escape (milestone 4)
 
 Two halves, each solvable by exploring, by skill, or by recruiting the right person.
 
 - **Collar**: find the schematic, a toolkit, and one component per collar. A failed attempt gives a warning; a second failure detonates it.
 - **Disarmed collar**: kill zones no longer affect you, and the system records you as dead. Your name is read out at dawn, and people who knew you react.
-- **Boat**: hidden on the coast. Needs fuel, a battery and a repair.
+- **Boat**: at the guarded harbour. Needs fuel, a battery and a repair.
 - Leaving with a live collar is fatal. The boat has 3 seats (tune), so a larger group must choose.
 - Generation must guarantee that every seed is escapable, with key items spread out and never all locked behind early kill zones.
 
