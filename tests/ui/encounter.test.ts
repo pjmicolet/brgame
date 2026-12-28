@@ -26,6 +26,7 @@ import {
 } from '../../src/ui/encounterMenu.ts';
 import { listLooks } from '../../src/ui/encounterText.ts';
 import { hasGlyph, textWidth } from '../../src/ui/glyphs.ts';
+import { TEXT_WIDTH } from '../../src/ui/style.ts';
 import { writeEnding } from '../../src/ui/story.ts';
 import { NO_VISITS } from '../../src/ui/visits.ts';
 import { carefulPolicy, playRun, randomPolicy, type PlayedStep } from '../../scripts/player.ts';
@@ -99,7 +100,7 @@ describe('encounters on screen', () => {
         for (const { lines, view } of pages) {
           expect(lines.length).toBeGreaterThan(0);
           expect(lines.length).toBeLessThanOrEqual(PAGE_LINES);
-          for (const { text } of lines) fits(text, 240);
+          for (const { text } of lines) fits(text, TEXT_WIDTH);
           if (view) for (const { text } of listLooks(view)) fits(text, LOOKS_WIDTH - 6);
         }
       }

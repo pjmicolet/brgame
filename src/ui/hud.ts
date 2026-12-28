@@ -1,17 +1,12 @@
 import {
   actionCost,
-  clockAt,
-  hunger,
-  isStarving,
-  tiredness,
   type Action,
   type Contestant,
   type GameState,
   type Position,
 } from '../sim/index.ts';
-import { drawBox, LEFT, LINE, RIGHT, UI } from './box.ts';
 import type { Clicks } from './clicks.ts';
-import { zoneStatus, type Risk } from './danger.ts';
+import type { Risk } from './danger.ts';
 import { drawDialog, type DialogLine } from './dialog.ts';
 import { drawText } from './font.ts';
 import { textWidth } from './glyphs.ts';
@@ -19,7 +14,9 @@ import { nextTile } from './directions.ts';
 import type { EncounterMenu } from './encounterMenu.ts';
 import { drawEncounter } from './encounterScreen.ts';
 import { drawFlagBox, drawToast } from './flagBox.ts';
+import { drawBox, drawFrame, drawGlass } from './frame.ts';
 import type { Ground } from './ground.ts';
+import { drawGroup } from './groupTable.ts';
 import { drawClickable, drawHints, WHOLE_SCREEN } from './hints.ts';
 import { drawIslandMap } from './islandMap.ts';
 import { drawLook, type LookMenu } from './lookScreen.ts';
@@ -35,9 +32,11 @@ import {
   type EndMenu,
   type OpeningMenu,
 } from './storyScreens.ts';
-import { BOTTOM_BAR_HEIGHT, SCREEN, TOP_BAR_HEIGHT, VIEW_HEIGHT } from './screen.ts';
+import { HINT_Y, mapLayout, SCREEN } from './screen.ts';
 import { drawPlaceScreen, type PlaceModel } from './placeScreen.ts';
-import { formatDuration, formatTime, listItems, quadrantName, ZONE_WARNINGS } from './text.ts';
+import { drawStrip } from './strip.ts';
+import { LEFT, LINE, TEXT_LINES, TEXT_WIDTH, UI } from './style.ts';
+import { formatDuration, formatTime, listItems, quadrantName } from './text.ts';
 import { describeWaste, type Waste } from './waste.ts';
 
 type Context = CanvasRenderingContext2D;
@@ -107,22 +106,21 @@ function drawScreen(context: Context, clicks: Clicks, model: HudModel): void {
     case 'announcement':
       return drawAnnouncement(context, clicks, menu);
     case 'end':
-      return drawEnd(context, clicks, state, menu);
+      return drawEnd(context, clicks, state, player, menu);
     case 'encounter':
-      return drawEncounter(context, clicks, state, player, menu);
+      return drawEncounter(context, clicks, state, player, menu, blink);
     case 'resume':
       return drawResume(context, clicks, menu, !model.writesFiles);
   }
   const map = menu?.type === 'note' ? menu.back : menu?.type === 'map' ? menu : null;
   if (menu?.type === 'danger' && menu.back) {
-    drawEncounter(context, clicks, state, player, menu.back);
+    drawEncounter(context, clicks, state, player, menu.back, blink);
   } else if (map) {
     drawIslandMap(context, clicks, { ...model, cursor: map.cursor });
   } else if (place) {
-    drawPlaceScreen(context, clicks, state, player, place, message);
+    drawPlaceScreen(context, clicks, state, player, place, message, blink);
   } else {
-    drawStatus(context, state, player, blink);
-    drawMessage(context, clicks, message, model.isMuted);
+    drawMap(context, clicks, model);
   }
   if (menu?.type === 'note') drawNoteEditor(context, clicks, menu.draft, blink);
   if (menu?.type === 'help') drawHelp(context, clicks, model);
@@ -133,65 +131,26 @@ function drawScreen(context: Context, clicks: Clicks, model: HudModel): void {
   if (menu?.type === 'bag') drawBag(context, clicks, player);
 }
 
-function drawStatus(
-  context: Context,
-  state: GameState,
-  player: Contestant,
-  blink: boolean,
-): void {
-  drawBox(context, 0, 0, SCREEN.width, TOP_BAR_HEIGHT);
-  const { day, isNight } = clockAt(state.time);
-  let y = 7;
-  let x = drawText(context, `Day ${day}`, LEFT, y, UI.white) + 8;
-  x = drawText(context, formatTime(state.time), x, y, UI.white) + 8;
-  drawSkyIcon(context, x, y, isNight);
-  drawText(context, isNight ? 'Night' : 'Daylight', x + 11, y, isNight ? UI.blue : UI.amber);
-  const place = `Area ${quadrantName(player.position)}`;
-  const placeLeft = RIGHT - textWidth(place);
-  drawText(context, place, placeLeft, y, UI.white);
-  const warning = ZONE_WARNINGS[zoneStatus(state, player.position)];
-  if (warning) drawTag(context, warning, placeLeft - 5, y);
-
-  y += LINE;
-  const { health, maxHealth } = player;
-  x = drawText(context, 'Health', LEFT, y, UI.grey) + 4;
-  const share = health / maxHealth;
-  x = drawBar(context, x, y, share, share > 0.5 ? UI.green : share > 0.25 ? UI.amber : UI.red) + 4;
-  drawText(context, String(health), x, y, UI.white);
-
-  const starving = isStarving(player, state.time);
-  const emptiness = hunger(player, state.time);
-  const hungerLabel = starving ? 'Starving' : 'Hungry';
-  const labelColour = starving ? (blink ? UI.white : UI.red) : UI.grey;
-  drawText(context, hungerLabel, HUNGER_LEFT - 4 - textWidth(hungerLabel), y, labelColour);
-  const hungerColour = starving ? (blink ? UI.red : UI.amber) : emptiness > 0.75 ? UI.red : UI.amber;
-  drawBar(context, HUNGER_LEFT, y, emptiness, hungerColour);
-
-  const tired = tiredness(player);
-  const barLeft = RIGHT - BAR_WIDTH;
-  drawBar(context, barLeft, y, tired, tired < 1 ? UI.blue : UI.red);
-  drawText(context, 'Tired', barLeft - 4 - textWidth('Tired'), y, UI.grey);
-}
-
-/** Black text on a bright strip that ends at `right`. */
-function drawTag(context: Context, text: string, right: number, y: number): void {
-  const width = textWidth(text) + 6;
-  context.fillStyle = UI.amber;
-  context.fillRect(right - width, y - 2, width, 11);
-  drawText(context, text, right - width + 3, y, UI.black);
+/** Everything around and over the world view. */
+function drawMap(context: Context, clicks: Clicks, { state, player, message, blink, isMuted }: HudModel): void {
+  const group = [{ name: 'You', contestant: player }];
+  const layout = mapLayout(group.length);
+  drawFrame(context, layout);
+  drawStrip(context, state, player);
+  drawGroup(context, state, group, blink);
+  drawKeys(context, clicks, HINT_Y, isMuted);
+  if (message.length === 0) return;
+  // Only up for a moment, so it goes over the picture, right above where a place has its text.
+  const { left, top, width, height } = layout.picture;
+  const tall = message.length * LINE + 3;
+  const y = top + height - tall;
+  drawGlass(context, { left, top: y, width, height: tall });
+  message.forEach((line, i) => drawText(context, line, LEFT, y + 2 + i * LINE, UI.white));
 }
 
 /** Lines of message that fit on the screen at once. */
-export const linesShown = (isInPlace: boolean): number => (isInPlace ? 3 : 2);
-export const MESSAGE_WIDTH = RIGHT - LEFT;
-
-/** A second line of message takes the place of the keys. */
-function drawMessage(context: Context, clicks: Clicks, message: readonly string[], isMuted: boolean): void {
-  drawBox(context, 0, VIEW_HEIGHT, SCREEN.width, BOTTOM_BAR_HEIGHT);
-  message.forEach((line, i) => drawText(context, line, LEFT, VIEW_HEIGHT + 7 + i * LINE, UI.white));
-  if (message.length > 1) return;
-  drawKeys(context, clicks, VIEW_HEIGHT + 7 + LINE, isMuted);
-}
+export const linesShown = (isInPlace: boolean): number => (isInPlace ? TEXT_LINES : 2);
+export const MESSAGE_WIDTH = TEXT_WIDTH;
 
 const KEYS = [
   ['E', 'search'],
@@ -210,11 +169,11 @@ function drawKeys(context: Context, clicks: Clicks, y: number, isMuted: boolean)
   let x = LEFT;
   for (const [key, use] of KEYS) {
     const click = { type: 'press', key } as const;
-    x = drawClickable(context, clicks, `${key} `, x, y, UI.white, click);
-    x = drawClickable(context, clicks, `${use} `, x, y, UI.grey, click);
+    x = drawClickable(context, clicks, key, x, y, UI.white, click) + 3;
+    x = drawClickable(context, clicks, use, x, y, UI.grey, click) + 4;
   }
   const click = { type: 'press', key: 'V' } as const;
-  x = drawClickable(context, clicks, 'V ', x, y, UI.white, click);
+  x = drawClickable(context, clicks, 'V', x, y, UI.white, click) + 3;
   clicks.add({ left: x - 2, top: y - 2, width: 11, height: LINE }, click);
   context.fillStyle = isMuted ? UI.empty : UI.grey;
   NOTE.forEach((row, down) => {
@@ -252,31 +211,31 @@ function drawHelp(context: Context, clicks: Clicks, { state, player, place, writ
     ['H', 'Close this', ''],
   ];
   const height = 20 + (lines.length + 1) * LINE;
-  const box = { x: 20, y: Math.round((SCREEN.height - height) / 2), width: 216, height };
+  const box = { left: 20, top: Math.round((SCREEN.height - height) / 2), width: 216, height };
   clicks.clear();
   clicks.add(WHOLE_SCREEN, { type: 'press', key: 'Esc' });
-  drawBox(context, box.x, box.y, box.width, box.height);
-  let y = box.y + 9;
+  drawBox(context, box);
+  let y = box.top + 9;
   for (const [keys, use, time] of lines) {
     if (keys === 'X') {
-      clicks.add({ left: box.x, top: y - 2, width: box.width, height: LINE }, { type: 'press', key: 'X' });
+      clicks.add({ left: box.left, top: y - 2, width: box.width, height: LINE }, { type: 'press', key: 'X' });
     }
-    drawText(context, keys, box.x + 10, y, UI.white);
-    drawText(context, use, box.x + 84, y, UI.grey);
-    drawText(context, time, box.x + box.width - 10 - textWidth(time), y, UI.grey);
+    drawText(context, keys, box.left + 10, y, UI.white);
+    drawText(context, use, box.left + 84, y, UI.grey);
+    drawText(context, time, box.left + box.width - 10 - textWidth(time), y, UI.grey);
     y += LINE;
   }
   y += 6;
-  drawText(context, 'Island', box.x + 10, y, UI.grey);
-  drawText(context, `?seed=${state.seed}`, box.x + 84, y, UI.white);
+  drawText(context, 'Island', box.left + 10, y, UI.grey);
+  drawText(context, `?seed=${state.seed}`, box.left + 84, y, UI.white);
 }
 
 function drawNoteEditor(context: Context, clicks: Clicks, { place, icon, text }: NoteDraft, blink: boolean): void {
-  const box = { x: 28, y: 62, width: 200, height: 78 };
-  const left = box.x + 10;
+  const box = { left: 28, top: 62, width: 200, height: 80 };
+  const left = box.left + 10;
   clicks.clear();
-  drawBox(context, box.x, box.y, box.width, box.height);
-  let y = box.y + 9;
+  drawBox(context, box);
+  let y = box.top + 9;
   drawText(context, `Note for ${quadrantName(place)}`, left, y, UI.grey);
 
   y += 15;
@@ -289,14 +248,14 @@ function drawNoteEditor(context: Context, clicks: Clicks, { place, icon, text }:
       context.fillStyle = UI.white;
       context.fillRect(x - 3, y - 3, size, size);
     }
-    drawIcon(context, choice, x, y, isChosen ? UI.black : UI.grey, isChosen ? UI.white : UI.black);
+    drawIcon(context, choice, x, y, isChosen ? UI.black : UI.grey, isChosen ? UI.white : undefined);
   });
   drawText(context, ICON_NAMES[icon], left + 4 + NOTE_ICONS.length * 16, y, UI.white);
 
   y += 16;
   const end = drawText(context, text, left, y, UI.white);
-  context.fillStyle = blink ? UI.white : UI.black;
-  context.fillRect(end, y + 7, 4, 1);
+  context.fillStyle = UI.white;
+  if (blink) context.fillRect(end, y + 7, 4, 1);
 
   y += 13;
   drawText(context, 'Type a short note. Left, right: picture', left, y, UI.grey);
@@ -356,31 +315,4 @@ function drawBag(context: Context, clicks: Clicks, player: Contestant): void {
     grey('B to close'),
   ]);
   clicks.add(WHOLE_SCREEN, { type: 'press', key: 'B' });
-}
-
-const BAR_WIDTH = 36;
-const HUNGER_LEFT = 138;
-
-/** Returns the x position just after the bar. */
-function drawBar(context: Context, x: number, y: number, share: number, colour: string): number {
-  context.fillStyle = UI.white;
-  context.fillRect(x, y, BAR_WIDTH, 7);
-  context.fillStyle = UI.empty;
-  context.fillRect(x + 1, y + 1, BAR_WIDTH - 2, 5);
-  context.fillStyle = colour;
-  const filled = Math.round((BAR_WIDTH - 2) * share);
-  context.fillRect(x + 1, y + 1, share > 0 ? Math.max(1, filled) : 0, 5);
-  return x + BAR_WIDTH;
-}
-
-const SUN = ['...#...', '.#...#.', '..###..', '#.###.#', '..###..', '.#...#.', '...#...'];
-const MOON = ['..###..', '.##....', '##.....', '##.....', '##.....', '.##...#', '..####.'];
-
-function drawSkyIcon(context: Context, x: number, y: number, isNight: boolean): void {
-  context.fillStyle = isNight ? UI.blue : UI.amber;
-  (isNight ? MOON : SUN).forEach((row, down) => {
-    for (let across = 0; across < row.length; across++) {
-      if (row[across] === '#') context.fillRect(x + across, y + down, 1, 1);
-    }
-  });
 }

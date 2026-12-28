@@ -11,12 +11,12 @@ import { SCREEN, WINDOW } from './screen.ts';
 const MIDDLE = WINDOW.left + 114;
 const HORIZON = WINDOW.top + 62;
 
-/** How tall people are and where their feet are, by how many steps away they stand. */
+/** How tall people are and where their feet are in the picture, by how many steps away they stand. */
 const PLACES = [
-  { height: 104, feet: 126 },
-  { height: 70, feet: 116 },
-  { height: 50, feet: 104 },
-  { height: 38, feet: 96 },
+  { height: 104, feet: 118 },
+  { height: 70, feet: 108 },
+  { height: 50, feet: 96 },
+  { height: 38, feet: 88 },
 ] as const;
 
 /** Everything that decides how the picture looks, to know when to draw it again. */
@@ -30,12 +30,13 @@ export function drawPeople(target: Uint32Array, { view, figure }: EncounterPage,
   const isClose = view.stage !== 'spotted';
   const { height, feet } = PLACES[isClose ? 0 : Math.min(view.distance, PLACES.length - 1)] as (typeof PLACES)[number];
   const isDown = figure === 'body';
+  const ground = WINDOW.top + feet;
   view.companions.forEach(({ sex, apparentAge }, i) => {
     const side = i % 2 === 0 ? 1 : -1;
     const other = { id: view.otherId + 101 + i, sex, apparentAge, pose: 'standing', weapon: null } as const;
-    put(target, other, MIDDLE + Math.round(side * height * 0.24), feet - Math.round(height * 0.08), height * 0.85, palette);
+    put(target, other, MIDDLE + Math.round(side * height * 0.24), ground - Math.round(height * 0.08), height * 0.85, palette);
   });
-  put(target, figureOf(view, isDown), MIDDLE, feet, height, palette);
+  put(target, figureOf(view, isDown), MIDDLE, ground, height, palette);
 }
 
 function figureOf(view: EncounterView, isDown: boolean): Figure {

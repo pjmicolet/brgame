@@ -1,13 +1,16 @@
 import type { Contestant, Direction, GameState, VisibleSite } from '../sim/index.ts';
 import { visibleSites } from '../sim/index.ts';
-import { UI } from './box.ts';
 import type { Clicks } from './clicks.ts';
 import { pointerTo } from './firstPerson.ts';
 import { drawText } from './font.ts';
-import { drawCorner, drawFrame, drawGroup } from './frame.ts';
+import { drawFrame } from './frame.ts';
 import { textWidth } from './glyphs.ts';
+import { drawGroup, drawLines } from './groupTable.ts';
+import { drawHints } from './hints.ts';
 import { SITE_SPRITES } from './scenery.ts';
-import { WINDOW, type Box } from './screen.ts';
+import { HINT_Y, TEXT_PANEL, WINDOW } from './screen.ts';
+import { drawStrip } from './strip.ts';
+import { LEFT, PANEL, UI } from './style.ts';
 import { isSamePlace } from './text.ts';
 
 type Context = CanvasRenderingContext2D;
@@ -36,7 +39,7 @@ export function drawLook(
   message: readonly string[],
   blink: boolean,
 ): void {
-  drawFrame(context);
+  drawFrame(context, { picture: WINDOW, panel: TEXT_PANEL });
   // Clicking near an edge turns that way.
   const { left, top, width, height } = WINDOW;
   const edge = Math.round(width / 4);
@@ -44,8 +47,8 @@ export function drawLook(
   clicks.add({ left: left + width - edge, top, width: edge, height }, { type: 'press', key: 'Right' });
   const sites = visibleSites(state, player.id);
   const under = sites.find(({ position }) => isSamePlace(position, player.position));
-  const way = `Facing ${facing}`;
-  const corner = drawCorner(context, state, player, under ? [way, `At: ${LABELS[under.kind].toLowerCase()}`] : [way]);
+  const at = under ? { end: `At: ${LABELS[under.kind].toLowerCase()}` } : {};
+  const ceiling = drawStrip(context, state, player, { about: `Facing ${facing}`, ...at });
 
   const beside = { left: 0, right: 0 };
   for (const site of sites) {
@@ -55,26 +58,27 @@ export function drawLook(
     if (pointer === 'left' || pointer === 'right') {
       drawTurnSign(context, label, pointer, beside[pointer]++, blink);
     } else {
-      drawPointer(context, label, pointer.x, pointer.y, corner, blink);
+      drawPointer(context, label, pointer.x, pointer.y, ceiling, blink);
     }
   }
-  drawGroup(context, clicks, state, [{ name: 'You', contestant: player }], message, 'Left, right: turn   Esc: stop looking');
+  drawLines(context, message);
+  drawGroup(context, state, [{ name: 'You', contestant: player }], blink);
+  drawHints(context, clicks, 'Left, right: turn   Esc: stop looking', LEFT, HINT_Y, UI.grey);
 }
 
 const SIGN_HEIGHT = 11;
 
 function drawSign(context: Context, text: string, x: number, y: number): void {
-  context.fillStyle = UI.black;
+  context.fillStyle = PANEL.label;
   context.fillRect(x, y, textWidth(text) + 6, SIGN_HEIGHT);
   drawText(context, text, x + 3, y + 2, UI.white);
 }
 
-/** A label and an arrow just above something in view, or on it if the corner is in the way. */
-function drawPointer(context: Context, label: string, x: number, top: number, corner: Box, blink: boolean): void {
+/** A label and an arrow just above something in view, or on it if there is no room. */
+function drawPointer(context: Context, label: string, x: number, top: number, ceiling: number, blink: boolean): void {
   const width = textWidth(label) + 6;
   const right = WINDOW.left + WINDOW.width;
   const left = Math.min(right - width - 1, Math.max(WINDOW.left + 1, Math.round(x - width / 2)));
-  const ceiling = left <= corner.left + corner.width ? corner.top + corner.height : WINDOW.top;
   const tip = Math.max(ceiling + SIGN_HEIGHT + 9, top - 2) - (blink ? 1 : 0);
   drawSign(context, label, left, tip - 6 - SIGN_HEIGHT);
   context.fillStyle = UI.amber;

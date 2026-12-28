@@ -1,13 +1,15 @@
-import type { GameState } from '../sim/index.ts';
+import { CONFIG, type Contestant, type GameState } from '../sim/index.ts';
 import { PAGE_LINES, type AnnouncementLine, type AnnouncementPage } from './announcement.ts';
-import { drawBox, LEFT, LINE, RIGHT, UI } from './box.ts';
 import type { Clicks } from './clicks.ts';
 import { drawText } from './font.ts';
-import { drawFrame, drawPlate, TABLE_TOP } from './frame.ts';
+import { drawFrame } from './frame.ts';
 import { textWidth, wrapText } from './glyphs.ts';
+import { drawLines, TEXT_TOP } from './groupTable.ts';
 import { drawClickable, drawHints, WHOLE_SCREEN } from './hints.ts';
-import { SCREEN, WINDOW } from './screen.ts';
+import { HINT_Y, PAGE, SCREEN, STRIP_HEIGHT, TEXT_PANEL, WINDOW } from './screen.ts';
 import { writeEnding, type OpeningPage } from './story.ts';
+import { drawStrip, drawTime } from './strip.ts';
+import { LEFT, LINE, PANEL, RIGHT, TEXT_WIDTH, UI } from './style.ts';
 
 type Context = CanvasRenderingContext2D;
 
@@ -34,15 +36,9 @@ export interface EndMenu {
   choice: number;
 }
 
-const HINT_Y = SCREEN.height - 15;
-const TEXT_WIDTH = RIGHT - LEFT;
-
 export function drawOpening(context: Context, clicks: Clicks, { pages, page }: OpeningMenu): void {
-  drawFrame(context);
-  drawBox(context, 0, TABLE_TOP, SCREEN.width, SCREEN.height - TABLE_TOP);
-  wrapText(pages[page]?.text ?? '', TEXT_WIDTH).forEach((line, i) => {
-    drawText(context, line, LEFT, TABLE_TOP + 9 + i * LINE, UI.white);
-  });
+  drawFrame(context, { picture: WINDOW, panel: TEXT_PANEL });
+  drawLines(context, wrapText(pages[page]?.text ?? '', TEXT_WIDTH));
   const isLast = page === pages.length - 1;
   clicks.add(WHOLE_SCREEN, { type: 'press', key: 'Enter' });
   const hints = isLast ? 'Enter: begin' : 'Enter: go on   Esc: skip';
@@ -75,64 +71,63 @@ const TONES: Readonly<Record<AnnouncementLine['tone'], string>> = {
 };
 
 /** Rows of the announcement, down the screen. */
-const HEADING_Y = 16;
-const RULE_Y = 29;
-const BODY_Y = 37;
-const FOOTER_Y = SCREEN.height - 22;
+const HEADING_Y = PAGE.top + 3;
+const RULE_Y = PAGE.top + STRIP_HEIGHT;
+const BODY_Y = RULE_Y + 10;
+const BODY_LINE = LINE + 2;
 /** Width that announcement text can take up. */
-export const ANNOUNCEMENT_WIDTH = WINDOW.width - 16;
+export const ANNOUNCEMENT_WIDTH = TEXT_WIDTH;
 
 export function drawAnnouncement(context: Context, clicks: Clicks, { day, pages, page }: AnnouncementMenu): void {
-  drawPlate(context);
-  const left = WINDOW.left + 8;
-  const right = left + ANNOUNCEMENT_WIDTH;
+  drawFrame(context, { panel: PAGE });
+  // It is read out at dawn, however long the player has slept since.
+  drawTime(context, (day - 1) * CONFIG.time.hoursPerDay * CONFIG.time.ticksPerHour);
+  const title = 'Announcement';
+  const left = RIGHT - textWidth(title);
   context.fillStyle = UI.amber;
   SPEAKER.forEach((row, down) => {
     [...row].forEach((dot, across) => {
-      if (dot === '#') context.fillRect(left + across, HEADING_Y - 1 + down, 1, 1);
+      if (dot === '#') context.fillRect(left - 20 + across, HEADING_Y - 1 + down, 1, 1);
     });
   });
-  drawText(context, 'Announcement', left + 22, HEADING_Y, UI.amber);
-  const when = `Day ${day}  06:00`;
-  drawText(context, when, right - textWidth(when), HEADING_Y, UI.amber);
-  context.fillRect(left, RULE_Y, ANNOUNCEMENT_WIDTH, 1);
+  drawText(context, title, left, HEADING_Y, UI.amber);
+  context.fillRect(LEFT, RULE_Y, ANNOUNCEMENT_WIDTH, 1);
 
   (pages[page] ?? []).slice(0, PAGE_LINES).forEach(({ text, beside, tone }, i) => {
-    const y = BODY_Y + i * LINE;
-    drawText(context, text, left, y, TONES[tone]);
-    if (beside) drawText(context, beside, left + ANNOUNCEMENT_WIDTH / 2, y, TONES[tone]);
+    const y = BODY_Y + i * BODY_LINE;
+    drawText(context, text, LEFT, y, TONES[tone]);
+    if (beside) drawText(context, beside, LEFT + ANNOUNCEMENT_WIDTH / 2, y, TONES[tone]);
   });
   const next = page === pages.length - 1 ? 'Enter: close' : 'Enter: go on';
   clicks.add(WHOLE_SCREEN, { type: 'press', key: 'Enter' });
-  drawHints(context, clicks, `${next}   M: map`, left, FOOTER_Y, UI.grey);
-  drawPageCount(context, page, pages.length, right, FOOTER_Y);
+  drawHints(context, clicks, `${next}   M: map`, LEFT, HINT_Y, UI.grey);
+  drawPageCount(context, page, pages.length, RIGHT, HINT_Y);
 }
 
 const SHADE = { dead: 'rgba(0, 0, 0, 0.7)', alive: 'rgba(0, 0, 0, 0.3)' } as const;
 
 /** The end of a run, over what the player last saw. */
-export function drawEnd(context: Context, clicks: Clicks, state: GameState, { choice }: EndMenu): void {
+export function drawEnd(context: Context, clicks: Clicks, state: GameState, player: Contestant, { choice }: EndMenu): void {
   const ending = writeEnding(state);
   if (!ending) return;
-  drawFrame(context);
+  drawFrame(context, { picture: WINDOW, panel: TEXT_PANEL });
   context.fillStyle = state.outcome === 'died' ? SHADE.dead : SHADE.alive;
   context.fillRect(WINDOW.left, WINDOW.top, WINDOW.width, WINDOW.height);
   const middle = WINDOW.top + WINDOW.height / 2;
-  context.fillStyle = UI.black;
+  drawStrip(context, state, player);
+  context.fillStyle = PANEL.label;
   context.fillRect(WINDOW.left, middle - 12, WINDOW.width, 24);
   const titleLeft = Math.round((SCREEN.width - textWidth(ending.title)) / 2);
   drawText(context, ending.title, titleLeft, middle - 4, UI.white);
 
-  drawBox(context, 0, TABLE_TOP, SCREEN.width, SCREEN.height - TABLE_TOP);
-  wrapText(ending.text, TEXT_WIDTH).forEach((line, i) => {
-    drawText(context, line, LEFT, TABLE_TOP + 8 + i * LINE, UI.white);
-  });
-  const y = TABLE_TOP + 35;
+  const lines = wrapText(ending.text, TEXT_WIDTH);
+  drawLines(context, lines);
+  const y = TEXT_TOP + Math.max(2, lines.length) * LINE + 5;
   const x = drawText(context, 'You lasted ', LEFT, y, UI.grey);
   drawText(context, ending.survived, x, y, UI.white);
   const island = `Island ${state.seed}`;
   drawText(context, island, RIGHT - textWidth(island), y, UI.grey);
-  drawChoices(context, clicks, END_CHOICES, choice, y + LINE + 7);
+  drawChoices(context, clicks, END_CHOICES, choice, y + LINE + 6);
 }
 
 /** One choice to a line, with an arrow at the current one. */

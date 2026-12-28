@@ -1,14 +1,16 @@
 import { actionCost, type Contestant, type GameState, type Scene } from '../sim/index.ts';
-import { UI } from './box.ts';
 import type { Clicks } from './clicks.ts';
-import { zoneStatus } from './danger.ts';
 import { drawText } from './font.ts';
-import { drawFrame, drawGroup, PANEL } from './frame.ts';
+import { drawFrame } from './frame.ts';
 import { textWidth } from './glyphs.ts';
+import { drawGroup, drawLines } from './groupTable.ts';
+import { drawHints } from './hints.ts';
 import { EXIT_SIGN, type Choice } from './placeMode.ts';
 import { sceneName } from './placeText.ts';
-import { WINDOW } from './screen.ts';
-import { clockLine, formatDuration, quadrantName, ZONE_WARNINGS } from './text.ts';
+import { HINT_Y, TEXT_PANEL, WINDOW } from './screen.ts';
+import { drawStrip } from './strip.ts';
+import { LEFT, PANEL, UI } from './style.ts';
+import { formatDuration } from './text.ts';
 
 type Context = CanvasRenderingContext2D;
 
@@ -28,41 +30,34 @@ export function drawPlaceScreen(
   player: Contestant,
   { scene, choice }: PlaceModel,
   message: readonly string[],
+  blink: boolean,
 ): void {
-  drawFrame(context);
-  const { left, top, width } = WINDOW;
-  context.fillStyle = PANEL;
-  context.fillRect(left, top, width - EXIT_SIGN.width, EXIT_SIGN.height);
-  const x = drawText(context, clockLine(state.time), left + 4, top + 3, UI.white) + 8;
-  drawText(context, `${quadrantName(player.position)}  ${sceneName(scene)}`, x, top + 3, UI.white);
+  drawFrame(context, { picture: WINDOW, panel: TEXT_PANEL });
+  const { left, top } = WINDOW;
+  const ceiling = drawStrip(context, state, player, { about: sceneName(scene), taken: EXIT_SIGN.width });
 
   const isLeaving = choice?.action.type === 'leave';
-  context.fillStyle = isLeaving ? UI.amber : UI.black;
+  context.fillStyle = isLeaving ? UI.amber : PANEL.label;
   context.fillRect(left + EXIT_SIGN.left, top + EXIT_SIGN.top, EXIT_SIGN.width, EXIT_SIGN.height);
   const sign = 'Way out';
   const signLeft = left + EXIT_SIGN.left + Math.floor((EXIT_SIGN.width - textWidth(sign)) / 2);
   drawText(context, sign, signLeft, top + 3, isLeaving ? UI.black : UI.amber);
 
-  const warning = ZONE_WARNINGS[zoneStatus(state, player.position)];
-  if (warning) {
-    context.fillStyle = UI.amber;
-    context.fillRect(left, top + EXIT_SIGN.height, textWidth(warning) + 8, 11);
-    drawText(context, warning, left + 4, top + EXIT_SIGN.height + 2, UI.black);
-  }
-
-  if (choice) drawLabel(context, player, choice);
+  if (choice) drawLabel(context, player, choice, ceiling);
   const hint = 'Enter: use   Tab: next   Esc: way out   H: help';
-  drawGroup(context, clicks, state, [{ name: 'You', contestant: player }], message, hint);
+  drawLines(context, message);
+  drawGroup(context, state, [{ name: 'You', contestant: player }], blink);
+  drawHints(context, clicks, hint, LEFT, HINT_Y, UI.grey);
 }
 
 /** The name of what is pointed at and the time it takes, just above it. */
-function drawLabel(context: Context, player: Contestant, { label, action, mark }: Choice): void {
+function drawLabel(context: Context, player: Contestant, { label, action, mark }: Choice, ceiling: number): void {
   const cost = formatDuration(actionCost(player, action));
   const width = textWidth(label) + textWidth(cost) + 14;
   const { left, top } = WINDOW;
   const x = left + clamp(Math.round(mark.point.x - width / 2), 1, WINDOW.width - width - 1);
-  const y = top + clamp(mark.top - LABEL_HEIGHT - 2, EXIT_SIGN.height + 1, WINDOW.height - LABEL_HEIGHT - 1);
-  context.fillStyle = UI.black;
+  const y = clamp(top + mark.top - LABEL_HEIGHT - 2, ceiling + 1, top + WINDOW.height - LABEL_HEIGHT - 1);
+  context.fillStyle = PANEL.label;
   context.fillRect(x, y, width, LABEL_HEIGHT);
   const end = drawText(context, label, x + 4, y + 2, UI.white);
   drawText(context, cost, end + 5, y + 2, UI.amber);

@@ -5,16 +5,16 @@ import { hash } from './noise.ts';
 import { hazeLevel, INK, PALETTE_SIZE, type Palette } from './palette.ts';
 import { depthOfRow, lensThrough, scaleAtDepth, toScreen, type Camera, type Point } from './projection.ts';
 import type { Scenery } from './scenery.ts';
-import { SCREEN, TILE, TOP_BAR_HEIGHT, VIEW_HEIGHT } from './screen.ts';
+import { SCREEN, STRIP_HEIGHT, TILE, VIEW_HEIGHT, WINDOW } from './screen.ts';
 import { PLAYER, SCENERY, type Sprite } from './sprites.ts';
 
 /** How far the camera stays behind the player, in ground pixels. */
 const FOLLOW_DISTANCE = 112;
-const PLAYER_ROW = 147;
+const PLAYER_ROW = 134;
 
 export const LENS = lensThrough({
   centreX: SCREEN.width / 2,
-  horizonY: TOP_BAR_HEIGHT + 24,
+  horizonY: WINDOW.top + STRIP_HEIGHT + 24,
   y: PLAYER_ROW,
   depth: FOLLOW_DISTANCE,
   scale: 1.35,
@@ -86,16 +86,16 @@ export function drawWorld(
 }
 
 function drawSky(target: Uint32Array, palette: Palette): void {
-  const height = LENS.horizonY - TOP_BAR_HEIGHT;
-  for (let y = TOP_BAR_HEIGHT; y <= LENS.horizonY; y++) {
+  const height = LENS.horizonY - WINDOW.top;
+  for (let y = WINDOW.top; y <= LENS.horizonY; y++) {
     // Whole bands of colour rather than a smooth blend.
-    const band = Math.floor(((y - TOP_BAR_HEIGHT) / height) * 8) / 8;
+    const band = Math.floor(((y - WINDOW.top) / height) * 8) / 8;
     target.fill(palette.sky(band), y * SCREEN.width, (y + 1) * SCREEN.width);
   }
   if (palette.star === null) return;
   for (let i = 0; i < 28; i++) {
     const x = hash(i, 0, 30) % SCREEN.width;
-    const y = TOP_BAR_HEIGHT + (hash(i, 1, 30) % (height - 6));
+    const y = WINDOW.top + (hash(i, 1, 30) % (height - 6));
     target[y * SCREEN.width + x] = palette.star;
   }
 }

@@ -8,14 +8,16 @@ import {
   type Ticks,
   type Terrain,
 } from '../sim/index.ts';
-import { LEFT, RIGHT, UI } from './box.ts';
 import { zoneStatus, type ZoneStatus } from './danger.ts';
-import type { Clicks } from './clicks.ts';
+import type { Clicks, KeyName } from './clicks.ts';
 import { drawText } from './font.ts';
+import { drawFrame } from './frame.ts';
 import { textWidth } from './glyphs.ts';
 import { TERRAINS, type Ground } from './ground.ts';
-import { drawHints } from './hints.ts';
-import { SCREEN, type Point } from './screen.ts';
+import { drawClickable } from './hints.ts';
+import { PAGE, STRIP_HEIGHT, type Point } from './screen.ts';
+import { drawStrip } from './strip.ts';
+import { LEFT, RIGHT, UI } from './style.ts';
 import { drawIcon, ICON_NAMES, ICON_SIZE } from './noteIcons.ts';
 import { noteAt, type MapNotes, type PlayerNote, type SeenNote } from './notes.ts';
 import { describeSeen, formatDayAndTime, isSamePlace, quadrantName } from './text.ts';
@@ -25,9 +27,10 @@ type Rgb = readonly [red: number, green: number, blue: number];
 
 const { quadrants, quadrantTiles } = CONFIG.map;
 /** Size of a quadrant on the map, in pixels. */
-const CELL = 22;
+const CELL = 20;
 const SIZE = quadrants * CELL;
-const ORIGIN = { x: 12, y: 10 } as const;
+/** Below the strip and the letters, and right of the numbers. */
+const ORIGIN = { x: PAGE.left + 12, y: PAGE.top + STRIP_HEIGHT + 9 } as const;
 
 /** One green phosphor in a few strengths, as on an old monochrome monitor. */
 const SCREEN_BLACK: Rgb = [2, 12, 6];
@@ -58,11 +61,13 @@ export interface IslandMapModel {
   blink: boolean;
 }
 
-/** Draw the whole island over the full screen. */
+/** The whole island, as on an old monitor set in the frame. */
 export function drawIslandMap(context: Context, clicks: Clicks, model: IslandMapModel): void {
   const { state, player, ground, notes, cursor, blink } = model;
+  drawFrame(context, { picture: PAGE });
   context.fillStyle = UI.black;
-  context.fillRect(0, 0, SCREEN.width, SCREEN.height);
+  context.fillRect(PAGE.left, PAGE.top, PAGE.width, PAGE.height);
+  drawStrip(context, state, player);
   const image = context.createImageData(SIZE, SIZE);
   paintIsland(image.data, state, ground);
   context.putImageData(image, ORIGIN.x, ORIGIN.y);
@@ -79,7 +84,8 @@ export function drawIslandMap(context: Context, clicks: Clicks, model: IslandMap
   for (const note of notes) if (note.source === 'player') drawPin(context, note);
   drawCursor(context, toMap(cursor), blink);
   drawLegend(context, blink);
-  drawFooter(context, clicks, model);
+  drawKeys(context, clicks, noteAt(notes, cursor, 'player') !== null);
+  drawFooter(context, model);
   clicks.add({ left: ORIGIN.x, top: ORIGIN.y, width: SIZE, height: SIZE }, { type: 'point-on-map' });
 }
 
@@ -169,8 +175,8 @@ function drawLabels(context: Context, cursor: Position): void {
     const [letter, number] = [name.slice(0, 1), name.slice(1)];
     const middle = i * CELL + CELL / 2;
     const colour = (label: string) => (here.includes(label) ? UI.white : MIDDLE);
-    drawText(context, letter, ORIGIN.x + middle - 2, 1, colour(letter));
-    drawText(context, number, 4, ORIGIN.y + middle - 3, colour(number));
+    drawText(context, letter, ORIGIN.x + middle - 2, ORIGIN.y - 8, colour(letter));
+    drawText(context, number, ORIGIN.x - 8, ORIGIN.y + middle - 3, colour(number));
   }
 }
 
@@ -246,21 +252,24 @@ function drawPlayer(context: Context, { x, y }: Position, blink: boolean): void 
   });
 }
 
-const LEGEND_X = ORIGIN.x + SIZE + 6;
+const LEGEND_X = ORIGIN.x + SIZE + 5;
+const SWATCH = 12;
 
 function drawLegend(context: Context, blink: boolean): void {
-  const zones: readonly (readonly [ZoneStatus, string, string])[] = [
-    ['active', 'Danger zone', 'until dawn'],
-    ['announced', 'Danger zone', 'from dawn'],
-    ['both', 'Stays a', 'danger zone'],
+  const zones: readonly (readonly [ZoneStatus, string])[] = [
+    ['active', 'until dawn'],
+    ['announced', 'from dawn'],
+    ['both', 'stays one'],
   ];
   let y = ORIGIN.y;
-  for (const [status, first, second] of zones) {
+  drawText(context, 'Danger zone', LEGEND_X, y, BRIGHT);
+  y += 11;
+  for (const [status, when] of zones) {
     drawSwatch(context, LEGEND_X, y, status);
-    drawText(context, first, LEGEND_X, y + CELL + 3, BRIGHT);
-    drawText(context, second, LEGEND_X, y + CELL + 12, BRIGHT);
-    y += CELL + 23;
+    drawText(context, when, LEGEND_X + SWATCH + 4, y + 2, BRIGHT);
+    y += SWATCH + 2;
   }
+  y += 5;
   const middle = LEGEND_X + 4;
   drawPlayer(context, { x: middle, y: y + 4 }, blink);
   drawText(context, 'You', LEGEND_X + 13, y + 1, BRIGHT);
@@ -272,16 +281,36 @@ function drawLegend(context: Context, blink: boolean): void {
   drawText(context, 'Searched', LEGEND_X + 13, y + 34, BRIGHT);
 }
 
-/** A sample area, drawn by the same rule as the map itself. */
+/** A small sample area, drawn by the same rule as the map itself. */
 function drawSwatch(context: Context, left: number, top: number, status: ZoneStatus): void {
-  for (let y = 1; y < CELL; y++) {
-    for (let x = 1; x < CELL; x++) {
-      const [red, green, blue] = zoneInk(status, x, y, false) ?? LAND;
+  const last = SWATCH - 1;
+  for (let y = 0; y < SWATCH; y++) {
+    for (let x = 0; x < SWATCH; x++) {
+      const inCell = (at: number) => (at === last ? CELL - 1 : at + 1);
+      const [red, green, blue] = zoneInk(status, inCell(x), inCell(y), false) ?? LAND;
       context.fillStyle = `rgb(${red} ${green} ${blue})`;
-      context.fillRect(left + x - 1, top + y - 1, 1, 1);
+      context.fillRect(left + x, top + y, 1, 1);
     }
   }
 }
+
+/** Under the legend. Holding shift has nothing to click. */
+function drawKeys(context: Context, clicks: Clicks, hasNote: boolean): void {
+  const keys: readonly (readonly [text: string, key: KeyName | null])[] = [
+    [hasNote ? 'Enter: edit' : 'Enter: note', 'Enter'],
+    ...(hasNote ? ([['Del: remove', 'Backspace']] as const) : []),
+    ['N: your spot', 'N'],
+    ['Shift: jump', null],
+    ['M: close', 'M'],
+  ];
+  let y = ORIGIN.y + SIZE - keys.length * KEY_LINE;
+  for (const [text, key] of keys) {
+    if (key) drawClickable(context, clicks, text, LEGEND_X, y, MIDDLE, { type: 'press', key });
+    else drawText(context, text, LEGEND_X, y, MIDDLE);
+    y += KEY_LINE;
+  }
+}
+const KEY_LINE = 10;
 
 const PLACE_WARNINGS: Readonly<Record<ZoneStatus, string>> = {
   open: '',
@@ -291,11 +320,11 @@ const PLACE_WARNINGS: Readonly<Record<ZoneStatus, string>> = {
 };
 const FOOTER_LINE = 9;
 /** Room for what is known of a place, leaving space for the longest date. */
-const SEEN_WIDTH = 194;
+const SEEN_WIDTH = RIGHT - LEFT - 42;
 
-/** What is known about the place under the cursor, and the keys that work here. */
-function drawFooter(context: Context, clicks: Clicks, { state, player, notes, cursor }: IslandMapModel): void {
-  let y = ORIGIN.y + SIZE + 2;
+/** What is known about the place under the cursor, and what the player wrote there. */
+function drawFooter(context: Context, { state, player, notes, cursor }: IslandMapModel): void {
+  let y = ORIGIN.y + SIZE + 3;
   const dated = (time: Ticks) => {
     const text = formatDayAndTime(time);
     drawText(context, text, RIGHT - textWidth(text), y, MIDDLE);
@@ -305,7 +334,6 @@ function drawFooter(context: Context, clicks: Clicks, { state, player, notes, cu
     x = drawText(context, 'You are here.', x, y, BRIGHT) + 5;
   }
   drawText(context, PLACE_WARNINGS[zoneStatus(state, cursor)], x, y, RED);
-  dated(state.time);
 
   y += FOOTER_LINE;
   const seen = noteAt(notes, cursor, 'automatic');
@@ -326,12 +354,6 @@ function drawFooter(context: Context, clicks: Clicks, { state, player, notes, cu
     drawText(context, note.text || ICON_NAMES[note.icon], LEFT + 11, y, UI.white);
     dated(note.seenAt);
   }
-
-  y += FOOTER_LINE;
-  const keys = note
-    ? 'Enter edit   Backspace remove   Shift jump   M close'
-    : 'Enter note   N note your spot   Shift jump   M close';
-  drawHints(context, clicks, keys, LEFT, y, MIDDLE);
 }
 
 function drawCursor(context: Context, { x, y }: Position, blink: boolean): void {

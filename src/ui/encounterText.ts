@@ -99,6 +99,10 @@ export const nameWeapon = (weapon: ItemType | null, shots: number | null): strin
   return shots === null ? itemLabel(weapon) : `${itemLabel(weapon)}, ${countShots(shots)}`;
 };
 
+/** Such as "Gun (3)", for a narrow column. */
+export const nameInHand = (weapon: ItemType | null, shots: number | null): string =>
+  shots === null ? nameWeapon(weapon, null) : `${nameWeapon(weapon, null)} (${shots})`;
+
 export const nameSpoil = ({ type, shots }: Item): string => nameWeapon(type, shots ?? null);
 
 /** What one step was, for telling about its events. */

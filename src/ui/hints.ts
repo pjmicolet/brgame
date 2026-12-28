@@ -1,4 +1,4 @@
-import { LINE } from './box.ts';
+import { LINE } from './style.ts';
 import { splitHints, type Click, type Clicks } from './clicks.ts';
 import { drawText } from './font.ts';
 import { textWidth } from './glyphs.ts';

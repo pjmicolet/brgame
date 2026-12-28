@@ -1,12 +1,13 @@
-import { drawBox, LEFT, LINE, RIGHT, UI } from './box.ts';
 import { Clicks, type KeyName } from './clicks.ts';
 import { directionOf } from './controls.ts';
 import { fitToWindow } from './fitToWindow.ts';
 import { drawText } from './font.ts';
+import { drawFrame } from './frame.ts';
 import { wrapText } from './glyphs.ts';
 import { drawHints } from './hints.ts';
-import { SCREEN, toGamePixel } from './screen.ts';
+import { HINT_Y, PAGE, SCREEN, toGamePixel } from './screen.ts';
 import { drawChoices } from './storyScreens.ts';
+import { LEFT, LINE, TEXT_WIDTH, UI } from './style.ts';
 
 export type AfterCrash = 'go-on' | 'start-again';
 
@@ -46,18 +47,18 @@ export function openCrashScreen({ isRecorded, canGoOn, saveFile, choose }: Crash
   const draw = () => {
     if (!context) return;
     clicks.clear();
-    drawBox(context, 0, 0, SCREEN.width, SCREEN.height);
+    drawFrame(context, { panel: PAGE });
     let y = 60;
     drawText(context, 'The game hit a problem', LEFT, y, UI.amber);
     y += LINE + 6;
     const recorded = isRecorded ? 'What happened has been recorded.' : 'It could not be recorded.';
     const run = canGoOn ? 'Your run is safe.' : 'This run cannot go on.';
-    for (const line of wrapText(`It had to stop. ${recorded} ${run}`, RIGHT - LEFT)) {
+    for (const line of wrapText(`It had to stop. ${recorded} ${run}`, TEXT_WIDTH)) {
       drawText(context, line, LEFT, y, UI.white);
       y += LINE;
     }
     drawChoices(context, clicks, choices.map((name) => LABELS[name]), choice, y + 8);
-    if (saveFile) drawHints(context, clicks, 'X: save it to a file', LEFT, SCREEN.height - 15, UI.grey);
+    if (saveFile) drawHints(context, clicks, 'X: save it to a file', LEFT, HINT_Y, UI.grey);
   };
   const press = (key: KeyName) => {
     if (key === 'X') saveFile?.();

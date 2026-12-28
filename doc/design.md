@@ -310,6 +310,7 @@ Every contestant is a person with their own reasons, in the spirit of Dwarf Fort
 
 ### Art direction (from the user's references)
 
+- One steel and navy frame on every screen, as described in `doc/style.md`.
 - Native resolution 256x224 with 16x16 pixel ground tiles, scaled by whole numbers.
 - **Navigating the map** (Final Fantasy VI overworld): Mode 7 look, with the ground tilted towards a horizon and
   upright sprites for characters, buildings and trees. The camera follows the player and always faces north.
@@ -317,7 +318,7 @@ Every contestant is a person with their own reasons, in the spirit of Dwarf Fort
   areas labelled A-H and 1-8. Red is kept for kill zones.
 - **Exploring** (Shin Megami Tensei): framed first-person view, used to scan outdoors and to
   search inside buildings with a point-and-click cursor.
-  Time and place in a corner, group status table underneath.
+  Time and place in a strip along the top, group status table underneath.
 - **Combat** (Shin Megami Tensei): its own first-person screen, separate from exploring and entered by a transition, with enemies in front, commands at the side and
   the group table underneath. The player is never shown.
 - Other contestants are not drawn on the map or in the exploring view. They appear through encounters.

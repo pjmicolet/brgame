@@ -1,11 +1,12 @@
-import { drawBox, LEFT, LINE, RIGHT, UI } from './box.ts';
 import type { Clicks } from './clicks.ts';
 import { drawText } from './font.ts';
-import { drawFrame, TABLE_TOP } from './frame.ts';
+import { drawFrame } from './frame.ts';
 import { textWidth, wrapText } from './glyphs.ts';
+import { TEXT_TOP } from './groupTable.ts';
 import { drawHints } from './hints.ts';
-import { SCREEN } from './screen.ts';
+import { HINT_Y, TEXT_PANEL, WINDOW } from './screen.ts';
 import { drawChoices } from './storyScreens.ts';
+import { LEFT, LINE, RIGHT, UI } from './style.ts';
 import { clockLine } from './text.ts';
 import type { Ticks } from '../sim/index.ts';
 
@@ -31,11 +32,10 @@ export const RESUME_CHOICES = {
 } as const;
 
 export function drawResume(context: Context, clicks: Clicks, { seed, actions, time, stage }: ResumeMenu, canSave: boolean): void {
-  drawFrame(context);
-  drawBox(context, 0, TABLE_TOP, SCREEN.width, SCREEN.height - TABLE_TOP);
+  drawFrame(context, { picture: WINDOW, panel: TEXT_PANEL });
   const island = `Island ${seed}`;
-  drawText(context, island, RIGHT - textWidth(island), SCREEN.height - 15, UI.grey);
-  let y = TABLE_TOP + 9;
+  drawText(context, island, RIGHT - textWidth(island), HINT_Y, UI.grey);
+  let y = TEXT_TOP;
   const write = (text: string) => {
     for (const line of wrapText(text, RIGHT - LEFT)) {
       drawText(context, line, LEFT, y, UI.white);
@@ -58,6 +58,6 @@ export function drawResume(context: Context, clicks: Clicks, { seed, actions, ti
         'You cannot go on with it. The recording is kept.',
     );
     drawChoices(context, clicks, RESUME_CHOICES.changed, stage.choice, y + 3);
-    if (canSave) drawHints(context, clicks, 'X: save it to a file', LEFT, SCREEN.height - 15, UI.grey);
+    if (canSave) drawHints(context, clicks, 'X: save it to a file', LEFT, HINT_Y, UI.grey);
   }
 }

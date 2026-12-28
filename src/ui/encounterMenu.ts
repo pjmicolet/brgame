@@ -18,6 +18,7 @@ import { textWidth, wrapText } from './glyphs.ts';
 import { describeEvent, describeNeeds, playerEvents } from './messages.ts';
 import { describeSighting } from './sighting.ts';
 import { formatDuration } from './text.ts';
+import { TEXT_LINES, TEXT_WIDTH } from './style.ts';
 import type { Visits } from './visits.ts';
 
 /** What happened in an encounter, a page at a time, and then what the player can do about it. */
@@ -50,8 +51,7 @@ export interface EncounterMenu {
 }
 
 /** Lines of text that fit under the picture. */
-export const PAGE_LINES = 3;
-const LINE_WIDTH = 240;
+export const PAGE_LINES = TEXT_LINES;
 /** The panels on both sides of whoever is there. */
 export const LOOKS_WIDTH = 82;
 export const CHOICES_WIDTH = 94;
@@ -230,19 +230,19 @@ class PageWriter {
     let page = this.page ?? this.startPage();
     const last = page.lines.at(-1);
     // Short sentences of a kind share a line.
-    if (last?.tone === tone && textWidth(`${last.text} ${text}`) <= LINE_WIDTH) {
+    if (last?.tone === tone && textWidth(`${last.text} ${text}`) <= TEXT_WIDTH) {
       last.text = `${last.text} ${text}`;
       return;
     }
     // What someone interrupts and who it is make one piece of news.
     if (tone === 'alert' && page.lines.every((line) => line.tone === 'alert')) {
-      const joined = wrapText([...page.lines.map((line) => line.text), text].join(' '), LINE_WIDTH);
+      const joined = wrapText([...page.lines.map((line) => line.text), text].join(' '), TEXT_WIDTH);
       if (joined.length <= PAGE_LINES) {
         page.lines = joined.map((line) => ({ text: line, tone }));
         return;
       }
     }
-    const lines = wrapText(text, LINE_WIDTH);
+    const lines = wrapText(text, TEXT_WIDTH);
     if (page.lines.length > 0 && page.lines.length + lines.length > PAGE_LINES) page = this.startPage();
     for (const line of lines) {
       if (page.lines.length === PAGE_LINES) page = this.startPage();

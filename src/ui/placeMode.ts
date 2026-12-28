@@ -3,13 +3,13 @@ import { createRoomPalette } from './palette.ts';
 import type { Target } from './placeLayout.ts';
 import { roomName, thingName } from './placeText.ts';
 import { drawPlace, marksOf, paintPlace, targetAt, type Mark, type PlaceView } from './placeView.ts';
-import { WINDOW, type Box, type Point } from './screen.ts';
+import { STRIP_HEIGHT, WINDOW, type Box, type Point } from './screen.ts';
 import { isWayOut, visitTo, type Visits } from './visits.ts';
 
 /** Pointing at things inside a place. It says what the player means to do; the scene does it. */
 
 /** The sign to go back to the map, in the corner of the window. */
-export const EXIT_SIGN: Box = { left: WINDOW.width - 45, top: 0, width: 45, height: 13 };
+export const EXIT_SIGN: Box = { left: WINDOW.width - 45, top: 0, width: 45, height: STRIP_HEIGHT };
 
 const START: Point = { x: WINDOW.width / 2, y: 72 };
 /** Pixels per second, at first and once a key has been held for a moment. */
