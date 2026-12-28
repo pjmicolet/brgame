@@ -25,6 +25,15 @@ New since the user last played: recording, crash capture, mouse everywhere, clea
 - After leaving the base, 30 people passed close and the player noticed 2, though often asleep or very tired.
   The Game Designer thinks that is too few: look at it with E1. The user expected sightings to lead somewhere.
 
+## From the user's first game with fights (28 December, `02cc31d`, seed 2605121357)
+
+- Met three people. Attacked one, who fled after 7 rounds and left the player on 32 health. Slept 12 hours later, was
+  attacked asleep, died on day 3. Chose Attack every time "because it was fun".
+- Sleep heals nothing, so one bad fight nearly decides a run. The Game Designer proposed some healing; not yet answered.
+- Wants to be able to chase someone who flees: in `doc/ideas.md`.
+- The user is making a short transition clip into battle, then battle music.
+- `npm run play:update` looks stuck during the tests. It should say they are running and take about a minute.
+
 ## Next, in order
 
 The user chose to get a playable version first and tighten it after playing.
