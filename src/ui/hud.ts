@@ -1,5 +1,6 @@
 import {
   actionCost,
+  companionsView,
   type Action,
   type Contestant,
   type GameState,
@@ -15,7 +16,10 @@ import type { EncounterMenu } from './encounterMenu.ts';
 import { drawEncounter } from './encounterScreen.ts';
 import { drawFlagBox, drawToast } from './flagBox.ts';
 import { drawBox, drawFrame, drawGlass } from './frame.ts';
+import type { GoalMenu } from './goalMenu.ts';
+import { drawGoals } from './goalScreen.ts';
 import type { Ground } from './ground.ts';
+import { shortNameOf } from './companionText.ts';
 import { drawGroup } from './groupTable.ts';
 import { drawClickable, drawHints, WHOLE_SCREEN } from './hints.ts';
 import { drawIslandMap } from './islandMap.ts';
@@ -54,6 +58,10 @@ export type Menu =
   | { type: 'waste'; action: Action; waste: Waste }
   /** The player noticed someone. */
   | { type: 'sighting'; lines: readonly string[] }
+  /** Something happened to a companion, or about a goal. */
+  | { type: 'news'; title: string; lines: readonly string[] }
+  | GoalMenu
+  | CompanyMenu
   | MapMenu
   | LookMenu
   | OpeningMenu
@@ -62,6 +70,15 @@ export type Menu =
   | ResumeMenu
   /** `back` is the map if it was open, to return to it. */
   | { type: 'note'; draft: NoteDraft; back: MapMenu | null };
+
+/** Which companion to talk to. */
+export interface CompanyMenu {
+  type: 'company';
+  /** Index into `companionsToTalkTo`. */
+  choice: number;
+}
+
+export const companionsToTalkTo = (state: GameState) => companionsView(state).filter(({ canTalk }) => canTalk);
 
 export interface MapMenu {
   type: 'map';
@@ -115,6 +132,8 @@ function drawScreen(context: Context, clicks: Clicks, model: HudModel): void {
       return drawEnd(context, clicks, state, player, menu);
     case 'encounter':
       return drawEncounter(context, clicks, state, player, menu, blink);
+    case 'goal-list':
+      return drawGoals(context, clicks, state, menu);
     case 'resume':
       return drawResume(context, clicks, menu, !model.writesFiles);
   }
@@ -134,16 +153,17 @@ function drawScreen(context: Context, clicks: Clicks, model: HudModel): void {
   if (menu?.type === 'danger') drawDanger(context, clicks, player, menu.action, menu.risk);
   if (menu?.type === 'waste') drawWaste(context, clicks, player, menu.waste);
   if (menu?.type === 'sighting') drawSighting(context, clicks, menu.lines);
+  if (menu?.type === 'news') drawNews(context, clicks, menu.title, menu.lines);
+  if (menu?.type === 'company') drawCompany(context, clicks, state, menu);
   if (menu?.type === 'bag') drawBag(context, clicks, player);
 }
 
 /** Everything around and over the world view. */
 function drawMap(context: Context, clicks: Clicks, { state, player, message, blink, isMuted }: HudModel): void {
-  const group = [{ name: 'You', contestant: player }];
-  const layout = mapLayout(group.length);
+  const layout = mapLayout(1 + companionsView(state).length);
   drawFrame(context, layout);
   drawStrip(context, state, player);
-  drawGroup(context, state, group, blink);
+  drawGroup(context, clicks, state, { contestant: player, canTalk: true }, blink);
   drawKeys(context, clicks, HINT_Y, isMuted);
   if (message.length === 0) return;
   // Only up for a moment, so it goes over the picture, right above where a place has its text.
@@ -211,6 +231,8 @@ function drawHelp(context: Context, clicks: Clicks, { state, player, place, writ
     ['B', 'Look in your bag', 'no time'],
     ['M', 'Look at the map', 'no time'],
     ['N', 'Write a note', 'no time'],
+    ['J', 'Look at your goals', 'no time'],
+    ...(companionsView(state).length > 0 ? ([['G', 'Talk to your group', 'no time']] as const) : []),
     ['P or F2', 'Flag this moment', 'no time'],
     ['V', isMuted ? 'Turn the music on' : 'Turn the music off', 'no time'],
     ...(writesFiles ? [] : ([['X', 'Save run to a file', 'no time']] as const)),
@@ -300,6 +322,28 @@ function drawWaste(context: Context, clicks: Clicks, player: Contestant, waste: 
 function drawSighting(context: Context, clicks: Clicks, [seen = '', ...rest]: readonly string[]): void {
   drawDialog(context, clicks, [{ text: seen, colour: UI.amber }, ...rest.map(white), grey('Enter to go on')]);
   clicks.add(WHOLE_SCREEN, { type: 'press', key: 'Enter' });
+}
+
+function drawNews(context: Context, clicks: Clicks, title: string, lines: readonly string[]): void {
+  drawDialog(context, clicks, [grey(title), ...lines.map((text) => ({ text, colour: UI.amber })), grey('Enter to go on')]);
+  clicks.add(WHOLE_SCREEN, { type: 'press', key: 'Enter' });
+}
+
+function drawCompany(context: Context, clicks: Clicks, state: GameState, { choice }: CompanyMenu): void {
+  const people = companionsToTalkTo(state);
+  const box = { left: 48, top: 72, width: 160, height: 30 + (people.length + 1) * LINE };
+  const left = box.left + 12;
+  clicks.clear();
+  drawBox(context, box);
+  drawText(context, 'Talk to whom?', left, box.top + 9, UI.grey);
+  people.forEach((one, i) => {
+    const y = box.top + 12 + (i + 1) * LINE;
+    const isChosen = i === choice;
+    clicks.add({ left: box.left, top: y - 2, width: box.width, height: LINE }, { type: 'choose', choice: i });
+    if (isChosen) drawText(context, '>', left, y, UI.amber);
+    drawText(context, shortNameOf(one), left + 10, y, isChosen ? UI.white : UI.grey);
+  });
+  drawHints(context, clicks, 'Enter to talk, Esc to go on', left, box.top + box.height - 14, UI.grey);
 }
 
 function drawSleep(context: Context, clicks: Clicks, state: GameState, player: Contestant, hours: number): void {

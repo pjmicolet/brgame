@@ -1,7 +1,9 @@
 import * as Phaser from 'phaser';
 import {
   actionCost,
+  checkScenario,
   clockAt,
+  companionsView,
   CONFIG,
   hasDeparted,
   isAlive,
@@ -28,10 +30,11 @@ import { DIRECTIONS, facingTowards, moveCursor, nextTile, turned } from './direc
 import { choose, entriesOf, isDeciding, isOngoing, openScene, reopen, ROWS, writeStep, type EncounterMenu, type EncounterPage, type StepScreen } from './encounterMenu.ts';
 import { drawFightBackdrop, drawPeople, facingOf, pictureKey } from './encounterPicture.ts';
 import { drawFirstPerson } from './firstPerson.ts';
+import { listGoals, steerGoals, type GoalMenu } from './goalMenu.ts';
 import { paintGround } from './ground.ts';
 import { wrapText } from './glyphs.ts';
 import { LONGEST_COMMENT } from './flagBox.ts';
-import { drawHud, linesShown, MESSAGE_WIDTH, type MapMenu, type Menu } from './hud.ts';
+import { companionsToTalkTo, drawHud, linesShown, MESSAGE_WIDTH, type MapMenu, type Menu } from './hud.ts';
 import { tileAt } from './islandMap.ts';
 import { NO_MEMORY, rememberAction, rememberStart, type Memory } from './memory.ts';
 import { describeRejection, describeStep } from './messages.ts';
@@ -117,6 +120,9 @@ const MENU_KEYS: Readonly<Record<Menu['type'], string | null>> = {
   danger: null,
   waste: null,
   sighting: null,
+  news: null,
+  company: 'G',
+  'goal-list': 'J',
   encounter: null,
   note: null,
   look: 'F',
@@ -157,6 +163,9 @@ function encounterPage(menu: Menu | null): EncounterPage | null {
   const encounter = menu?.type === 'danger' ? menu.back : menu?.type === 'encounter' ? menu : null;
   return encounter?.pages[encounter.page] ?? null;
 }
+
+/** Talking to someone happens where they were met, so nothing slides shut in between. */
+const stageOf = (page: EncounterPage | null): 'sight' | 'fight' | null => (page?.screen === 'talk' ? 'sight' : (page?.screen ?? null));
 
 /** The same screen on its next page, or null after the last. */
 function nextPage<T extends { page: number; pages: readonly unknown[] }>(menu: T): T | null {
@@ -321,20 +330,18 @@ export class MapScene extends Phaser.Scene implements Witness {
   /** Start in the middle of things. `given` is the seed to keep in the address, if it is to stay the same. */
   private startScenario(id: ScenarioId, seed: number, given: number | null): void {
     window.history.replaceState(null, '', withScenario(window.location.search, id, given));
-    try {
-      this.createRun(seed, id);
-    } catch (error) {
-      // The sim says so if it cannot be done with this few contestants. Anything else is a fault.
-      if (!(error instanceof RangeError && error.message.startsWith('Scenario '))) throw error;
-      this.listScenarios(id, 'That one needs more than one contestant.');
+    if (checkScenario(id, chooseContestants(window.location.search) ?? undefined) !== null) {
+      this.listScenarios(id, 'That one needs more contestants.');
       return;
     }
+    this.createRun(seed, id);
     this.scenarios = null;
     const { state } = this.session;
     this.show(state, rememberStart(state));
     this.openMenu(openScene(state, id === 'attacked-asleep'));
     this.newScreenFor = NEW_SCREEN_MS;
     if (this.place.scene) this.say(describeArrival(this.place.scene));
+    else if (companionsView(state).length > 0) this.say('You are not alone. Press G to talk to whoever is with you.');
   }
 
   private onScenarioKey(id: ScenarioId, key: ScenarioKey): void {
@@ -597,11 +604,11 @@ export class MapScene extends Phaser.Scene implements Witness {
     const page = encounterPage(menu);
     const entry = menu?.type === 'encounter' && isDeciding(menu, this.state) ? entriesOf(this.state, menu.isArming)[menu.choice] : null;
     return {
-      screen: menu?.type === 'map' ? 'island-map' : page?.screen === 'fight' ? 'fight' : screen,
+      screen: menu?.type === 'map' ? 'island-map' : page && page.screen !== 'sight' ? page.screen : screen,
       menu: menu ? Object.fromEntries(details) : null,
       facing: this.facing,
       pointedAt: entry?.label ?? this.choice()?.label ?? null,
-      message: (page?.lines.map(({ text }) => text) ?? this.message).join(' '),
+      message: (page ? [...(page.speech ? [page.speech.says] : []), ...page.lines.map(({ text }) => text)] : this.message).join(' '),
       isBusy: this.busy || this.walk !== null,
     };
   }
@@ -796,6 +803,8 @@ export class MapScene extends Phaser.Scene implements Witness {
     if (menu?.type === 'encounter' && click?.type === 'choose' && click.choice !== menu.choice) {
       this.openMenu(choose(menu, click.choice));
     }
+    const pointed = menu?.type === 'company' ? this.clicks.at({ x, y }) : null;
+    if (pointed?.type === 'choose') this.openMenu({ type: 'company', choice: pointed.choice });
   }
 
   private onPointerDown(event: PointerEvent): void {
@@ -835,8 +844,15 @@ export class MapScene extends Phaser.Scene implements Witness {
       if (menu?.type === 'map') this.openMenu({ type: 'map', cursor: tileAt(at) });
     } else if (click.type === 'icon') {
       if (menu?.type === 'note') this.openMenu({ ...menu, draft: { ...menu.draft, icon: click.icon } });
+    } else if (click.type === 'talk-to') {
+      if (!menu && !this.flagging && !this.walk) this.talkTo(click.companion);
     } else if (menu?.type === 'encounter') {
       if (!this.busy) this.menu = choose(menu, click.choice);
+      this.onKeyPress(pressOf('Enter'));
+    } else if (menu?.type === 'goal-list') {
+      this.openMenu({ ...menu, choice: click.choice, page: 0 });
+    } else if (menu?.type === 'company') {
+      this.menu = { ...menu, choice: click.choice };
       this.onKeyPress(pressOf('Enter'));
     } else if (menu?.type === 'end') {
       this.menu = { ...menu, choice: click.choice };
@@ -871,10 +887,63 @@ export class MapScene extends Phaser.Scene implements Witness {
     else if (key === 'B') this.openMenu({ type: 'bag' });
     else if (key === 'M') this.openMenu({ type: 'map', cursor: this.player.position });
     else if (key === 'N') this.writeNote(this.player.position, null);
+    else if (key === 'G') this.turnToCompany();
+    else if (key === 'J') this.lookAtGoals();
     else if (key === 'T') {
       const hours = Math.min(USUAL_SLEEP_HOURS, CONFIG.actions.maxSleepHours);
       this.openMenu({ type: 'sleep', hours });
     }
+  }
+
+  private lookAtGoals(): void {
+    if (listGoals(this.state).length > 0) this.openMenu({ type: 'goal-list', choice: 0, page: 0, isDropping: false });
+    else this.say('You have not promised anything to anyone.');
+  }
+
+  private onGoalKey(menu: GoalMenu, event: KeyPress): void {
+    const { code } = event;
+    const goal = listGoals(this.state)[menu.choice];
+    if (menu.isDropping) {
+      if (code === 'Escape') this.openMenu({ ...menu, isDropping: false });
+      else if (isConfirmKey(code) && goal) this.dropGoal(goal.id);
+    } else if (directionOf(code)) {
+      this.openMenu(steerGoals(menu, this.state, event));
+    } else if (letterOf(event) === 'X' && goal?.status === 'open') {
+      this.openMenu({ ...menu, isDropping: true });
+    } else if (code === 'Escape' || letterOf(event) === MENU_KEYS['goal-list']) {
+      this.openMenu(null);
+    }
+  }
+
+  private dropGoal(goalId: number): void {
+    const action = { type: 'drop-goal', goalId } as const;
+    const result = this.session.act(action);
+    this.openMenu(null);
+    if (result.ok) this.accept(action, result);
+    else this.say(describeRejection(result.reason));
+  }
+
+  /** Talk to whoever is with the player, asking which of them if there are two. */
+  private turnToCompany(): void {
+    const near = companionsToTalkTo(this.state);
+    const [first] = near;
+    if (near.length > 1) this.openMenu({ type: 'company', choice: 0 });
+    else if (first) this.talkTo(first.id);
+    else if (companionsView(this.state).length > 0) this.say('Nobody is awake and close enough to talk to.');
+    else this.say('You are on your own.');
+  }
+
+  private talkTo(companion: number): void {
+    if (this.busy || this.queue.length > 0) return;
+    const action = { type: 'talk-to', companion } as const;
+    const result = this.session.act(action);
+    if (!result.ok) {
+      this.say(describeRejection(result.reason));
+      return;
+    }
+    this.openMenu(null);
+    this.accept(action, result);
+    this.openNext();
   }
 
   private onMenuKey(menu: Menu, event: KeyPress): void {
@@ -890,6 +959,10 @@ export class MapScene extends Phaser.Scene implements Witness {
     }
     if (menu.type === 'encounter') {
       if (!isRepeat && !this.busy) this.onEncounterKey(menu, event);
+      return;
+    }
+    if (menu.type === 'goal-list') {
+      if (!isRepeat) this.onGoalKey(menu, event);
       return;
     }
     const direction = directionOf(code);
@@ -922,6 +995,12 @@ export class MapScene extends Phaser.Scene implements Witness {
     } else if (menu.type === 'end') {
       if (direction) this.openMenu({ type: 'end', choice: (menu.choice + 1) % END_CHOICES.length });
       else if (isConfirm) this.playOn(menu.choice === 0);
+    } else if (menu.type === 'company' && direction) {
+      const { length } = companionsToTalkTo(this.state);
+      this.openMenu({ type: 'company', choice: (menu.choice + (direction === 'north' || direction === 'west' ? length - 1 : 1)) % length });
+    } else if (menu.type === 'company' && isConfirm) {
+      const companion = companionsToTalkTo(this.state)[menu.choice];
+      if (companion) this.talkTo(companion.id);
     } else if (menu.type === 'sleep' && isConfirm) {
       this.openMenu(null);
       this.attempt({ type: 'sleep', hours: menu.hours });
@@ -935,7 +1014,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     } else if (menu.type === 'help' && key === 'X' && !this.startup.recorder.writesFiles) {
       download(this.session.replay, this.session.startedAt);
       this.openMenu(null);
-    } else if (menu.type === 'sighting') {
+    } else if (menu.type === 'sighting' || menu.type === 'news') {
       // Nobody should miss this because they were pressing something else.
       if (this.newScreenFor === 0 && (isConfirm || code === 'Escape')) this.openMenu(null);
     } else if ((menu.type === 'danger' || menu.type === 'waste') && isConfirm) {
@@ -962,11 +1041,14 @@ export class MapScene extends Phaser.Scene implements Witness {
       return;
     }
     const entries = entriesOf(this.state, menu.isArming);
+    const isTalk = encounterPage(menu)?.screen === 'talk';
     const { length } = entries;
     const direction = directionOf(code);
     const digit = /^(?:Digit|Numpad)([1-9])$/.exec(code)?.[1];
-    if (direction === 'north' || direction === 'south') {
-      const by = direction === 'north' ? -1 : 1;
+    // Short choices in a conversation are side by side.
+    const isSideways = isTalk && (direction === 'west' || direction === 'east');
+    if (direction === 'north' || direction === 'south' || isSideways) {
+      const by = direction === 'north' || direction === 'west' ? -1 : 1;
       this.openMenu(choose(menu, (menu.choice + by + length) % length));
     } else if (code === 'Tab' && length > 0) {
       const last = length - 1;
@@ -999,8 +1081,8 @@ export class MapScene extends Phaser.Scene implements Witness {
     const show = () => {
       this.accept(action, result);
       this.night = this.isNight() ? 1 : 0;
-      const screen = encounterPage(this.menu)?.screen;
-      const isSame = screen !== undefined && encounterPage(this.queue[0] ?? null)?.screen === screen;
+      const stage = stageOf(encounterPage(this.menu));
+      const isSame = stage !== null && stageOf(encounterPage(this.queue[0] ?? null)) === stage;
       this.openMenu(isSame ? (this.queue.shift() ?? null) : null);
       this.queuePause = 0;
     };
@@ -1011,7 +1093,7 @@ export class MapScene extends Phaser.Scene implements Witness {
   /** Go to the next screen in line, or back to the island. Encounters and fights open and close with a wipe. */
   private openNext(): void {
     const next = this.queue.shift() ?? null;
-    const [from, to] = [this.menu, next].map((menu) => encounterPage(menu)?.screen ?? null);
+    const [from, to] = [this.menu, next].map((menu) => stageOf(encounterPage(menu)));
     const isHit = (encounterPage(next)?.damage ?? 0) > 0;
     if (from === to) {
       this.openMenu(next);

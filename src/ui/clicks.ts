@@ -8,6 +8,8 @@ export type Click =
   /** Take a choice from a list, given by its index. */
   | { type: 'choose'; choice: number }
   | { type: 'icon'; icon: NoteIcon }
+  /** Turn to someone who travels with the player. */
+  | { type: 'talk-to'; companion: number }
   /** Move the cursor of the island map to here. */
   | { type: 'point-on-map' };
 

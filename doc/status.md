@@ -55,11 +55,13 @@ The bare-handed fight in that run was the user trying things out, not a fault.
 The user chose to get a playable version first and tighten it after playing.
 
 1. Done: E1 `eb2b9fa`, F1 `8422a32`, E2 `061f2ed`, F2 `02cc31d`.
-2. **Now:** the tasks in `doc/milestones/people.md`. P1 (debug scenarios) and P3 (one frame, `0daf13f`) are
-   done, and so is P2 (debug menu: `?debug`). P5 (conversations and joining, in the rules only) is done
-   too, and P7, its screen, comes next. Recordings from before P5 no longer play back on the newest version. P4 waits for the first sprite: the user is
-   learning Pixelorama and draws the people at 64x64 (`art/people/`).
-   Run full test suites one at a time: two at once make tests time out.
+2. **Now:** the tasks in `doc/milestones/people.md`. Done: P1, P2 (`?debug`), P3, P5, P5b, P6, P7. P8 (companions in fights) was
+   started on 28 December, then P9 and P10. P4 waits for the first sprite: the user is learning Pixelorama and draws the
+   people at 64x64 (`art/people/`).
+   Small fixes for the next UI task: companions' rows need headings of their own (now under Hunger and Tired), and J (goals)
+   is missing from the keys on the map.
+   Run full test suites one at a time: two at once make tests time out. Recordings from before P5 (`80916d3`) and P6
+   (`eeef839`) only play back on the commit they were made with.
 3. Music, once the user has exported `music/battle_start.wav` (a 1-2 s transition) and `music/battle_music.wav`: get the
    BPM, bars and loop start from them. Fit the flash and wipe to the clip, start the battle music right after it without
    waiting for Enter, and pause all music when the tab is in the background. Add tracks through `scripts/tracks.ts`.

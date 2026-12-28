@@ -62,7 +62,7 @@ export function drawLook(
     }
   }
   drawLines(context, message);
-  drawGroup(context, state, [{ name: 'You', contestant: player }], blink);
+  drawGroup(context, clicks, state, { contestant: player }, blink);
   drawHints(context, clicks, 'Left, right: turn   Esc: stop looking', LEFT, HINT_Y, UI.grey);
 }
 

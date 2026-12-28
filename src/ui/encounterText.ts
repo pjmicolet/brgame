@@ -1,5 +1,6 @@
 import {
   clockAt,
+  companionsView,
   encounterView,
   type Action,
   type Contestant,
@@ -10,9 +11,11 @@ import {
   type Item,
   type ItemType,
   type SiteKind,
+  type TalkOutcome,
   type Testimony,
 } from '../sim/index.ts';
 import { bearing } from './messages.ts';
+import { UI } from './style.ts';
 import { formatTime, itemLabel, itemName, quadrantName } from './text.ts';
 
 /**
@@ -25,7 +28,11 @@ export type Tone =
   /** Something new to take in at once. */
   | 'alert'
   /** The player was hurt. */
-  | 'hurt';
+  | 'hurt'
+  /** What the player said themselves. */
+  | 'own';
+
+export const TONE_COLOURS: Readonly<Record<Tone, string>> = { plain: UI.white, alert: UI.amber, hurt: UI.red, own: UI.blue };
 
 export interface Said {
   text: string;
@@ -65,6 +72,10 @@ export function introduce(view: EncounterView): string {
   return `${describeLooks(view)}${view.hasMet ? ' you have met before' : ''}`;
 }
 
+/** The same for above their words, such as "Woman, about 30". */
+export const headingFor = ({ name, sex, apparentAge }: Pick<EncounterView, 'name' | 'sex' | 'apparentAge'>): string =>
+  name ? `${name.given} ${name.family}` : `${sex === 'female' ? 'Woman' : 'Man'}, about ${apparentAge}`;
+
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 const DOING: Readonly<Record<EncounterView['doing'], string>> = {
@@ -83,6 +94,21 @@ const CONDITIONS: Readonly<Record<NonNullable<EncounterView['condition']>, strin
   'badly-hurt': 'badly hurt',
   'barely-standing': 'close to collapse',
 };
+
+/** For a narrow column. */
+export const SHORT_CONDITIONS: Readonly<Record<NonNullable<EncounterView['condition']>, string>> = {
+  unhurt: 'Unhurt',
+  hurt: 'Hurt',
+  'badly-hurt': 'Badly hurt',
+  'barely-standing': 'Critical',
+};
+
+/** Such as "Hurt, no weapon seen". */
+export function describeLook(view: EncounterView | null): string {
+  if (!view?.condition) return '';
+  const weapon = view.weapon === 'none' || view.weapon === null ? 'no weapon seen' : itemLabel(view.weapon).toLowerCase();
+  return `${SHORT_CONDITIONS[view.condition]}, ${weapon}`;
+}
 
 const withWeapon = (weapon: ItemType | null): string =>
   weapon === null ? 'bare hands' : `the ${itemLabel(weapon).toLowerCase()}`;
@@ -152,8 +178,10 @@ export function describeEncounterEvent(event: EncounterEvent, telling: Telling):
       return plain(`${Who} does not want to talk to you.`);
     case 'told-name':
       return plain(`"I am ${event.name.given} ${event.name.family}."`);
-    case 'told-seen':
-      return describeTestimony(event.seen, after);
+    case 'told-seen': {
+      const { quote, note } = describeTestimony(event.seen, after);
+      return plain(`"${quote}"`, note);
+    }
     case 'would-not-say':
       return plain(event.question === 'ask-name' ? `${He} will not give you a name.` : `${He} will not tell you anything.`);
     case 'gave-food':
@@ -224,11 +252,42 @@ function describeStart(
   }
 }
 
+/** How a conversation ended. Empty if what follows says it already. */
+export function describeOutcome(outcome: TalkOutcome, otherId: number, telling: Telling): Said[] {
+  const { who, he } = personOf(viewWith(otherId, telling));
+  const [Who, He] = [capital(who), capital(he)];
+  switch (outcome) {
+    case 'joins': {
+      const [had, has] = [telling.before, telling.after].map((state) => companionsView(state).length);
+      const joined = (has ?? 0) - (had ?? 0) > 1 ? 'They travel' : `${Who} travels`;
+      return alert(`${joined} with you from now on.`, 'Press G to talk on the way.');
+    }
+    case 'not-yet':
+      return plain(`${Who} does not come with you. ${He} may think about it.`);
+    case 'refuses':
+      return plain(`${Who} does not want to come with you.`);
+    case 'parted':
+      return plain('You go your separate ways.');
+    case 'stays':
+      return plain('You go on together.');
+    case 'parts':
+      return alert(`You and ${who} go separate ways. ${He} is no longer with you.`);
+    case 'leaves':
+    case 'attacks':
+      return [];
+  }
+}
+
 /** The encounter that a run starts in, for which there are no events. */
 export function describeScene(state: GameState, wasAsleep: boolean): Said[] {
   const view = encounterView(state);
   if (view?.stage === 'spotted') return describeStart({ how: 'you-noticed', asksForFood: false }, view);
   if (view?.stage === 'face-off') return describeStart({ how: 'both-noticed', asksForFood: false }, view);
+  if (view?.stage === 'talk') {
+    const where = view.direction ? ` to the ${view.direction}` : '';
+    const company = view.companions.length > 0 ? ' and is not alone,' : '';
+    return alert(`You see ${introduce(view)}${where}. ${capital(personOf(view).he)} has seen you too,${company} and is willing to talk.`);
+  }
   if (view?.stage !== 'fight') return plain('What do you do?');
   const someone = capital(introduce(view));
   if (!wasAsleep) return alert(`${someone} attacks you!`);
@@ -304,25 +363,27 @@ const HIDDEN: Readonly<Record<SiteKind, string>> = {
   base: 'the base',
 };
 
-function describeTestimony(seen: Testimony, state: GameState): Said[] {
+/** What they say, and what comes of it. */
+export function describeTestimony(seen: Testimony, state: GameState): { quote: string; note: string } {
+  const only = (quote: string) => ({ quote, note: '' });
   const here = (state.contestants[state.playerId] as Contestant).position;
   switch (seen.kind) {
     case 'attacker': {
       const { he, him } = PRONOUNS[seen.sex];
       const { day } = clockAt(seen.time);
       const deed = seen.hasKilled ? `On day ${day} I saw ${him} kill.` : `${capital(he)} attacked on day ${day}.`;
-      return plain(`"Watch out for ${describeLooks(seen)}. ${deed}"`);
+      return only(`Watch out for ${describeLooks(seen)}. ${deed}`);
     }
     case 'person': {
       const when = `day ${clockAt(seen.time).day} at ${formatTime(seen.time)}`;
-      return plain(`"I saw ${describeLooks(seen)} in ${quadrantName(seen.position)}, ${when}."`);
+      return only(`I saw ${describeLooks(seen)} in ${quadrantName(seen.position)}, ${when}.`);
     }
     case 'searched-building':
-      return plain(`"I have been through the building ${place(here, seen.position)}."`);
+      return only(`I have been through the building ${place(here, seen.position)}.`);
     case 'hidden-place':
-      return plain(`"There is ${HIDDEN[seen.siteKind]} ${place(here, seen.position)}."`, 'It is on your map now.');
+      return { quote: `There is ${HIDDEN[seen.siteKind]} ${place(here, seen.position)}.`, note: 'It is on your map now.' };
     case 'nothing':
-      return plain('"I have seen nothing worth telling."');
+      return only('I have seen nothing worth telling.');
   }
 }
 
@@ -352,7 +413,7 @@ export function listLooks(view: EncounterView): { text: string; isDim: boolean }
   return lines;
 }
 
-const SHORT_DOING: Readonly<Record<EncounterView['doing'], string>> = {
+export const SHORT_DOING: Readonly<Record<EncounterView['doing'], string>> = {
   walking: 'Walking',
   searching: 'Searching',
   resting: 'Resting',

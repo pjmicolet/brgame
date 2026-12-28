@@ -71,7 +71,7 @@ function describeTiredness(was: Contestant, is: Contestant): string {
   return reached && tiredness(was) < reached.from ? reached.text : '';
 }
 
-/** Encounters have words of their own, in `encounterText.ts`. */
+/** Encounters have words of their own, in `encounterText.ts`. News about companions gets a notice of its own. */
 export function describeEvent(
   event: ContestantEvent,
   before: GameState,

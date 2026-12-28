@@ -4,6 +4,7 @@ import { figureSprite, type Figure } from './figureArt.ts';
 import { drawInWindow } from './firstPerson.ts';
 import { pack, type Palette } from './palette.ts';
 import { SCREEN, WINDOW } from './screen.ts';
+import { PORTRAIT } from './talkLayout.ts';
 
 /** The people in the picture of an encounter, and what is behind them in a fight. */
 
@@ -25,18 +26,20 @@ export const pictureKey = ({ view, figure, screen }: EncounterPage): string =>
     ? JSON.stringify([screen, figure, view.otherId, view.stage, view.doing, view.weapon, view.distance, view.companions])
     : screen;
 
-export function drawPeople(target: Uint32Array, { view, figure }: EncounterPage, palette: Palette): void {
+export function drawPeople(target: Uint32Array, { view, figure, screen }: EncounterPage, palette: Palette): void {
   if (!view || figure === 'gone') return;
   const isClose = view.stage !== 'spotted';
   const { height, feet } = PLACES[isClose ? 0 : Math.min(view.distance, PLACES.length - 1)] as (typeof PLACES)[number];
   const isDown = figure === 'body';
+  // In a conversation their words are beside them.
+  const middle = screen === 'talk' ? PORTRAIT.left + PORTRAIT.width / 2 : MIDDLE;
   const ground = WINDOW.top + feet;
   view.companions.forEach(({ sex, apparentAge }, i) => {
     const side = i % 2 === 0 ? 1 : -1;
     const other = { id: view.otherId + 101 + i, sex, apparentAge, pose: 'standing', weapon: null } as const;
-    put(target, other, MIDDLE + Math.round(side * height * 0.24), ground - Math.round(height * 0.08), height * 0.85, palette);
+    put(target, other, middle + Math.round(side * height * 0.24), ground - Math.round(height * 0.08), height * 0.85, palette);
   });
-  put(target, figureOf(view, isDown), MIDDLE, ground, height, palette);
+  put(target, figureOf(view, isDown), middle, ground, height, palette);
 }
 
 function figureOf(view: EncounterView, isDown: boolean): Figure {

@@ -1,7 +1,7 @@
 import { encounterView, type Contestant, type GameState } from '../sim/index.ts';
 import type { Clicks } from './clicks.ts';
 import { CHOICES_WIDTH, entriesOf, isDeciding, LOOKS_WIDTH, ROWS, type EncounterMenu, type EncounterPage, type Entry } from './encounterMenu.ts';
-import { listLooks, nameInHand, type Tone } from './encounterText.ts';
+import { listLooks, nameInHand, TONE_COLOURS } from './encounterText.ts';
 import { drawText } from './font.ts';
 import { drawFrame, drawGlass } from './frame.ts';
 import { textWidth } from './glyphs.ts';
@@ -10,10 +10,9 @@ import { drawClickable, drawHints, WHOLE_SCREEN } from './hints.ts';
 import { HINT_Y, TEXT_PANEL, WINDOW } from './screen.ts';
 import { drawStrip } from './strip.ts';
 import { LEFT, LINE, PANEL, UI } from './style.ts';
+import { drawTalk } from './talkScreen.ts';
 
 type Context = CanvasRenderingContext2D;
-
-const TONES: Readonly<Record<Tone, string>> = { plain: UI.white, alert: UI.amber, hurt: UI.red };
 
 /** Around and over the people, who are drawn by `drawPeople`. Fights look different, but work the same. */
 export function drawEncounter(
@@ -25,6 +24,7 @@ export function drawEncounter(
   blink: boolean,
 ): void {
   const page = menu.pages[menu.page] as EncounterPage;
+  if (page.screen === 'talk') return drawTalk(context, clicks, state, player, menu);
   const isFight = page.screen === 'fight';
   // A red edge, so that a fight is never taken for anything else.
   drawFrame(context, { picture: WINDOW, panel: TEXT_PANEL, ...(isFight ? { accent: PANEL.alarm } : {}) });
@@ -40,14 +40,14 @@ export function drawEncounter(
   const fight = (isChoosing ? encounterView(state) : page.view)?.fight;
   const hand = isFight && fight ? { hand: nameInHand(fight.inHand, fight.shots) } : {};
   const contestant = { ...player, health: isChoosing ? player.health : page.health };
-  const lines = page.lines.map(({ text, tone }) => ({ text, colour: TONES[tone] }));
+  const lines = page.lines.map(({ text, tone }) => ({ text, colour: TONE_COLOURS[tone] }));
   const hint = !isChoosing
     ? 'Enter: go on   P: flag'
     : menu.isArming
       ? 'Up, down: choose   Enter: do it   Esc: back'
       : 'Up, down: choose   Enter: do it   P: flag';
   drawLines(context, lines);
-  drawGroup(context, state, [{ name: 'You', contestant, ...hand }], blink);
+  drawGroup(context, clicks, state, { contestant, ...hand }, blink);
   drawHints(context, clicks, hint, LEFT, HINT_Y, UI.grey);
 }
 

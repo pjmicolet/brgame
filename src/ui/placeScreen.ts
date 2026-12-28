@@ -46,7 +46,7 @@ export function drawPlaceScreen(
   if (choice) drawLabel(context, player, choice, ceiling);
   const hint = 'Enter: use   Tab: next   Esc: way out   H: help';
   drawLines(context, message);
-  drawGroup(context, state, [{ name: 'You', contestant: player }], blink);
+  drawGroup(context, clicks, state, { contestant: player, canTalk: true }, blink);
   drawHints(context, clicks, hint, LEFT, HINT_Y, UI.grey);
 }
 

@@ -1,43 +1,86 @@
-import { hunger, isStarving, tiredness, type Contestant, type GameState } from '../sim/index.ts';
+import {
+  companionsView,
+  hunger,
+  isStarving,
+  tiredness,
+  type CompanionView,
+  type Contestant,
+  type GameState,
+} from '../sim/index.ts';
+import type { Clicks } from './clicks.ts';
+import { describeCompanion, shortNameOf } from './companionText.ts';
 import { drawText } from './font.ts';
-import { ROW, tableTop, TEXT_PANEL } from './screen.ts';
+import { drawClickable } from './hints.ts';
+import { ROW, tableTop, TEXT_PANEL, WINDOW } from './screen.ts';
 import { LEFT, LINE, UI } from './style.ts';
 
 type Context = CanvasRenderingContext2D;
 
-export interface Member {
-  name: string;
+export interface You {
   contestant: Contestant;
   /** What they are holding. In a fight this takes the place of hunger and tiredness. */
   hand?: string;
+  /** Whether the player is free to turn to a companion. */
+  canTalk?: boolean;
 }
 
 /** The last two columns are hunger and tiredness, or condition and weapon. */
-const COLUMNS = { number: LEFT, name: 24, health: 84, third: 142, fourth: 188 } as const;
+const COLUMNS = { number: LEFT, name: 24, health: 84, third: 142, fourth: 188, key: 218 } as const;
 const BAR_WIDTH = 36;
 
 /** How everyone in the group is doing, one row each. It sits right above the keys, whatever the screen. */
-export function drawGroup(context: Context, state: GameState, group: readonly Member[], blink: boolean): void {
-  const isArmed = group.some(({ hand }) => hand !== undefined);
-  let y = tableTop(group.length);
+export function drawGroup(
+  context: Context,
+  clicks: Clicks,
+  state: GameState,
+  { contestant, hand, canTalk = false }: You,
+  blink: boolean,
+): void {
+  const companions = companionsView(state);
+  const isArmed = hand !== undefined;
+  let y = tableTop(1 + companions.length);
   drawText(context, '#', COLUMNS.number, y, UI.blue);
   drawText(context, 'Name', COLUMNS.name, y, UI.blue);
   drawText(context, 'Health', COLUMNS.health, y, UI.blue);
   drawText(context, isArmed ? 'Condition' : 'Hunger', COLUMNS.third, y, UI.blue);
   drawText(context, isArmed ? 'In hand' : 'Tired', COLUMNS.fourth, y, UI.blue);
-  group.forEach(({ name, contestant, hand }, i) => {
+  if (canTalk && companions.some((one) => one.canTalk)) {
+    drawClickable(context, clicks, 'G: talk', COLUMNS.key, y, UI.grey, { type: 'press', key: 'G' });
+  }
+  y += ROW;
+  drawText(context, '1', COLUMNS.number, y, UI.white);
+  drawText(context, 'You', COLUMNS.name, y, UI.white);
+  drawHealth(context, contestant, y);
+  if (isArmed) {
+    const { label, colour } = conditionOf(contestant, state);
+    drawText(context, label, COLUMNS.third, y, colour);
+    drawText(context, hand, COLUMNS.fourth, y, UI.white);
+  } else {
+    drawNeeds(context, contestant, state, y, blink);
+  }
+  companions.forEach((companion, i) => {
     y += ROW;
-    drawText(context, String(i + 1), COLUMNS.number, y, UI.white);
-    drawText(context, name, COLUMNS.name, y, UI.white);
-    drawHealth(context, contestant, y);
-    if (isArmed) {
-      const { label, colour } = conditionOf(contestant, state);
-      drawText(context, label, COLUMNS.third, y, colour);
-      if (hand) drawText(context, hand, COLUMNS.fourth, y, UI.white);
-    } else {
-      drawNeeds(context, contestant, state, y, blink);
-    }
+    drawText(context, String(i + 2), COLUMNS.number, y, UI.white);
+    drawCompanion(context, companion, isArmed, y);
+    if (!canTalk || !companion.canTalk) return;
+    clicks.add({ left: WINDOW.left, top: y - 2, width: WINDOW.width, height: ROW }, { type: 'talk-to', companion: companion.id });
   });
+}
+
+const CONDITION_COLOURS: Readonly<Record<NonNullable<CompanionView['condition']>, string>> = {
+  unhurt: UI.green,
+  hurt: UI.amber,
+  'badly-hurt': UI.red,
+  'barely-standing': UI.red,
+};
+
+function drawCompanion(context: Context, companion: CompanionView, isArmed: boolean, y: number): void {
+  const { condition } = companion;
+  const { health, third, fourth } = describeCompanion(companion, isArmed);
+  drawText(context, shortNameOf(companion), COLUMNS.name, y, condition ? UI.white : UI.grey);
+  drawText(context, health, COLUMNS.health, y, condition ? CONDITION_COLOURS[condition] : UI.grey);
+  drawText(context, third, COLUMNS.third, y, UI.grey);
+  drawText(context, fourth, COLUMNS.fourth, y, isArmed ? UI.white : UI.grey);
 }
 
 function drawHealth(context: Context, { health, maxHealth }: Contestant, y: number): void {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  conversationView,
   createGame,
   encounterChoices,
   encounterView,
@@ -29,15 +30,15 @@ import { hasGlyph, textWidth } from '../../src/ui/glyphs.ts';
 import { TEXT_WIDTH } from '../../src/ui/style.ts';
 import { writeEnding } from '../../src/ui/story.ts';
 import { NO_VISITS } from '../../src/ui/visits.ts';
-import { carefulPolicy, playRun, randomPolicy, type PlayedStep } from '../../scripts/player.ts';
+import { carefulPolicy, playRun, randomPolicy, talkingPolicy, type PlayedStep, type Policy } from '../../scripts/player.ts';
 
 const isEncounter = (screen: StepScreen): screen is EncounterMenu => screen.type === 'encounter';
 const playerOf = (state: GameState) => state.contestants[state.playerId] as Contestant;
 
 function collect(): PlayedStep[] {
   const steps: PlayedStep[] = [];
-  for (let seed = 1; seed <= 8; seed++) {
-    for (const step of playRun(seed, { contestants: 30, policy: seed % 2 ? randomPolicy : carefulPolicy })) {
+  for (let seed = 1; seed <= 12; seed++) {
+    for (const step of playRun(seed, { contestants: 30, policy: [talkingPolicy, randomPolicy, carefulPolicy][seed % 3] as Policy })) {
       const isMet = step.before.encounter || step.after.encounter || step.events.some(({ type }) => type === 'contact');
       if (isMet) steps.push(step);
     }
@@ -49,7 +50,7 @@ const write = ({ before, action, after, events }: PlayedStep) => writeStep(befor
 const textOf = (step: PlayedStep) =>
   write(step)
     .screens.filter(isEncounter)
-    .flatMap(({ pages }) => pages.flatMap(({ lines }) => lines.map(({ text }) => text)))
+    .flatMap(({ pages }) => pages.flatMap(({ lines, speech }) => [speech?.says ?? '', ...lines.map(({ text }) => text)]))
     .join(' ');
 
 describe('encounters on screen', () => {
@@ -86,7 +87,15 @@ describe('encounters on screen', () => {
       if (!isOngoing(after)) continue;
       const offered = [false, true].flatMap((isArming) => entriesOf(after, isArming).map(({ use }) => use));
       const actions = new Set(offered.filter((use) => typeof use === 'object').map((use) => JSON.stringify(use)));
-      expect(actions).toEqual(new Set(encounterChoices(after).map((choice) => JSON.stringify(choice))));
+      const talk = conversationView(after);
+      const isAsked = (type: string) => type === 'ask-name' || type === 'ask-seen' || type === 'give-food';
+      const choices = encounterChoices(after).map((choice) => JSON.stringify(choice));
+      for (const action of actions) if (!action.startsWith('{"type":"say"')) expect(choices).toContain(action);
+      // In a conversation the lines come first, and stand for some of the choices.
+      const missing = choices.filter((choice) => !actions.has(choice)).map((choice) => JSON.parse(choice).type);
+      expect(missing.filter((type) => !talk || !isAsked(type))).toEqual([]);
+      const said = [...actions].filter((action) => action.startsWith('{"type":"say"')).map((action) => JSON.parse(action).line);
+      expect(said).toEqual(talk?.lines.map(({ id }) => id) ?? []);
     }
   });
 
@@ -97,13 +106,14 @@ describe('encounters on screen', () => {
     };
     for (const step of steps) {
       for (const { pages } of write(step).screens.filter(isEncounter)) {
-        for (const { lines, view } of pages) {
-          expect(lines.length).toBeGreaterThan(0);
+        for (const { lines, view, speech } of pages) {
+          expect(lines.length + (speech ? 1 : 0)).toBeGreaterThan(0);
           expect(lines.length).toBeLessThanOrEqual(PAGE_LINES);
           for (const { text } of lines) fits(text, TEXT_WIDTH);
           if (view) for (const { text } of listLooks(view)) fits(text, LOOKS_WIDTH - 6);
         }
       }
+      if (conversationView(step.after)) continue;
       for (const isArming of [false, true]) {
         for (const { label, cost } of entriesOf(step.after, isArming)) fits(`${label}${cost && `  ${cost}`}`, CHOICES_WIDTH - 13);
       }
