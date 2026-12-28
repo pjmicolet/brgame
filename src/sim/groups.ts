@@ -39,6 +39,10 @@ export function companionsInSight(state: GameState, id: ContestantId): Contestan
   );
 }
 
+/** Companions keep track together, so none of them goes back to where another has already been. */
+export const spotsRemembered = (companions: number): number =>
+  CONFIG.npc.spotsRemembered * (1 + companions);
+
 export function updateMind(draft: DraftState, id: ContestantId, change: (mind: Mind) => Mind): void {
   const contestant = draft.contestants[id] as Contestant;
   if (contestant.mind) draft.contestants[id] = { ...contestant, mind: change(contestant.mind) };

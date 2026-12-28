@@ -6,7 +6,7 @@ import { CONFIG } from './config.ts';
 import { nearbyContestants } from './contacts.ts';
 import { feelingToward, firstFeeling, isFondOf, worstMemory } from './feelings.ts';
 import { THINGS } from './furniture.ts';
-import { companionsInSight, groupOf } from './groups.ts';
+import { companionsInSight, groupOf, spotsRemembered } from './groups.ts';
 import { distance, quadrantAt, siteAt, terrainAt } from './map.ts';
 import { directionOf, explore, nearest, type Reach } from './paths.ts';
 import { isOpenGround, visibleScene } from './places.ts';
@@ -193,7 +193,6 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
 
   const leader = companions.find(({ id }) => id === view.leader);
   const { goal } = mind;
-  const forageRange = CONFIG.social.forageRange;
   /** Whom they want to find, and have not. */
   const sought =
     goal.kind === 'protect' &&
@@ -277,7 +276,11 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
       companions.find(({ position }) => distance(position, me.position) > CONFIG.social.waitBeyond);
     if (waitingFor) {
       const near = isFed() ? null : forageNear(waitingFor.position);
-      return near ?? sleepAlong(waitingFor.activity) ?? act(REST);
+      if (near) return near;
+      // With nothing to eat, there is no point in waiting for someone who has no way to get here.
+      if (food > 0 || isAsleep(waitingFor) || wayTo(waitingFor.position).index >= 0) {
+        return sleepAlong(waitingFor.activity) ?? act(REST);
+      }
     }
   }
 
@@ -287,9 +290,8 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
     // The leader stays where they are, or they would all walk past each other.
     const isGivingUp = waited >= CONFIG.npc.waitForCompanionHours;
     if (view.leader === me.id && !isGivingUp) return act(REST);
-    const reach = lookAround(CONFIG.npc.lookForCompanionSteps);
-    const back = nearest(reach, (tile) => distance(tile, companionSeenAt) === 0);
-    if (!isGivingUp && back !== 0) return walkTo(reach, back) ?? act(REST);
+    const isBack = distance(companionSeenAt, me.position) === 0;
+    if (!isGivingUp && !isBack) return rejoin(companionSeenAt) ?? act(REST);
     mind.companionSeenAt = null;
     mind.route = '';
   }
@@ -376,6 +378,25 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
         distance(tile, base.position) <= CONFIG.npc.nearBaseTiles);
     const wanted = randomIndex(reach, (tile, steps) => isFar(tile, steps) && isOfInterest(tile));
     return walkTo(reach, wanted >= 0 ? wanted : randomIndex(reach, isFar));
+  }
+
+  /**
+   * Take a step towards where a companion is, or null if there is no way. An area that closes at
+   * dawn is no obstacle while there is plenty of time to get out again.
+   */
+  function rejoin(position: Position): Decision | null {
+    const { reach, index } = wayTo(position);
+    return walkTo(reach, index);
+  }
+
+  function wayTo(position: Position): { reach: Reach; index: number } {
+    const steps = CONFIG.npc.lookForCompanionSteps;
+    const isThere = (tile: Position) => distance(tile, position) === 0;
+    const around = lookAround(steps);
+    const index = nearest(around, isThere);
+    if (index >= 0 || hoursLeft <= CONFIG.npc.ownWayOutHours * pace) return { reach: around, index };
+    const reach = explore(map, me.position, zones.active, steps);
+    return { reach, index: nearest(reach, isThere) };
   }
 
   /** Has enough food. With company, that means enough for whoever has none as well. */
@@ -473,11 +494,14 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
     const next = onward ?? (room === 0 ? undefined : 0);
     if (next !== undefined) return act({ type: 'go', room: next });
     if (site) mind.finishedSites = [...mind.finishedSites, site.id];
-    else mind.foraged = remember(mind, me.position, CONFIG.forage.spotRange);
+    else mind.foraged = remember(mind, me.position, CONFIG.forage.spotRange, companions.length);
     return null;
   }
 
-  /** Search on their own for a while, not far from the leader and out of the others' way. */
+  /**
+   * Search on their own for a while, out of the others' way and no further from the leader than
+   * they would wait for, or than they already are.
+   */
   function forageNear(leader: Position): Decision | null {
     const isFree = (tile: Position) =>
       companions.every(({ position }) => distance(tile, position) > CONFIG.forage.spotRange);
@@ -485,15 +509,20 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
       const here = workHere();
       if (here) return here;
     }
-    // Only where they can walk back from, and not just as the crow flies.
-    const around = lookAround(forageRange, leader);
-    const keyOf = ({ x, y }: Position) => y * map.width + x;
-    const inRange = new Set(Array.from({ length: around.size }, (_, i) => keyOf(around.tile(i))));
-    const isInRange = (tile: Position) => inRange.has(keyOf(tile));
-    if (!isInRange(me.position)) return null;
+    const furthest = Math.max(CONFIG.social.waitBeyond, distance(me.position, leader));
     const reach = lookAround(foodSteps);
+    // Only where they can walk back from, and not just as the crow flies.
+    let around: Reach | null = null;
+    const hasWayBack = (tile: Position) => {
+      around ??= lookAround(CONFIG.social.forageSteps, leader);
+      return around.includes(tile);
+    };
     const isGood = (tile: Position) =>
-      !isClosing(tile) && hasWork(tile) && isFree(tile) && isInRange(tile);
+      distance(tile, leader) <= furthest &&
+      !isClosing(tile) &&
+      hasWork(tile) &&
+      isFree(tile) &&
+      hasWayBack(tile);
     return walkTo(reach, nearest(reach, isGood));
   }
 
@@ -508,10 +537,10 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
       if (apart) return apart;
     }
     if (distance(position, me.position) > 1) {
-      const reach = lookAround(CONFIG.npc.lookForCompanionSteps);
-      const there = walkTo(reach, nearest(reach, (tile) => distance(tile, position) === 0));
-      // If there is no way for now, such as through an area that is closing, wait for them here.
-      return there ?? (isUrgent ? leave() : null) ?? workHere() ?? act(REST);
+      const there = rejoin(position);
+      // If there is no way for now, such as through an area that is closing, wait for them here. But
+      // not with nothing to eat, as they may be waiting too.
+      return there ?? (isUrgent ? leave() : null) ?? workHere() ?? (food > 0 ? act(REST) : null);
     }
     if (doing?.type === 'move') {
       const { day } = clockAt(time);
@@ -591,9 +620,13 @@ function learn({ me, time, sites, companions, leader }: View, mind: Mind): Mind 
   if (siteAt(sites, me.position) || !isDone) return next;
   // Where someone else has been, they are likely to have picked over the surroundings as well.
   const range = searched.pickedClean ? CONFIG.npc.pickedCleanRange : CONFIG.forage.spotRange;
-  return { ...next, foraged: remember(known, me.position, range) };
+  return { ...next, foraged: remember(known, me.position, range, companions.length) };
 }
 
 /** Add an area that is not worth going back to, forgetting the oldest. */
-const remember = ({ foraged }: Mind, position: Position, range: number): Mind['foraged'] =>
-  [...foraged, { position, range }].slice(-CONFIG.npc.spotsRemembered);
+const remember = (
+  { foraged }: Mind,
+  position: Position,
+  range: number,
+  companions: number,
+): Mind['foraged'] => [...foraged, { position, range }].slice(-spotsRemembered(companions));

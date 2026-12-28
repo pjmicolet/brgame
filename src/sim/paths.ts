@@ -10,6 +10,7 @@ export interface Reach {
   /** Tiles by index: 0 is the start, and later ones are never nearer. */
   tile: (index: number) => Position;
   steps: (index: number) => number;
+  includes: (tile: Position) => boolean;
   /** The route to a tile, one letter per step. See `directionOf`. */
   routeTo: (index: number) => string;
 }
@@ -81,6 +82,7 @@ export function explore(
     size: order.length,
     tile: (index) => toPosition(order[index] as number),
     steps: (index) => steps[index] as number,
+    includes: ({ x, y }) => previous[y * SIZE + x] !== 0,
     routeTo: (index) => {
       let route = '';
       let tile = order[index] ?? start;

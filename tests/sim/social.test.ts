@@ -7,6 +7,7 @@ import {
   createContestant,
   simulateGame,
   takeTurn,
+  TERRAIN_CODES,
   type Contestant,
   type ContestantId,
   type DraftState,
@@ -23,7 +24,8 @@ import { TRAITS } from '../../src/sim/character.ts';
 import { effectOf, feelingToward, remember } from '../../src/sim/feelings.ts';
 import { companionsOf, separate, unite } from '../../src/sim/groups.ts';
 import { setUpGame } from '../../src/sim/game.ts';
-import { createMind } from '../../src/sim/npc.ts';
+import { createMind, decide, viewOf } from '../../src/sim/npc.ts';
+import { createRng } from '../../src/sim/rng.ts';
 import { playNpcs } from '../../src/sim/step.ts';
 import {
   considerOthers,
@@ -415,6 +417,94 @@ describe('living together', () => {
     separate(draft, 2);
     expect(draft.groups).toEqual([{ members: [1, 3], leader: 3 }]);
     expect(companionsOf(draft, 1).map(({ id }) => id)).toEqual([3]);
+  });
+});
+
+describe('looking for food together', () => {
+  const FOREST = TERRAIN_CODES.forest;
+  const hungry = { nourishedUntil: 0, items: [] };
+  const spots = (y: number, count: number) =>
+    Array.from({ length: count }, (_, i) => ({ position: { x: 10 + 5 * i, y }, range: 3 }));
+  const { spotsRemembered } = CONFIG.npc;
+
+  /** The boldest, 1, leads 2. Everything is forest, unless told otherwise. */
+  function pair(leader: Changes, follower: Changes, announced: GameState['zones']['announced'] = [], time = 10 * HOUR) {
+    const people = [person(1, { traits: { bold: 60 }, ...leader }), person(2, follower)];
+    const state = scene(people, time);
+    state.map = { ...state.map, rows: state.map.rows.map((row) => FOREST.repeat(row.length)) };
+    state.zones = { active: [], announced };
+    unite(state, [1, 2]);
+    return state;
+  }
+  const choose = (state: GameState, id: ContestantId) =>
+    decide(viewOf(state, id), (state.contestants[id] as Npc).mind, createRng(1, 0));
+
+  it('companions remember as many finished spots for each of them as someone alone', () => {
+    const mine = spots(20, spotsRemembered);
+    const theirs = spots(70, spotsRemembered);
+    const state = pair({ mind: { foraged: mine } }, { mind: { foraged: theirs } });
+    considerOthers(state, 1);
+    expect((state.contestants[1] as Npc).mind.foraged).toEqual([...theirs, ...mine]);
+
+    const searched = { found: true, pickedClean: false };
+    const after = (company: boolean, foraged: Mind['foraged']) => {
+      const start = pair({ mind: { foraged, searched } }, {});
+      if (!company) separate(start, 1);
+      return choose(start, 1).mind.foraged.length;
+    };
+    expect(after(true, [...theirs, ...mine])).toBe(2 * spotsRemembered);
+    expect(after(true, mine)).toBe(spotsRemembered + 1);
+    expect(after(false, mine)).toBe(spotsRemembered);
+  });
+
+  // From north to south.
+  const strip = Array.from({ length: CONFIG.map.quadrants }, (_, y) => ({ x: 2, y }));
+
+  it('companions rejoin each other in an area that closes at dawn, while there is time to leave', () => {
+    const follow = (hoursLeft: number) => {
+      const bag = { items: [FOOD] };
+      const leader = { ...bag, position: { x: 33, y: 40 } };
+      const state = pair(leader, { ...bag, position: { x: 31, y: 40 } }, strip, DAY - hoursLeft * HOUR);
+      state.map = { ...state.map, rows: state.map.rows.map((row) => ','.repeat(row.length)) };
+      return choose(state, 2).action;
+    };
+    const { ownWayOutHours } = CONFIG.npc;
+    expect(follow(ownWayOutHours + 1)).toEqual({ type: 'move', direction: 'east' });
+    expect(follow(ownWayOutHours)).toEqual({ type: 'rest' });
+  });
+
+  it('nobody with an empty bag sits waiting for someone who cannot reach them', () => {
+    // One of them is on either side of an area that closes too soon to cross. The only places to
+    // search are further apart still.
+    const choices = (supplies: Changes) => {
+      const state = pair(
+        { position: { x: 31, y: 40 }, ...supplies },
+        { position: { x: 50, y: 40 }, ...supplies },
+        strip,
+        DAY - 5 * HOUR,
+      );
+      const row = Array.from({ length: state.map.width }, (_, x) => (x < 22 || x > 60 ? FOREST : ',')).join('');
+      state.map = { ...state.map, rows: state.map.rows.map(() => row) };
+      return [choose(state, 1).action, choose(state, 2).action];
+    };
+    expect(choices(hungry)).toEqual([
+      { type: 'move', direction: 'west' },
+      { type: 'move', direction: 'east' },
+    ]);
+    expect(choices({ items: [FOOD] })).toEqual([{ type: 'rest' }, { type: 'rest' }]);
+  });
+
+  it('a hungry leader searches while waiting, without getting further away', () => {
+    const state = pair({ position: { x: 40, y: 40 }, ...hungry }, { position: { x: 59, y: 40 }, ...hungry });
+    expect(choose(state, 1).action.type).toBe('enter');
+    // The only ground left to search is on the far side of the leader, or between the two.
+    const only = (x: number) => {
+      const rows = state.map.rows.map((row, y) =>
+        [...row].map((_, i) => (y === 40 && i === x ? FOREST : ',')).join(''));
+      return { ...state, map: { ...state.map, rows } };
+    };
+    expect(choose(only(44), 1).action).toEqual({ type: 'move', direction: 'east' });
+    expect(choose(only(36), 1).action.type).toBe('rest');
   });
 });
 

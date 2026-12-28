@@ -12,6 +12,7 @@ import {
   partyOf,
   record,
   separate,
+  spotsRemembered,
   unite,
   updateMind,
 } from './groups.ts';
@@ -502,7 +503,8 @@ export function considerOthers(draft: DraftState, id: ContestantId): void {
 
 /** Companions pass on where there is something to find, and where there is nothing left. */
 function tellEachOther(draft: DraftState, id: ContestantId): void {
-  for (const { id: otherId } of companionsInSight(draft, id)) {
+  const inSight = companionsInSight(draft, id);
+  for (const { id: otherId } of inSight) {
     const me = draft.contestants[id] as Npc;
     const other = npcOf(draft, otherId);
     if (!other) continue;
@@ -513,7 +515,7 @@ function tellEachOther(draft: DraftState, id: ContestantId): void {
     const news = other.mind.foraged.filter(isNew);
     // Their own spots come last, and so are the last to be forgotten.
     const foraged = news.length
-      ? [...news, ...me.mind.foraged].slice(-CONFIG.npc.spotsRemembered)
+      ? [...news, ...me.mind.foraged].slice(-spotsRemembered(inSight.length))
       : me.mind.foraged;
     draft.contestants[id] = { ...me, discovered, mind: { ...me.mind, finishedSites, foraged } };
   }

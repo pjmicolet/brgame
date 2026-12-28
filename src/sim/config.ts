@@ -381,8 +381,8 @@ export const CONFIG = {
     maxGroup: 3,
     /** Tiles within which companions keep an eye on each other. */
     sight: 20,
-    /** How far from the leader the others go to find food. */
-    forageRange: 16,
+    /** The longest way back to the leader from where the others look for food. */
+    forageSteps: 36,
     /** The leader waits for anyone further away than this. */
     waitBeyond: 18,
     /** Reasons kept for each decision. */
@@ -526,7 +526,7 @@ export const CONFIG = {
     /** Hours awake after which they sleep when the friend they follow does. */
     sleepAlongAfterHours: 5,
     restBelowHealthPercent: 60,
-    /** Foraged spots that they avoid going back to. */
+    /** Foraged spots that they avoid going back to, for each person in the group. */
     spotsRemembered: 8,
     /** How far they move on from ground that someone else has foraged. */
     pickedCleanRange: 8,
