@@ -1,8 +1,8 @@
-import type { Contestant, GameState } from '../sim/index.ts';
+import { encounterView, type Contestant, type GameState } from '../sim/index.ts';
 import { LINE, UI } from './box.ts';
 import type { Clicks } from './clicks.ts';
 import { CHOICES_WIDTH, entriesOf, isDeciding, LOOKS_WIDTH, ROWS, type EncounterMenu, type EncounterPage, type Entry } from './encounterMenu.ts';
-import { listLooks, type Tone } from './encounterText.ts';
+import { listLooks, nameWeapon, type Tone } from './encounterText.ts';
 import { drawText } from './font.ts';
 import { drawFrame, drawGroup, PANEL } from './frame.ts';
 import { textWidth } from './glyphs.ts';
@@ -12,8 +12,9 @@ import { WINDOW } from './screen.ts';
 type Context = CanvasRenderingContext2D;
 
 const TONES: Readonly<Record<Tone, string>> = { plain: UI.white, alert: UI.amber, hurt: UI.red };
+const BANNER_HEIGHT = 15;
 
-/** Around and over the people, who are drawn by `drawPeople`. */
+/** Around and over the people, who are drawn by `drawPeople`. Fights look different, but work the same. */
 export function drawEncounter(
   context: Context,
   clicks: Clicks,
@@ -23,13 +24,19 @@ export function drawEncounter(
 ): void {
   const page = menu.pages[menu.page] as EncounterPage;
   drawFrame(context);
-  const { top } = WINDOW;
+  const isFight = page.screen === 'fight';
+  if (isFight) drawFightFrame(context);
+  const top = WINDOW.top + (page.isAttack ? BANNER_HEIGHT : 0);
+  if (page.isAttack) drawBanner(context, 'You are under attack!');
   if (page.view && page.figure !== 'gone') drawLooks(context, page, top);
 
   const isChoosing = isDeciding(menu, state);
   if (isChoosing) drawChoices(context, clicks, entriesOf(state, menu.isArming), menu, top);
   else clicks.add(WHOLE_SCREEN, { type: 'press', key: 'Enter' });
 
+  // Only a fight has someone's weapon in the state, and only while it lasts.
+  const fight = (isChoosing ? encounterView(state) : page.view)?.fight;
+  const hand = isFight && fight ? { hand: nameWeapon(fight.inHand, fight.shots) } : {};
   const contestant = { ...player, health: isChoosing ? player.health : page.health };
   const lines = page.lines.map(({ text, tone }) => ({ text, colour: TONES[tone] }));
   const hint = !isChoosing
@@ -37,7 +44,24 @@ export function drawEncounter(
     : menu.isArming
       ? 'Up, down: choose   Enter: do it   Esc: back'
       : 'Up, down: choose   Enter: do it   P: flag';
-  drawGroup(context, clicks, state, [{ name: 'You', contestant }], lines, hint);
+  drawGroup(context, clicks, state, [{ name: 'You', contestant, ...hand }], lines, hint);
+}
+
+/** A red edge around the window, so that a fight is never taken for anything else. */
+function drawFightFrame(context: Context): void {
+  const { left, top, width, height } = WINDOW;
+  context.fillStyle = UI.red;
+  context.fillRect(left - 3, top - 3, width + 6, height + 6);
+  context.fillStyle = UI.black;
+  context.fillRect(left - 1, top - 1, width + 2, height + 2);
+  context.clearRect(left, top, width, height);
+}
+
+function drawBanner(context: Context, text: string): void {
+  const { left, top, width } = WINDOW;
+  context.fillStyle = UI.red;
+  context.fillRect(left, top, width, BANNER_HEIGHT);
+  drawText(context, text, left + Math.round((width - textWidth(text)) / 2), top + 4, UI.white);
 }
 
 /** What the player can make out about them. */

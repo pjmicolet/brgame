@@ -8,6 +8,7 @@ import {
   type EncounterEvent,
   type EncounterView,
   type GameState,
+  type ItemType,
 } from '../../src/sim/index.ts';
 import {
   CHOICES_WIDTH,
@@ -25,6 +26,7 @@ import {
 } from '../../src/ui/encounterMenu.ts';
 import { listLooks } from '../../src/ui/encounterText.ts';
 import { hasGlyph, textWidth } from '../../src/ui/glyphs.ts';
+import { writeEnding } from '../../src/ui/story.ts';
 import { NO_VISITS } from '../../src/ui/visits.ts';
 import { carefulPolicy, playRun, randomPolicy, type PlayedStep } from '../../scripts/player.ts';
 
@@ -214,5 +216,23 @@ describe('blows', () => {
     expect(strike({ by: 'you', damage: null, weapon: null, result: 'light' })).toBe('You attack with bare hands: a light hit.');
     expect(strike({ by: 'you', damage: null, result: 'solid', isEmpty: true })).toBe('You fire the gun: a solid hit. That was the last shot!');
     expect(strike({ by: 'you', damage: null, result: 'missed' })).toBe('You swing the empty gun and miss.');
+  });
+});
+
+describe('being killed', () => {
+  const base = createGame(3, { contestants: 2 });
+  const by = base.contestants.find(({ id }) => id !== base.playerId)?.id as number;
+  const { given, family } = (base.contestants[by] as Contestant).name;
+  const killed = (isNamed: boolean, weapon: ItemType | null): string => {
+    const contestants = base.contestants.map((one) =>
+      one.id === base.playerId ? { ...one, health: 0, death: { cause: 'killed', time: 0, by, weapon } as const } : one,
+    );
+    const acquaintances = [{ id: by, isNamed }];
+    return writeEnding({ ...base, contestants, acquaintances, outcome: 'died' })?.text ?? '';
+  };
+
+  it('says with what, and by whom only if the player knew', () => {
+    expect(killed(true, 'axe')).toBe(`${given} ${family} killed you with an axe.`);
+    expect(killed(false, null)).toMatch(/^A (man|woman) of about \d0 killed you with bare hands\. You never learned their name\.$/);
   });
 });

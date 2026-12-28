@@ -55,30 +55,36 @@ export function drawCorner(context: Context, state: GameState, player: Contestan
 }
 
 const COLUMNS = { number: LEFT, name: 24, health: 112, status: 168 } as const;
+/** With what each of them has in hand. */
+const ARMED_COLUMNS = { number: LEFT, name: 24, health: 60, status: 108, hand: 166 } as const;
 
 /** One row for each member of the group, with room underneath for `text`. */
 export function drawGroup(
   context: Context,
   clicks: Clicks,
   state: GameState,
-  group: readonly { name: string; contestant: Contestant }[],
+  group: readonly { name: string; contestant: Contestant; hand?: string }[],
   text: readonly (string | { text: string; colour: string })[],
   hint: string,
 ): void {
+  const isArmed = group.some(({ hand }) => hand !== undefined);
+  const columns = isArmed ? ARMED_COLUMNS : COLUMNS;
   drawBox(context, 0, TABLE_TOP, SCREEN.width, SCREEN.height - TABLE_TOP);
   let y = TABLE_TOP + 8;
-  drawText(context, '#', COLUMNS.number, y, UI.blue);
-  drawText(context, 'Name', COLUMNS.name, y, UI.blue);
-  drawText(context, 'Health', COLUMNS.health, y, UI.blue);
-  drawText(context, 'Condition', COLUMNS.status, y, UI.blue);
-  group.forEach(({ name, contestant }, i) => {
+  drawText(context, '#', columns.number, y, UI.blue);
+  drawText(context, 'Name', columns.name, y, UI.blue);
+  drawText(context, 'Health', columns.health, y, UI.blue);
+  drawText(context, 'Condition', columns.status, y, UI.blue);
+  if (isArmed) drawText(context, 'In hand', ARMED_COLUMNS.hand, y, UI.blue);
+  group.forEach(({ name, contestant, hand }, i) => {
     y += LINE;
     const { health, maxHealth } = contestant;
-    drawText(context, String(i + 1), COLUMNS.number, y, UI.white);
-    drawText(context, name, COLUMNS.name, y, UI.white);
-    drawText(context, `${health}/${maxHealth}`, COLUMNS.health, y, health > maxHealth / 4 ? UI.white : UI.red);
+    drawText(context, String(i + 1), columns.number, y, UI.white);
+    drawText(context, name, columns.name, y, UI.white);
+    drawText(context, `${health}/${maxHealth}`, columns.health, y, health > maxHealth / 4 ? UI.white : UI.red);
     const { label, colour } = conditionOf(contestant, state);
-    drawText(context, label, COLUMNS.status, y, colour);
+    drawText(context, label, columns.status, y, colour);
+    if (hand) drawText(context, hand, ARMED_COLUMNS.hand, y, UI.white);
   });
   y += LINE + 4;
   for (const line of text) {

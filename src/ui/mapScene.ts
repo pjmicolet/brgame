@@ -24,7 +24,7 @@ import { directionOf, letterOf, WalkKeys } from './controls.ts';
 import { activeQuadrants, riskOf } from './danger.ts';
 import { DIRECTIONS, facingTowards, moveCursor, nextTile, turned } from './directions.ts';
 import { choose, entriesOf, isDeciding, isOngoing, reopen, ROWS, writeStep, type EncounterMenu, type EncounterPage, type StepScreen } from './encounterMenu.ts';
-import { drawPeople, facingOf, pictureKey } from './encounterPicture.ts';
+import { drawFightBackdrop, drawPeople, facingOf, pictureKey } from './encounterPicture.ts';
 import { drawFirstPerson } from './firstPerson.ts';
 import { paintGround } from './ground.ts';
 import { wrapText } from './glyphs.ts';
@@ -64,6 +64,9 @@ const SLEEP_FADE_MS = 600;
 const DOORS_MS = 190;
 /** Time spent looking through something, with the pointer busy. */
 const INSPECT_MS = 260;
+/** How long the screen flashes when the player is hit, and when a fight breaks out. */
+const HIT_MS = 220;
+const ALARM_MS = 320;
 const MESSAGE_MS = 5000;
 /** Time to take in what happened before the end screen covers it. */
 const END_PAUSE_MS = 1800;
@@ -164,6 +167,8 @@ export class MapScene extends Phaser.Scene implements Witness {
   private curtain!: Phaser.GameObjects.Rectangle;
   /** The two halves of a screen that slides shut. */
   private doors!: Phaser.GameObjects.Rectangle[];
+  /** Covers everything for a moment when something hits hard. */
+  private flash!: Phaser.GameObjects.Rectangle;
   private pointer!: Phaser.Textures.CanvasTexture;
   private pointerImage!: Phaser.GameObjects.Image;
 
@@ -225,6 +230,7 @@ export class MapScene extends Phaser.Scene implements Witness {
         .setScale(0, 1),
     );
 
+    this.flash = this.add.rectangle(0, 0, SCREEN.width, SCREEN.height, 0xe04840).setOrigin(0).setAlpha(0);
 
     const keyboard = this.input.keyboard;
     keyboard?.on('keydown', (event: KeyboardEvent) => this.onKeyDown(event));
@@ -345,7 +351,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     this.view.refresh();
   }
 
-  /** The people of an encounter, where the player is. */
+  /** The people of an encounter, where the player is or in the dark of a fight. */
   private drawEncounterView(page: EncounterPage): void {
     const { palette, paletteKey, player } = this;
     const facing = facingOf(page, this.facing);
@@ -353,7 +359,8 @@ export class MapScene extends Phaser.Scene implements Witness {
     if (key === this.sightKey) return;
     this.sightKey = key;
     this.place.forgetDrawing();
-    if (this.place.scene) this.place.draw(this.viewPixels, this.nightShown(), false);
+    if (page.screen === 'fight') drawFightBackdrop(this.viewPixels, this.place.scene ? 'inside' : 'outside');
+    else if (this.place.scene) this.place.draw(this.viewPixels, this.nightShown(), false);
     else drawFirstPerson(this.viewPixels, this.world, player.position, facing, palette);
     drawPeople(this.viewPixels, page, palette);
     this.view.context.putImageData(this.viewImage, 0, 0);
@@ -847,9 +854,11 @@ export class MapScene extends Phaser.Scene implements Witness {
   private openNext(): void {
     const next = this.queue.shift() ?? null;
     const [from, to] = [this.menu, next].map((menu) => encounterPage(menu)?.screen ?? null);
+    const isHit = (encounterPage(next)?.damage ?? 0) > 0;
     if (from === to) {
       this.openMenu(next);
       this.newScreenFor = NEW_SCREEN_MS;
+      if (isHit) this.flashFor(HIT_MS);
       return;
     }
     this.setBusy(true);
@@ -859,9 +868,16 @@ export class MapScene extends Phaser.Scene implements Witness {
         () => {
           this.setBusy(false);
           this.newScreenFor = NEW_SCREEN_MS;
+          if (isHit) this.flashFor(HIT_MS);
         },
       );
-    wipe();
+    if (to === 'fight') this.flashFor(ALARM_MS, wipe);
+    else wipe();
+  }
+
+  private flashFor(duration: number, onComplete: () => void = () => {}): void {
+    this.flash.setAlpha(0.7);
+    this.tweens.add({ targets: this.flash, alpha: 0, duration, ease: 'Stepped', easeParams: [4], onComplete });
   }
 
   /** Slide the screen shut and open again. */

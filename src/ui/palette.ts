@@ -231,7 +231,7 @@ const join = (r: number, g: number, b: number): number =>
   (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b);
 
 /** To an opaque little-endian RGBA pixel, at five bits per channel like the consoles of the time. */
-function pack(colour: number): number {
+export function pack(colour: number): number {
   const [red, green, blue] = split(colour).map((c) => (c & 0xf8) | (c >> 5)) as [
     number,
     number,

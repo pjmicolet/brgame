@@ -2,13 +2,14 @@ import type { Compass, Direction, EncounterView } from '../sim/index.ts';
 import type { EncounterPage } from './encounterMenu.ts';
 import { figureSprite, type Figure } from './figureArt.ts';
 import { drawInWindow } from './firstPerson.ts';
-import type { Palette } from './palette.ts';
-import { WINDOW } from './screen.ts';
+import { pack, type Palette } from './palette.ts';
+import { SCREEN, WINDOW } from './screen.ts';
 
-/** The people in the picture of an encounter. */
+/** The people in the picture of an encounter, and what is behind them in a fight. */
 
 /** The middle of the gap between the two panels. */
 const MIDDLE = WINDOW.left + 114;
+const HORIZON = WINDOW.top + 62;
 
 /** How tall people are and where their feet are, by how many steps away they stand. */
 const PLACES = [
@@ -75,3 +76,38 @@ const FACINGS: Readonly<Record<Compass, Direction>> = {
 /** Which way to look to have them in the picture. */
 export const facingOf = ({ view }: EncounterPage, now: Direction): Direction =>
   view?.direction ? FACINGS[view.direction] : now;
+
+const DITHER = [0, 0.5, 0.75, 0.25] as const;
+type Ramp = readonly [from: number, to: number];
+const BACKDROPS: Readonly<Record<'outside' | 'inside', { wall: Ramp; floor: Ramp }>> = {
+  outside: { wall: [0x080818, 0x583058], floor: [0x40284c, 0x100c20] },
+  inside: { wall: [0x0c0810, 0x503428], floor: [0x483028, 0x140c10] },
+};
+const BANDS = 7;
+
+/** Nowhere in particular: dark, cold and empty, so that nothing looks like exploring. */
+export function drawFightBackdrop(target: Uint32Array, where: 'outside' | 'inside'): void {
+  const { wall, floor } = BACKDROPS[where];
+  const [walls, floors] = [bandsOf(wall), bandsOf(floor)];
+  for (let y = WINDOW.top; y < WINDOW.top + WINDOW.height; y++) {
+    for (let x = WINDOW.left; x < WINDOW.left + WINDOW.width; x++) {
+      const isFloor = y >= HORIZON;
+      const down = isFloor ? (y - HORIZON) / (WINDOW.top + WINDOW.height - HORIZON) : (y - WINDOW.top) / (HORIZON - WINDOW.top);
+      // Lines that run together behind the opponent.
+      const across = (x - MIDDLE) / (6 + (isFloor ? y - HORIZON : HORIZON - y) * 0.7);
+      const isLine = isFloor && Math.abs(across - Math.round(across)) < 0.06;
+      const dither = DITHER[(y & 1) * 2 + (x & 1)] as number;
+      const band = Math.min(BANDS - 1, Math.floor(down * (BANDS - 1) + dither) + (isLine ? 1 : 0));
+      target[y * SCREEN.width + x] = (isFloor ? floors : walls)[band] as number;
+    }
+  }
+}
+
+const bandsOf = ([from, to]: Ramp): number[] =>
+  Array.from({ length: BANDS }, (_, i) => {
+    const channel = (shift: number) => {
+      const [a, b] = [(from >> shift) & 255, (to >> shift) & 255];
+      return Math.round(a + ((b - a) * i) / (BANDS - 1)) << shift;
+    };
+    return pack(channel(16) | channel(8) | channel(0));
+  });

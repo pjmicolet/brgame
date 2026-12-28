@@ -1,5 +1,6 @@
-import { CONFIG, departureOrder, isAlive, type DeathCause, type GameState } from '../sim/index.ts';
-import { formatTime } from './text.ts';
+import { CONFIG, departureOrder, isAlive, type Death, type DeathCause, type GameState } from '../sim/index.ts';
+import { describeLooks, viewOfKiller } from './encounterText.ts';
+import { formatTime, itemName } from './text.ts';
 
 /** Words for the beginning and the end of a run. */
 
@@ -45,12 +46,21 @@ export interface Ending {
   survived: string;
 }
 
-const DEATHS: Readonly<Record<DeathCause, string>> = {
+const DEATHS: Readonly<Record<Exclude<DeathCause, 'killed'>, string>> = {
   'kill-zone': 'You were inside a danger zone, and your collar went off.',
   hunger: 'You had nothing left to live on. Hunger took you.',
-  killed: 'Someone on the island killed you.',
   detonation: 'The last day ended with more than one of you alive. Every collar went off.',
 };
+
+/** By whom, as far as the player knew them, and with what. */
+function describeKilling(state: GameState, { weapon }: Death): string {
+  const view = viewOfKiller(state);
+  const name = view?.name;
+  const who = name ? `${name.given} ${name.family}` : view ? describeLooks(view) : 'someone';
+  const how = weapon === undefined ? '' : ` with ${weapon ? itemName(weapon) : 'bare hands'}`;
+  const text = `${who} killed you${how}.${name ? '' : ' You never learned their name.'}`;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
 /** Null while the run is still going. */
 export function writeEnding(state: GameState): Ending | null {
@@ -58,7 +68,8 @@ export function writeEnding(state: GameState): Ending | null {
   if (state.outcome === null || !player) return null;
   const survived = describeSurvival(player.death?.time ?? state.time);
   if (!isAlive(player)) {
-    const text = (player.death && DEATHS[player.death.cause]) ?? 'Your story ends here.';
+    const { death } = player;
+    const text = death?.cause === 'killed' ? describeKilling(state, death) : ((death && DEATHS[death.cause]) ?? 'Your story ends here.');
     return { title: 'You are dead', text, survived };
   }
   if (state.outcome === 'sole-survivor') {
