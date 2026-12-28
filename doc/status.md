@@ -50,6 +50,16 @@ Said by the user. Still being discussed unless `doc/design.md` or `CLAUDE.md` sa
 
 The bare-handed fight in that run was the user trying things out, not a fault.
 
+## From the user's fifth game (28 December, `239fc70`, seed 3221424486)
+
+- Good: the conversation, and being turned down because the other already had too many people with them.
+- Died on day 3 by walking into a danger zone. The game asked first, but Enter meant "do it anyway" and only Esc turned back:
+  the user saw no way to stop. Being fixed.
+- Two of the three people met walked off without a word (`refused-talk`). They should say something. Being fixed.
+- Aimless: 271 of 348 actions were steps, and three people were met in two and a half days.
+- Wants next: interesting places to explore, dungeon-like, with clues and tools for escaping, which guide a playthrough.
+  Design the story and what is found there with the user before any rooms.
+
 ## Next, in order
 
 The user chose to get a playable version first and tighten it after playing.
@@ -58,7 +68,7 @@ The user chose to get a playable version first and tighten it after playing.
 2. **Now:** the tasks in `doc/milestones/people.md`. Done: P1, P2 (`?debug`), P3, P5, P5b, P6, P7. P8 (companions in fights,
    rules only) is done too. P9, its screen, is done too. P10 waits for the user to say which rooms look messiest. P4 waits for the first sprite: the user is learning Pixelorama and draws the
    people at 64x64 (`art/people/`).
-   **Now the user plays**: nothing since `c3f59c4` has been played yet, so build nothing large before hearing from them.
+   **Now: design the large places and their story with the user.** Build nothing for it before they agree.
    Small sim requests: someone who joins gives their name; say whether a body was a companion's and how many are left; an
    event when a companion's plea leads to an offer, and when the player accepts peace with one person.
    Run full test suites one at a time: two at once make tests time out. Recordings from before P5 (`80916d3`) and P6
