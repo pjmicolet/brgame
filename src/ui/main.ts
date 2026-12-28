@@ -1,13 +1,16 @@
 import * as Phaser from 'phaser';
 import { fitToWindow } from './fitToWindow.ts';
 import { MapScene } from './mapScene.ts';
+import worldTheme from './music/world.flac';
+import { openMusic } from './openMusic.ts';
 import { SCREEN } from './screen.ts';
 import { prepare } from './startup.ts';
 import { Watch } from './watch.ts';
 
 // First, so that nothing goes wrong unseen.
 const watch = new Watch();
-const scene = new MapScene(await prepare());
+const music = openMusic(worldTheme);
+const scene = new MapScene(await prepare(), music);
 watch.witness = scene;
 
 const game = new Phaser.Game({
@@ -19,11 +22,14 @@ const game = new Phaser.Game({
   // Scaling is done by `fitToWindow`, because Phaser's own modes allow fractions.
   scale: { mode: Phaser.Scale.NONE },
   banner: false,
-  // There is no sound yet, and browsers warn about audio that starts before a key is pressed.
+  // `Music` does without Phaser, which starts sound before a key is pressed, and browsers warn about that.
   audio: { noAudio: true },
   scene,
 });
-watch.stop = () => game.loop.stop();
+watch.stop = () => {
+  music.setLoudness('silent');
+  game.loop.stop();
+};
 
 game.events.once(Phaser.Core.Events.READY, () => {
   const fit = () => fitToWindow(game.canvas);

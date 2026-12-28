@@ -14,6 +14,7 @@ const TYPES: Readonly<Record<string, string>> = {
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json',
   '.png': 'image/png',
+  '.flac': 'audio/flac',
 };
 
 /** Every file of the game, by address. Read once, so the game cannot change while it is played. */

@@ -34,6 +34,7 @@ import { tileAt } from './islandMap.ts';
 import { NO_MEMORY, rememberAction, type Memory } from './memory.ts';
 import { describeRejection, describeStep } from './messages.ts';
 import { draftFor, editDraft, saveDraft, typeKey } from './noteEditor.ts';
+import type { Loudness, Music } from './music.ts';
 import { putNote, removeNote, type MapNotes } from './notes.ts';
 import { createPalette, CYCLE_FRAMES, type Palette } from './palette.ts';
 import { PlaceMode, type Choice } from './placeMode.ts';
@@ -78,6 +79,8 @@ const WATER_FRAME_MS = 320;
 const BLINK_MS = 400;
 const USUAL_SLEEP_HOURS = 8;
 const TOAST_MS = 2500;
+const MUSIC_ON = 'Music on';
+const MUSIC_OFF = 'Music off';
 /** Time during which a new screen takes no clicks, so that a double click does not go through it. */
 const NEW_SCREEN_MS = 250;
 /** Real time in each frame for playing a recording back, leaving some to draw how far it is. */
@@ -151,6 +154,7 @@ function nextPage<T extends { page: number; pages: readonly unknown[] }>(menu: T
 /** Walking around the island. The sim decides what happens; this shows it. */
 export class MapScene extends Phaser.Scene implements Witness {
   private readonly startup: Startup;
+  private readonly music: Music;
   private session!: Session;
   /** A recording that is being played back to go on with it. */
   private playback: { steps: Generator<PlayedStep, Resumed>; last: PlayedStep | null } | null = null;
@@ -205,9 +209,10 @@ export class MapScene extends Phaser.Scene implements Witness {
   /** What the first-person view last showed. Empty when it is not open. */
   private sightKey = '';
 
-  constructor(startup: Startup) {
+  constructor(startup: Startup, music: Music) {
     super('map');
     this.startup = startup;
+    this.music = music;
     startup.recorder.onFailure = (message) => this.notify(message);
   }
 
@@ -298,6 +303,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     this.updatePointer(delta);
     this.updateQueue(delta);
     this.updatePalette(time, delta);
+    this.music.setLoudness(this.loudness());
 
     this.drawView();
 
@@ -319,6 +325,7 @@ export class MapScene extends Phaser.Scene implements Witness {
         flagging: this.flagging?.comment ?? null,
         toast: this.toasts[0] ?? null,
         writesFiles: this.startup.recorder.writesFiles,
+        isMuted: this.music.isMuted,
       });
       this.hud.refresh();
       this.hudIsStale = false;
@@ -382,6 +389,13 @@ export class MapScene extends Phaser.Scene implements Witness {
     return { world: { ...world, scenery }, tile: viewpoint, facing: 'north' };
   }
 
+  /** The world theme goes with the island. Encounters and fights have no music of their own yet. */
+  private loudness(): Loudness {
+    const { state, menu } = this;
+    if (state.outcome !== null || encounterPage(menu) || isOngoing(state)) return 'silent';
+    return this.place.scene ? 'quiet' : 'full';
+  }
+
   private isFlashing(): boolean {
     const type = this.menu?.type;
     const flashes = type === 'map' || type === 'note' || type === 'look' || this.flagging !== null;
@@ -422,6 +436,8 @@ export class MapScene extends Phaser.Scene implements Witness {
       this.onFlagKey(this.flagging, event);
     } else if (code === 'F2' || (letterOf(event) === 'P' && !isTyping)) {
       if (!event.repeat) this.startFlag();
+    } else if (letterOf(event) === 'V' && !isTyping) {
+      if (!event.repeat) this.toggleMusic();
     } else if (this.menu) {
       this.onMenuKey(this.menu, event);
     } else if (this.place.scene && this.onPlaceKey(event)) {
@@ -431,6 +447,13 @@ export class MapScene extends Phaser.Scene implements Witness {
       else if (this.walk) this.waitingKey = letterOf(event);
       else this.onActionKey(letterOf(event));
     }
+  }
+
+  private toggleMusic(): void {
+    this.music.toggleMute();
+    // Only the latest matters, however often the key is pressed.
+    this.toasts = this.toasts.filter((toast) => toast !== MUSIC_ON && toast !== MUSIC_OFF);
+    this.notify(this.music.isMuted ? MUSIC_OFF : MUSIC_ON);
   }
 
   // Flags

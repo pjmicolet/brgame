@@ -85,6 +85,7 @@ export interface HudModel {
   toast: string | null;
   /** Whether recordings are written to files by themselves, so that there is no need to save one. */
   writesFiles: boolean;
+  isMuted: boolean;
 }
 
 /** Draw everything over the world, and note what can be clicked. */
@@ -121,7 +122,7 @@ function drawScreen(context: Context, clicks: Clicks, model: HudModel): void {
     drawPlaceScreen(context, clicks, state, player, place, message);
   } else {
     drawStatus(context, state, player, blink);
-    drawMessage(context, clicks, message);
+    drawMessage(context, clicks, message, model.isMuted);
   }
   if (menu?.type === 'note') drawNoteEditor(context, clicks, menu.draft, blink);
   if (menu?.type === 'help') drawHelp(context, clicks, model);
@@ -185,11 +186,11 @@ export const linesShown = (isInPlace: boolean): number => (isInPlace ? 3 : 2);
 export const MESSAGE_WIDTH = RIGHT - LEFT;
 
 /** A second line of message takes the place of the keys. */
-function drawMessage(context: Context, clicks: Clicks, message: readonly string[]): void {
+function drawMessage(context: Context, clicks: Clicks, message: readonly string[], isMuted: boolean): void {
   drawBox(context, 0, VIEW_HEIGHT, SCREEN.width, BOTTOM_BAR_HEIGHT);
   message.forEach((line, i) => drawText(context, line, LEFT, VIEW_HEIGHT + 7 + i * LINE, UI.white));
   if (message.length > 1) return;
-  drawKeys(context, clicks, VIEW_HEIGHT + 7 + LINE);
+  drawKeys(context, clicks, VIEW_HEIGHT + 7 + LINE, isMuted);
 }
 
 const KEYS = [
@@ -202,16 +203,28 @@ const KEYS = [
   ['H', 'help'],
 ] as const;
 
-function drawKeys(context: Context, clicks: Clicks, y: number): void {
+const NOTE = ['..####.', '..#..#.', '..#..#.', '..#..#.', '###.###', '###.###'];
+
+/** There is only room for a picture of what V does. It is dark while the music is off. */
+function drawKeys(context: Context, clicks: Clicks, y: number, isMuted: boolean): void {
   let x = LEFT;
   for (const [key, use] of KEYS) {
     const click = { type: 'press', key } as const;
     x = drawClickable(context, clicks, `${key} `, x, y, UI.white, click);
     x = drawClickable(context, clicks, `${use} `, x, y, UI.grey, click);
   }
+  const click = { type: 'press', key: 'V' } as const;
+  x = drawClickable(context, clicks, 'V ', x, y, UI.white, click);
+  clicks.add({ left: x - 2, top: y - 2, width: 11, height: LINE }, click);
+  context.fillStyle = isMuted ? UI.empty : UI.grey;
+  NOTE.forEach((row, down) => {
+    [...row].forEach((dot, across) => {
+      if (dot === '#') context.fillRect(x + across, y + down, 1, 1);
+    });
+  });
 }
 
-function drawHelp(context: Context, clicks: Clicks, { state, player, place, writesFiles }: HudModel): void {
+function drawHelp(context: Context, clicks: Clicks, { state, player, place, writesFiles, isMuted }: HudModel): void {
   const cost = (action: Action) => formatDuration(actionCost(player, action));
   type Line = readonly [keys: string, use: string, time: string];
   const outside: readonly Line[] = [
@@ -234,6 +247,7 @@ function drawHelp(context: Context, clicks: Clicks, { state, player, place, writ
     ['M', 'Look at the map', 'no time'],
     ['N', 'Write a note', 'no time'],
     ['P or F2', 'Flag this moment', 'no time'],
+    ['V', isMuted ? 'Turn the music on' : 'Turn the music off', 'no time'],
     ...(writesFiles ? [] : ([['X', 'Save run to a file', 'no time']] as const)),
     ['H', 'Close this', ''],
   ];

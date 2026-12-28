@@ -26,6 +26,7 @@ beforeEach(async () => {
   mkdirSync(join(play, 'game', 'assets'), { recursive: true });
   writeFileSync(join(play, 'game', 'index.html'), '<html><head><title>x</title></head></html>');
   writeFileSync(join(play, 'game', 'assets', 'a.js'), 'run()');
+  writeFileSync(join(play, 'game', 'assets', 'a.flac'), 'music');
   writeFileSync(join(play, 'secret.txt'), 'secret');
   server = createPlayServer(play, join(root, 'replays'));
   port = await listen(server);
@@ -57,6 +58,7 @@ describe('the play server', () => {
     expect(page).toMatchObject({ status: 200, type: 'text/html; charset=utf-8' });
     expect(page.text).toContain(`<meta name="${SAVES_META}"`);
     expect(await ask('/assets/a.js')).toMatchObject({ status: 200, type: 'text/javascript; charset=utf-8', text: 'run()' });
+    expect(await ask('/assets/a.flac')).toMatchObject({ status: 200, type: 'audio/flac', text: 'music' });
   });
 
   it('keeps the same game while it runs, whatever happens to the files', async () => {
