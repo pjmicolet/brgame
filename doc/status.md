@@ -2,14 +2,18 @@
 
 Where work stopped, so a new session can pick it up. The Game Designer updates this at every pause.
 
-**Paused:** 28 December 2026, about midday. Branch `milestone-1`, local only, nothing pushed. See "Next, in order" for work under way.
+**Last updated:** 28 December 2026, late evening. Branch `milestone-1`, local only, nothing pushed. The user agreed to a local
+commit for each finished task.
+
+**Under way:** fixes from the fifth game. The rules are done and tested, the screens were still being worked on by a ui-coder,
+and none of it is committed: the danger zone question ("Turn back" by default), parting words from people who won't talk,
+companions giving their names, bodies and peace with one person in the fight screen. Check, commit, then start H1.
 
 ## Playable now
 
-`play/` holds `02cc31d` (encounters and fights, no music) unless the user has since updated it: see `play/build.json`.
-The newest checked version is `c3f59c4`, which adds the world theme (582 tests pass):
-`npm run play:update -- c3f59c4 && npm run play`, then `http://127.0.0.1:4188/`. The update refuses while the game is
-being served, and only the user stops their game. Runs are saved to `replays/`; P flags a moment, V mutes.
+`play/` holds `239fc70`: conversations, companions, goals, group fights, debug rooms (`?debug`). To refresh it, the user stops
+`npm run play`, then runs `npm run play:update -- <commit> && npm run play`, at `http://127.0.0.1:4188/`. Only the user stops
+their game. Runs are saved to `replays/`; P flags a moment, V mutes. Rule changes stop unfinished runs from resuming: say so.
 
 ## From the user's first full game
 

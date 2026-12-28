@@ -266,8 +266,10 @@ Agreed with the user on 28 December 2026. It gives a playthrough something to st
 Two halves, each solvable by exploring, by skill, or by recruiting the right person.
 
 - **Collar**: find the schematic, a toolkit, and one component per collar. A failed attempt gives a warning; a second failure detonates it.
-- **Disarming raises an alert.** Guards are sent after whoever did it, and can chase them. These are not the soldiers of the
-  harbour. How they find people, and how to shake them off, is still to be designed.
+- **Disarming raises an alert.** The collar goes silent, so guards are sent to collect the body. If there is none, they know,
+  and hunt whoever did it. That leaves a short head start. These are not the soldiers of the harbour. How they find people,
+  and how to shake them off, is still to be designed.
+- The organisers never admit it: the name is read out among the dead all the same.
 - **Disarmed collar**: kill zones no longer affect you, and the system records you as dead. Your name is read out at dawn, and people who knew you react.
 - **Boat**: at the guarded harbour. Needs fuel, a battery and a repair.
 - Leaving with a live collar is fatal. The boat has 3 seats (tune), so a larger group must choose.
