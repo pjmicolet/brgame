@@ -192,9 +192,11 @@ applies for now. All numbers (tune).
 - Lines have conditions, so one tree plays differently with different people. What the player has really seen or heard opens
   up lines of its own. The player cannot lie yet, because nobody could catch them at it.
 - It ends with them joining, saying "not yet", refusing, walking away or attacking. They remember how it went.
+- A refusal is never final, but insisting has a price. Asking again too soon, with nothing changed, wears on them: they warn
+  the player first, and then get aggressive, leave or run, by character. Time, help or real news makes it a fair question again.
 - The player sees words, face and posture, never numbers. Higher Conversation gives clearer hints.
 - Someone who joins stays without a time limit, under the same rules as any group. The player can go on talking to them.
-- Tone: short, plain and tense. People say what they would say with a collar around their neck.
+- Tone (approved by the user from samples): short, plain and tense. People say what they would say with a collar around their neck.
 - How to write and change the lines: `doc/dialogue.md`.
 
 ### Local stories
