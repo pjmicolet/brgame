@@ -166,6 +166,10 @@ function labelOf(action: EncounterAction, view: EncounterView, { items }: Contes
       return 'Ask for food';
     case 'give-food':
       return inFight ? 'Offer food' : 'Give food';
+    case 'protect':
+      return 'Protect';
+    case 'hold-back':
+      return 'Stand back';
     case 'walk-away':
       // Turning away from a companion is not the end of anything.
       return view.stage === 'spoils' ? 'Leave body' : isCompanion ? 'Go on' : 'Say goodbye';
@@ -379,6 +383,7 @@ const ENCOUNTER_EVENTS: Readonly<Record<EncounterEvent['type'], true>> = {
   'truce-offered': true,
   'truce-refused': true,
   'you-killed': true,
+  deed: true,
   took: true,
   'encounter-over': true,
 };

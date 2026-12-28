@@ -3,6 +3,7 @@ import { CONFIG } from './config.ts';
 import { companionsOf } from './groups.ts';
 import { distance } from './map.ts';
 import { canSee } from './noticing.ts';
+import { fighterIn, foesOf, handOf, matesOf, sideOf } from './sides.ts';
 import { bestWeapon, itemInHand } from './violence.ts';
 import type {
   Appearance,
@@ -10,6 +11,8 @@ import type {
   Contestant,
   EncounterAction,
   EncounterView,
+  Fight,
+  FighterView,
   GameState,
   Position,
 } from './types.ts';
@@ -31,7 +34,7 @@ export function encounterView(state: GameState): EncounterView | null {
   const known = state.acquaintances.find(({ id }) => id === other.id);
   const isClear = encounter.isWatched || encounter.stage !== 'spotted';
   const { fight } = encounter;
-  const [mine, theirs] = fight?.between[0] === playerId ? fight.inHand : [fight?.inHand[1], fight?.inHand[0]];
+  const [mine, theirs] = fight ? [handOf(fight, playerId), handOf(fight, other.id)] : [];
   const isInSight = (one: Contestant) =>
     isAlive(one) &&
     distance(one.position, me.position) <= CONFIG.encounters.companionRange &&
@@ -49,13 +52,51 @@ export function encounterView(state: GameState): EncounterView | null {
     direction: compassTo(me.position, other.position),
     distance: distance(me.position, other.position),
     fight: fight && {
-      round: Math.floor(fight.turns / 2) + 1,
+      round: fight.melee?.round ?? Math.floor(fight.turns / 2) + 1,
       inHand: mine ?? null,
       shots: itemInHand(me.items, mine ?? null)?.shots ?? null,
       offer: fight.offer,
+      offeredBy: fight.melee ? fight.melee.offeredBy : fight.offer && { id: other.id, isForAll: true },
+      people: viewFighters(state, fight),
+      turn: playerId,
     },
     spoils: encounter.stage === 'spoils' ? other.items : [],
   };
+}
+
+const DOING = {
+  strikes: 'striking',
+  protects: 'protecting',
+  pleads: 'asking-to-stop',
+  runs: 'trying-to-run',
+  'holds-back': 'holding-back',
+  stopped: 'stopped',
+} as const;
+
+/** Everyone in a fight, in the order of their turns. */
+function viewFighters(state: GameState, fight: Fight): FighterView[] {
+  const { playerId, acquaintances } = state;
+  const [attacker, victim] = fight.between;
+  const ids = fight.melee?.people.map(({ id }) => id) ?? [victim, attacker];
+  return ids.map((id) => {
+    const one = state.contestants[id] as Contestant;
+    const fighter = fighterIn(fight, id);
+    const isYou = id === playerId;
+    const isKnown = isYou || acquaintances.some((known) => known.id === id && known.isNamed);
+    const usual = fight.turns === 0 ? 'ready' : 'striking';
+    const stance = fighter ? (fighter.stance ? DOING[fighter.stance] : 'ready') : usual;
+    return {
+      id,
+      ...appearanceOf(one),
+      isYou,
+      side: sideOf(fight, id) === sideOf(fight, playerId) ? 'yours' : 'theirs',
+      name: isKnown ? one.name : null,
+      condition: isAlive(one) ? conditionOf(one) : null,
+      weapon: handOf(fight, id) ?? 'none',
+      doing: fighter?.out ? (fighter.out.how === 'died' ? 'dead' : 'fled') : stance,
+      about: fighter?.about ?? null,
+    };
+  });
 }
 
 export function conditionOf({ health, maxHealth }: Contestant): NonNullable<EncounterView['condition']> {
@@ -126,7 +167,7 @@ export function encounterChoices(state: GameState): EncounterAction[] {
         { type: 'walk-away' },
       ];
     case 'fight': {
-      const inHand = fight?.inHand[fight.between[0] === playerId ? 0 : 1] ?? null;
+      const inHand = fight && handOf(fight, playerId);
       const weapons = me.items.filter(({ kind }) => kind === 'weapon').map(({ type }) => type);
       return [
         { type: 'attack' },
@@ -137,6 +178,7 @@ export function encounterChoices(state: GameState): EncounterAction[] {
         { type: 'talk' },
         { type: 'flee' },
         ...(fight?.offer ? [{ type: 'accept-truce' } as const] : []),
+        ...(fight?.melee ? [{ type: 'hold-back' } as const] : []),
       ];
     }
     case 'spoils': {
@@ -144,4 +186,21 @@ export function encounterChoices(state: GameState): EncounterAction[] {
       return [...items.map((_, item) => ({ type: 'take', item }) as const), { type: 'walk-away' }];
     }
   }
+}
+
+/**
+ * The same as `encounterChoices` during a fight, but with every target there is: whom to strike at,
+ * offer food to or protect. Empty outside of a fight. Without a target, the person in front is meant.
+ */
+export function fightChoices(state: GameState): EncounterAction[] {
+  const { encounter, playerId } = state;
+  const fight = encounter?.fight;
+  if (!fight) return [];
+  const targets = foesOf(fight, playerId);
+  return encounterChoices(state).flatMap((choice): EncounterAction[] => {
+    if (choice.type === 'attack' || choice.type === 'give-food') return targets.map((target) => ({ type: choice.type, target }));
+    if (choice.type !== 'hold-back') return [choice];
+    const wards = matesOf(fight, playerId);
+    return [...wards.map((companion) => ({ type: 'protect', companion }) as const), choice];
+  });
 }

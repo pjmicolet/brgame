@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  checkScenario,
   clockAt,
   companionsView,
   CONFIG,
@@ -59,6 +60,17 @@ const expectFight = (condition: string) => (state: GameState) => {
   expect(state.encounter?.fight).toMatchObject({ between: [otherIn(state).id, 0], turns: 0, isSurprise: false });
   expect(playerOf(state).health).toBe(playerOf(state).maxHealth);
   expect(state.history.at(-1)).toMatchObject({ who: otherIn(state).id, type: 'attacked', with: [0] });
+};
+
+/** So many people with the player and with the stranger, who has attacked. */
+const expectGroups = (mates: number, foes: number) => (state: GameState) => {
+  const view = encounterView(state);
+  expect(state.encounter?.fight).toMatchObject({ between: [otherIn(state).id, 0], turns: 0, isSurprise: false });
+  const people = view?.fight?.people ?? [];
+  expect(people.filter(({ side, isYou }) => side === 'yours' && !isYou)).toHaveLength(mates);
+  expect(people.filter(({ side }) => side === 'theirs')).toHaveLength(foes);
+  expect(people.every(({ isYou, side, condition }) => isYou || (side === 'theirs' && condition !== null) || condition === 'unhurt')).toBe(true);
+  expect(companionsView(state)).toHaveLength(mates);
 };
 
 const expectOutdoorsAlone = (state: GameState) => {
@@ -154,6 +166,22 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
   'fight-hurt': expectFight('hurt'),
   'fight-badly-hurt': expectFight('badly-hurt'),
   'fight-barely-standing': expectFight('barely-standing'),
+  'fight-with-companion': expectGroups(1, 1),
+  'fight-two-each': expectGroups(1, 2),
+  'fight-three-each': expectGroups(2, 3),
+  'fight-timid-companion': (state) => {
+    expectGroups(1, 1)(state);
+    const mate = state.contestants[companionsView(state)[0]?.id as number] as Npc;
+    expect(mate.mind.traits.bold).toBeLessThan(20);
+  },
+  'attacked-guarded': (state) => {
+    expectGroups(1, 1)(state);
+    expect(clockAt(state.time).isNight).toBe(true);
+    // They have slept for some of the night, and not a blow has been struck.
+    expect(playerOf(state)).toMatchObject({ activity: null, health: playerOf(state).maxHealth });
+    const mate = companionsView(state)[0]?.id as number;
+    expect(state.meetings.find(({ between }) => between.includes(mate) && between.includes(otherIn(state).id))?.aware).toContain(mate);
+  },
   'attacked-asleep': (state) => {
     expect(clockAt(state.time).isNight).toBe(true);
     expect(state.encounter?.fight).toMatchObject({ between: [otherIn(state).id, 0], turns: 1, isSurprise: true });
@@ -195,8 +223,6 @@ function anyAction(state: GameState, turn: number): Action {
   return actions[turn % actions.length] as Action;
 }
 
-const NEED_THREE: ScenarioId[] = ['talk-grieving', 'meet-seeker', 'with-seeker', 'meet-with-news'];
-
 describe('scenarios', () => {
   it('are all listed once and all checked here', () => {
     const ids = SCENARIOS.map(({ id }) => id);
@@ -208,8 +234,7 @@ describe('scenarios', () => {
 
   it.each(SCENARIOS)('$id starts as it says, on any island', { timeout: 60_000 }, ({ id }) => {
     for (const { seed, options } of RUNS) {
-      // Someone has to be mourned.
-      if (NEED_THREE.includes(id) && options.contestants === 2) continue;
+      if (checkScenario(id, options.contestants) !== null) continue;
       const state = deepFreeze(createGame(seed, { ...options, scenario: id }));
       const player = playerOf(state);
       expect(state).toMatchObject({ seed, playerId: 0, outcome: null, sightings: [] });

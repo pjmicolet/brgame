@@ -220,11 +220,19 @@ export const recentDeath = (mind: Mind, now: number) =>
       kind === 'death' && now - time <= startOfDay(2) && who !== null && isFondOf(mind, who, now),
   );
 
+/** What happens when an NPC attacks another. */
+export type Fights = (draft: DraftState, attacker: ContestantId, victim: ContestantId, isSurprise: boolean) => GameEvent[];
+
 /**
  * Two NPCs have come close, and at least one of them has noticed the other. Returns what the player
  * may hear of it, and any deaths.
  */
-export function meet(draft: DraftState, pair: readonly [ContestantId, ContestantId], noticedBy: readonly ContestantId[]): GameEvent[] {
+export function meet(
+  draft: DraftState,
+  pair: readonly [ContestantId, ContestantId],
+  noticedBy: readonly ContestantId[],
+  fight: Fights = fightItOut,
+): GameEvent[] {
   for (const id of noticedBy) {
     const other = pair[0] === id ? pair[1] : pair[0];
     impress(draft, id, other);
@@ -241,10 +249,7 @@ export function meet(draft: DraftState, pair: readonly [ContestantId, Contestant
     const verdict = weighAttacking(draft, me, other);
     if (!verdict.isYes) continue;
     record(draft, id, 'attacked', [otherId], verdict.reasons);
-    for (const one of [id, otherId]) {
-      tellPlayer(draft, one, 'fought', companionsOf(draft, one).map((companion) => companion.id));
-    }
-    return fightItOut(draft, id, otherId, !noticedBy.includes(otherId));
+    return fight(draft, id, otherId, !noticedBy.includes(otherId));
   }
   for (const id of noticedBy) {
     const other = pair[0] === id ? pair[1] : pair[0];

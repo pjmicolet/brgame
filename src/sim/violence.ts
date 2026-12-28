@@ -5,7 +5,8 @@ import { foodOf, fromFeelings, isAsleep, isHungry, nervesOf, type Npc } from './
 import { companionsInSight } from './groups.ts';
 import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
 import { distance } from './map.ts';
-import type { Contestant, ContestantId, Fight, GameState, Item, ItemType, Position, Situation } from './types.ts';
+import { foesOf, handOf, isActive, matesNearby, matesOf, sideOf } from './sides.ts';
+import type { Contestant, ContestantId, Fight, GameState, Item, ItemType, Position, Reason, Situation } from './types.ts';
 
 /** How NPCs decide whether to attack, stop fighting or accept a truce. See judge.ts. */
 
@@ -46,28 +47,28 @@ function strengthOf(contestant: Contestant, weapon: ItemType | null, skill: numb
 }
 
 /** How many times stronger they seem to be than the other, in doublings. Nobody can see skill. */
-function advantageOver(me: Contestant, other: Contestant, mine = bestWeapon(me), theirs = bestWeapon(other)): number {
+export function advantageOver(me: Contestant, other: Contestant, mine = bestWeapon(me), theirs = bestWeapon(other)): number {
   const ratio = strengthOf(me, mine, me.stats.fighting) / strengthOf(other, theirs, 5);
   return Math.log2(ratio);
 }
 
-const within = (value: number, most: number): number => Math.min(most, Math.max(-most, value));
+export const within = (value: number, most: number): number => Math.min(most, Math.max(-most, value));
 
 const hasTie = (me: Npc, id: ContestantId) => me.ties.filter((tie) => tie.with === id);
 
 /** What they hold against each other, or like. Being afraid is no reason to attack. */
-const fromHostility = (me: Npc, other: Contestant, now: number): Factor[] =>
+export const fromHostility = (me: Npc, other: Contestant, now: number): Factor[] =>
   fromFeelings(me, [other], now)
     .filter(({ reason }) => reason.type !== 'feeling' || reason.feeling !== 'fear')
     .map(({ points, reason }) => ({ points: (-points * RULES.feelingPercent) / 100, reason }));
 
 /** Only one can live, which is a reason to attack. */
-const fromTime = (me: Npc, now: number): Factor => ({
+export const fromTime = (me: Npc, now: number): Factor => ({
   points: (RULES.attack.byDay[clockAt(now).day - 1] ?? 0) * nervesOf(me),
   reason: because('days-running-out'),
 });
 
-const situation = (points: number, kind: Situation, about: ContestantId): Factor =>
+export const situation = (points: number, kind: Situation, about: ContestantId): Factor =>
   ({ points, reason: because(kind, about) });
 
 /** Whether a place is so close to the base that everyone who leaves it can see. */
@@ -78,24 +79,30 @@ export function isAtBase({ sites }: GameState, position: Position): boolean {
 
 /** Whether to attack someone they have noticed. `more` is what else they have to go by. */
 export function weighAttacking(state: GameState, me: Npc, other: Contestant, more: readonly Factor[] = []): Verdict {
+  const { value } = me.mind;
+  if (value === 'no-killing') return refusal({ type: 'value', value });
+  return judge([...more, ...attackFactors(state, me, other)]);
+}
+
+/** Something they would not do for anything. */
+export const refusal = (reason: Reason): Verdict => ({ score: Number.NEGATIVE_INFINITY, isYes: false, reasons: [reason] });
+
+/** Everything about someone that speaks for or against attacking them. */
+export function attackFactors(state: GameState, me: Npc, other: Contestant): Factor[] {
   const { mind } = me;
   const { value, goal, outlook } = mind;
   const rules = RULES.attack;
-  if (value === 'no-killing') {
-    return { score: Number.NEGATIVE_INFINITY, isYes: false, reasons: [{ type: 'value', value }] };
-  }
   const { time } = state;
   const isAboutThem = goal.target === other.id && (goal.kind === 'score' || goal.kind === 'protect');
   const goalPoints = isAboutThem ? rules.target[goal.kind as 'score' | 'protect'] : rules.goals[goal.kind];
   const edge = within(advantageOver(me, other) * rules.perDoubling, rules.mostFromStrength);
   const factors: Factor[] = [
-    ...more,
     situation(rules.reluctance, 'no-harm-in-it', other.id),
     fromTrait(mind, 'bold', rules.boldPercent),
     fromTrait(mind, 'generous', rules.generousPercent),
     fromTrait(mind, 'honest', rules.honestPercent),
     fromTrait(mind, 'trusting', rules.trustingPercent),
-    { points: rules.values[value], reason: { type: 'value', value } },
+    { points: value === 'no-killing' ? 0 : rules.values[value], reason: { type: 'value', value } },
     { points: goalPoints, reason: { type: 'goal', goal: goal.kind, target: goal.target } },
     { points: rules.outlook[outlook], reason: { type: 'outlook', outlook } },
     ...fromHostility(me, other, time),
@@ -104,36 +111,43 @@ export function weighAttacking(state: GameState, me: Npc, other: Contestant, mor
     ...hasTie(me, other.id).map(({ kind }) =>
       situation(rules.ties[kind], rules.ties[kind] > 0 ? 'bad-blood' : 'familiar-face', other.id)),
     ...companionsInSight(state, other.id).map((one) => situation(rules.companion, 'outmatched', one.id)),
+    ...matesNearby(state, me.id)
+      .filter((one) => !isAsleep(one))
+      .map((one) => situation(rules.ownCompanion, 'strength-in-numbers', one.id)),
   ];
   if (foodOf(me) === 0) factors.push({ points: rules.noFood, reason: { type: 'need', need: 'no-food' } });
   if (isHungry(me, time)) factors.push({ points: rules.hungry, reason: { type: 'need', need: 'hungry' } });
   if (isAsleep(other)) factors.push(situation(rules.asleep, 'asleep', other.id));
   if (isAtBase(state, other.position)) factors.push(situation(rules.crowd, 'outmatched', other.id));
-  return judge(factors);
+  return factors;
 }
 
-const sideIn = ({ between }: Fight, id: ContestantId): 0 | 1 => (between[0] === id ? 0 : 1);
-
-const targetPoints = (me: Npc, other: Contestant, rules: { score: number; protect: number }): number | null => {
+export const targetPoints = (me: Npc, other: Contestant, rules: { score: number; protect: number }): number | null => {
   const { kind, target } = me.mind.goal;
   return target === other.id && (kind === 'score' || kind === 'protect') ? rules[kind] : null;
 };
 
-/** Whether they have had enough of a fight. */
-export function weighStopping(me: Npc, other: Contestant, fight: Fight, now: number): Verdict {
+/** How much health someone has lost below the point where it begins to matter, as a percentage. */
+export const lossOf = ({ health, maxHealth }: Contestant): number =>
+  Math.max(0, RULES.stop.hurtBelow - (100 * health) / maxHealth);
+
+/** Whether they have had enough of a fight. `other` is whom they are up against. */
+export function weighStopping(me: Npc, other: Contestant, fight: Fight, now: number, more: readonly Factor[] = []): Verdict {
   const { mind } = me;
   const { value, goal, outlook } = mind;
   const rules = RULES.stop;
-  const side = sideIn(fight, me.id);
-  const edge = advantageOver(me, other, fight.inHand[side], fight.inHand[side === 0 ? 1 : 0]);
+  const side = sideOf(fight, me.id);
+  const edge = advantageOver(me, other, handOf(fight, me.id), handOf(fight, other.id));
   const danger = within(-edge * rules.perDoubling, rules.mostFromStrength);
   // Late in the week, fewer people let go of a chance to be one of the last.
   const time = (percent: number): Factor[] => {
     const { points, reason } = fromTime(me, now);
     return [{ points: (points * percent) / 100, reason }];
   };
-  const lost = Math.max(0, rules.hurtBelow - (100 * me.health) / me.maxHealth);
+  const lost = lossOf(me);
   return judge([
+    ...more,
+    ...fromCompany(me, fight),
     situation(rules.eagerness, 'no-harm-in-it', other.id),
     situation((lost * rules.hurtPercent) / 100, 'badly-hurt', other.id),
     situation(danger, danger > 0 ? 'outmatched' : 'easy-target', other.id),
@@ -148,6 +162,30 @@ export function weighStopping(me: Npc, other: Contestant, fight: Fight, now: num
     ...time(rules.timePercent),
     ...fromHostility(me, other, now).map(({ points, reason }) => ({ points: -points, reason })),
   ]);
+}
+
+/** What it does to someone the fight began with to have others in it. */
+function fromCompany(me: Npc, fight: Fight): Factor[] {
+  if (!fight.melee) return [];
+  const { perPerson, companionDown } = RULES.company.stop;
+  const side = sideOf(fight, me.id);
+  const down = fight.melee.people.filter((one) => one.side === side && one.id !== me.id && one.out !== null);
+  return [
+    fromNumbers(fight, me.id, perPerson),
+    ...down.map(({ id }) => situation(companionDown, 'companion-down', id)),
+  ];
+}
+
+/** `points` for each person more on their own side. */
+export function fromNumbers(fight: Fight, id: ContestantId, points: number): Factor {
+  const odds = oddsIn(fight, id);
+  return { points: points * odds, reason: because(odds > 0 ? 'strength-in-numbers' : 'outnumbered') };
+}
+
+/** How many more people are fighting on someone's own side than on the other, counting them in. */
+function oddsIn(fight: Fight, id: ContestantId): number {
+  const count = (ids: readonly ContestantId[]) => ids.filter((one) => isActive(fight, one)).length;
+  return 1 + count(matesOf(fight, id)) - count(foesOf(fight, id));
 }
 
 /** Whether to spare someone who is as good as beaten. */
@@ -185,6 +223,6 @@ export function weighTruce(me: Npc, other: Contestant, fight: Fight, withFood: b
       ? []
       : [{ points: forTarget, reason: { type: 'goal', goal: mind.goal.kind, target: mind.goal.target } } as const]),
     ...(withFood ? [situation(rules.food + (isNeedy ? rules.foodWhenHungry : 0), 'offered-food', other.id)] : []),
-    ...(sideIn(fight, me.id) === 1 ? [situation(rules.wasAttacked, 'was-attacked', other.id)] : []),
+    ...(sideOf(fight, me.id) === 1 ? [situation(rules.wasAttacked, 'was-attacked', other.id)] : []),
   ]);
 }

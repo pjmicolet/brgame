@@ -162,14 +162,18 @@ applies for now. All numbers (tune).
   - The winner of a fight to the death can take anything the other carried.
 - **Other people fight each other** by the same rules, on or off screen. Whether someone attacks follows from their goal,
   traits, values, need, days left, and how the two compare. Someone who values not killing only defends themselves.
-  Every attack has a recorded reason. Companions of a victim don't join in, but remember it and react by character.
+  Every attack has a recorded reason. Companions who are near take part, see "Combat".
 - **Pace**: few killings on day 1, rising as the days run out. About 10 people alive as day 7 ends.
 - Nobody can turn away a companion's partner or family on their behalf. That companion decides.
 
 ## Combat (milestone 2)
 
 - Companions fight beside the player and choose what they do by character. The player gives no orders. The same goes for
-  the other side, so a fight can be up to three against three. The first version is one against one, so this comes with recruiting.
+  the other side, so a fight can be up to three against three.
+- They may attack, shield someone, stand back, ask to stop or run, and think again as the fight goes on. Nobody attacks
+  someone they are fond of. Who stood by whom, and who didn't, is remembered.
+- One person can stop or run while the others fight on. Whoever started the fight, or the player, can offer peace for their side.
+- After a win the player takes what they want first. Companions who fought take something too, or mind getting nothing.
 - Fights keep their abstract background, in the spirit of EarthBound, wherever they take place.
 - Turn-based and first-person, framed like Shin Megami Tensei: the enemy is visible, the player is not.
 - Attack, item, flee, talk. Encounters can interrupt navigation or a longer action such as searching.

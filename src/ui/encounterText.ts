@@ -214,6 +214,8 @@ export function describeEncounterEvent(event: EncounterEvent, telling: Telling):
       return plain(`${He} will not stop.`);
     case 'you-killed':
       return alert(`${Who} falls. You have killed ${him}.`);
+    case 'deed':
+      return [];
     case 'took':
       return plain(`You take ${itemName(event.item.type)}.`);
     case 'encounter-over': {

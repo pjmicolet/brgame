@@ -4,7 +4,7 @@ export { hasDeparted, hunger, isAlive, isExhausted, isStarving, perception, tire
 export { companionsView } from './companions.ts';
 export { CONFIG } from './config.ts';
 export { conversationView } from './conversation.ts';
-export { encounterChoices, encounterView } from './encounter-view.ts';
+export { encounterChoices, encounterView, fightChoices } from './encounter-view.ts';
 export { createContestant, createGame, departureOrder, simulateGame, type GameOptions } from './game.ts';
 export { goalsView } from './goals.ts';
 export { isWalkable, quadrantAt, siteAt, terrainAt, TERRAIN_CODES } from './map.ts';

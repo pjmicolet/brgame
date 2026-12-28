@@ -46,6 +46,7 @@ function withDice(state: GameState, test: (said: Said) => boolean): Said {
   throw new Error('Never happens');
 }
 const feelsOf = (state: GameState, id: ContestantId = 1) => feelingToward((state.contestants[id] as Npc).mind, 0, state.time);
+const isWarning = ({ events }: Said) => events.some((event) => event.type === 'talk-over' && event.isWarning === true);
 const insistedIn = ({ state }: Said) => state.talks.at(-1)?.insisted;
 const lastEntry = ({ state }: Said, type: string) => state.history.findLast((entry) => entry.who === 1 && entry.type === type);
 
@@ -53,6 +54,7 @@ describe('insisting', () => {
   it.each(Object.entries(MANNERS))('is met with a warning first, by the %s', (manner, who) => {
     const refused = ask(start(who));
     expect(['refuses', 'not-yet']).toContain(outcomeOf(refused));
+    expect(isWarning(refused)).toBe(false);
     expect(insistedIn(refused)).toBeUndefined();
     const next = again(refused);
     expect(mannerOf(next.contestants[1] as Npc, next.time)).toBe(manner);
@@ -61,6 +63,7 @@ describe('insisting', () => {
       const asked = ask({ ...next, rng: { a: i, b: i * 7919, c: 5, d: 1 } });
       expect(['refuses', 'joins']).toContain(outcomeOf(asked));
       expect(insistedIn(asked)).toBe(outcomeOf(asked) === 'joins' ? 'gave-in' : 'warned');
+      expect(isWarning(asked)).toBe(outcomeOf(asked) !== 'joins');
     }
     const warned = withDice(next, (said) => outcomeOf(said) === 'refuses');
     expect(replyOf(warned)).toMatch(/I said no|I told you no/);
@@ -78,6 +81,7 @@ describe('insisting', () => {
       const warned = withDice(again(ask(start(who))), (said) => outcomeOf(said) === 'refuses');
       const asked = withDice(again(warned), (said) => outcomeOf(said) !== 'joins');
       expect(insistedIn(asked)).toBe('again');
+      expect(isWarning(asked)).toBe(false);
       return asked;
     };
     const [hard, frightened, friendly, grieving] = [HARD, FRIGHTENED, FRIENDLY, GRIEVING].map(after) as [Said, Said, Said, Said];

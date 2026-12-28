@@ -237,8 +237,12 @@ export type EncounterAction =
   | { type: 'flee' }
   /** In a fight: ask them to stop. */
   | { type: 'talk' }
-  /** Start a fight, or strike a blow in one. */
-  | { type: 'attack' }
+  /** Start a fight, or strike a blow in one. In a fight: at `target`, or else at whoever is in front. */
+  | { type: 'attack'; target?: ContestantId }
+  /** In a fight with companions: step in the way of blows meant for one of them. */
+  | { type: 'protect'; companion: ContestantId }
+  /** In a fight with companions: stay out of it for now. */
+  | { type: 'hold-back' }
   /** Take a weapon you carry in hand, which costs a turn. Null is bare hands. */
   | { type: 'use-weapon'; weapon: ItemType | null }
   /** Stop fighting, as they have asked. */
@@ -248,8 +252,8 @@ export type EncounterAction =
   | { type: 'ask-name' }
   /** Ask what they have seen. */
   | { type: 'ask-seen' }
-  /** In a fight: to get them to stop. They only get it if they do. */
-  | { type: 'give-food' }
+  /** In a fight: to get them to stop. They only get it if they do. `target` as for `attack`. */
+  | { type: 'give-food'; target?: ContestantId }
   | { type: 'ask-food' }
   /** End the conversation, or leave the body. */
   | { type: 'walk-away' };
@@ -406,6 +410,19 @@ export type SocialKind =
   /** Attacked someone who was with them, or killed them. */
   | 'attacked-companion'
   | 'killed-companion'
+  /** Fought on their side, shielded them or spoke up for them. */
+  | 'stood-up-for'
+  /** The one remembering did that for them. */
+  | 'fought-beside'
+  /** Stayed out of it, or ran, while they were fighting. */
+  | 'left-alone'
+  /** Was left behind like that by the one remembering. */
+  | 'left-them'
+  /** Attacked someone for no reason that they accept, or someone they care about. */
+  | 'needless-attack'
+  | 'attacked-dear'
+  /** Kept everything that they had won together. */
+  | 'left-with-nothing'
   /** Stopped fighting them when they could have gone on. */
   | 'made-peace'
   /** Did what they said they would: looked for someone for them, or brought someone to them. */
@@ -472,6 +489,17 @@ export type Situation =
   | 'badly-hurt'
   /** Never wanted this fight. */
   | 'was-attacked'
+  /** `about` is a companion who was attacked, is badly off, or is out of the fight already. */
+  | 'companion-attacked'
+  | 'companion-in-danger'
+  | 'companion-down'
+  /** There are more of them on their own side of a fight, or on the other. */
+  | 'strength-in-numbers'
+  | 'outnumbered'
+  /** `about` is a companion who attacked without a reason that they accept. */
+  | 'not-their-quarrel'
+  /** `about` is on the other side, and dear to them. */
+  | 'cares-about'
   /** `about` asked them to stop, and offered food or not. */
   | 'talked-round'
   | 'offered-food'
@@ -558,6 +586,14 @@ export type DecisionKind =
   /** Would not answer a question of `with`, the player. */
   | 'kept-quiet'
   | 'attacked'
+  /** What they did about a fight of a companion: strike at `with`, shield `with`, or stay out of it. */
+  | 'joined-fight'
+  | 'protected'
+  | 'held-back'
+  /** Did not agree with a companion attacking someone. `with` is the companion, and whom they attacked. */
+  | 'disapproved'
+  /** Fought beside `with`, who kept everything. */
+  | 'felt-cheated'
   /** Ran from a fight with `with`. */
   | 'fled'
   /** Asked `with` to stop fighting. */
@@ -584,6 +620,9 @@ export type HappeningKind =
   | 'killed'
   /** Fought `with` until neither could go on. */
   | 'broke-off'
+  /** How they behaved towards companions `with` in a fight, looking back. */
+  | 'stood-up-for'
+  | 'left-alone'
   /** Heard at dawn that `with`, whom they knew, is dead. */
   | 'heard-death'
   /** Things the player did for a goal. `with` is who asked, and whom they seek. No reasons are known. */
@@ -715,6 +754,18 @@ export interface Encounter {
   fight: Fight | null;
   /** Only there while they talk. For the UI there is `conversationView`. */
   talk?: Talk;
+  /** Only there after a fight won with companions: the dead still to come, whose things are up for grabs. */
+  spoils?: Spoils;
+}
+
+export interface Spoils {
+  /** Everyone who died there, and which of them comes next after the present one. */
+  dead: readonly ContestantId[];
+  next: number;
+  /** The player has taken something. */
+  hasTaken: boolean;
+  /** Companions who fought and are still there. */
+  helpers: readonly ContestantId[];
 }
 
 /** How a conversation went, for the person the player talked to. */
@@ -939,7 +990,7 @@ export interface CompanionView extends Appearance {
   canTalk: boolean;
 }
 
-/** Two people fighting, who take turns. Attacker first in every pair. */
+/** A fight. The two it started with take turns, attacker first in every pair, and so do any companions who were near. */
 export interface Fight {
   between: readonly [ContestantId, ContestantId];
   /** The attacker strikes the first blow, because the other did not see it coming. */
@@ -951,12 +1002,63 @@ export interface Fight {
   hasPleaded: readonly [boolean, boolean];
   /** What the player has been offered to stop, until they do something else. */
   offer: 'words' | 'food' | null;
+  /**
+   * Only there if companions were near when it began. Everyone's weapon and whether they have asked
+   * are then in here, and the pairs above only say how it started.
+   */
+  melee?: Melee;
+}
+
+/** What makes a fight one of several people. */
+export interface Melee {
+  /** In the order of their turns, with the one who was attacked first. Nobody is ever taken off. */
+  people: readonly Fighter[];
+  /** From 1. It goes up when everyone has had their turn. */
+  round: number;
+  /** Turns since anyone last struck. If nobody does for a whole round, it is over. */
+  quiet: number;
+  /** Whether each side has struck yet, attackers first. */
+  hasStruck: readonly [boolean, boolean];
+  /** Who made the offer, and whether they speak for everyone on their side. */
+  offeredBy: { id: ContestantId; isForAll: boolean } | null;
+}
+
+/** What someone in a fight of several people means to do. */
+export type Stance =
+  | 'strikes'
+  /** Takes the blows meant for a companion. */
+  | 'protects'
+  /** Asked the others to stop. */
+  | 'pleads'
+  /** Tried to get away, and has not managed yet. */
+  | 'runs'
+  | 'holds-back'
+  /** Agreed to stop, while others went on. */
+  | 'stopped';
+
+export interface Fighter {
+  id: ContestantId;
+  /** 0 for those with the attacker. */
+  side: 0 | 1;
+  inHand: ItemType | null;
+  hasPleaded: boolean;
+  /** Null until they have had a turn, or if they have to make up their mind again. */
+  stance: Stance | null;
+  /** Whom they last struck at or protect. */
+  about: ContestantId | null;
+  hasHadTurn: boolean;
+  /** Has struck, protected or spoken up for their side. */
+  hasHelped: boolean;
+  /** Does not agree with the attack that their side made. */
+  isAgainst: boolean;
+  /** Dead, or got away, after so many turns. */
+  out: { how: 'died' | 'fled'; at: number } | null;
 }
 
 export type FightEnd =
-  /** `by` killed the other. */
+  /** `by` killed the other, or the last of the others. */
   | 'death'
-  /** `by` got away. */
+  /** `by` got away, and nobody was left on their side. */
   | 'flight'
   /** `by` asked, and the other agreed. */
   | 'truce'
@@ -972,6 +1074,10 @@ export interface FightRecord {
   turns: number;
   end: FightEnd;
   by: ContestantId;
+  /** Only there if companions took part: everyone who was there, attackers first, and who died or ran. */
+  sides?: readonly [readonly ContestantId[], readonly ContestantId[]];
+  dead?: readonly ContestantId[];
+  fled?: readonly ContestantId[];
 }
 
 export type EncounterStage =
@@ -1038,9 +1144,32 @@ export interface EncounterView extends Appearance {
     shots: number | null;
     /** They have asked the player to stop, with or without food in return. */
     offer: 'words' | 'food' | null;
+    /** Who asked, and whether that would end it for everyone or only for them. Null without an offer. */
+    offeredBy: { id: ContestantId; isForAll: boolean } | null;
+    /** Everyone in it, the player included and also those who fell or ran, in the order of their turns. */
+    people: readonly FighterView[];
+    /** Whose turn it is. Always the player's when the UI gets to see it. */
+    turn: ContestantId;
   } | null;
   /** What the dead person carried. Empty before then. */
   spoils: readonly Item[];
+}
+
+/** Someone in a fight, as far as the player can tell. */
+export interface FighterView extends Appearance {
+  id: ContestantId;
+  isYou: boolean;
+  side: 'yours' | 'theirs';
+  /** Null until they give it. */
+  name: Name | null;
+  /** Null for the dead. */
+  condition: EncounterView['condition'];
+  /** What they have in hand. */
+  weapon: ItemType | 'none';
+  /** `ready` before they have done anything, or if someone struck them while they stood aside. */
+  doing: 'ready' | 'striking' | 'trying-to-run' | 'protecting' | 'asking-to-stop' | 'holding-back' | 'stopped' | 'fled' | 'dead';
+  /** Whom they last struck at, or are protecting. */
+  about: ContestantId | null;
 }
 
 /** What someone tells the player they have seen. Always true as far as they know. */
@@ -1253,7 +1382,12 @@ export type ConversationEvent = { otherId: ContestantId } & (
   /** The player said a line, and this is the answer. What it led to follows. */
   | { type: 'said'; line: string; text: string; reply: string }
   /** How a conversation ended. An `encounter-over` follows, or a `fight-started`. */
-  | { type: 'talk-over'; outcome: TalkOutcome }
+  | {
+      type: 'talk-over';
+      outcome: TalkOutcome;
+      /** Only there if a refusal is a warning, as the player keeps asking. Next time may go worse. */
+      isWarning?: true;
+    }
   /** Comes after everything else that happened in the step. */
   | { type: 'companion'; what: CompanionHappening; text: string }
 );
@@ -1275,7 +1409,14 @@ export type EncounterEvent = { otherId: ContestantId } & (
   | { type: 'got-food'; food: Item }
   | { type: 'no-food-given'; why: 'has-none' | 'will-not-share' }
   /** With surprise on their side, whoever attacked has struck already. A `struck` follows. */
-  | { type: 'fight-started'; by: Side; isSurprise: boolean }
+  | {
+      type: 'fight-started';
+      /** The side of the attacker. With companions, that need not be the player or `otherId` themselves. */
+      by: Side;
+      isSurprise: boolean;
+      /** Only there in a fight with companions: who attacked whom. */
+      between?: readonly [ContestantId, ContestantId];
+    }
   | {
       type: 'struck';
       by: Side;
@@ -1285,6 +1426,8 @@ export type EncounterEvent = { otherId: ContestantId } & (
       damage: number | null;
       /** That was the last shot. */
       isEmpty: boolean;
+      /** Only there if whoever was hit stepped in the way: whom the blow was meant for. */
+      meantFor?: ContestantId;
     }
   | { type: 'changed-weapon'; by: Side; weapon: ItemType | null }
   | { type: 'flee-failed'; by: Side }
@@ -1292,14 +1435,45 @@ export type EncounterEvent = { otherId: ContestantId } & (
   | { type: 'truce-offered'; by: Side; withFood: boolean }
   /** They would not stop. */
   | { type: 'truce-refused' }
+  /** The player killed the last of them. While others fight on, or if a companion did it, it is a `deed`. */
   | { type: 'you-killed'; weapon: ItemType | null }
+  /** In a fight with companions: what someone did, if it was not between the player and an opponent. */
+  | ({ type: 'deed'; by: ContestantId } & Deeds)
   | { type: 'took'; item: Item }
   /** The player can go on. Unless it was the player who left, the other person is still close. */
   | { type: 'encounter-over'; how: EncounterEnd }
 );
 
+/** Whoever does it is `by`. `otherId` is that person too, or if it is the player, whom it is about. */
+export type Deeds =
+  | {
+      deed: 'struck';
+      target: ContestantId;
+      weapon: ItemType | null;
+      result: 'missed' | 'light' | 'solid' | 'heavy';
+      isEmpty: boolean;
+      /** As in `struck`. */
+      meantFor?: ContestantId;
+    }
+  | { deed: 'killed'; target: ContestantId; weapon: ItemType | null }
+  /** From now on takes the blows meant for `target`. */
+  | { deed: 'protects'; target: ContestantId }
+  | { deed: 'holds-back' }
+  /** Before anything else: does not like it that `target`, a companion, attacked. */
+  | { deed: 'objects'; target: ContestantId }
+  | { deed: 'changed-weapon'; weapon: ItemType | null }
+  | { deed: 'asked-to-stop'; withFood: boolean }
+  /** Agreed to stop, or not. If all of them do, `encounter-over` or a `truce-offered` follows. */
+  | { deed: 'agreed-to-stop' }
+  | { deed: 'would-not-stop' }
+  | { deed: 'fled' }
+  | { deed: 'flee-failed' }
+  /** After the fight: a companion took something for themselves, or minds that nothing was left. */
+  | { deed: 'took'; item: Item }
+  | { deed: 'felt-cheated' };
+
 export type EncounterStart =
-  /** A `fight-started` follows. */
+  /** A `fight-started` follows. It can be a companion they attacked, or who attacked them. */
   | 'they-attacked'
   | 'you-noticed'
   | 'both-noticed'

@@ -8,6 +8,7 @@ import { dropGoal, followGoals } from './goals.ts';
 import { decide, viewOf } from './npc.ts';
 import { recordHiding } from './lives.ts';
 import { breakDawn, endIfDecided, killIfInZone, starve } from './run.ts';
+import { isFacingPlayer } from './sides.ts';
 import { considerOthers } from './social.ts';
 import type {
   Action,
@@ -186,7 +187,7 @@ function finishActivities(draft: DraftState): GameEvent[] {
     const now = draft.contestants[id];
     if (!now || !isAlive(now) || !isExhausted(now) || now.activity !== null) continue;
     // Nobody drops while they are face to face with someone.
-    if (draft.encounter && (id === draft.playerId || id === draft.encounter.other)) continue;
+    if (draft.encounter && (id === draft.playerId || isFacingPlayer(draft, id))) continue;
     draft.contestants[id] = collapse(now, draft.time);
     events.push({ type: 'collapsed', contestantId: id });
   }

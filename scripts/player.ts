@@ -4,6 +4,7 @@ import {
   conversationView,
   encounterChoices,
   encounterView,
+  fightChoices,
   step,
   type Action,
   type Contestant,
@@ -31,7 +32,10 @@ export interface PlayedStep {
 }
 
 /** Anything goes, so that everything gets tried. */
-export const randomPolicy: Policy = (_, choices, rng) => choices[nextInt(rng, choices.length)] as EncounterAction;
+export const randomPolicy: Policy = (state, choices, rng) => {
+  const all = state.encounter?.stage === 'fight' ? fightChoices(state) : choices;
+  return all[nextInt(rng, all.length)] as EncounterAction;
+};
 
 const pick = (choices: readonly EncounterAction[], ...types: EncounterAction['type'][]): EncounterAction => {
   const wanted = types.map((type) => choices.find((choice) => choice.type === type)).find((choice) => choice);

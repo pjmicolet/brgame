@@ -20,7 +20,7 @@ const BUILD = { commit: 'abc1234', isDirty: false };
 const REST: Action = { type: 'rest' };
 const SCAN: Action = { type: 'scan' };
 /** A run in which the player lives for days. */
-const REPLAYED_SEED = 5;
+const REPLAYED_SEED = 20;
 /** Unlike the other two, this always leaves its mark on the state. */
 const EAT: Action = { type: 'eat' };
 
@@ -99,6 +99,7 @@ suite('playing a replay', () => {
     // The player lasted for days, so the recording covers most of what can happen.
     expect(state.time).toBeGreaterThan(5 * 24 * 3600);
     expect(replay.actions.length).toBeGreaterThan(200);
+    expect(state.fights.some(({ sides }) => sides)).toBe(true);
     const playback = playReplay(parsed(replay));
     expect(playback.divergence).toBeNull();
     expect(playback.lastGood).toBe(replay.actions.length);

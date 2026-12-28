@@ -512,11 +512,11 @@ describe('looking for food together', () => {
 
 describe('whole runs', () => {
   const HAPPENINGS = [
-    'killed', 'broke-off', 'lost', 'died', 'heard-death', 'starving', 'saved-by-food', 'close-call', 'already-searched', 'robbed',
+    'killed', 'broke-off', 'stood-up-for', 'left-alone', 'lost', 'died', 'heard-death', 'starving', 'saved-by-food', 'close-call', 'already-searched', 'robbed',
     'lonely', 'at-peace', 'found-weapon', 'stocked-up', 'holed-up', 'searched-for', 'scouted-coast', 'watched-base',
   ];
   /** Things that only concern whoever went through them. */
-  const SOLO = [...HAPPENINGS.slice(5), 'lost-hope', 'found-hope', 'changed-goal'];
+  const SOLO = [...HAPPENINGS.slice(HAPPENINGS.indexOf('starving')), 'lost-hope', 'found-hope', 'changed-goal'];
   const runs = [11, 12, 13, 14, 15, 16].map((seed) => deepFreeze(simulateGame(seed)));
 
   it('record true reasons for every decision', () => {
@@ -673,13 +673,16 @@ describe('what the UI can see', () => {
     const inCompany = { ...state, groups: [{ members: [0, 7], leader: 0 }] };
     const inSearch = sim.createGame(4, { scenario: 'meet-with-news' });
     expect(sim.goalsView(inSearch)).toHaveLength(1);
+    const inFight = sim.createGame(4, { scenario: 'fight-three-each' });
+    expect(sim.encounterView(inFight)?.fight?.people).toHaveLength(6);
     const results: Record<string, unknown> = {
       actionCost: sim.actionCost(someone, REST),
       clockAt: sim.clockAt(0),
       companionsView: sim.companionsView(inCompany),
       conversationView: sim.conversationView(inTalk),
       encounterChoices: sim.encounterChoices(inEncounter),
-      encounterView: sim.encounterView(inEncounter),
+      encounterView: [sim.encounterView(inEncounter), sim.encounterView(inFight)],
+      fightChoices: sim.fightChoices(inFight),
       departureOrder: sim.departureOrder(state),
       goalsView: sim.goalsView(inSearch),
       hasDeparted: sim.hasDeparted(someone, 0),
@@ -713,11 +716,42 @@ describe('what the UI can see', () => {
 
   it('is not looked up in the state by the UI', () => {
     const folder = join(import.meta.dirname, '../../src/ui');
-    const fields = /(?<!window)\.(?:mind|ties|contacts|meetings|encounter|sightings|acquaintances|talks|heard|companionNews|goals|groups|history|feelings|memories)\b/;
+    const names = 'mind|ties|contacts|meetings|encounter|sightings|acquaintances|talks|heard|companionNews|goals|groups|history|feelings|memories';
+    const field = new RegExp(`(?<!window)\\.(?:${names})\\b`);
+    const name = new RegExp(`[{,]\\s*(?:${names})\\s*[,:=}]`);
+    /** What follows the last brace of a pattern, rather than of an object: a type, a value or an arrow. */
+    const PATTERN_END = /^(?:\s*:\s*[A-Z]|\s*=[^=>]|\s+of\b|[^(){}]*\)\s*(?::[^=]*)?=>)/;
+    /** Taken out of something by its name, as in `{ talks }: GameState` or `const { talks: [last] } = state`. */
+    const isPulledOut = (source: string): boolean => {
+      const open: number[] = [];
+      return [...source].some((sign, i) => {
+        if (sign === '{') open.push(i);
+        if (sign !== '}') return false;
+        const pattern = source.slice(open.pop(), i + 1);
+        return name.test(pattern) && PATTERN_END.test(source.slice(i + 1, i + 200));
+      });
+    };
+    const isLookedUp = (source: string) => field.test(source) || isPulledOut(source);
     const users = readdirSync(folder, { recursive: true, encoding: 'utf8' })
       .filter((file) => file.endsWith('.ts'))
-      .filter((file) => fields.test(readFileSync(join(folder, file), 'utf8')));
+      .filter((file) => isLookedUp(readFileSync(join(folder, file), 'utf8')));
     expect(users).toEqual([]);
+
+    for (const source of [
+      'state.talks.length',
+      'const count = ({ talks }: GameState) => talks.length;',
+      'function count({ time, talks, goals }: Readonly<GameState>) {}',
+      'const { talks } = state;',
+      'states.map(({ talks }, i) => talks.length + i);',
+      'const { time, talks: [last], ...rest } = state;',
+      'const { mind: { goal } } = person;',
+      'const {\n  time,\n  history,\n} = after;',
+    ]) {
+      expect(isLookedUp(source), source).toBe(true);
+    }
+    for (const source of ['const { time } = state;', "import { goals } from './x.ts';", 'const view = { goals: 3 };', 'show({ encounter: true });', 'const { goalId } = event;']) {
+      expect(isLookedUp(source), source).toBe(false);
+    }
   });
 
   it('does not include a personality for the player', () => {

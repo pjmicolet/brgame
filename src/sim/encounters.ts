@@ -5,15 +5,20 @@ import { hoursToTicks } from './clock.ts';
 import { isAlive, isStarving } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { appearanceOf } from './encounter-view.ts';
+import { handOver, moveItem } from './blows.ts';
+import { isForPlayer, shareSpoils } from './aftermath.ts';
 import { foodOf, fromFeelings, fromPressure, isAsleep, npcOf, readiness, type Npc } from './factors.ts';
-import { concludeFight, handOver, moveItem, opponentOf, startFight, takeFightTurn, takeNpcTurn, type Move, type Turn } from './fight.ts';
+import { carryOn, concludeFight, fightItOut, startFight, takeFightTurn } from './fight.ts';
 import { actOnGoal, pointTo } from './goals.ts';
 import { getAway, startActivity } from './getaway.ts';
 import { areCompanions, companionsInSight, record } from './groups.ts';
 import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
 import { isVisibleTo } from './knowledge.ts';
 import { undergo } from './lives.ts';
+import { deed } from './melee.ts';
+import type { Ending, Move, Turn } from './moves.ts';
 import { canSee, notices, type Showing } from './noticing.ts';
+import { fighterIn, foesOf, frontOf, haveJustFought, isIn, matesOf, muster, partyIn, passTurn, sideOf } from './sides.ts';
 import { impress, keepAway, kinAmong, leave, weighJoining, weighSharing } from './social.ts';
 import { goalToAskAbout } from './player-goals.ts';
 import type { GoalDeed, Line } from './dialogue/types.ts';
@@ -97,12 +102,40 @@ function considerAttack(draft: DraftState, id: ContestantId, isSurprise: boolean
 
 function attackPlayer(draft: DraftState, id: ContestantId, isSurprise: boolean, reasons: readonly Reason[]): GameEvent[] {
   record(draft, id, 'attacked', [draft.playerId], reasons);
-  const events = begin(draft, id, 'they-attacked');
-  events.push(tell(draft, id, { type: 'fight-started', by: 'them', isSurprise }));
-  const fight = startFight(draft, id, draft.playerId, isSurprise);
-  change(draft, { stage: 'fight', fight });
-  if (isSurprise) goOn(draft, takeFightTurn(draft, fight, id, { type: 'attack' }, events), events);
+  return standUp(draft, id, [id, draft.playerId], isSurprise);
+}
+
+/** An NPC attacks another. If the player is with one of them and near enough, they are part of it. */
+export function fightBetween(draft: DraftState, attackerId: ContestantId, victimId: ContestantId, isSurprise: boolean): GameEvent[] {
+  const { playerId } = draft;
+  const [attackers, victims] = muster(draft, [attackerId, victimId]);
+  const isAttacking = attackers.includes(playerId);
+  const isPlayers = isInteractive(draft) && draft.encounter === null && (isAttacking || victims.includes(playerId));
+  if (!isPlayers) return fightItOut(draft, attackerId, victimId, isSurprise);
+  return standUp(draft, isAttacking ? victimId : attackerId, [attackerId, victimId], isSurprise);
+}
+
+/** The player is in a fight that someone else has started. */
+function standUp(draft: DraftState, otherId: ContestantId, between: Fight['between'], isSurprise: boolean): GameEvent[] {
+  const [attacker, victim] = between;
+  const events = begin(draft, otherId, 'they-attacked');
+  const fight = startFight(draft, attacker, victim, isSurprise);
+  events.push(...opening(draft, otherId, fight));
+  const turn = isSurprise ? takeFightTurn(draft, fight, attacker, { type: 'attack' }, events) : { fight, ending: null };
+  goOn(draft, turn, victim, events);
   return events;
+}
+
+/** What there is to tell at the start of a fight. */
+function opening(draft: DraftState, otherId: ContestantId, fight: Fight): GameEvent[] {
+  const { playerId } = draft;
+  const { between: [attacker], isSurprise } = fight;
+  const by = sideOf(fight, playerId) === 0 ? 'you' : 'them';
+  const objecting = [playerId, ...matesOf(fight, playerId)].filter((id) => fighterIn(fight, id)?.isAgainst);
+  return [
+    tell(draft, otherId, { type: 'fight-started', by, isSurprise, ...(fight.melee && { between: fight.between }) }),
+    ...objecting.map((id) => deed(draft, fight, id, { deed: 'objects', target: attacker })),
+  ];
 }
 
 /** Someone has noticed the player, who has no idea. They may come over, or keep to themselves. */
@@ -171,7 +204,7 @@ function end(draft: DraftState, how: EncounterEnd): GameEvent[] {
   if (playerIn(draft).activity) return events;
   const next = waiting.filter((id) => {
     const one = draft.contestants[id] as Contestant;
-    return id !== other && isAlive(one) && canSee(draft, playerIn(draft), one) && !areCompanions(draft, id, other);
+    return id !== other && isAlive(one) && canSee(draft, playerIn(draft), one) && !areCompanions(draft, id, other) && !haveJustFought(draft, id, playerIn(draft).id);
   });
   for (const id of next) events.push(...meetPlayer(draft, id));
   return events;
@@ -213,11 +246,13 @@ export function respond(draft: DraftState, action: EncounterAction): GameEvent[]
     case 'take': {
       const item = moveItem(draft, otherId, playerId, action.item);
       const took = tell(draft, otherId, { type: 'took', item });
-      return draft.contestants[otherId]?.items.length ? [took] : [took, ...end(draft, 'killed')];
+      const { spoils } = draft.encounter as Encounter;
+      if (spoils) change(draft, { spoils: { ...spoils, hasTaken: true } });
+      return draft.contestants[otherId]?.items.length ? [took] : [took, ...leaveBody(draft)];
     }
     case 'walk-away':
       if (draft.encounter?.talk?.said.length) return finishTalk(draft, draft.encounter.talk.tree === 'companion' ? 'stays' : 'parted');
-      return end(draft, draft.encounter?.stage === 'spoils' ? 'killed' : 'parted');
+      return draft.encounter?.stage === 'spoils' ? leaveBody(draft) : end(draft, 'parted');
     default:
       // The rest are only choices in a fight.
       return [];
@@ -247,49 +282,102 @@ function attack(draft: DraftState): GameEvent[] {
   record(draft, playerId, 'attacked', [other]);
   const fight = startFight(draft, playerId, other, isSurprise);
   change(draft, { stage: 'fight', fight });
-  const events = [tell(draft, other, { type: 'fight-started', by: 'you', isSurprise })];
-  const isOver = !isSurprise && !answerBlow(draft, events);
-  return isOver ? events : [...events, ...fightOn(draft, { type: 'attack' })];
+  const events = opening(draft, other, fight);
+  if (!isSurprise) {
+    goOn(draft, { fight, ending: null }, other, events);
+    const now = draft.encounter?.fight;
+    // If the one they were after is out of it already, the player has to choose again.
+    if (!now || !isIn(now, other)) return events;
+  }
+  return [...events, ...fightOn(draft, { type: 'attack' })];
 }
 
-/** The player takes their turn in a fight, and the other answers. */
+/** The player takes their turn in a fight, and the others answer. */
 function fightOn(draft: DraftState, move: Move): GameEvent[] {
   const events: GameEvent[] = [];
-  const { fight } = draft.encounter as Encounter & { fight: Fight };
-  if (goOn(draft, takeFightTurn(draft, fight, draft.playerId, move, events), events)) answerBlow(draft, events);
+  const { playerId } = draft;
+  const encounter = draft.encounter as Encounter & { fight: Fight };
+  const { other } = encounter;
+  // Without a target, the player means whoever they are facing.
+  const target = 'target' in move && move.target !== undefined ? move.target : other;
+  const aimed = move.type === 'attack' || move.type === 'give-food' ? { ...move, target } : move;
+  if (target !== other) change(draft, { other: target });
+  const isOpening = encounter.fight.turns === 0 && encounter.fight.isSurprise;
+  const turn = takeFightTurn(draft, encounter.fight, playerId, aimed, events);
+  const { fight, next } = passTurn(turn.fight, playerId);
+  // After a first blow that nobody saw coming, it goes on as if the other side had been attacked just now.
+  goOn(draft, { ...turn, fight }, isOpening ? encounter.fight.between[1] : next, events, target);
   return events;
 }
 
-/** The other person takes their turn. False if that was the end of it. */
-function answerBlow(draft: DraftState, events: GameEvent[]): boolean {
-  const { fight, other } = draft.encounter as Encounter & { fight: Fight };
-  return goOn(draft, takeNpcTurn(draft, fight, other, events), events);
+/** Let the others take their turns until it is the player's again, and then see to what comes next. */
+function goOn(draft: DraftState, turn: Turn, from: ContestantId, events: GameEvent[], facing?: ContestantId): void {
+  const { playerId } = draft;
+  const before = draft.encounter;
+  const { fight, ending } = carryOn(draft, turn, from, events);
+  if (ending) return finishFight(draft, fight, ending, facing ?? before?.other, events);
+  const front = facing ?? before?.other;
+  const other = front !== undefined && foesOf(fight, playerId).includes(front) ? front : frontOf(fight, playerId);
+  // Someone's death may have ended the encounter as far as others are concerned.
+  draft.encounter = { ...IN_FIGHT, ...before, other, stage: 'fight', fight };
 }
 
-/** Take in how a turn went. False if the fight is over, and then see to what comes next. */
-function goOn(draft: DraftState, { fight, ending }: Turn, events: GameEvent[]): boolean {
-  if (!ending) {
-    change(draft, { fight });
-    return true;
-  }
+const IN_FIGHT = { isWatched: true, cameToTalk: false, asked: [] } as const;
+
+/** The fight is over, for the player and for everyone else. */
+function finishFight(draft: DraftState, fight: Fight, ending: Ending, facing: ContestantId | undefined, events: GameEvent[]): void {
   const { playerId } = draft;
-  const other = opponentOf(fight, playerId);
   const isMine = ending.by === playerId;
-  const encounter = { other, stage: 'fight', isWatched: true, cameToTalk: false, asked: [], fight: null } as const;
+  const hasFled = fight.melee ? !isIn(fight, playerId) : isMine && ending.end === 'flight';
   concludeFight(draft, fight, ending);
-  if (ending.end !== 'death') {
-    // They may be out of sight by now, but the encounter is only over once that has been told.
-    draft.encounter = encounter;
-    const how = { flight: isMine ? 'fled' : 'they-fled', truce: 'truce', 'broke-off': 'broke-off' } as const;
-    events.push(...end(draft, how[ending.end]));
-    return false;
+  draft.encounter = null;
+  if (!isAlive(playerIn(draft))) return;
+
+  const foes = partyIn(fight, sideOf(fight, playerId) === 0 ? 1 : 0);
+  const outAt = (id: ContestantId) => fighterIn(fight, id)?.out?.at ?? -1;
+  const [lastOut] = [...foes].sort((one, two) => outAt(two) - outAt(one)) as [ContestantId];
+  const isLast = !hasFled && (ending.end === 'death' || ending.end === 'flight');
+  const other = isLast || facing === undefined || !foes.includes(facing) ? lastOut : facing;
+  // They may be out of sight by now, but the encounter is only over once that has been told.
+  draft.encounter = { ...IN_FIGHT, other, stage: 'fight', fight: null };
+  const dead = fight.melee
+    ? [...foes, ...partyIn(fight, sideOf(fight, playerId))].filter((id) => outOf(fight, id) === 'died' && isForPlayer(draft, fight, id))
+    : ending.end === 'death' ? [other] : [];
+  if (!isLast || dead.length === 0) {
+    const how = { flight: 'they-fled', death: 'they-fled', truce: 'truce', 'broke-off': 'broke-off' } as const;
+    for (const id of dead) events.push(...inherit(draft, id));
+    events.push(...end(draft, hasFled ? 'fled' : how[ending.end]));
+    return;
   }
-  if (!isMine) return false;
-  const dead = draft.contestants[other] as Contestant;
-  events.push(tell(draft, other, { type: 'you-killed', weapon: dead.death?.weapon ?? null }));
-  draft.encounter = { ...encounter, stage: 'spoils' };
-  if (dead.items.length === 0) events.push(...end(draft, 'killed'));
-  return false;
+  if (isMine) events.push(tell(draft, other, { type: 'you-killed', weapon: draft.contestants[other]?.death?.weapon ?? null }));
+  change(draft, { stage: 'spoils' });
+  if (fight.melee) {
+    const helpers = matesOf(fight, playerId).filter((id) => fighterIn(fight, id)?.hasHelped);
+    change(draft, { spoils: { dead, next: 0, hasTaken: false, helpers } });
+  }
+  if (fight.melee || draft.contestants[other]?.items.length === 0) events.push(...leaveBody(draft));
+}
+
+const outOf = (fight: Fight, id: ContestantId) => fighterIn(fight, id)?.out?.how;
+
+/** The player takes everything that a fallen companion carried. */
+function inherit(draft: DraftState, from: ContestantId): GameEvent[] {
+  const count = draft.contestants[from]?.items.length ?? 0;
+  return Array.from({ length: count }, () => tell(draft, from, { type: 'took', item: moveItem(draft, from, draft.playerId, 0) }));
+}
+
+/** On to the next of the dead who has anything, or else let companions take their share and go on. */
+function leaveBody(draft: DraftState): GameEvent[] {
+  const { spoils } = draft.encounter as Encounter;
+  if (!spoils) return end(draft, 'killed');
+  const next = spoils.dead.findIndex((id, i) => i >= spoils.next && (draft.contestants[id] as Contestant).items.length > 0);
+  if (next >= 0) {
+    change(draft, { other: spoils.dead[next] as ContestantId, spoils: { ...spoils, next: next + 1 } });
+    return [];
+  }
+  const shares = shareSpoils(draft, spoils).map(({ by, took }) =>
+    tell(draft, by, { type: 'deed', by, ...(took ? { deed: 'took', item: took } as const : { deed: 'felt-cheated' } as const) }));
+  return [...shares, ...end(draft, 'killed')];
 }
 
 /** The player has watched someone for a while, who may have gone or noticed them by now. */
@@ -564,7 +652,8 @@ function finishTalk(draft: DraftState, outcome: TalkOutcome, reasons: readonly R
   const { other, talk } = draft.encounter as Encounter & { talk: Talk };
   const { playerId } = draft;
   rememberTalk(draft, other, talk, outcome);
-  const over = tell(draft, other, { type: 'talk-over', outcome });
+  const isWarning = outcome === 'refuses' && talk.insisted === 'warned';
+  const over = tell(draft, other, { type: 'talk-over', outcome, ...(isWarning && { isWarning }) });
   switch (outcome) {
     case 'attacks':
       return [over, ...attackPlayer(draft, other, false, reasons)];

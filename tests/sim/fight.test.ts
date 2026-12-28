@@ -270,9 +270,11 @@ describe('fights between others', () => {
   });
 
   it('are remembered by the victim and those with them, according to character', () => {
-    const brave = person(3, { ...FAR, position: { x: 42, y: 40 }, traits: { bold: 90 }, mind: { value: 'family' } });
-    const timid = person(4, { position: { x: 42, y: 40 }, traits: { bold: 10 }, mind: { value: 'family' } });
-    const asleep = person(5, { ...ASLEEP, position: { x: 42, y: 40 } });
+    // Near enough to see it, but not to take part.
+    const position = { x: HERE.x + CONFIG.fighting.joinRange + 1, y: HERE.y };
+    const brave = person(3, { position, traits: { bold: 90 }, mind: { value: 'family' } });
+    const timid = person(4, { position, traits: { bold: 10 }, mind: { value: 'family' } });
+    const asleep = person(5, { ...ASLEEP, position });
     const { killed: { draft } } = run(KILLER, { health: 40 }, false, [brave, timid, asleep]);
     for (const id of [3, 4]) {
       expect(memoriesOf(draft, id)).toEqual(expect.arrayContaining(['attacked-companion 1', 'killed-companion 1', 'death 2']));
@@ -478,17 +480,22 @@ describe('whole runs', () => {
     const ends = new Set<string>();
     for (const { fights, contestants, history } of runs) {
       expect(fights.length).toBeGreaterThan(5);
-      for (const { between: [a, b], turns, end, by, time } of fights) {
+      for (const { between: [a, b], turns, end, by, time, sides, dead } of fights) {
         ends.add(end);
         expect(turns).toBeGreaterThan(0);
-        expect(turns).toBeLessThanOrEqual(CONFIG.fighting.mostTurns);
+        expect(turns).toBeLessThanOrEqual((CONFIG.fighting.mostTurns * (sides?.flat().length ?? 2)) / 2);
         const cause = history.find((entry) => entry.who === a && entry.type === 'attacked' && entry.time === time && entry.with.includes(b));
         expect(cause?.reasons.length).toBeGreaterThan(0);
         expect(contestants[a]?.mind?.value).not.toBe('no-killing');
         const loser = contestants[by === a ? b : a] as Contestant;
-        if (end === 'death') expect(loser.death).toMatchObject({ cause: 'killed', by, time });
+        for (const id of dead ?? []) {
+          const killer = contestants[id]?.death?.by as ContestantId;
+          expect(contestants[id]?.death).toMatchObject({ cause: 'killed', time });
+          expect(sides?.findIndex((side) => side.includes(killer))).toBe(sides?.[0]?.includes(id) ? 1 : 0);
+        }
+        if (end === 'death' && !sides) expect(loser.death).toMatchObject({ cause: 'killed', by, time });
       }
-      const killings = fights.filter(({ end }) => end === 'death').length;
+      const killings = fights.reduce((sum, { end, dead }) => sum + (dead ? dead.length : end === 'death' ? 1 : 0), 0);
       expect(contestants.filter(({ death }) => death?.cause === 'killed')).toHaveLength(killings);
       const decided = history.filter(({ type }) => ['fled', 'offered-peace', 'made-peace'].includes(type));
       expect(decided.every(({ reasons }) => reasons.length > 0)).toBe(true);

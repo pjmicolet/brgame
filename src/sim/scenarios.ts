@@ -102,6 +102,22 @@ const fight = (label: string, healthPercent: number): Scenario =>
     isRight: ({ encounter }) => encounter?.fight?.isSurprise === false,
   });
 
+const LOYAL = { traits: { loyal: 90, generous: 50, bold: 70, calm: 65, trusting: 65, honest: 65 }, value: 'fairness', goal: { kind: 'company', target: null } } as const;
+const TIMID = { traits: { loyal: 35, generous: 50, bold: 10, calm: 20, trusting: 55, honest: 50 }, value: 'own-life', goal: { kind: 'home', target: null } } as const;
+
+/** The same with companions. Nobody has done anything yet. */
+const groupFight = (label: string, company: NonNullable<Meeting['company']>): Scenario => ({
+  ...encounter(label, RULES.dayHours, {
+    healthPercent: 100,
+    playerNeeds: 'knife',
+    company,
+    suits: (state, stranger) => attacks(state, stranger, playerIn(state)),
+    characters: [KILLER],
+    isRight: ({ encounter, playerId }) => encounter?.fight?.isSurprise === false && encounter.fight.between[1] === playerId,
+  }),
+  needs: 2 + company.player.length + company.stranger.length,
+});
+
 /** Someone the player is talking to already, who comes across in a certain way. */
 const talk = (label: string, manner: Manner, characters: Meeting['characters'], needs = 2): Scenario => ({
   ...encounter(label, RULES.dayHours, {
@@ -219,6 +235,28 @@ const ALL = {
     },
     RULES.asleepHours - RULES.sleptHours,
   ),
+  'fight-with-companion': groupFight('Fight: two on one', { player: [LOYAL], stranger: [] }),
+  'fight-two-each': groupFight('Fight: two on two', { player: [LOYAL], stranger: [KILLER] }),
+  'fight-three-each': groupFight('Fight: three on three', { player: [LOYAL, LOYAL], stranger: [KILLER, KILLER] }),
+  'fight-timid-companion': groupFight('Fight: timid companion', { player: [TIMID], stranger: [] }),
+  /** The companion sees them coming, so the player is awake before the first blow. */
+  'attacked-guarded': {
+    ...encounter(
+      'Attacked asleep, guarded',
+      RULES.asleepHours,
+      {
+        sleptHours: RULES.sleptHours,
+        healthPercent: 100,
+        playerNeeds: 'knife',
+        company: { player: [LOYAL], stranger: [] },
+        suits: (state, stranger) => attacks(state, stranger, playerIn(state)),
+        characters: [KILLER],
+        isRight: ({ encounter, playerId }) => encounter?.fight?.isSurprise === false && encounter.fight.between[1] === playerId,
+      },
+      RULES.asleepHours - RULES.sleptHours,
+    ),
+    needs: 3,
+  },
   'meet-seeker': seeker('Meet: looking for someone', { seeks: RULES.soughtFar }),
   'meet-refused': encounter('Meet: said no a while ago', RULES.dayHours, {
     healthPercent: 100,

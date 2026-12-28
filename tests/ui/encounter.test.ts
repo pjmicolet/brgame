@@ -5,6 +5,7 @@ import {
   encounterChoices,
   encounterView,
   isAlive,
+  step,
   type Contestant,
   type EncounterEvent,
   type EncounterView,
@@ -41,6 +42,18 @@ function collect(): PlayedStep[] {
     for (const step of playRun(seed, { contestants: 30, policy: [talkingPolicy, randomPolicy, carefulPolicy][seed % 3] as Policy })) {
       const isMet = step.before.encounter || step.after.encounter || step.events.some(({ type }) => type === 'contact');
       if (isMet) steps.push(step);
+    }
+  }
+  // Few of those kill anyone, so win some fights beside a companion as well.
+  for (let seed = 1; seed <= 4; seed++) {
+    let before = createGame(seed, { contestants: 12, scenario: 'fight-with-companion' });
+    while (before.encounter) {
+      const choices = encounterChoices(before);
+      const action = choices.find(({ type }) => type === 'attack') ?? choices.find(({ type }) => type === 'take') ?? choices.at(-1);
+      const result = action && step(before, action);
+      if (!action || !result?.ok) throw new Error('No way on');
+      steps.push({ before, action, after: result.state, events: result.events });
+      before = result.state;
     }
   }
   return steps;
@@ -160,7 +173,8 @@ describe('encounters on screen', () => {
   });
 
   it('shows who killed the player, even if it only took one step', () => {
-    const deaths = steps.filter(({ after }) => playerOf(after).death?.cause === 'killed');
+    // With companions, it need not be the one in the picture. See task P9.
+    const deaths = steps.filter(({ after }) => playerOf(after).death?.cause === 'killed' && !after.fights.at(-1)?.sides);
     expect(deaths.length).toBeGreaterThan(0);
     for (const step of deaths) {
       const by = playerOf(step.after).death?.by as number;

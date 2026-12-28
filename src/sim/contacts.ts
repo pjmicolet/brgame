@@ -1,9 +1,10 @@
 import { hasDeparted, isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { areCompanions } from './groups.ts';
-import { isInteractive, meetPlayer } from './encounters.ts';
+import { fightBetween, isInteractive, meetPlayer } from './encounters.ts';
 import { distance } from './map.ts';
 import { canSee, isClose, isWalledOff, notices, showing } from './noticing.ts';
+import { haveJustFought, isFacingPlayer, isInMelee } from './sides.ts';
 import { meet } from './social.ts';
 import type {
   Contestant,
@@ -83,11 +84,15 @@ export function updateContacts(draft: DraftState, id: ContestantId, isLeavingBas
     // An earlier one may have ended in a fight.
     if (!canSee(draft, draft.contestants[a] as Contestant, draft.contestants[b] as Contestant)) continue;
     if (![a, b].every((one) => isAlive(draft.contestants[one] as Contestant))) continue;
+    // They were in it together just now, on different sides.
+    if (haveJustFought(draft, a, b)) continue;
+    const fight = draft.encounter?.fight ?? null;
+    if ([a, b].every((one) => isInMelee(fight, one))) continue;
     if (isInteractive(draft) && between.includes(draft.playerId)) {
       events.push(...meetPlayer(draft, a === draft.playerId ? b : a));
-    } else if (![a, b].some((one) => one === draft.encounter?.other)) {
+    } else if (![a, b].some((one) => isFacingPlayer(draft, one))) {
       // Whoever is facing the player has no eyes for anyone else.
-      events.push(...meet(draft, between, aware));
+      events.push(...meet(draft, between, aware, fightBetween));
     }
   }
   return events;

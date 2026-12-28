@@ -4,7 +4,7 @@ import { CONFIG } from './config.ts';
 import { isWalkable, siteAt, terrainAt } from './map.ts';
 import { canTalkTo } from './companions.ts';
 import { canSay } from './conversation.ts';
-import { encounterChoices } from './encounter-view.ts';
+import { encounterChoices, fightChoices } from './encounter-view.ts';
 import { describePlace, placeHere } from './places.ts';
 import { inspect, scan, type SearchResult } from './search.ts';
 import type {
@@ -50,7 +50,7 @@ export function checkAction(
   }
   if (isEncounterAction(action)) {
     if (!inEncounter) return 'no-encounter';
-    return encounterChoices(state).some((choice) => isSame(choice, action)) ? null : 'not-a-choice';
+    return [...encounterChoices(state), ...fightChoices(state)].some((choice) => isSame(choice, action)) ? null : 'not-a-choice';
   }
   if (inEncounter && MAP_ACTIONS.has(action?.type)) return 'in-encounter';
   switch (action?.type) {
@@ -120,6 +120,8 @@ const ENCOUNTER_ACTIONS: Readonly<Record<EncounterAction['type'], true>> = {
   attack: true,
   'use-weapon': true,
   'accept-truce': true,
+  protect: true,
+  'hold-back': true,
   take: true,
 };
 

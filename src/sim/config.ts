@@ -392,6 +392,10 @@ export const CONFIG = {
     mostTurns: 30,
     /** In steps. */
     shotsHeard: { range: 40, near: 16 },
+    /** Companions this near, in steps, can take part in a fight. */
+    joinRange: 3,
+    /** Chance that someone who protects a companion takes a blow meant for them. */
+    shieldPercent: 75,
   },
   /**
    * Placeholder: how NPCs decide about violence. As in `social`, points add up and zero or more
@@ -420,8 +424,9 @@ export const CONFIG = {
       perDoubling: 18,
       mostFromStrength: 32,
       asleep: 18,
-      /** For each companion with them. */
+      /** For each companion with them, and for each of their own who is near enough to help. */
       companion: -12,
+      ownCompanion: 12,
       /** In front of everyone at the base. */
       crowd: -40,
       outlook: { steady: 0, 'seek-company': -20, 'give-up': -30, 'take-risks': 14 },
@@ -458,6 +463,86 @@ export const CONFIG = {
       values: { family: 0, fairness: 12, 'no-killing': 60, 'own-life': 0 },
       target: { score: -90, protect: 200 },
       wasAttacked: 16,
+    },
+    /**
+     * What companions do in a fight of several people. Anything from zero on is a yes. Feelings
+     * towards companions count as in `social.feelingPercent`, on top of all this.
+     */
+    company: {
+      /** Whether to strike at someone on the other side. */
+      strike: {
+        reluctance: -14,
+        loyalPercent: 60,
+        boldPercent: 80,
+        /** Only for those with the attacker. */
+        generousPercent: -30,
+        values: { family: 0, fairness: 0, 'no-killing': -30, 'own-life': -12 },
+        goals: { survive: -8, home: -4, refuse: -25, protect: 0, company: 8, escape: 0, truth: 0, score: 0 },
+        /** Someone they want to get even with is on the other side, or someone they want to protect on theirs. */
+        target: { score: 80, protect: 80 },
+        companionAttacked: 16,
+        notTheirQuarrel: -60,
+        perDoubling: 8,
+        mostFromStrength: 16,
+        /** For each person more on their own side. */
+        perPerson: 8,
+        /** Of the health that they, or the companion worst off, have lost below `stop.hurtBelow`. */
+        hurtPercent: -80,
+        inDangerPercent: 40,
+        /** For each companion who is out of the fight, and for how bold they are. */
+        companionDown: 8,
+        companionDownBoldPercent: 50,
+        /** For staying with whoever they are up against already. */
+        sticking: 10,
+        outlook: { steady: 0, 'seek-company': 0, 'give-up': -15, 'take-risks': 14 },
+      },
+      /** Whether to run. */
+      run: {
+        reluctance: -30,
+        loyalPercent: -60,
+        boldPercent: -95,
+        calmPercent: -25,
+        values: { family: 0, fairness: 0, 'no-killing': 0, 'own-life': 14 },
+        goals: { survive: 8, home: 6, refuse: 8, protect: 0, company: -8, escape: 4, truth: 0, score: -6 },
+        /** Someone they want to protect is on their side. */
+        protects: -200,
+        notTheirQuarrel: 10,
+        perDoubling: 10,
+        mostFromStrength: 20,
+        perPerson: -10,
+        hurtPercent: 140,
+        companionDown: 12,
+        outlook: { steady: 0, 'seek-company': 0, 'give-up': 0, 'take-risks': -18 },
+      },
+      /** Whether to step in front of a companion. */
+      protect: {
+        reluctance: -34,
+        loyalPercent: 50,
+        boldPercent: 30,
+        values: { family: 4, fairness: 4, 'no-killing': 18, 'own-life': -20 },
+        target: 70,
+        inDangerPercent: 90,
+        hurtPercent: -120,
+        notTheirQuarrel: -30,
+      },
+      /** Whether to ask the others to stop. */
+      plead: {
+        reluctance: -26,
+        generousPercent: 40,
+        boldPercent: -20,
+        perConversation: 4,
+        values: { family: 0, fairness: 8, 'no-killing': 50, 'own-life': 0 },
+        caresAbout: 45,
+        notTheirQuarrel: 20,
+      },
+      /** Whether a companion had reason enough to attack someone, on top of what `attack` makes of it. */
+      approve: { tolerance: 20, noKilling: -40, wronged: 45 },
+      /** Whether to stop because a companion has asked for it, on top of `stop`. */
+      follow: 25,
+      /** What numbers and losses add to `stop`, for those the fight began with. */
+      stop: { perPerson: -8, companionDown: 10 },
+      /** Whether to mind that nothing was left of what the others carried. */
+      cheated: { readiness: 6, generousPercent: -60, noFood: 16, fairness: 14 },
     },
   },
   /** Placeholder: everything about who NPCs are. */
@@ -519,6 +604,13 @@ export const CONFIG = {
       helped: { affection: 28, trust: 32, fear: -8, hope: 14, halfLifeHours: 200 },
       'let-down': { affection: -16, trust: -26, fear: 0, hope: -8, halfLifeHours: 120 },
       'gave-away': { affection: -20, trust: -32, fear: 6, hope: -4, halfLifeHours: 120 },
+      'stood-up-for': { affection: 14, trust: 18, fear: 0, hope: 8, halfLifeHours: 150 },
+      'fought-beside': { affection: 6, trust: 6, fear: 0, hope: 4, halfLifeHours: 120 },
+      'left-alone': { affection: -16, trust: -28, fear: 0, hope: -8, halfLifeHours: 150 },
+      'left-them': { affection: -4, trust: -5, fear: 0, hope: -6, halfLifeHours: 72 },
+      'needless-attack': { affection: -8, trust: -18, fear: 10, hope: -6, halfLifeHours: 150 },
+      'attacked-dear': { affection: -35, trust: -50, fear: 15, hope: -10, halfLifeHours: 200 },
+      'left-with-nothing': { affection: -8, trust: -10, fear: 0, hope: -3, halfLifeHours: 72 },
       'made-peace': { affection: 15, trust: 15, fear: -10, hope: 6, halfLifeHours: 96 },
       'gave-last-food': { affection: 30, trust: 25, fear: -5, hope: 24, halfLifeHours: 200 },
       'refused-food': { affection: -15, trust: -15, fear: 0, hope: -8, halfLifeHours: 48 },
@@ -792,6 +884,8 @@ export const CONFIG = {
   },
   /** Placeholder: the debug scenarios in scenarios.ts. */
   scenarios: {
+    /** What companions feel for each other after some time together. */
+    companionship: { affection: 40, trust: 45, fear: 0 },
     /** Hours after the start of the run. */
     dayHours: 8,
     nightHours: 16,

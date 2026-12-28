@@ -11,6 +11,7 @@ import { neighbours, tilesWhere, toPosition } from './grid.ts';
 import { groupOf, separate, unite, updateMind } from './groups.ts';
 import { followGoals, meetSought, takeOn } from './goals.ts';
 import { stock } from './island.ts';
+import { because } from './judge.ts';
 import { createItem } from './items.ts';
 import { distance, isWalkable, siteAt, terrainAt } from './map.ts';
 import { explore } from './paths.ts';
@@ -18,7 +19,7 @@ import { createPasts } from './pasts.ts';
 import { describePlace, placeOfSite } from './places.ts';
 import { deriveRng, nextInt, RNG_STREAM, shuffle, type Rng } from './rng.ts';
 import { kill } from './run.ts';
-import { impress } from './social.ts';
+import { impress, joinUp } from './social.ts';
 import { copyState, playNpcs } from './step.ts';
 import type {
   Action,
@@ -167,6 +168,8 @@ export interface Meeting {
   seeks?: { min: number; max: number } | null;
   /** The player asked the stranger to come along a while ago, and they said no. */
   hasRefused?: true;
+  /** Who travels with the player and with the stranger. They are unhurt, armed and close by. */
+  company?: { player: Meeting['characters']; stranger: Meeting['characters'] };
 }
 
 /** Bring the player and a stranger together outdoors. Returns the state as they meet. */
@@ -215,6 +218,7 @@ function castStranger(draft: DraftState, rng: Rng, meeting: Meeting): { staged: 
       if (character) giveCharacter(staged, id, character);
       placeStranger(staged, id, position, meeting);
       if (meeting.isMourning) bereave(staged, id);
+      if (meeting.company && !accompany(staged, id, people, meeting.company)) continue;
       const { seeks } = meeting;
       if (seeks !== undefined && !separateFromSomeone(staged, id, seeks, rng)) continue;
       // What they make of the player depends on who they are, so this comes last.
@@ -224,6 +228,43 @@ function castStranger(draft: DraftState, rng: Rng, meeting: Meeting): { staged: 
     }
   }
   throw new Error(`Seed ${draft.seed}: nobody can be made to suit the scenario`);
+}
+
+/** Give the player and the stranger their companions. False if there are not enough people who will do. */
+function accompany(
+  draft: DraftState,
+  strangerId: ContestantId,
+  people: readonly ContestantId[],
+  company: NonNullable<Meeting['company']>,
+): boolean {
+  const chosen = [draft.playerId, strangerId];
+  for (const [leaderId, characters] of [[draft.playerId, company.player], [strangerId, company.stranger]] as const) {
+    const ids: ContestantId[] = [];
+    for (const character of characters) {
+      const isFree = (id: ContestantId) =>
+        !chosen.includes(id) && !draft.contestants[id]?.ties.some((tie) => chosen.includes(tie.with));
+      const id = people.find(isFree);
+      if (id === undefined) return false;
+      chosen.push(id);
+      ids.push(id);
+      giveCharacter(draft, id, character);
+      separate(draft, id);
+      const { position } = draft.contestants[leaderId] as Contestant;
+      bring(draft, id, position);
+      change(draft, id, { health: (draft.contestants[id] as Contestant).maxHealth });
+      provide(draft, id, 'bat', ({ kind }) => kind === 'weapon');
+    }
+    const members = [leaderId, ...ids];
+    for (const id of members) {
+      const feelings = members.filter((one) => one !== id).map((toward) => ({ toward, ...RULES.companionship }));
+      updateMind(draft, id, (mind) => ({
+        ...mind,
+        feelings: [...mind.feelings.filter(({ toward }) => !members.includes(toward)), ...feelings],
+      }));
+    }
+    if (ids.length > 0) joinUp(draft, [leaderId], ids, new Map(ids.map((id) => [id, [because('no-harm-in-it', leaderId)]])));
+  }
+  return true;
 }
 
 /** Ties to someone who would be mourned. */
