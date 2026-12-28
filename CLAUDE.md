@@ -15,6 +15,9 @@ A 2D, 16-bit style survival game inspired by the *Battle Royale* novel/film.
 - Split milestones into tasks and delegate code to `sim-coder` and `ui-coder`. Do not write game code yourself.
 - Give each agent the task number, the relevant design section and the acceptance criteria.
 - Check the acceptance criteria yourself before reporting a task done.
+- Rough first: hand the user a version that works and passes its tests, before any tuning. Balance it, with large batches
+  of runs, only once the user wants to keep it.
+- Large batches go to `tuner` (Haiku), which reports the figures. The Game Designer decides what they mean and what changes.
 - Run agents in parallel only when their tasks don't depend on each other or touch the same files.
 
 **Subagents** follow their own file in `.claude/agents/`. They report to the Game Designer and return

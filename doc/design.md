@@ -168,6 +168,9 @@ applies for now. All numbers (tune).
 
 ## Combat (milestone 2)
 
+- Companions fight beside the player and choose what they do by character. The player gives no orders. The same goes for
+  the other side, so a fight can be up to three against three. The first version is one against one, so this comes with recruiting.
+- Fights keep their abstract background, in the spirit of EarthBound, wherever they take place.
 - Turn-based and first-person, framed like Shin Megami Tensei: the enemy is visible, the player is not.
 - Attack, item, flee, talk. Encounters can interrupt navigation or a longer action such as searching.
 - **Incapacitate**: take one item. They wake later and remember you.
@@ -175,8 +178,32 @@ applies for now. All numbers (tune).
 
 ## Persuasion (milestone 3)
 
-- Persona-style conversation to recruit someone or talk them down. Details to be designed.
+- Persona-style conversation to recruit someone or talk them down.
+- People join because of what is said, not because they are paid. Giving food stays possible as a kindness, never as the price.
+- Conversations are dialogue trees, kept as data apart from the code, so that they are easy to extend and rewrite.
 - Allies have their own trust and fear. Strain rises as the number of survivors falls.
+
+### Conversations (first version)
+
+- Three to five exchanges. The player picks one of two to four lines, the other reacts, and that changes what comes next.
+- **Opening**: how they greet the player follows from character, day, condition and whether they have met.
+- **Getting to know them**: their goal, who they look for, what they have seen. They ask the player things too.
+- **Asking them to join** is possible at any point. What was said so far, and who they are, decides.
+- Lines have conditions, so one tree plays differently with different people. What the player has really seen or heard opens
+  up lines of its own. The player cannot lie yet, because nobody could catch them at it.
+- It ends with them joining, saying "not yet", refusing, walking away or attacking. They remember how it went.
+- The player sees words, face and posture, never numbers. Higher Conversation gives clearer hints.
+- Someone who joins stays without a time limit, under the same rules as any group. The player can go on talking to them.
+- Tone: short, plain and tense. People say what they would say with a collar around their neck.
+
+### Local stories
+
+- Talking gives the player small goals inside the large one of surviving: find a brother, bring news of a death, get someone
+  to the coast. They come from who people are and what really happened, never from a fixed list of quests.
+- A goal can be taken on, fulfilled, failed or dropped. Nobody forces it, and there is no reward beyond what people do about it.
+- The person sought is real and has a life of their own. They may be dead, far away or unwilling to be found.
+- These threads are part of the full story at the end.
+- First version: finding someone for someone.
 
 ## Escape (milestone 4)
 

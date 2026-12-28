@@ -2,7 +2,7 @@
 
 Where work stopped, so a new session can pick it up. The Game Designer updates this at every pause.
 
-**Paused:** 28 December 2026, about midday. Branch `milestone-1`, local only, nothing pushed. No agent is running.
+**Paused:** 28 December 2026, about midday. Branch `milestone-1`, local only, nothing pushed. See "Next, in order" for work under way.
 
 ## Playable now
 
@@ -36,13 +36,26 @@ being served, and only the user stops their game. Runs are saved to `replays/`; 
 - The user is making a short transition clip into battle, then battle music.
 - `npm run play:update` looks stuck during the tests. It should say they are running and take about a minute.
 
+## From the user's fourth game and design notes (28 December, `c3f59c4`, seed 2420891070)
+
+Said by the user. Still being discussed unless `doc/design.md` or `CLAUDE.md` says otherwise:
+
+- **Look**: borders change between the map and interiors. Make it consistent, and have an agent watch over it.
+- **Rooms** look messy. Put rules on the objects themselves, such as no two shelves side by side.
+- **People**: rework them in the direction of Persona 1 and 2 (`doc/references/characters*`).
+- **Hurt people** should look hurt: palette swap, blood, torn clothes. Combat is otherwise fine.
+- **Ways of working**: show the user a rough version before perfecting it, define roles and feedback better, decide when
+  cheaper models will do, and build debug rooms (meeting a person, being in a room, and so on).
+- **To do later: names.** They read oddly. Decide how names are chosen.
+
+The bare-handed fight in that run was the user trying things out, not a fault.
+
 ## Next, in order
 
 The user chose to get a playable version first and tighten it after playing.
 
 1. Done: E1 `eb2b9fa`, F1 `8422a32`, E2 `061f2ed`, F2 `02cc31d`.
-2. **Next session starts here:** design deals and recruiting with the user (see the end of this file), and take any more
-   feedback on encounters, fights and the music. Replay their runs first.
+2. **Now:** the tasks in `doc/milestones/people.md`. P1 and P3 were started together on 28 December.
 3. Music, once the user has exported `music/battle_start.wav` (a 1-2 s transition) and `music/battle_music.wav`: get the
    BPM, bars and loop start from them. Fit the flash and wipe to the clip, start the battle music right after it without
    waiting for Enter, and pause all music when the tab is in the background. Add tracks through `scripts/tracks.ts`.
@@ -63,8 +76,5 @@ of starving within 36 hours isn't recorded, and the same decision can be entered
 Older requests from ui-coder to sim-coder: `previewEat` and `previewSleep`; crash stack in `npm run replay --at crash-N`.
 
 **Game Designer**
-- **Design next, with the user: getting people to join through deals.** The user calls it core and wants it before chasing or
-  "someone is coming". Design it together before any code. Proposed, not agreed: a deal is what you offer, what you ask,
-  and how long it lasts; the other person weighs it by character, need and trust, may make a counter-offer, and remembers
-  whether it was kept. It should build on how others already join, share, argue and leave each other.
+- Joining by talking is agreed: see "Conversations" and "Local stories" in the design.
 - Small and agreed, so it can be built any time: healing sleep.
