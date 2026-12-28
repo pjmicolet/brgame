@@ -296,6 +296,13 @@ Every contestant is a person with their own reasons, in the spirit of Dwarf Fort
 - Bright, readable colours by day; the colder palette takes over at night and in encounters.
 - References set direction only. All art is original.
 
+### Music
+
+- The user composes it, in `music/`. SNES character: few voices, short samples, a little echo.
+- **World theme** (`world_music.mp3`, 90 BPM, 16 bars): plays on the local and global map, quieter while searching a place.
+- Encounters and fights silence it until they have music of their own. It then resumes where it stopped.
+- One key mutes everything, and the choice is remembered.
+
 ## Open questions
 
 - What does sanity do at low levels?
