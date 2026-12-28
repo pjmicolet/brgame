@@ -302,6 +302,7 @@ Every contestant is a person with their own reasons, in the spirit of Dwarf Fort
 - **World theme** (`world_music.mp3`, 90 BPM, 16 bars): plays on the local and global map, quieter while searching a place.
 - Encounters and fights silence it until they have music of their own. It then resumes where it stopped.
 - One key mutes everything, and the choice is remembered.
+- The world theme uses a Final Fantasy VI soundfont for now. Before any release, the user replaces those samples with their own.
 
 ## Open questions
 
