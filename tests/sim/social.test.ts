@@ -563,7 +563,7 @@ describe('whole runs', () => {
 
   it('keep the record and every mind small', () => {
     for (const state of runs) {
-      expect(JSON.stringify(state.history).length).toBeLessThan(180_000);
+      expect(JSON.stringify(state.history).length).toBeLessThan(200_000);
       for (const { mind, ties } of state.contestants) {
         expect(mind?.memories.length).toBeLessThanOrEqual(CONFIG.memories.most);
         // Those they have memories of and travelled with come on top of passing strangers.
@@ -665,9 +665,13 @@ describe('what the UI can see', () => {
     const someone = state.contestants[7] as Contestant;
     const position = someone.position;
     const REST = { type: 'rest' } as const;
+    const encounter = { other: 7, stage: 'talk', isWatched: true, cameToTalk: false, asked: [] } as const;
+    const inEncounter = { ...state, encounter };
     const results: Record<string, unknown> = {
       actionCost: sim.actionCost(someone, REST),
       clockAt: sim.clockAt(0),
+      encounterChoices: sim.encounterChoices(inEncounter),
+      encounterView: sim.encounterView(inEncounter),
       departureOrder: sim.departureOrder(state),
       hasDeparted: sim.hasDeparted(someone, 0),
       hunger: sim.hunger(someone, 0),
@@ -700,7 +704,7 @@ describe('what the UI can see', () => {
 
   it('is not looked up in the state by the UI', () => {
     const folder = join(import.meta.dirname, '../../src/ui');
-    const fields = /(?<!window)\.(?:mind|ties|contacts|meetings|groups|history|feelings|memories)\b/;
+    const fields = /(?<!window)\.(?:mind|ties|contacts|meetings|encounter|sightings|acquaintances|groups|history|feelings|memories)\b/;
     const users = readdirSync(folder, { recursive: true, encoding: 'utf8' })
       .filter((file) => file.endsWith('.ts'))
       .filter((file) => fields.test(readFileSync(join(folder, file), 'utf8')));

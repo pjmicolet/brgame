@@ -2,6 +2,7 @@ export { actionCost, previewRest } from './actions.ts';
 export { clockAt, type ClockTime } from './clock.ts';
 export { hasDeparted, hunger, isAlive, isExhausted, isStarving, perception, tiredness } from './condition.ts';
 export { CONFIG } from './config.ts';
+export { encounterChoices, encounterView } from './encounter-view.ts';
 export { createContestant, createGame, departureOrder, simulateGame, type GameOptions } from './game.ts';
 export { isWalkable, quadrantAt, siteAt, terrainAt, TERRAIN_CODES } from './map.ts';
 export {

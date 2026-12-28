@@ -206,13 +206,37 @@ export type Action =
   /** Use up one item of food. */
   | { type: 'eat' }
   /** `hours` is how long it would take at full health. */
-  | { type: 'sleep'; hours: number };
+  | { type: 'sleep'; hours: number }
+  | EncounterAction;
+
+/** What the player can do about someone. See `encounterChoices` for what is possible when. */
+export type EncounterAction =
+  /** Take a few minutes to make out more about them. */
+  | { type: 'watch' }
+  /** Stay out of sight until they are gone. */
+  | { type: 'hide' }
+  /** Get away before they notice. */
+  | { type: 'slip-away' }
+  /** Walk up to them openly. */
+  | { type: 'approach' }
+  /** Turn and go, although they have seen you. */
+  | { type: 'flee' }
+  | { type: 'talk' }
+  | { type: 'ask-name' }
+  /** Ask what they have seen. */
+  | { type: 'ask-seen' }
+  | { type: 'give-food' }
+  | { type: 'ask-food' }
+  /** End the conversation. */
+  | { type: 'walk-away' };
 
 /** What a contestant is busy with. Its effects apply when it ends, so it can be interrupted. */
 export interface Activity {
   action: Action;
   startedAt: Ticks;
   endsAt: Ticks;
+  /** Where getting away from someone takes them. */
+  to?: Position;
 }
 
 export interface Stats {
@@ -384,6 +408,8 @@ export type Situation =
   /** `about` is someone they knew before all this. */
   | 'familiar-face'
   | 'used-to-company'
+  /** `about` is a companion whose partner or relative it is, so they decide. */
+  | 'up-to-companion'
   /** `about` is an ex or a rival. */
   | 'bad-blood'
   /** `about` is badly hurt and slows them down. */
@@ -395,7 +421,9 @@ export type Situation =
   /** `about` made them come out of hiding. */
   | 'wanted-to-hide'
   /** `about` was not looking for the person they want to find. */
-  | 'wanted-to-look';
+  | 'wanted-to-look'
+  /** Nothing about them, or about `about`, spoke against it. */
+  | 'no-harm-in-it';
 
 export type Clash = Extract<Situation, `wanted-${string}`>;
 
@@ -444,7 +472,13 @@ export type DecisionKind =
   /** Took the food of `with`, a sleeping stranger. `robbed` follows when they wake up. */
   | 'robbed-sleeper'
   | 'lost-hope'
-  | 'found-hope';
+  | 'found-hope'
+  /** Walked up to `with`, the player, to talk or to ask for food. */
+  | 'approached'
+  /** Would not talk to `with`, the player, and left. */
+  | 'refused-talk'
+  /** Would not answer a question of `with`, the player. */
+  | 'kept-quiet';
 
 export type HappeningKind =
   /** Lost track of the group. */
@@ -550,6 +584,84 @@ export interface Meeting {
   hasLooked: boolean;
 }
 
+/**
+ * Someone the player has to deal with before doing anything else. The clock stands still, except
+ * while they watch. For the UI there is `encounterView`, as this says more than the player knows.
+ */
+export interface Encounter {
+  other: ContestantId;
+  stage: EncounterStage;
+  /** The player has taken the time to watch them. */
+  isWatched: boolean;
+  /** They walked up to the player, so they will not refuse to talk. */
+  cameToTalk: boolean;
+  /** Questions that have been asked. */
+  asked: readonly Question[];
+}
+
+export type EncounterStage =
+  /** The player has seen them, and does not seem to have been seen. */
+  | 'spotted'
+  /** Both know of each other. */
+  | 'face-off'
+  | 'talk';
+
+export type Question = Extract<EncounterAction['type'], `ask-${string}`>;
+
+/** Someone the player has had an encounter with before. */
+export interface Acquaintance {
+  id: ContestantId;
+  /** They have told the player their name. */
+  isNamed: boolean;
+}
+
+export type Compass =
+  | 'north'
+  | 'north-east'
+  | 'east'
+  | 'south-east'
+  | 'south'
+  | 'south-west'
+  | 'west'
+  | 'north-west';
+
+/** What anyone looks like at first sight. The age is a guess, to the nearest ten years. */
+export interface Appearance {
+  sex: Sex;
+  apparentAge: number;
+}
+
+/** What the player can make out about the person in front of them. */
+export interface EncounterView extends Appearance {
+  stage: EncounterStage;
+  otherId: ContestantId;
+  /** Null until they give it. */
+  name: Name | null;
+  /** The player has had an encounter with them before. */
+  hasMet: boolean;
+  /** Null until the player has watched them or stands in front of them. */
+  condition: 'unhurt' | 'hurt' | 'badly-hurt' | 'barely-standing' | null;
+  /** Null as for `condition`. */
+  weapon: ItemType | 'none' | null;
+  doing: 'walking' | 'searching' | 'resting' | 'eating' | 'sleeping' | 'facing-you';
+  /** Who is with them, as far as the player can see. */
+  companions: readonly Appearance[];
+  /** Null if they are on the same tile, or in the same room. */
+  direction: Compass | null;
+  /** Steps away. */
+  distance: number;
+}
+
+/** What someone tells the player they have seen. Always true as far as they know. */
+export type Testimony =
+  /** Someone they noticed, and where and when. */
+  | ({ kind: 'person'; position: Position; time: Ticks } & Appearance)
+  /** A building that they have been through. */
+  | { kind: 'searched-building'; site: number; position: Position }
+  /** A hidden place that they have not searched. It is on the player's map from now on. */
+  | { kind: 'hidden-place'; site: number; siteKind: SiteKind; position: Position }
+  | { kind: 'nothing' };
+
 /** The player and NPCs are the same type. `GameState.playerId` says which one is the player. */
 export interface Contestant {
   id: ContestantId;
@@ -622,6 +734,11 @@ export interface GameState {
   contacts: readonly Contact[];
   /** Not for the UI: it tells who noticed the player. */
   meetings: readonly Meeting[];
+  /** Null while the player is free to go about their business. For the UI there is `encounterView`. */
+  encounter: Encounter | null;
+  /** Others the player has noticed and still has to deal with, in order. */
+  sightings: readonly ContestantId[];
+  acquaintances: readonly Acquaintance[];
   /** Not for the UI. The player's own companions will need a way to be shown. */
   groups: readonly Group[];
   /** What people decided and why, oldest first. Not for the UI before the run is over. */
@@ -662,9 +779,14 @@ export type RejectionReason =
   | 'not-in-location'
   /** There is no such thing in this room, or no such door. */
   | 'out-of-reach'
-  | 'no-food';
+  | 'no-food'
+  /** There is someone to deal with first. See `encounterChoices`. */
+  | 'in-encounter'
+  /** There is nobody there. */
+  | 'no-encounter'
+  /** Not one of the choices at this point of the encounter. */
+  | 'not-a-choice';
 
-/** Something that happened to one contestant. */
 /** What an hour of rest does for someone's health. Tiredness never builds up meanwhile. */
 export interface RestEffect {
   /** Points of health gained. */
@@ -673,6 +795,7 @@ export interface RestEffect {
   blockedBy: 'starving' | 'full-health' | null;
 }
 
+/** Something that happened to one contestant. */
 export type ContestantEvent = { contestantId: ContestantId } & (
   /** Sent out of the base. Not sent for whoever leaves at the very start of the run. */
   | { type: 'departed' }
@@ -702,9 +825,56 @@ export type ContestantEvent = { contestantId: ContestantId } & (
   /** Sleep cut short because the dawn announcement named the quadrant they are in. */
   | { type: 'woken'; cause: 'zone-announced' }
   | { type: 'died'; cause: DeathCause }
-  /** The player noticed someone close by. Nothing tells the player when only the other did. */
+  /**
+   * The player noticed someone close by. Nothing tells the player when only the other did. Away
+   * from the base an `encounter` follows, now or after the one that is going on.
+   */
   | { type: 'contact'; otherId: ContestantId; position: Position }
+  /** Someone cut short what the player was doing. Only the hours of a rest or sleep still count. */
+  | { type: 'interrupted'; action: Action['type']; healed: number }
+  | EncounterEvent
 );
+
+/** What happened between the player and `otherId`. */
+export type EncounterEvent = { otherId: ContestantId } & (
+  | { type: 'encounter'; how: EncounterStart; asksForFood: boolean }
+  /** The player got a better look, without being noticed. */
+  | { type: 'watched' }
+  | { type: 'agreed-to-talk' }
+  /** They would rather not, and leave. */
+  | { type: 'would-not-talk' }
+  | { type: 'told-name'; name: Name }
+  | { type: 'told-seen'; seen: Testimony }
+  | { type: 'would-not-say'; question: Question }
+  | { type: 'gave-food'; food: Item }
+  | { type: 'got-food'; food: Item }
+  | { type: 'no-food-given'; why: 'has-none' | 'will-not-share' }
+  /** The player can go on. Unless it was the player who left, the other person is still close. */
+  | { type: 'encounter-over'; how: EncounterEnd }
+);
+
+export type EncounterStart =
+  | 'you-noticed'
+  | 'both-noticed'
+  /** They walked up to the player, who had not noticed them. */
+  | 'they-approached'
+  | 'you-approached'
+  /** They noticed the player, who was trying to stay unseen. */
+  | 'they-noticed-you';
+
+export type EncounterEnd =
+  /** The player hid, and was not found. */
+  | 'hidden'
+  | 'slipped-away'
+  /** The player turned and went. */
+  | 'left'
+  /** They moved on while the player was watching. */
+  | 'lost-sight'
+  /** They turned and went. */
+  | 'they-left'
+  /** The end of a conversation. */
+  | 'parted'
+  | 'they-died';
 
 /** Something that happened during a step, for the UI to describe. In the order it happened. */
 export type GameEvent =

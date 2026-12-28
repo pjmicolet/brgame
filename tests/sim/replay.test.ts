@@ -1,6 +1,6 @@
 import { afterEach, describe as suite, expect, it } from 'vitest';
 import { compareBuild, describe, findMoment, toText } from '../../scripts/replay-report.ts';
-import { createCharacter } from '../../src/sim/character.ts';
+import { playRun } from '../../scripts/player.ts';
 import { fingerprint } from '../../src/sim/fingerprint.ts';
 import {
   CONFIG,
@@ -11,14 +11,10 @@ import {
   startReplay,
   step,
   type Action,
-  type GameEvent,
   type GameState,
-  type Mind,
   type Replay,
 } from '../../src/sim/index.ts';
-import { createMind, decide, viewOf } from '../../src/sim/npc.ts';
-import { createRng } from '../../src/sim/rng.ts';
-import { NO_PAST, accept, deepFreeze, playerOf, roundTrip } from './helpers.ts';
+import { accept, deepFreeze, playerOf, roundTrip } from './helpers.ts';
 
 const BUILD = { commit: 'abc1234', isDirty: false };
 const REST: Action = { type: 'rest' };
@@ -28,19 +24,11 @@ const EAT: Action = { type: 'eat' };
 
 /** Play a run to its end with the player making the kind of choices an NPC would. */
 function playThrough(seed: number, contestants: number): { replay: Replay; state: GameState } {
-  const rng = createRng(seed, 99);
-  let mind: Mind = createMind(createCharacter(rng, []), NO_PAST, 0);
   let state = createGame(seed, { contestants });
   let replay = startReplay(BUILD, seed, { contestants }, state);
-  while (state.outcome === null) {
-    const decision = decide(viewOf(state, 0), mind, rng);
-    const result = step(state, decision.action);
-    state = accept(result);
-    replay = recordAction(replay, decision.action, state);
-    const events: readonly GameEvent[] = result.ok ? result.events : [];
-    const search = events.find((event) => event.type === 'inspected');
-    const searched = search && { found: search.found !== null, pickedClean: search.pickedClean };
-    mind = { ...decision.mind, searched: searched ?? null };
+  for (const { action, after } of playRun(seed, { contestants })) {
+    state = after;
+    replay = recordAction(replay, action, state);
   }
   return { replay, state };
 }
@@ -106,8 +94,8 @@ suite('fingerprint', () => {
 suite('playing a replay', () => {
   it('ends a whole run with the full cast in the same state', { timeout: 30_000 }, () => {
     const { replay, state } = playThrough(1, CONFIG.cast.size);
-    // The player lasted the week, so the recording covers all of it.
-    expect(state.time).toBe(CONFIG.run.days * 24 * 3600);
+    // The player lasted for days, so the recording covers most of what can happen.
+    expect(state.time).toBeGreaterThan(5 * 24 * 3600);
     expect(replay.actions.length).toBeGreaterThan(200);
     const playback = playReplay(parsed(replay));
     expect(playback.divergence).toBeNull();

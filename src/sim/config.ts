@@ -226,13 +226,52 @@ export const CONFIG = {
     /** Placeholder: tiles beyond which a meeting is over. */
     endDistance: 8,
     /** Placeholder: odds of noticing someone who walks past in the open, at 100% perception. */
-    noticePercent: 28,
+    noticePercent: 70,
     /** Placeholder: the odds never go above this. */
     mostPercent: 95,
     /** Placeholder: how what they are doing changes the odds of being noticed. */
-    conspicuousPercent: { leavingBase: 300, walking: 100, searching: 60, resting: 45, sleeping: 30 },
+    conspicuousPercent: {
+      leavingBase: 130,
+      walking: 100,
+      searching: 60,
+      resting: 45,
+      sleeping: 30,
+      /** Trying not to be seen. */
+      watching: 35,
+      slippingAway: 50,
+      hiding: 20,
+    },
     /** Placeholder: how much the ground they are on lets others see. A room is small. */
     openPercent: { field: 100, beach: 110, hill: 90, forest: 55, sea: 0, mountain: 0, room: 350 },
+  },
+  /** Placeholder: everything about encounters of the player. */
+  encounters: {
+    /** Around the base, sightings are only reported. In steps. */
+    baseRange: 3,
+    watchMinutes: 3,
+    hideMinutes: 10,
+    /** How far someone goes to get away from someone else. */
+    getAwaySteps: 3,
+    /** Steps within which companions of the other person can be seen. */
+    companionRange: 3,
+    /** How hurt someone looks, by the percentage of health they have left. */
+    looks: { unhurtFrom: 80, hurtFrom: 50, badlyHurtFrom: 25 },
+    /** Sightings of others are worth telling for this long. */
+    newsHours: 36,
+    /** How NPCs decide whether to talk, and to answer. Like `social`, zero or more means yes. */
+    talk: {
+      willing: 22,
+      trustingPercent: 60,
+      /** On top of what they feel, as in `social.feelingPercent`. */
+      goals: { survive: -12, home: 0, refuse: -5, protect: 5, company: 20, escape: 5, truth: 15, score: -5 },
+      noFood: 15,
+      /** How readily they answer each question. */
+      name: 20,
+      seen: 8,
+      honestPercent: 30,
+      /** From this generous on, they tell of hidden places that they have yet to search. */
+      placesFromGenerous: 55,
+    },
   },
   /** Placeholder: everything about who NPCs are. */
   character: {

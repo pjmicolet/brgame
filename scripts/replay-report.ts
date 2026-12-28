@@ -1,6 +1,8 @@
 import {
   clockAt,
   CONFIG,
+  encounterChoices,
+  encounterView,
   hunger,
   isAlive,
   perception,
@@ -71,6 +73,8 @@ export function describe(replay: Replay, asked: number, playback: Playback, warn
       perception: perception(player, state.time),
       scene: visibleScene(state, player.id),
     },
+    encounter: encounterView(state),
+    choices: encounterChoices(state),
     recent: events.slice(firstRecent).map((happened, i) => ({
       action: firstRecent + i + 1,
       did: replay.actions[firstRecent + i],
@@ -129,6 +133,12 @@ export function toText(summary: Summary): string {
         ]
       : []),
   ]);
+  if (summary.encounter) {
+    section('Encounter', [
+      ...Object.entries(summary.encounter).map(([name, detail]) => `${name}: ${show(detail)}`),
+      `choices: ${summary.choices.map(phrase).join(', ')}`,
+    ]);
+  }
   section(
     'Recent actions',
     summary.recent.flatMap(({ action, did, events }) => [

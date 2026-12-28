@@ -2,6 +2,7 @@ import { hoursToTicks } from './clock.ts';
 import { injurySlowdown, isStarving, slowdown } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { isWalkable, siteAt, terrainAt } from './map.ts';
+import { encounterChoices } from './encounter-view.ts';
 import { describePlace, placeHere } from './places.ts';
 import { inspect, scan, type SearchResult } from './search.ts';
 import type {
@@ -10,6 +11,7 @@ import type {
   Contestant,
   Direction,
   DraftState,
+  EncounterAction,
   GameEvent,
   GameState,
   Item,
@@ -39,6 +41,12 @@ export function checkAction(
   action: Action,
 ): RejectionReason | null {
   const { location } = contestant;
+  const inEncounter = state.encounter !== null && contestant.id === state.playerId;
+  if (isEncounterAction(action)) {
+    if (!inEncounter) return 'no-encounter';
+    return encounterChoices(state).some((choice) => isSame(choice, action)) ? null : 'not-a-choice';
+  }
+  if (inEncounter && MAP_ACTIONS.has(action?.type)) return 'in-encounter';
   switch (action?.type) {
     case 'move': {
       const target = neighbour(contestant.position, action.direction);
@@ -81,6 +89,33 @@ export function checkAction(
   }
 }
 
+const MAP_ACTIONS: ReadonlySet<unknown> = new Set<Action['type']>([
+  'move', 'enter', 'inspect', 'go', 'leave', 'scan', 'rest', 'eat', 'sleep',
+]);
+const ENCOUNTER_ACTIONS: Readonly<Record<EncounterAction['type'], true>> = {
+  watch: true,
+  hide: true,
+  'slip-away': true,
+  approach: true,
+  flee: true,
+  talk: true,
+  'ask-name': true,
+  'ask-seen': true,
+  'give-food': true,
+  'ask-food': true,
+  'walk-away': true,
+};
+
+/** An action that only makes sense towards someone. The value may come from anywhere. */
+export const isEncounterAction = (action: Action): action is EncounterAction =>
+  typeof action?.type === 'string' && Object.hasOwn(ENCOUNTER_ACTIONS, action.type);
+
+/** Actions only hold simple values. */
+function isSame(a: Action, b: Action): boolean {
+  const [mine, theirs] = [Object.entries(a), new Map(Object.entries(b))];
+  return mine.length === theirs.size && mine.every(([key, value]) => theirs.get(key) === value);
+}
+
 const isFood = (item: Item): boolean => item.kind === 'food';
 
 /** How long an action takes this contestant. Being tired does not make sleep take longer. */
@@ -98,6 +133,7 @@ export function slowestCost(action: Action): Ticks {
 function baseCost(action: Action): Ticks {
   const { walkTilesPerHour, scanHours, restHours, eatHours } = CONFIG.actions;
   const { moveMinutes, inspectMinutes } = CONFIG.locations;
+  const { watchMinutes, hideMinutes, getAwaySteps } = CONFIG.encounters;
   switch (action.type) {
     case 'enter':
     case 'go':
@@ -115,6 +151,16 @@ function baseCost(action: Action): Ticks {
       return hoursToTicks(eatHours);
     case 'sleep':
       return hoursToTicks(action.hours);
+    case 'watch':
+      return hoursToTicks(watchMinutes / 60);
+    case 'hide':
+      return hoursToTicks(hideMinutes / 60);
+    case 'slip-away':
+    case 'flee':
+      return (getAwaySteps * hoursToTicks(1)) / walkTilesPerHour;
+    default:
+      // Words take no time worth counting.
+      return 0;
   }
 }
 
@@ -122,7 +168,7 @@ function baseCost(action: Action): Ticks {
 export function completeAction(
   draft: DraftState,
   contestant: Contestant,
-  { action, startedAt, endsAt }: Activity,
+  { action, startedAt, endsAt, to: awayTo }: Activity,
 ): GameEvent[] {
   const { id: contestantId } = contestant;
   const update = (changes: Partial<Contestant>) => {
@@ -188,6 +234,16 @@ export function completeAction(
       update({ fatigue: Math.max(0, contestant.fatigue - sleepRecovery(action.hours)) });
       return [{ type: 'slept', contestantId }];
     }
+    case 'slip-away':
+    case 'flee': {
+      const from = contestant.position;
+      const to = awayTo ?? from;
+      update({ position: to, location: null, fatigue });
+      return to === from ? [] : [{ type: 'moved', contestantId, from, to }];
+    }
+    default:
+      update({ fatigue });
+      return [];
   }
 }
 
@@ -242,4 +298,22 @@ export function wake(sleeper: Contestant, now: Ticks): Contestant {
     activity: null,
     fatigue: Math.min(most, Math.max(0, fatigue - recovered)),
   };
+}
+
+/**
+ * The contestant as they are if someone cuts short what they are doing. A rest has healed them for
+ * as long as it lasted, but anything else unfinished comes to nothing.
+ */
+export function interrupt(contestant: Contestant, now: Ticks): { contestant: Contestant; healed: number } {
+  const { activity, mind } = contestant;
+  if (!activity) return { contestant, healed: 0 };
+  // Someone who was walking is no longer where their route thinks they are.
+  const freed = { ...contestant, activity: null, mind: mind && { ...mind, route: '' } };
+  const { action, startedAt, endsAt } = activity;
+  if (action.type === 'sleep') return { contestant: { ...wake(contestant, now), mind: freed.mind }, healed: 0 };
+  if (action.type !== 'rest') {
+    return { contestant: { ...freed, fatigue: freed.fatigue + (now - startedAt) }, healed: 0 };
+  }
+  const healed = Math.floor((restEffect(contestant, now).healed * (now - startedAt)) / (endsAt - startedAt));
+  return { contestant: { ...freed, health: freed.health + healed }, healed };
 }

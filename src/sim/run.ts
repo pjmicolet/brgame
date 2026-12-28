@@ -91,7 +91,12 @@ function kill(draft: DraftState, id: ContestantId, cause: DeathCause): GameEvent
   draft.contestants[id] = { ...contestant, health: 0, activity: null, death };
   // Those who are left when time runs out stayed together to the end.
   if (cause !== 'detonation') loseToDeath(draft, id);
-  return [{ type: 'died', contestantId: id, cause }];
+  const died: GameEvent = { type: 'died', contestantId: id, cause };
+  const { encounter, playerId } = draft;
+  if (encounter === null || (encounter.other !== id && id !== playerId)) return [died];
+  draft.encounter = null;
+  if (id === playerId) return [died];
+  return [died, { type: 'encounter-over', contestantId: playerId, otherId: id, how: 'they-died' }];
 }
 
 /**

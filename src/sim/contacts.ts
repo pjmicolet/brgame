@@ -1,12 +1,11 @@
-import { hasDeparted, isAlive, perception } from './condition.ts';
+import { hasDeparted, isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { areCompanions } from './groups.ts';
-import { distance, terrainAt } from './map.ts';
-import { buildingOf } from './places.ts';
-import { nextInt } from './rng.ts';
+import { isInteractive, meetPlayer } from './encounters.ts';
+import { distance } from './map.ts';
+import { canSee, isClose, isWalledOff, notices, showing } from './noticing.ts';
 import { meet } from './social.ts';
 import type {
-  Action,
   Contestant,
   ContestantId,
   DraftState,
@@ -15,16 +14,6 @@ import type {
   Meeting,
 } from './types.ts';
 
-const isClose = (a: Contestant, b: Contestant): boolean =>
-  distance(a.position, b.position) <= CONFIG.contact.distance;
-
-/** Walls between them: only people in the same room of a building can see each other. */
-function isWalledOff(state: GameState, a: Contestant, b: Contestant): boolean {
-  const [placeA, placeB] = [buildingOf(state, a), buildingOf(state, b)];
-  if (placeA === null && placeB === null) return false;
-  return placeA !== placeB || a.location?.room !== b.location?.room;
-}
-
 /** Everyone close by whom this contestant has noticed. */
 export function nearbyContestants(state: GameState, id: ContestantId): Contestant[] {
   const me = state.contestants[id];
@@ -32,7 +21,7 @@ export function nearbyContestants(state: GameState, id: ContestantId): Contestan
   return state.meetings
     .filter(({ between, aware }) => between.includes(id) && aware.includes(id))
     .map(({ between: [a, b] }) => state.contestants[a === id ? b : a] as Contestant)
-    .filter((other) => isAlive(other) && isClose(me, other) && !isWalledOff(state, me, other))
+    .filter((other) => isAlive(other) && canSee(state, me, other))
     .sort((a, b) => a.id - b.id);
 }
 
@@ -89,34 +78,14 @@ export function updateContacts(draft: DraftState, id: ContestantId, isLeavingBas
     events.push({ type: 'contact', contestantId: playerId, otherId, position });
   }
   draft.meetings = meetings;
-  for (const { between, aware } of met) meet(draft, between, aware);
+  for (const { between, aware } of met) {
+    const [a, b] = between;
+    if (isInteractive(draft) && between.includes(draft.playerId)) {
+      events.push(...meetPlayer(draft, a === draft.playerId ? b : a));
+    } else if (![a, b].some((one) => one === draft.encounter?.other)) {
+      // Whoever is facing the player has no eyes for anyone else.
+      meet(draft, between, aware);
+    }
+  }
   return events;
-}
-
-type Showing = keyof typeof CONFIG.contact.conspicuousPercent;
-
-/** What someone who has not just moved looks like to others. */
-function showing({ activity }: Contestant): Showing {
-  const SHOWS: Record<Action['type'], Showing> = {
-    move: 'walking',
-    enter: 'searching',
-    inspect: 'searching',
-    go: 'searching',
-    leave: 'searching',
-    scan: 'resting',
-    rest: 'resting',
-    eat: 'resting',
-    sleep: 'sleeping',
-  };
-  return activity ? SHOWS[activity.action.type] : 'resting';
-}
-
-function notices(draft: DraftState, observer: Contestant, other: Contestant, seen: Showing): boolean {
-  if (observer.activity?.action.type === 'sleep') return false;
-  const { noticePercent, mostPercent, conspicuousPercent, openPercent } = CONFIG.contact;
-  const terrain = terrainAt(draft.map, other.position);
-  const open = buildingOf(draft, other) !== null ? openPercent.room : openPercent[terrain];
-  const odds =
-    (noticePercent * perception(observer, draft.time) * conspicuousPercent[seen] * open) / 1_000_000;
-  return nextInt(draft.rng, 10_000) < 100 * Math.min(mostPercent, odds);
 }

@@ -1,0 +1,118 @@
+import { isAlive } from './condition.ts';
+import { CONFIG } from './config.ts';
+import { companionsOf } from './groups.ts';
+import { distance } from './map.ts';
+import { canSee } from './noticing.ts';
+import type {
+  Appearance,
+  Compass,
+  Contestant,
+  EncounterAction,
+  EncounterView,
+  GameState,
+  Position,
+} from './types.ts';
+
+/** What the player knows about the encounter they are in, and what they can do. */
+
+/** Ages are only ever a guess. */
+export const appearanceOf = ({ sex, age }: Contestant): Appearance => ({
+  sex,
+  apparentAge: Math.round(age / 10) * 10,
+});
+
+/** Null if there is nobody to deal with. */
+export function encounterView(state: GameState): EncounterView | null {
+  const { encounter, playerId } = state;
+  if (!encounter) return null;
+  const me = state.contestants[playerId] as Contestant;
+  const other = state.contestants[encounter.other] as Contestant;
+  const known = state.acquaintances.find(({ id }) => id === other.id);
+  const isClear = encounter.isWatched || encounter.stage !== 'spotted';
+  const isInSight = (one: Contestant) =>
+    isAlive(one) &&
+    distance(one.position, me.position) <= CONFIG.encounters.companionRange &&
+    (one.location === null || canSee(state, me, one));
+  return {
+    stage: encounter.stage,
+    otherId: other.id,
+    ...appearanceOf(other),
+    name: known?.isNamed ? other.name : null,
+    hasMet: known !== undefined,
+    condition: isClear ? conditionOf(other) : null,
+    weapon: isClear ? (other.items.find(({ kind }) => kind === 'weapon')?.type ?? 'none') : null,
+    doing: encounter.stage === 'spotted' ? doingOf(other) : 'facing-you',
+    companions: companionsOf(state, other.id).filter(isInSight).map(appearanceOf),
+    direction: compassTo(me.position, other.position),
+    distance: distance(me.position, other.position),
+  };
+}
+
+function conditionOf({ health, maxHealth }: Contestant): NonNullable<EncounterView['condition']> {
+  const { unhurtFrom, hurtFrom, badlyHurtFrom } = CONFIG.encounters.looks;
+  const percent = (100 * health) / maxHealth;
+  if (percent >= unhurtFrom) return 'unhurt';
+  if (percent >= hurtFrom) return 'hurt';
+  return percent >= badlyHurtFrom ? 'badly-hurt' : 'barely-standing';
+}
+
+function doingOf({ activity }: Contestant): EncounterView['doing'] {
+  switch (activity?.action.type) {
+    case undefined:
+      // They have only just arrived.
+      return 'walking';
+    case 'enter':
+    case 'inspect':
+    case 'go':
+    case 'leave':
+      return 'searching';
+    case 'rest':
+    case 'scan':
+      return 'resting';
+    case 'eat':
+      return 'eating';
+    case 'sleep':
+      return 'sleeping';
+    default:
+      return 'walking';
+  }
+}
+
+/** Null for the same tile. */
+export function compassTo(from: Position, to: Position): Compass | null {
+  const [dx, dy] = [to.x - from.x, to.y - from.y];
+  // An offset counts as straight along one side if the other is less than about 22 degrees off.
+  const eastWest = Math.abs(dx) > 0.4 * Math.abs(dy) ? (dx < 0 ? 'west' : 'east') : '';
+  const northSouth = Math.abs(dy) > 0.4 * Math.abs(dx) ? (dy < 0 ? 'north' : 'south') : '';
+  return ([northSouth, eastWest].filter(Boolean).join('-') || null) as Compass | null;
+}
+
+/**
+ * Everything the player can do about the person in front of them, ready to be passed to `step`.
+ * Empty while there is nobody to deal with. Nothing else is possible until the encounter is over.
+ */
+export function encounterChoices(state: GameState): EncounterAction[] {
+  const { encounter, playerId } = state;
+  if (!encounter) return [];
+  const me = state.contestants[playerId] as Contestant;
+  const { stage, isWatched, asked } = encounter;
+  const hasFood = me.items.some(({ kind }) => kind === 'food');
+  switch (stage) {
+    case 'spotted':
+      return [
+        ...(isWatched ? [] : [{ type: 'watch' } as const]),
+        { type: 'hide' },
+        { type: 'slip-away' },
+        { type: 'approach' },
+      ];
+    case 'face-off':
+      return [{ type: 'talk' }, { type: 'flee' }];
+    case 'talk':
+      return [
+        ...(['ask-name', 'ask-seen'] as const).filter((type) => !asked.includes(type)).map((type) => ({ type })),
+        ...(hasFood ? [{ type: 'give-food' } as const] : []),
+        ...(asked.includes('ask-food') ? [] : [{ type: 'ask-food' } as const]),
+        { type: 'walk-away' },
+      ];
+  }
+}

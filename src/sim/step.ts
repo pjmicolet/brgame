@@ -1,7 +1,8 @@
-import { actionCost, checkAction, collapse, completeAction } from './actions.ts';
+import { actionCost, checkAction, collapse, completeAction, isEncounterAction } from './actions.ts';
 import { clockAt, startOfDay } from './clock.ts';
 import { hasDeparted, isAlive, isExhausted, nextHungerLoss } from './condition.ts';
 import { updateContacts } from './contacts.ts';
+import { finishWatching, respond } from './encounters.ts';
 import { decide, viewOf } from './npc.ts';
 import { recordHiding } from './lives.ts';
 import { breakDawn, endIfDecided, killIfInZone, starve } from './run.ts';
@@ -17,7 +18,9 @@ import type {
   StepResult,
 } from './types.ts';
 
-const CHANGES_PLACE: ReadonlySet<Action['type']> = new Set(['move', 'enter', 'go', 'leave']);
+const CHANGES_PLACE: ReadonlySet<Action['type']> = new Set([
+  'move', 'enter', 'go', 'leave', 'slip-away', 'flee',
+]);
 
 /** Who acts next. Ties go to the lowest id. Null once the run is over or nobody can act. */
 export function nextActor(state: GameState): ContestantId | null {
@@ -91,6 +94,11 @@ function act(
   const actor = draft.contestants[id];
   const reason = checkTurn(draft, actor, action);
   if (reason !== null || actor === undefined) return reason ?? 'unknown-contestant';
+  if (isEncounterAction(action)) {
+    events.push(...respond(draft, action));
+    advanceClock(draft, events);
+    return null;
+  }
   const endsAt = draft.time + actionCost(actor, action);
   draft.contestants[id] = {
     ...actor,
@@ -155,9 +163,12 @@ function finishActivities(draft: DraftState): GameEvent[] {
     draft.contestants[id] = freed;
     events.push(...completeAction(draft, freed, activity), ...killIfInZone(draft, id));
     if (CHANGES_PLACE.has(activity.action.type)) events.push(...updateContacts(draft, id));
+    if (activity.action.type === 'watch') events.push(...finishWatching(draft));
 
     const now = draft.contestants[id];
-    if (!now || !isAlive(now) || !isExhausted(now)) continue;
+    if (!now || !isAlive(now) || !isExhausted(now) || now.activity !== null) continue;
+    // Nobody drops while they are face to face with someone.
+    if (draft.encounter && (id === draft.playerId || id === draft.encounter.other)) continue;
     draft.contestants[id] = collapse(now, draft.time);
     events.push({ type: 'collapsed', contestantId: id });
   }

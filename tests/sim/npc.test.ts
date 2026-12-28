@@ -350,7 +350,7 @@ describe('contacts', () => {
     const [, atNight] = noticing([{}, {}], { time: 16 * HOUR });
     near(atNight, noticePercent * 0.6);
     const [, skilled] = noticing([{}, { stats: { conversation: 5, fighting: 5, survival: 10 } }]);
-    near(skilled, noticePercent * 1.5);
+    near(skilled, Math.min(CONFIG.contact.mostPercent, noticePercent * 1.5));
     const forest = { ...game.map, rows: game.map.rows.map((row) => 'T'.repeat(row.length)) };
     if (terrainAt(forest, home) !== 'forest') throw new Error('Not a forest');
     const [, inForest] = noticing([{}, {}], { map: forest });
