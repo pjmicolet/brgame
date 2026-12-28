@@ -1,4 +1,5 @@
 import {
+  conversationView,
   createContestant,
   step,
   type Action,
@@ -9,9 +10,11 @@ import {
   type GameEvent,
   type GameState,
   type Mind,
+  type TalkOutcome,
   type Traits,
 } from '../../src/sim/index.ts';
 import { updateContacts } from '../../src/sim/contacts.ts';
+import { newTalk } from '../../src/sim/conversation.ts';
 import { createMind } from '../../src/sim/npc.ts';
 import { deepFreeze, FOOD, NO_PAST, roundTrip, soloGame, WELL_FED } from './helpers.ts';
 
@@ -82,3 +85,36 @@ export function until(start: GameState, action: EncounterAction, test: (state: G
   }
   throw new Error('Never happens');
 }
+
+/** Face to face with person 1, who has just agreed to talk. */
+export function talking(others: Npc[], player: Partial<Contestant> = {}, setUp: (draft: DraftState) => void = () => {}): GameState {
+  const draft = scene(others, player);
+  const [first] = others as [Npc];
+  if (first.mind.feelings.every(({ toward }) => toward !== 0)) {
+    draft.contestants[1] = { ...first, mind: { ...first.mind, feelings: [...first.mind.feelings, { toward: 0, affection: 0, trust: 0, fear: 0 }] } };
+  }
+  draft.encounter = { other: 1, stage: 'talk', isWatched: false, cameToTalk: false, asked: [], fight: null, talk: newTalk('stranger') };
+  setUp(draft);
+  return deepFreeze(draft) as GameState;
+}
+export const linesOf = (state: GameState) => conversationView(state)?.lines.map(({ id }) => id) ?? [];
+
+export interface Said {
+  state: GameState;
+  events: GameEvent[];
+}
+/** Say these lines, one after the other. The last events are kept. */
+export function say(state: GameState, ...lines: string[]): Said {
+  let said: Said = { state, events: [] };
+  for (const line of lines) {
+    const result = step(said.state, { type: 'say', line });
+    if (!result.ok) throw new Error(`${line}: ${result.reason}`);
+    said = result;
+  }
+  return said;
+}
+export const outcomeOf = ({ events }: Said): TalkOutcome | undefined => {
+  const over = events.find((event) => event.type === 'talk-over');
+  return over?.outcome;
+};
+export const replyOf = ({ events }: Said) => events.find((event) => event.type === 'said')?.reply;

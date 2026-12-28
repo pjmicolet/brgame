@@ -160,7 +160,7 @@ describe('what an NPC knows', () => {
     const state = accept(step(game, { type: 'sleep', hours: 10 }));
     for (const { id, position } of state.contestants) {
       const view = viewOf(state, id);
-      expect(Object.keys(view).sort()).toEqual(['companions', 'leader', 'map', 'me', 'nearby', 'scene', 'sites', 'time', 'zones']);
+      expect(Object.keys(view).sort()).toEqual(['companions', 'isHelped', 'leader', 'map', 'me', 'nearby', 'scene', 'sites', 'time', 'zones']);
       expect(view.sites).toEqual(visibleSites(state, id));
       expect(view.scene).toEqual(visibleScene(state, id));
       for (const other of view.nearby) {

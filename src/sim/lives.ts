@@ -117,7 +117,7 @@ function hearNews(draft: DraftState, id: ContestantId): void {
   changeGoal(draft, id, goal, [{ type: 'memory', memory: 'death', of: target, time: loss.time }], target);
 }
 
-function changeGoal(
+export function changeGoal(
   draft: DraftState,
   id: ContestantId,
   goal: Goal,

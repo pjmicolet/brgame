@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   clockAt,
   companionsView,
+  CONFIG,
   conversationView,
   createGame,
   encounterChoices,
   encounterView,
+  goalsView,
   isInAnnouncedZone,
   isScenario,
   isWalkable,
@@ -25,7 +27,7 @@ import {
   type ScenarioId,
 } from '../../src/sim/index.ts';
 import type { Manner } from '../../src/sim/dialogue/types.ts';
-import { mannerOf } from '../../src/sim/facts.ts';
+import { insistenceWith, mannerOf } from '../../src/sim/facts.ts';
 import { weighTalking } from '../../src/sim/encounters.ts';
 import { ROOMS } from '../../src/sim/furniture.ts';
 import { distance } from '../../src/sim/map.ts';
@@ -97,6 +99,43 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
     expect(state.groups.find(({ members }) => members.includes(0))).toMatchObject({ leader: 0 });
     expect(companionsView(state)[0]).toMatchObject({ canTalk: true });
   },
+  'meet-seeker': (state) => {
+    expectFaceOff(state);
+    const { goal } = otherIn(state).mind;
+    const sought = state.contestants[goal.target as number] as Npc;
+    expect(goal.kind).toBe('protect');
+    expect(isKeenToTalk(state)).toBe(true);
+    expect(sought.health).toBeGreaterThan(0);
+    expect(distance(sought.position, playerOf(state).position)).toBeLessThanOrEqual(CONFIG.scenarios.soughtFar.max);
+    expect(goalsView(state)).toEqual([]);
+  },
+  'with-seeker': (state) => {
+    expect(state.encounter).toBeNull();
+    const [goal] = goalsView(state);
+    expect(goal).toMatchObject({ status: 'open', asker: { isWithYou: true }, sought: { id: null } });
+    const sought = state.contestants[state.goals[0]?.target as number] as Npc;
+    expect(sought.health).toBeGreaterThan(0);
+    expect(distance(sought.position, playerOf(state).position)).toBeLessThanOrEqual(CONFIG.scenarios.soughtNear.max);
+  },
+  'meet-refused': (state) => {
+    expectFaceOff(state);
+    const { id } = otherIn(state);
+    expect(encounterView(state)).toMatchObject({ hasMet: true });
+    expect(state.talks).toMatchObject([{ with: id, said: ['ask-now'], time: state.time - CONFIG.scenarios.refusedHoursAgo * 3600 }]);
+    expect(isKeenToTalk(state)).toBe(true);
+    expect(insistenceWith(state, id)).toEqual({ isInsisting: true, isWarned: false });
+  },
+  'meet-with-news': (state) => {
+    expectFaceOff(state);
+    expect(encounterView(state)).toMatchObject({ hasMet: true });
+    expect(goalsView(state)).toMatchObject([{ status: 'open', asker: { id: otherIn(state).id }, sought: { id: expect.any(Number) } }]);
+    expect(state.contestants[state.goals[0]?.target as number]?.health).toBe(0);
+    // They have not heard.
+    expect(otherIn(state).mind.memories.some(({ kind }) => kind === 'death')).toBe(false);
+    const talking = accept(step(state, { type: 'talk' }));
+    const report = accept(step(talking, { type: 'say', line: 'raise-goal' }));
+    expect(conversationView(report)?.lines.map(({ id }) => id)).toContain('tell-dead');
+  },
   'meet-hostile': (state) => {
     expectFaceOff(state);
     expect(encounterView(state)?.weapon).not.toBe('none');
@@ -156,6 +195,8 @@ function anyAction(state: GameState, turn: number): Action {
   return actions[turn % actions.length] as Action;
 }
 
+const NEED_THREE: ScenarioId[] = ['talk-grieving', 'meet-seeker', 'with-seeker', 'meet-with-news'];
+
 describe('scenarios', () => {
   it('are all listed once and all checked here', () => {
     const ids = SCENARIOS.map(({ id }) => id);
@@ -168,7 +209,7 @@ describe('scenarios', () => {
   it.each(SCENARIOS)('$id starts as it says, on any island', { timeout: 60_000 }, ({ id }) => {
     for (const { seed, options } of RUNS) {
       // Someone has to be mourned.
-      if (id === 'talk-grieving' && options.contestants === 2) continue;
+      if (NEED_THREE.includes(id) && options.contestants === 2) continue;
       const state = deepFreeze(createGame(seed, { ...options, scenario: id }));
       const player = playerOf(state);
       expect(state).toMatchObject({ seed, playerId: 0, outcome: null, sightings: [] });

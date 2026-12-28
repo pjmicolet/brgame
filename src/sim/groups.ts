@@ -50,7 +50,7 @@ export function updateMind(draft: DraftState, id: ContestantId, change: (mind: M
 }
 
 /** The parts of an entry that only some kinds have. */
-export type Details = Pick<HistoryEntry, 'goal' | 'outlook' | 'item'>;
+export type Details = Pick<HistoryEntry, 'goal' | 'outlook' | 'item' | 'news'>;
 
 export function record(
   draft: DraftState,
@@ -122,7 +122,7 @@ export function tellPlayer(
   const isSeen = isNear && player.activity?.action.type !== 'sleep';
   const what = isSeen ? (happened === 'slipped-away' ? 'gone' : happened) : UNSEEN[happened];
   if (what === null) return;
-  draft.companionNews = [...draft.companionNews, { who, what, reason: what === 'argued' ? reason : null }];
+  draft.companionNews = [...draft.companionNews, { who, what, reason: what === 'argued' || what === 'parted' ? reason : null }];
 }
 
 /** What the player finds out later about what they did not see. */

@@ -1,3 +1,4 @@
+import { favour, found, report, tellWanted, told } from './goals.ts';
 import type { Tree } from './types.ts';
 
 /**
@@ -10,6 +11,7 @@ import type { Tree } from './types.ts';
  *   decides whether they join: +40 in all is a very good conversation.
  * - A line may only say what is true. If it states a fact, it needs an `if` that makes sure of it.
  * - Never change or reuse the `id` of a line. Text, conditions and order can all change freely.
+ * - What is said about looking for someone is mostly in goals.ts.
  * - Check with: npx vitest run tests/sim/dialogue.test.ts
  */
 
@@ -23,6 +25,15 @@ export const STRANGER: Tree = {
     // 1. How they greet the player.
     opening: {
       says: [
+        { if: { met: true, helping: ['open', 'dropped'], missing: 'looking' }, text: 'You came back. ...{MissingName}. Is there any news?' },
+        { if: { met: true, helping: ['open', 'dropped'], missing: ['dead', 'found'] }, text: "It's you. ...You were looking for {missingHim}, weren't you?" },
+        { if: { met: true, warned: true, manner: 'frightened' }, text: "You again. Don't come closer. And don't ask me that again. Please." },
+        { if: { met: true, warned: true, manner: 'friendly' }, text: "You. ...I'll talk, if you want. Just don't start with that again." },
+        { if: { met: true, warned: true, manner: 'hard' }, text: 'You remember what I told you. Think before you open your mouth.' },
+        { if: { met: true, warned: true, manner: 'grieving' }, text: "You again. ...I haven't got the strength for this." },
+        { if: { met: true, warned: true }, text: 'You again. I told you not to ask me. So what is it now?' },
+        { if: { met: true, reunited: 'glad' }, text: "You brought us together. ...I don't know what to say. Thank you." },
+        { if: { met: true, reunited: 'unwilling' }, text: 'You had to bring us together. ...What else do you want?' },
         { if: { met: true, last: 'not-yet' }, text: "You again. I said not yet. ...I haven't forgotten." },
         { if: { met: true, last: 'refuses' }, text: 'You again. I gave you my answer.' },
         { if: { hungry: true, cameToTalk: true }, text: "Have you got anything to eat? Anything. I can't think straight." },
@@ -38,6 +49,9 @@ export const STRANGER: Tree = {
         { text: "Stop there. That's close enough." },
       ],
       lines: [
+        { id: 'raise-goal', if: { helping: ['open', 'dropped'] }, text: "It's about {yourMissing}.", does: 'raise-goal', to: 'report' },
+        // Only one of these at a time, or there would be no room for asking them to join.
+        ...tellWanted('').map((line) => ({ ...line, if: { ...line.if, helping: ['none', 'over'] as const } })),
         {
           id: 'share-food',
           if: { hungry: true, youFood: true },
@@ -68,9 +82,11 @@ export const STRANGER: Tree = {
           to: 'know',
         },
         { id: 'ask-again', if: { last: 'not-yet' }, text: 'Have you thought about it?', to: JOIN },
+        // They said no only just now, and the player knows it.
+        { id: 'ask-anyway', if: { last: ['none', 'parted', 'refuses', 'leaves', 'attacks', 'joins', 'stays', 'parts'], insisting: true }, text: "I'm asking you again. Come with me.", to: JOIN },
         {
           id: 'ask-now',
-          if: { last: ['none', 'parted', 'refuses', 'leaves', 'attacks', 'joins', 'stays', 'parts'] },
+          if: { last: ['none', 'parted', 'refuses', 'leaves', 'attacks', 'joins', 'stays', 'parts'], insisting: false },
           text: 'Come with me.',
           to: JOIN,
         },
@@ -119,11 +135,19 @@ export const STRANGER: Tree = {
         { text: "All right. I'm listening." },
       ],
       lines: [
+        ...tellWanted('-later'),
+        {
+          id: 'ask-missing',
+          if: { searching: true, wanted: 'no' },
+          text: "I'm looking for a {targetLooks}. Seen {targetHim}?",
+          does: 'ask-missing',
+          to: 'news',
+        },
         { id: 'ask-goal', text: 'What are you going to do out here?', to: 'goal' },
-        { id: 'ask-their-name', if: { name: 'unknown' }, text: "I don't know your name.", does: 'ask-name', to: 'name' },
-        { id: 'ask-their-news', if: { news: 'none' }, text: 'What have you seen out here?', does: 'ask-seen', to: 'news' },
         { id: 'ask-early', text: 'Come with me. It beats being alone.', if: { company: false }, to: JOIN },
         { id: 'ask-early-all', text: 'Come with me. All of you.', if: { company: true }, to: JOIN },
+        { id: 'ask-their-name', if: { name: 'unknown' }, text: "I don't know your name.", does: 'ask-name', to: 'name' },
+        { id: 'ask-their-news', if: { news: 'none' }, text: 'What have you seen out here?', does: 'ask-seen', to: 'news' },
         { id: 'leave-early', text: "I'll leave you be.", to: 'parted' },
       ],
     },
@@ -154,6 +178,7 @@ export const STRANGER: Tree = {
           if: { sought: 'seen' },
           text: 'I saw a {soughtLooks} in {seenArea}, {seenWhen}.',
           feels: { affection: 14, trust: 12 },
+          does: 'tell-sighting',
           to: 'question',
         },
         {
@@ -161,6 +186,7 @@ export const STRANGER: Tree = {
           if: { sought: 'heard' },
           text: 'I heard of a {soughtLooks}. {SeenArea}, {seenWhen}.',
           feels: { affection: 10, trust: 8 },
+          does: 'tell-sighting',
           to: 'question',
         },
         {
@@ -168,6 +194,7 @@ export const STRANGER: Tree = {
           if: { sought: 'with-you' },
           text: '{SoughtHe} is with me. {SoughtHe} is alive.',
           feels: { affection: 25, trust: 20 },
+          does: 'tell-sighting',
           to: 'question',
         },
         {
@@ -175,6 +202,7 @@ export const STRANGER: Tree = {
           if: { sought: 'killed' },
           text: '{SoughtHe} is dead. I killed {soughtHim}.',
           feels: { affection: -60, trust: -20, fear: 30 },
+          does: 'tell-death',
           to: 'question',
         },
         {
@@ -183,6 +211,12 @@ export const STRANGER: Tree = {
           text: "No. I haven't seen {soughtHim}. I'm sorry.",
           feels: { affection: 5, trust: 7 },
           to: 'question',
+        },
+        {
+          id: 'offer-help',
+          if: { seeking: true, helping: 'none', sought: ['unknown', 'seen', 'heard'] },
+          text: 'I could look for {soughtHim}, too.',
+          to: 'favour',
         },
         {
           id: 'sorry-for-loss',
@@ -258,6 +292,8 @@ export const STRANGER: Tree = {
     },
     news: {
       says: [
+        { if: { said: 'ask-missing', news: 'person' }, text: 'Someone like that? Yes. In {newsArea}, {newsWhen}. I hope it helps.' },
+        { if: { said: 'ask-missing', news: 'nothing' }, text: 'No. Nobody like that.' },
         { if: { news: 'killer' }, text: 'Watch out for a {newsLooks}. {NewsHe} kills. I know what I saw, {newsWhen}.' },
         { if: { news: 'attacker' }, text: 'Watch out for a {newsLooks}. {NewsHe} attacks people. It happened {newsWhen}.' },
         { if: { news: 'person' }, text: "I saw a {newsLooks} in {newsArea}, {newsWhen}. That's all I know." },
@@ -299,12 +335,39 @@ export const STRANGER: Tree = {
       ],
     },
 
+    favour: favour('decide', 'parted'),
+
+    // About someone they asked the player to look for, or who is looking for them.
+    report: report('parted'),
+    told: told(
+      [
+        { id: 'look-on-together', if: { helping: 'open', missing: 'looking' }, text: 'Come with me. We go there together.', to: JOIN },
+        {
+          id: 'word-again',
+          if: { helping: 'open', missing: 'looking' },
+          text: "Stay safe. I'll come back when I know more.",
+          does: 'ask-to-wait',
+          to: 'waits',
+        },
+        { id: 'ask-after-news-of-them', if: { helping: 'over', company: false }, text: 'Come with me. You should not be alone now.', to: JOIN },
+      ],
+      'parted',
+    ),
+    found: found(
+      [{ id: 'come-to-seeker', if: { found: 'glad' }, text: "Come with me. I'll help you find {seekerHim}.", to: JOIN }],
+      'question',
+      'parted',
+    ),
+
     // 4. What they want to know about the player.
     question: {
       says: [
         { if: { said: 'i-killed-them' }, text: 'You... You say that to my face? How many others?' },
         { if: { said: 'they-are-with-me', sought: 'with-you' }, text: "With you? {SoughtHe}'s alive? ...Tell me one thing. Have you killed anyone?" },
         { if: { said: 'saw-them', sought: 'seen' }, text: "{SeenArea}. ...Thank you. You don't know what that means. Have you killed anyone?" },
+        { if: { said: 'tell-where', found: 'glad' }, text: "{SeekerArea}. Then that's where I'm going. ...Wait. Have you killed anyone?" },
+        { if: { said: 'respect-it' }, text: "Good. ...Good. And you? Have you killed anyone?" },
+        { if: { said: 'plead-for-seeker' }, text: "Then say so. That I'm alive. Nothing else. ...Have you killed anyone?" },
         { if: { said: 'sorry-for-loss' }, text: 'Everyone is sorry. ...Have you killed anyone? Tell me the truth.' },
         { if: { said: 'are-you-all-right', manner: 'grieving' }, text: 'Nobody asked me that yet. ...Have you killed anyone?' },
         { if: { said: 'are-you-all-right', manner: 'hard' }, text: "Don't play nurse. How many have you killed?" },
@@ -375,6 +438,9 @@ export const STRANGER: Tree = {
     // 5. The last word.
     decide: {
       says: [
+        { if: { said: 'take-favour', helping: 'open', name: 'told', manner: 'hard' }, text: "{Name}. That's who is asking. If this is a trick, I'll find you. So what now?" },
+        { if: { said: 'take-favour', helping: 'open', name: 'told' }, text: "You would do that? ...I'm {name}. Tell {missingHim} that. So what now?" },
+        { if: { said: 'no-promise' }, text: 'No. Of course not. ...So what now?' },
         { if: { said: 'have-you', killed: true }, text: "...Yes. I don't talk about it. So. What now?" },
         { if: { said: 'have-you', killed: false, manner: 'hard' }, text: 'Not yet. So. What do you want from me?' },
         { if: { said: 'have-you', killed: false }, text: 'No. I hope I never have to. ...So what now?' },
@@ -391,6 +457,14 @@ export const STRANGER: Tree = {
         { text: 'All right. So what now?' },
       ],
       lines: [
+        { id: 'look-together', if: { helping: 'open', missing: 'looking' }, text: 'Come with me. We look for {missingHim} together.', feels: { trust: 4 }, to: JOIN },
+        {
+          id: 'wait-for-word',
+          if: { helping: 'open', missing: 'looking' },
+          text: "Stay safe. I'll come back when I know something.",
+          does: 'ask-to-wait',
+          to: 'waits',
+        },
         {
           id: 'ask-watch',
           text: 'Come with me. We can take turns keeping watch.',
@@ -425,7 +499,7 @@ export const STRANGER: Tree = {
           to: JOIN,
         },
         { id: 'say-goodbye', text: 'Nothing. Look after yourself.', feels: { affection: 3 }, to: 'parted' },
-        { id: 'meet-again', if: { askable: false }, text: 'Maybe we will meet again.', feels: { affection: 2 }, to: 'parted' },
+        { id: 'meet-again', if: { insisting: true }, text: 'Maybe we will meet again.', feels: { affection: 2 }, to: 'parted' },
       ],
     },
 
@@ -434,6 +508,10 @@ export const STRANGER: Tree = {
       end: 'joins',
       says: [
         { if: { seeking: true, sought: 'with-you' }, text: 'Take me to {soughtHim}. Please. Now.' },
+        { if: { insisted: 'gave-in', manner: 'hard' }, text: "You don't let go, do you? ...Fine. Fine. But you walk in front." },
+        { if: { insisted: 'gave-in' }, text: "You don't give up, do you? ...All right. All right. I'll come." },
+        { if: { said: 'come-to-seeker', found: 'glad' }, text: "Yes. Yes. Let's go. If {seekerHe}'s alive, I have to see {seekerHim}." },
+        { if: { said: ['look-together', 'look-on-together'], seeking: true }, text: 'Together. ...Yes. Thank you. Where do we start?' },
         { if: { company: true }, text: "...All right. We'll come with you." },
         { if: { seeking: true, sought: ['unknown', 'seen', 'heard'] }, text: "All right. But I'm still looking for {sought}. Don't forget that." },
         { if: { manner: 'frightened' }, text: "You mean it? ...All right. Don't go too fast. Please." },
@@ -459,6 +537,14 @@ export const STRANGER: Tree = {
     refuses: {
       end: 'refuses',
       says: [
+        { if: { insisted: 'warned', manner: 'frightened' }, text: "I said no! Don't ask me again. Please. Or I'll run, I swear." },
+        { if: { insisted: 'warned', manner: 'friendly' }, text: "I said no, and I was nice about it. Don't ask me again. I mean that." },
+        { if: { insisted: 'warned', manner: 'hard' }, text: 'I said no. Ask me one more time and see what happens.' },
+        { if: { insisted: 'warned', manner: 'grieving' }, text: 'I told you no. Stop it. Stop asking me for things.' },
+        { if: { insisted: 'warned' }, text: "I said no. Don't ask me again." },
+        { if: { insisted: 'again', manner: 'hard' }, text: "No. And you're lucky that's all you get." },
+        { if: { insisted: 'again', manner: 'grieving' }, text: '...' },
+        { if: { insisted: 'again' }, text: "No. I'm not even going to answer that any more." },
         { if: { obstacle: 'no-room' }, text: "That's too many of us. Nobody can watch that many backs." },
         { if: { obstacle: 'their-companion' }, text: "It's not only up to me. And the answer is no. Sorry." },
         { if: { obstacle: 'your-companion' }, text: "I can see I'm not wanted by everyone here. So, no." },
@@ -473,7 +559,12 @@ export const STRANGER: Tree = {
     leaves: {
       end: 'leaves',
       says: [
-        { if: { said: 'i-killed-them' }, text: "No. No, you're... Stay away from me!" },
+        { if: { insisted: 'again', manner: 'frightened' }, text: "Leave me alone! I told you! Leave me alone!" },
+        { if: { insisted: 'again', manner: 'friendly' }, text: "I asked you to stop. You just don't listen, do you? We're done." },
+        { if: { insisted: 'again', manner: 'hard' }, text: "You're deaf or you're stupid. Either way, I'm gone." },
+        { if: { insisted: 'again', manner: 'grieving' }, text: "Can't you let me be? ...Then I'll go. I'll go." },
+        { if: { insisted: 'again' }, text: "That's it. I warned you. Stay away from me." },
+        { if: { said: ['i-killed-them', 'tell-killed'] }, text: "No. No, you're... Stay away from me!" },
         { if: { manner: 'frightened' }, text: "I have to go. Don't come after me. Please!" },
         { if: { manner: 'friendly' }, text: 'I think I had better go. Good luck to you.' },
         { if: { manner: 'hard' }, text: "We're done here." },
@@ -484,16 +575,32 @@ export const STRANGER: Tree = {
     attacks: {
       end: 'attacks',
       says: [
+        { if: { insisted: 'again', manner: 'frightened' }, text: 'I told you to stop! I told you!' },
+        { if: { insisted: 'again', manner: 'friendly' }, text: 'I asked you to stop. I asked you nicely!' },
+        { if: { insisted: 'again', manner: 'hard' }, text: 'I warned you.' },
+        { if: { insisted: 'again' }, text: 'I told you not to ask me again!' },
         { if: { said: 'i-killed-them', sought: 'killed' }, text: 'You killed {soughtHim}. You killed {soughtHim}!' },
+        { if: { said: 'tell-killed', helping: ['open', 'over'] }, text: 'You killed {missingHim}. You killed {missingHim}!' },
         { if: { manner: 'frightened' }, text: 'Stay away! Stay away from me!' },
         { if: { manner: 'grieving' }, text: 'It should have been you.' },
         { if: { manner: 'hard' }, text: "I've heard enough." },
         { text: 'You should have kept walking.' },
       ],
     },
+    waits: {
+      end: 'parted',
+      says: [
+        { if: { waiting: true, manner: 'hard' }, text: "One day. I'll stay around here for one day. After that I'm gone." },
+        { if: { waiting: true }, text: "I'll stay around here for a day. Come back. Whatever it is, come back." },
+        { if: { manner: 'hard' }, text: "I don't sit and wait. I'll keep looking myself." },
+        { text: "I can't just sit here. I'll keep looking too. Find me, if you hear anything." },
+      ],
+    },
     parted: {
       end: 'parted',
       says: [
+        { if: { said: 'name-was-read' }, text: '...No. You heard wrong. You must have. ...Leave me alone. Please.' },
+        { if: { said: 'wish-i-had-more' }, text: '...So do I. Go on. Look after yourself.' },
         { if: { manner: 'frightened' }, text: 'You too. ...Thank you for not... Thank you.' },
         { if: { manner: 'friendly' }, text: 'You too. Stay alive, all right?' },
         { if: { manner: 'hard' }, text: 'Go on, then. You first.' },

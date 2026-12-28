@@ -86,6 +86,10 @@ export function checkAction(
     case 'talk-to':
       if (contestant.id !== state.playerId || !Number.isInteger(action.companion)) return 'invalid-action';
       return canTalkTo(state, action.companion) ? null : 'out-of-reach';
+    case 'drop-goal': {
+      if (contestant.id !== state.playerId || !Number.isInteger(action.goalId)) return 'invalid-action';
+      return state.goals[action.goalId]?.ending === null ? null : 'out-of-reach';
+    }
     case 'eat':
       return contestant.items.some(isFood) ? null : 'no-food';
     case 'sleep': {
@@ -99,7 +103,7 @@ export function checkAction(
 }
 
 const MAP_ACTIONS: ReadonlySet<unknown> = new Set<Action['type']>([
-  'move', 'enter', 'inspect', 'go', 'leave', 'scan', 'rest', 'eat', 'sleep', 'talk-to',
+  'move', 'enter', 'inspect', 'go', 'leave', 'scan', 'rest', 'eat', 'sleep', 'talk-to', 'drop-goal',
 ]);
 const ENCOUNTER_ACTIONS: Readonly<Record<EncounterAction['type'], true>> = {
   watch: true,

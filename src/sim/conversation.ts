@@ -5,10 +5,12 @@ import { STRANGER } from './dialogue/stranger.ts';
 import type { Facts, Line, Node, Tree } from './dialogue/types.ts';
 import { weighTalking } from './encounters.ts';
 import { isAsleep, npcOf, type Npc } from './factors.ts';
-import { applies, bestFit, factsOf, fill, word } from './facts.ts';
+import { applies, bestFit, factsOf, fill, insistenceWith, mannerOf, stateOf, word } from './facts.ts';
 import { partyOf, record, updateMind } from './groups.ts';
-import { because, type Factor, type Verdict } from './judge.ts';
-import { impress, joinUp, kinAmong, leave, weighJoining, weighStaying } from './social.ts';
+import { because, fromTrait, type Factor, type Verdict } from './judge.ts';
+import { answerOf, goalAbout } from './player-goals.ts';
+import { nextInt } from './rng.ts';
+import { impress, joinUp, kinAmong, leave, recentDeath, weighJoining, weighStaying } from './social.ts';
 import type {
   Contestant,
   ContestantId,
@@ -19,6 +21,7 @@ import type {
   GameState,
   Reason,
   Talk,
+  TalkOutcome,
 } from './types.ts';
 import { weighAttacking } from './violence.ts';
 
@@ -53,7 +56,7 @@ function linesFor(state: GameState, { other, talk }: Encounter): readonly Line[]
 }
 
 export const linesThatApply = (lines: readonly Line[], facts: Facts): readonly Line[] =>
-  lines.filter((line) => applies(line.if, facts) && (typeof line.to === 'string' || facts.askable));
+  lines.filter((line) => applies(line.if, facts));
 
 /** Null if there is no such line, or it does not apply. */
 export function lineFor(state: GameState, id: unknown): Line | null {
@@ -121,13 +124,22 @@ function saidTo(state: GameState, id: ContestantId, talk: Talk): Feeling {
 }
 
 /** Whether to join a stranger who asks. What was said counts for a lot. */
-export function weighAsking(state: GameState, me: Npc, talk: Talk): Verdict {
+export function weighAsking(state: GameState, me: Npc, talk: Talk, more: readonly Factor[] = []): Verdict {
   const { playerId } = state;
   const party = partyOf(state, playerId).map((id) => state.contestants[id] as Contestant);
   return weighJoining(me, party, state.time, [
+    ...more,
     { points: RULES.askedByStranger, reason: because('asked-by-stranger', playerId) },
     { points: (sum(saidTo(state, me.id, talk)) * RULES.saidPercent) / 100, reason: because('what-was-said', playerId) },
+    ...fromBeingSought(state, me, talk),
   ]);
+}
+
+/** The player can help them get to someone who is looking for them, and whom they want to see. */
+function fromBeingSought(state: GameState, me: Npc, talk: Talk): Factor[] {
+  const goal = goalAbout(state, me.id, talk);
+  if (!goal || goal.target !== me.id || answerOf(goal) !== 'glad') return [];
+  return [{ points: CONFIG.goals.toTheirOwn, reason: because('looked-for', goal.asker) }];
 }
 
 /** How much worse things have got since they began to talk. Below zero is better. */
@@ -180,12 +192,12 @@ export interface Answer {
 }
 
 /** Ask someone to join the player. It takes their own consent, and that of everyone concerned. */
-export function askToJoin(draft: DraftState, id: ContestantId, talk: Talk): Answer {
+export function askToJoin(draft: DraftState, id: ContestantId, talk: Talk, more: readonly Factor[] = []): Answer {
   const { playerId } = draft;
   const mine = partyOf(draft, playerId);
   let theirs = partyOf(draft, id);
   for (const other of mine) if (other !== playerId) impress(draft, id, other);
-  const { isYes, score, reasons } = weighAsking(draft, npcOf(draft, id) as Npc, talk);
+  const { isYes, score, reasons } = weighAsking(draft, npcOf(draft, id) as Npc, talk, more);
   if (!isYes) {
     const outcome = score >= RULES.notYetFrom ? 'not-yet' : 'refuses';
     record(draft, id, outcome === 'refuses' ? 'refused' : 'put-off', [playerId], reasons);
@@ -237,6 +249,82 @@ export function askToJoin(draft: DraftState, id: ContestantId, talk: Talk): Answ
   return { outcome: 'joins', reasons, obstacle: null, join };
 }
 
+// Insisting
+
+/** After a warning, whether being asked yet again is enough for them to attack. */
+function weighLashingOut(state: GameState, me: Npc, talk: Talk): Verdict {
+  const { playerId } = state;
+  const { attack, attackBoldPercent } = RULES.insisting;
+  return weighAttacking(state, me, state.contestants[playerId] as Contestant, [
+    { points: provocation(talk), reason: because('what-was-said', playerId) },
+    { points: attack[mannerOf(me, state.time)], reason: because('kept-asking', playerId) },
+    fromTrait(me.mind, 'bold', attackBoldPercent),
+  ]);
+}
+
+/** Whether they stay where they are all the same, and only have nothing more to say. */
+function weighBearingIt(state: GameState, me: Npc, talk: Talk): Verdict {
+  const { playerId, time } = state;
+  const { leave: urge, grieving } = RULES.insisting;
+  const loss = recentDeath(me.mind, time);
+  const grief: Reason = loss ? { type: 'memory', memory: 'death', of: loss.who, time: loss.time } : { type: 'outlook', outlook: me.mind.outlook };
+  return weighTalking(me, state.contestants[playerId] as Contestant, time, [
+    { points: urge, reason: because('kept-asking', playerId) },
+    { points: -provocation(talk), reason: because('what-was-said', playerId) },
+    ...(mannerOf(me, time) === 'grieving' ? [{ points: grieving, reason: grief }] : []),
+  ]);
+}
+
+/** Being asked yet again is what set it off, even if other things weigh more. */
+const dueToAsking = (reasons: readonly Reason[], playerId: ContestantId): readonly Reason[] => {
+  const isTrigger = (reason: Reason) => reason.type === 'situation' && reason.situation === 'kept-asking';
+  return reasons.some(isTrigger) ? reasons : [because('kept-asking', playerId), ...reasons.slice(0, -1)];
+};
+
+export interface Insistence extends Omit<Answer, 'outcome'> {
+  outcome: 'joins' | 'refuses' | 'leaves' | 'attacks';
+  insisted: NonNullable<Talk['insisted']>;
+  /** What it did to how they feel about the player. */
+  by: Feeling;
+}
+
+/**
+ * Ask someone to join who has only just said no. The first time they warn the player, and after
+ * that what they do depends on who they are. Now and then it wears someone down who was close to yes.
+ */
+export function insist(draft: DraftState, id: ContestantId, talk: Talk): Insistence {
+  const { playerId } = draft;
+  const { wornDownPercent, wornDown, feels, frightenedFeels } = RULES.insisting;
+  const { isWarned } = insistenceWith(draft, id);
+  const isWornDown = nextInt(draft.rng, 100) < wornDownPercent;
+  const answer = askToJoin(draft, id, talk, isWornDown ? [{ points: wornDown, reason: because('kept-asking', playerId) }] : []);
+  if (answer.outcome === 'joins') return { ...answer, outcome: 'joins', insisted: 'gave-in', by: UNMOVED };
+
+  const by = mannerOf(npcOf(draft, id) as Npc, draft.time) === 'frightened' ? frightenedFeels : feels;
+  moveFeelings(draft, id, by);
+  if (!isWarned) return { ...answer, outcome: 'refuses', insisted: 'warned', by };
+  const me = npcOf(draft, id) as Npc;
+  const after = { ...talk, moved: add(talk.moved, by) };
+  const attack = weighLashingOut(draft, me, after);
+  if (attack.isYes) return { ...answer, outcome: 'attacks', reasons: dueToAsking(attack.reasons, playerId), insisted: 'again', by };
+  const { isYes, reasons } = weighBearingIt(draft, me, after);
+  return { ...answer, outcome: isYes ? 'refuses' : 'leaves', reasons: dueToAsking(reasons, playerId), insisted: 'again', by };
+}
+
+/** Keep how a conversation went. */
+export function rememberTalk(draft: DraftState, id: ContestantId, talk: Talk, outcome: TalkOutcome): void {
+  const { said, moved, insisted, obstacle } = talk;
+  const isNo = outcome === 'not-yet' || outcome === 'refuses' || (insisted !== undefined && outcome !== 'joins');
+  draft.talks = [
+    ...draft.talks,
+    {
+      with: id, time: draft.time, outcome, said, moved,
+      ...(insisted !== undefined && { insisted }),
+      ...(isNo && { then: stateOf(draft, id, obstacle !== null) }),
+    },
+  ];
+}
+
 // Reading them
 
 function moodOf(state: GameState, me: Npc, talk: Talk): Mood {
@@ -247,8 +335,11 @@ function moodOf(state: GameState, me: Npc, talk: Talk): Mood {
     return isYes ? 'open' : 'torn';
   }
   if (weighTurningOn(state, me, talk).score >= RULES.looksHostileFrom) return 'hostile';
+  const { isInsisting, isWarned } = insistenceWith(state, me.id);
+  if (isWarned && weighLashingOut(state, me, talk).isYes) return 'hostile';
   const { score } = weighAsking(state, me, talk);
   if (score >= 0) return 'open';
+  if (isInsisting) return factsOf(state, me.id, talk).fears === 'high' ? 'afraid' : 'closed';
   if (weighGoingOn(state, me, talk).score < RULES.looksAwayBelow) return 'going';
   if (factsOf(state, me.id, talk).fears === 'high') return 'afraid';
   return score >= RULES.notYetFrom ? 'torn' : 'closed';

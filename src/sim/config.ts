@@ -285,6 +285,21 @@ export const CONFIG = {
       notYetFrom: -22,
       /** Hours before it makes sense to ask again. */
       askAgainHours: { 'not-yet': 6, refuses: 48 },
+      /** Asking again before then, with nothing changed. */
+      insisting: {
+        /** What it does to how they feel, each time. */
+        feels: { affection: -10, trust: -8, fear: 0 },
+        frightenedFeels: { affection: -4, trust: -6, fear: 14 },
+        /** Chance that it wears someone down, and how much closer to yes that brings them. */
+        wornDownPercent: 15,
+        wornDown: 8,
+        /** After a warning: towards attacking, by how they come across and with more for the bold, and towards leaving. */
+        attack: { hard: 18, plain: 10, frightened: -30, friendly: -30, grieving: -30 },
+        attackBoldPercent: 90,
+        leave: -55,
+        /** Those who are grieving have not the strength to go. */
+        grieving: 95,
+      },
       /** How much harsh words count towards attacking and leaving, and the most they can add. */
       provokedPercent: 130,
       mostProvoked: 60,
@@ -305,6 +320,35 @@ export const CONFIG = {
         hard: { trustingBelow: 45, boldFrom: 48 },
         friendly: { trustingFrom: 56, generousFrom: 40 },
       },
+    },
+  },
+  /** Placeholder: what the player takes on for others. As in `social`, points add up and zero or more means yes. */
+  goals: {
+    /** Sightings from before that the player thinks back to when they are told whom to find. */
+    sightingsRecalled: 2,
+    /** How much better they notice the person they look for, or for the player, anyone who fits. */
+    lookoutPercent: 250,
+    /** The two have found each other when both are this close to the player, and to each other. */
+    reunionSteps: 3,
+    /** How long someone stays around for word, and how far they stray. */
+    waitHours: 24,
+    waitSteps: 3,
+    wait: { ready: 4, calmPercent: 40, trustingPercent: 30 },
+    /** On top of joining, for someone who was told that a person they care about is looking for them. */
+    toTheirOwn: 35,
+    /** Whether someone wants to be found, on top of what they feel for the one who looks for them. */
+    beFound: { familiar: 6, score: -80, protect: 60 },
+    /** How the one who asked takes the news, on top of what they feel for the player. */
+    news: {
+      glad: 35,
+      met: 28,
+      unwilling: -4,
+      dead: 6,
+      killed: -70,
+      'given-up': -18,
+      'known-dead': 4,
+      calmPercent: 25,
+      trustingPercent: 25,
     },
   },
   /** Placeholder: everything about fighting. Two people take turns, one move each. */
@@ -472,6 +516,9 @@ export const CONFIG = {
       attacked: { affection: -50, trust: -70, fear: 30, hope: -14, halfLifeHours: 120 },
       'attacked-companion': { affection: -30, trust: -40, fear: 20, hope: -6, halfLifeHours: 96 },
       'killed-companion': { affection: -80, trust: -90, fear: 40, hope: -16, halfLifeHours: 300 },
+      helped: { affection: 28, trust: 32, fear: -8, hope: 14, halfLifeHours: 200 },
+      'let-down': { affection: -16, trust: -26, fear: 0, hope: -8, halfLifeHours: 120 },
+      'gave-away': { affection: -20, trust: -32, fear: 6, hope: -4, halfLifeHours: 120 },
       'made-peace': { affection: 15, trust: 15, fear: -10, hope: 6, halfLifeHours: 96 },
       'gave-last-food': { affection: 30, trust: 25, fear: -5, hope: 24, halfLifeHours: 200 },
       'refused-food': { affection: -15, trust: -15, fear: 0, hope: -8, halfLifeHours: 48 },
@@ -651,6 +698,8 @@ export const CONFIG = {
     slipAwayFromFear: 35,
     /** Before asking again for food, or for company after being turned down. */
     askEveryHours: 6,
+    /** How long the player has to give food to a companion who asks, before it counts as a no. */
+    playerAnswerHours: 2,
     /** Hurt enough to slow the others down. */
     slowBelowHealthPercent: 60,
     /** Extra hours to wait outside the base for someone they want to protect. */
@@ -754,6 +803,14 @@ export const CONFIG = {
     sleptHours: 3,
     /** How long someone who has not noticed the player has been busy. */
     busyMinutes: 20,
+    /** How far off the person is whom someone looks for, in steps, and how long ago the player promised to help. */
+    soughtFar: { min: 12, max: 25 },
+    soughtNear: { min: 5, max: 9 },
+    promisedHoursAgo: 3,
+    /** How long ago someone turned the player down. */
+    refusedHoursAgo: 1,
+    /** Short of joining a stranger by this much at most, someone will after a good conversation. */
+    nearlyJoins: -12,
     /** Tries to get two people to notice each other in the way that was asked for. */
     attempts: 2000,
   },

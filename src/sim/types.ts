@@ -211,6 +211,8 @@ export type Action =
   | { type: 'sleep'; hours: number }
   /** Speak to someone who travels with the player and is close by. See `companionsView`. */
   | { type: 'talk-to'; companion: ContestantId }
+  /** Stop pursuing one of the player's goals, by its id in `goalsView`. Takes no time. */
+  | { type: 'drop-goal'; goalId: number }
   | EncounterAction
   | SayAction;
 
@@ -406,6 +408,12 @@ export type SocialKind =
   | 'killed-companion'
   /** Stopped fighting them when they could have gone on. */
   | 'made-peace'
+  /** Did what they said they would: looked for someone for them, or brought someone to them. */
+  | 'helped'
+  /** Said they would look for someone, and did not, or not well enough. */
+  | 'let-down'
+  /** Led someone to them whom they had not wanted to see. */
+  | 'gave-away'
   /** `who` is dead. */
   | 'death';
 
@@ -474,7 +482,18 @@ export type Situation =
   /** `about`, the player, ended the conversation, or their time together. */
   | 'they-ended-it'
   /** There would be too many of them. */
-  | 'no-room';
+  | 'no-room'
+  /** They and `about` were looking for each other, or one of them for the other, and they know it. */
+  | 'looked-for'
+  /** `about`, the player, asked them to come along again and again. */
+  | 'kept-asking'
+  /** The player told them where `about` is, or was. */
+  | 'told-where'
+  /** What came of the search that the player took on for them. `about` is the person sought. */
+  | 'good-news'
+  | 'bad-news'
+  /** The player gave up looking for `about`. */
+  | 'given-up';
 
 export type Clash = Extract<Situation, `wanted-${string}`>;
 
@@ -493,6 +512,8 @@ export interface HistoryEntry {
   goal?: Goal;
   /** For `lost-hope`: what they turned to. */
   outlook?: Outlook;
+  /** For `brought-word`, `took-well` and `took-badly`. */
+  news?: GoalNews | 'given-up';
   /** For `found-weapon`, and `killed` unless it was with bare hands. */
   item?: ItemType;
 }
@@ -542,7 +563,18 @@ export type DecisionKind =
   /** Asked `with` to stop fighting. */
   | 'offered-peace'
   /** Agreed to that. */
-  | 'made-peace';
+  | 'made-peace'
+  /** Asked the player to look for someone. `with` is the player and whom they seek, as in the next four. */
+  | 'asked-to-look'
+  /** Said they would stay around for word from the player, or that they could not. */
+  | 'agreed-to-wait'
+  | 'would-not-wait'
+  /** How they took what the player came to say about it. */
+  | 'took-well'
+  | 'took-badly'
+  /** Was told by the player that someone is looking for them. `with` is who that is, and the player. */
+  | 'glad-to-be-sought'
+  | 'would-not-be-found';
 
 export type HappeningKind =
   /** Lost track of the group. */
@@ -554,6 +586,12 @@ export type HappeningKind =
   | 'broke-off'
   /** Heard at dawn that `with`, whom they knew, is dead. */
   | 'heard-death'
+  /** Things the player did for a goal. `with` is who asked, and whom they seek. No reasons are known. */
+  | 'promised-to-look'
+  | 'brought-word'
+  | 'gave-up-looking'
+  /** Found `with`, the person they sought, and the player was there. */
+  | 'found-each-other'
   | SoloKind;
 
 /** People who travel together. */
@@ -591,6 +629,10 @@ export interface Mind {
   keptAwayFor: Reason | null;
   /** When they last asked for food. */
   askedAt: Ticks | null;
+  /** The same, if it was the player they asked and it is still open whether they get any. */
+  askedPlayerAt: Ticks | null;
+  /** Stays around here for word from the player. */
+  waiting: Waiting | null;
   /** Since when they have had no company, or since they last felt it. */
   aloneSince: Ticks;
   /** Has lost health to hunger and not eaten since. */
@@ -628,6 +670,11 @@ export interface Mind {
   companionSeenAt: Position | null;
   /** Since when no companion has been in sight. Null while one is. */
   outOfSightSince: Ticks | null;
+}
+
+export interface Waiting {
+  position: Position;
+  until: Ticks;
 }
 
 /** Two contestants coming within `CONFIG.contact.distance`. One approach is recorded once. */
@@ -698,6 +745,125 @@ export interface Talk {
   news: Testimony | 'refused' | null;
   /** What stood in the way of them joining, apart from their own wishes. */
   obstacle: 'no-room' | 'their-companion' | 'your-companion' | null;
+  /**
+   * The player asked them to join although they had only just said no. Only there if so. `warned`:
+   * they told the player to stop. `again`: that was not the first time. `gave-in`: they said yes.
+   */
+  insisted?: 'warned' | 'again' | 'gave-in';
+  /** Which of the player's goals it is about. Only there once one has come up. */
+  goal?: number;
+}
+
+/**
+ * Something the player took on for someone in a conversation. For now only finding a person. Another
+ * kind would share the first few properties and the ending. For the UI there is `goalsView`, as this
+ * says more than the player knows.
+ */
+export interface PlayerGoal {
+  /** Index into `GameState.goals`. */
+  id: number;
+  kind: 'find';
+  /** Who asked. */
+  asker: ContestantId;
+  takenAt: Ticks;
+  /** Where that was. */
+  position: Position;
+  /** Null while it is open. */
+  ending: GoalEnding | null;
+
+  /** Whom to find. */
+  target: ContestantId;
+  /** What the player was told about them, besides their name and how the two know each other. */
+  told: Appearance & { lastSeen: { position: Position; time: Ticks } | null };
+  /** Where the one who asked said they would wait. */
+  waits: Waiting | null;
+  /** What the player has found out, oldest first. */
+  clues: readonly GoalClue[];
+  /** People who fit, but turned out to be someone else. */
+  ruledOut: readonly ContestantId[];
+  /** Up to where contacts and `GameState.heard` have been gone through. */
+  followed: { time: Ticks; heard: number };
+  /** The two have met again, and it is not settled yet who goes with whom. */
+  isReunion: boolean;
+}
+
+/** `isTold` is whether the player has passed it on to the one who asked. */
+export type GoalClue = { isTold: boolean; position: Position; time: Ticks } & (
+  /** Noticed someone who fits what they were told. It can be anyone. */
+  | { type: 'fits'; who: ContestantId }
+  /** Heard from someone else of a person who fits. */
+  | { type: 'heard' }
+  /** Killed someone who fits, without knowing who it was. */
+  | { type: 'killed-someone'; who: ContestantId }
+  /** Was with the person sought, and knows it was them. */
+  | { type: 'met' }
+  /** Told them who is looking for them. */
+  | { type: 'answer'; answer: 'glad' | 'unwilling' }
+  /** They are dead: read out at dawn, seen to die, killed by the player, or so the one who asked said. */
+  | { type: 'dead'; how: 'announced' | 'seen' | 'killed' | 'told' }
+);
+
+/** The most important thing the player can tell the one who asked, and has not yet. */
+export type GoalNews =
+  | 'nothing'
+  | 'seen'
+  | 'heard'
+  | 'killed-someone'
+  | 'met'
+  | 'glad'
+  | 'unwilling'
+  | 'with-you'
+  | 'dead'
+  | 'killed';
+
+export interface GoalEnding {
+  status: Exclude<GoalStatus, 'open'>;
+  how: GoalEndingKind;
+  time: Ticks;
+  /** How the one who asked took it, once they know. */
+  reaction: 'well' | 'badly' | null;
+}
+
+export type GoalStatus = 'open' | 'fulfilled' | 'failed' | 'dropped';
+
+export type GoalEndingKind =
+  /** Fulfilled: the two have met again, with the player there. */
+  | 'reunited'
+  /** Fulfilled: the player told the one who asked where the other is, or that they will not be found. */
+  | 'told-alive'
+  | 'told-unwilling'
+  /** Fulfilled: the player brought the news of the death. */
+  | 'told-dead'
+  /** Failed: they had to say that they killed them. */
+  | 'confessed'
+  /** Failed: they were dead before they were found, and the one who asked knew. */
+  | 'died-first'
+  /** Failed: the one who asked is dead. */
+  | 'asker-died'
+  /** Fulfilled, though not by the player, who only heard of it. */
+  | 'found-alone'
+  /** Dropped by the player. */
+  | 'dropped';
+
+/** A goal of the player, in words and in parts, with only what the player knows. */
+export interface GoalView {
+  /** Stays the same. For `drop-goal`, and in `goal` events. */
+  id: number;
+  kind: 'find';
+  status: GoalStatus;
+  /** Such as "Find Omar". */
+  title: string;
+  /** Who asked. They gave their name. */
+  asker: Appearance & { id: ContestantId; name: string; isWithYou: boolean };
+  /** Whom to find. `id` and `isWithYou` tell nothing until the player knows who it is. */
+  sought: Appearance & { id: ContestantId | null; name: string; relation: string; isWithYou: boolean };
+  takenAt: Ticks;
+  /** What the player was told, in one to three sentences. */
+  told: readonly string[];
+  /** What they have found out since, oldest first. */
+  known: readonly { time: Ticks; text: string }[];
+  /** Null while it is open. */
+  ending: { how: GoalEndingKind; time: Ticks; text: string } | null;
 }
 
 /** A conversation that is over. */
@@ -705,6 +871,15 @@ export interface TalkRecord extends Pick<Talk, 'said' | 'moved'> {
   with: ContestantId;
   time: Ticks;
   outcome: TalkOutcome;
+  /** As in `Talk`. */
+  insisted?: Talk['insisted'];
+  /** How they were when they said no, to tell later whether anything has changed. Only there if they did. */
+  then?: {
+    condition: NonNullable<EncounterView['condition']>;
+    isHungry: boolean;
+    /** How many people there were on both sides, if it was one of the others who stood in the way. */
+    crowd: number | null;
+  };
 }
 
 /** Something the player noticed about a companion, until it is told. */
@@ -963,6 +1138,8 @@ export interface GameState {
   talks: readonly TalkRecord[];
   /** Where and when others have told the player they saw someone. Not for the UI: it tells who. */
   heard: readonly { who: ContestantId; from: ContestantId; position: Position; time: Ticks }[];
+  /** What the player has taken on for others, open or not, oldest first. For the UI there is `goalsView`. */
+  goals: readonly PlayerGoal[];
   /** Empty whenever it is the player's turn, as they have been told by then. */
   companionNews: readonly CompanionNews[];
   /** Not for the UI, which has `companionsView` for the player's own companions. */
@@ -1004,7 +1181,7 @@ export type RejectionReason =
   | 'in-location'
   /** Only possible inside a place. */
   | 'not-in-location'
-  /** There is no such thing in this room, or no such door. */
+  /** There is no such thing in this room, no such door, or no such goal that is open. */
   | 'out-of-reach'
   | 'no-food'
   /** There is someone to deal with first. See `encounterChoices`. */
@@ -1064,6 +1241,11 @@ export type ContestantEvent = { contestantId: ContestantId } & (
   | { type: 'heard-shots'; direction: Compass | null; isNear: boolean }
   | EncounterEvent
   | ConversationEvent
+  /**
+   * One of the player's goals was taken on, moved on or ended. `text` says how. It can come between
+   * other events of a conversation, or after everything else.
+   */
+  | { type: 'goal'; goalId: number; what: 'taken' | 'progress' | Exclude<GoalStatus, 'open'>; text: string }
 );
 
 /** What was said between the player and `otherId`, or what the player noticed about a companion. */

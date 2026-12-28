@@ -2,15 +2,18 @@ import { actionCost, interrupt } from './actions.ts';
 import { hoursToTicks } from './clock.ts';
 import { hasDeparted, isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
+import { askToJoin, newTalk, rememberTalk } from './conversation.ts';
 import { updateContacts } from './contacts.ts';
 import type { Character } from './character.ts';
 import { npcOf, type Npc } from './factors.ts';
 import type { IndoorRoomKind } from './furniture.ts';
 import { neighbours, tilesWhere, toPosition } from './grid.ts';
 import { groupOf, separate, unite, updateMind } from './groups.ts';
+import { followGoals, meetSought, takeOn } from './goals.ts';
 import { stock } from './island.ts';
 import { createItem } from './items.ts';
 import { distance, isWalkable, siteAt, terrainAt } from './map.ts';
+import { explore } from './paths.ts';
 import { createPasts } from './pasts.ts';
 import { describePlace, placeOfSite } from './places.ts';
 import { deriveRng, nextInt, RNG_STREAM, shuffle, type Rng } from './rng.ts';
@@ -157,6 +160,13 @@ export interface Meeting {
   sleptHours?: number;
   /** The stranger was with someone they cared about, who has just been killed. */
   isMourning?: true;
+  /**
+   * The stranger is looking for someone they know, who is so many steps from the player. `null` if
+   * that person has been killed beside the player, who had promised to find them.
+   */
+  seeks?: { min: number; max: number } | null;
+  /** The player asked the stranger to come along a while ago, and they said no. */
+  hasRefused?: true;
 }
 
 /** Bring the player and a stranger together outdoors. Returns the state as they meet. */
@@ -189,7 +199,7 @@ function castStranger(draft: DraftState, rng: Rng, meeting: Meeting): { staged: 
   shuffle(rng, people);
   // Better not to take anyone away from their company.
   people.sort((a, b) => Number(groupOf(draft, a) !== null) - Number(groupOf(draft, b) !== null));
-  if (meeting.isMourning) {
+  if (meeting.isMourning || meeting.seeks !== undefined) {
     const isClose = (id: ContestantId) => draft.contestants[id]?.ties.some(({ kind }) => CLOSE.has(kind));
     people.sort((a, b) => Number(isClose(b)) - Number(isClose(a)));
   }
@@ -205,8 +215,11 @@ function castStranger(draft: DraftState, rng: Rng, meeting: Meeting): { staged: 
       if (character) giveCharacter(staged, id, character);
       placeStranger(staged, id, position, meeting);
       if (meeting.isMourning) bereave(staged, id);
+      const { seeks } = meeting;
+      if (seeks !== undefined && !separateFromSomeone(staged, id, seeks, rng)) continue;
       // What they make of the player depends on who they are, so this comes last.
       impress(staged, id, draft.playerId);
+      if (meeting.hasRefused && !isTurnedDown(staged, id)) continue;
       if (meeting.suits(staged, npcOf(staged, id) as Npc)) return { staged, id };
     }
   }
@@ -237,6 +250,76 @@ function bereave(draft: DraftState, id: ContestantId): void {
   unite(draft, [id, lost]);
   // The killer got away. Nobody else needs to have a part in this.
   kill(draft, lost, 'killed');
+}
+
+/** Have someone look for a person they know: one they have a tie to if there is, or else a friend. */
+function separateFromSomeone(draft: DraftState, id: ContestantId, steps: Meeting['seeks'], rng: Rng): boolean {
+  const isThere = (one: ContestantId) => {
+    const other = draft.contestants[one] as Contestant;
+    return one !== id && one !== draft.playerId && isAlive(other) && hasDeparted(other, draft.time);
+  };
+  const me = npcOf(draft, id) as Npc;
+  const isFree = ({ ties }: Contestant) => ties.length === 0;
+  const target =
+    me.ties.filter(({ kind }) => CLOSE.has(kind)).map((tie) => tie.with).find(isThere) ??
+    (isFree(me) ? draft.contestants.find((one) => isThere(one.id) && isFree(one))?.id : undefined);
+  if (target === undefined) return false;
+  const befriend = (one: ContestantId, other: ContestantId) => {
+    const { ties, mind } = npcOf(draft, one) as Npc;
+    if (ties.some((tie) => tie.with === other)) return;
+    change(draft, one, { ties: [...ties, { kind: 'friend', with: other }] });
+    const feelings = [...(mind.feelings.filter(({ toward }) => toward !== other)), { toward: other, affection: 60, trust: 55, fear: 0 }];
+    updateMind(draft, one, (current) => ({ ...current, feelings }));
+  };
+  befriend(id, target);
+  befriend(target, id);
+  updateMind(draft, id, (mind) => ({ ...mind, goal: { kind: 'protect', target }, looked: [], pursued: [] }));
+  separate(draft, target);
+
+  const { position } = playerIn(draft);
+  if (!steps) {
+    promiseAndLose(draft, id, target);
+    return true;
+  }
+  const { active, announced } = draft.zones;
+  const reach = explore(draft.map, position, [...active, ...announced], steps.max);
+  const tiles = Array.from({ length: reach.size }, (_, i) => reach.tile(i)).filter((tile) => {
+    const isClear = draft.contestants.every(
+      (one) => one.id === target || !isAlive(one) || distance(one.position, tile) > CONFIG.contact.distance,
+    );
+    return isClear && distance(tile, position) >= steps.min && siteAt(draft.sites, tile) === null;
+  });
+  if (tiles.length === 0) return false;
+  bring(draft, target, tiles[nextInt(rng, tiles.length)] as Position);
+  begin(draft, target, { type: 'rest' }, 0);
+  return true;
+}
+
+/** The player has promised to look for someone, and was there when that person was killed. */
+/** Have the player ask someone to come along, a while ago. False if they would have said yes. */
+function isTurnedDown(draft: DraftState, id: ContestantId): boolean {
+  const { time } = draft;
+  draft.time = time - hoursToTicks(RULES.refusedHoursAgo);
+  const talk = { ...newTalk('stranger'), said: ['ask-now'] };
+  const { outcome, obstacle } = askToJoin(draft, id, talk);
+  rememberTalk(draft, id, { ...talk, obstacle }, outcome);
+  if (!draft.acquaintances.some((one) => one.id === id)) draft.acquaintances = [...draft.acquaintances, { id, isNamed: false }];
+  draft.time = time;
+  return outcome !== 'joins';
+}
+
+function promiseAndLose(draft: DraftState, id: ContestantId, target: ContestantId): void {
+  const { playerId, time } = draft;
+  draft.time = time - hoursToTicks(RULES.promisedHoursAgo);
+  takeOn(draft, id);
+  draft.time = time;
+  bring(draft, target, playerIn(draft).position);
+  meetSought(draft, 0, target);
+  // Whoever did it got away.
+  unite(draft, [playerId, target]);
+  const events = kill(draft, target, 'killed');
+  draft.companionNews = [];
+  followGoals(draft, [...events, { type: 'companion', contestantId: playerId, otherId: target, what: 'died', text: '' }]);
 }
 
 function placeStranger(draft: DraftState, id: ContestantId, position: Position, meeting: Meeting): void {

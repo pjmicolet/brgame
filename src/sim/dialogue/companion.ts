@@ -1,3 +1,4 @@
+import { favour, found, report, tellWanted, told } from './goals.ts';
 import type { Tree } from './types.ts';
 
 /** Talking to someone who travels with the player. It is written like stranger.ts: see there. */
@@ -17,9 +18,12 @@ export const COMPANION: Tree = {
         { text: 'Yes? What is it?' },
       ],
       lines: [
+        { id: 'raise-goal', if: { helping: ['open', 'dropped'] }, text: "It's about {yourMissing}.", does: 'raise-goal', to: 'report' },
+        ...tellWanted('').map((line) => ({ ...line, if: { ...line.if, helping: ['none', 'over'] as const } })),
         { id: 'feed-companion', if: { hungry: true, youFood: true }, text: 'Here. Eat something.', does: 'give-food', to: 'stays' },
         { id: 'how-are-you', text: 'How are you holding up?', to: 'holding' },
-        { id: 'what-next', text: 'What do you think we should do?', to: 'advice' },
+        // While the player looks for someone for them, there is no need to ask what they want.
+        { id: 'what-next', if: { helping: ['none', 'over'], wanted: 'no' }, text: 'What do you think we should do?', to: 'advice' },
         { id: 'part-ways', text: 'This is where we part.', to: 'parts' },
         { id: 'keep-going', text: "Never mind. Let's keep going.", to: 'stays' },
       ],
@@ -36,6 +40,8 @@ export const COMPANION: Tree = {
         { text: "I'm tired. But I'm here." },
       ],
       lines: [
+        ...tellWanted('-later'),
+        { id: 'what-now', if: { wanted: ['maybe', 'known'] }, text: 'What do you want to do?', to: 'advice' },
         { id: 'thank-companion', text: "I'm glad you're here.", feels: [{ affection: 6, trust: 3 }, { if: { manner: 'hard' }, affection: 2 }], to: 'stays' },
         { id: 'still-alive', text: "We're still alive. That's something.", feels: [{ affection: 2, trust: 2 }, { if: { manner: 'hard' }, trust: 5 }], to: 'stays' },
         { id: 'pull-together', text: 'Pull yourself together.', feels: [{ affection: -7, fear: 3 }, { if: { manner: 'hard' }, trust: 2 }], to: 'stays' },
@@ -53,15 +59,28 @@ export const COMPANION: Tree = {
         { text: 'Keep our heads down. Let the others find each other first.' },
       ],
       lines: [
-        { id: 'companion-seen', if: { sought: 'seen' }, text: 'I saw a {soughtLooks} in {seenArea}, {seenWhen}.', feels: { affection: 14, trust: 10 }, to: 'stays' },
-        { id: 'companion-heard', if: { sought: 'heard' }, text: 'I heard of a {soughtLooks}. {SeenArea}, {seenWhen}.', feels: { affection: 10, trust: 8 }, to: 'stays' },
+        { id: 'companion-seen', if: { sought: 'seen' }, text: 'I saw a {soughtLooks} in {seenArea}, {seenWhen}.', feels: { affection: 14, trust: 10 }, does: 'tell-sighting', to: 'stays' },
+        { id: 'companion-heard', if: { sought: 'heard' }, text: 'I heard of a {soughtLooks}. {SeenArea}, {seenWhen}.', feels: { affection: 10, trust: 8 }, does: 'tell-sighting', to: 'stays' },
+        {
+          id: 'offer-help',
+          if: { seeking: true, helping: 'none', sought: ['unknown', 'seen', 'heard'] },
+          text: 'Tell me about {soughtHim}. We could look together.',
+          to: 'favour',
+        },
         { id: 'good-to-know', text: "All right. I'm glad you said it.", feels: { affection: 3, trust: 3 }, to: 'stays' },
         { id: 'not-now', text: 'Not now.', feels: { affection: -4 }, to: 'stays' },
       ],
     },
+    favour: favour('stays', 'stays'),
+    report: report('stays'),
+    told: told([], 'stays'),
+    found: found([], 'stays', 'stays'),
     stays: {
       end: 'stays',
       says: [
+        { if: { said: 'name-was-read' }, text: '...No. You heard wrong. ...Give me a minute. Just walk ahead.' },
+        { if: { said: 'take-favour', helping: 'open', name: 'told' }, text: "Thank you. If you see {missingHim} before I do, tell {missingHim} it's {name}." },
+        { if: { said: 'tell-where', found: 'glad' }, text: 'Then I know where I want to go. Come with me? Please.' },
         { if: { said: 'feed-companion' }, text: 'Thank you. ...I mean it.' },
         { if: { said: ['pull-together', 'not-now'] }, text: '...Right.' },
         { if: { said: ['companion-seen', 'companion-heard'], sought: ['seen', 'heard'] }, text: '{SeenArea}? Then we have to look there. Please.' },

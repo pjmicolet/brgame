@@ -6,6 +6,15 @@ export const LIMITS = { says: 110, line: 60, exchanges: 5 } as const;
 
 type Need = { readonly [K in keyof Facts]?: readonly Facts[K][] };
 const SEEKER: readonly Need[] = [{ seeking: [true] }, { guarding: [true] }, { goal: ['protect'] }, { sought: ['seen', 'heard', 'with-you', 'killed'] }];
+const TOLD_WHERE = ['seen', 'heard', 'met', 'glad', 'unwilling', 'killed-someone'] as const;
+/** Lines that bring news to someone can only follow on a goal, and so can the answers to them. */
+const ASKED: readonly Need[] = [
+  { helping: ['open', 'dropped', 'over'] },
+  { missing: ['looking', 'dead', 'found'] },
+  { said: ['tell-killed', 'tell-dead', 'tell-with-me', 'tell-glad', 'tell-unwilling', 'tell-met', 'tell-killed-someone', 'tell-seen', 'tell-heard'] },
+  { said: ['give-up-looking', 'gave-up-looking'] },
+];
+const WANTED: readonly Need[] = [{ wanted: ['maybe', 'known'] }, { found: ['wrong-person', 'glad', 'unwilling'] }];
 const PERSON: readonly Need[] = [{ news: ['killer', 'attacker', 'person'] }];
 
 /** What has to be certain before a gap can be filled: any one of these. */
@@ -21,6 +30,25 @@ const GAPS: Readonly<Record<string, readonly Need[]>> = {
   soughtLooks: SEEKER,
   soughtHe: SEEKER,
   soughtHim: SEEKER,
+  soughtName: SEEKER,
+  lastArea: [{ soughtLast: ['known'] }],
+  lastWhen: [{ soughtLast: ['known'] }],
+  missing: ASKED,
+  yourMissing: ASKED,
+  missingName: ASKED,
+  missingLooks: ASKED,
+  missingHe: ASKED,
+  missingHim: ASKED,
+  missingArea: [{ word: TOLD_WHERE }],
+  missingWhen: [{ word: TOLD_WHERE }],
+  wantedName: [{ wanted: ['maybe', 'known'] }],
+  seekerName: WANTED,
+  seekerHe: WANTED,
+  seekerHim: WANTED,
+  seekerArea: WANTED,
+  seekerWhen: WANTED,
+  targetLooks: [{ searching: [true] }],
+  targetHim: [{ searching: [true] }],
   seenArea: [{ sought: ['seen', 'heard'] }],
   seenWhen: [{ sought: ['seen', 'heard'] }],
   lost: [{ lost: [true] }],

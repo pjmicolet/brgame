@@ -59,6 +59,8 @@ export interface View {
   /** Those they travel with, as long as they are in sight, and whom of them they follow. */
   companions: readonly Companion[];
   leader: ContestantId | null;
+  /** The player leads, and has promised to look for the person they are seeking. */
+  isHelped: boolean;
   /** The room or spot they are searching, if they are in one. */
   scene: Scene | null;
 }
@@ -84,6 +86,7 @@ export function viewOf(state: GameState, id: ContestantId): View {
       isPlayer: companion.mind === null,
     })),
     leader: groupOf(state, id)?.leader ?? null,
+    isHelped: state.goals.some(({ asker, ending }) => asker === id && ending === null),
     scene: visibleScene(state, id),
   };
 }
@@ -106,6 +109,8 @@ export function createMind(character: Character, past: Past, aloneSince: Ticks):
     clash: null,
     keptAwayFor: null,
     askedAt: null,
+    askedPlayerAt: null,
+    waiting: null,
     newsDay: 1,
     looked: [],
     route: '',
@@ -353,6 +358,11 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
   }
 
   // Nothing pressing, so there is time for what they are here for.
+  if (mind.waiting) {
+    const stay = sought !== null && companions.length === 0 && time < mind.waiting.until ? waitAround(mind.waiting.position) : null;
+    if (stay) return stay;
+    mind.waiting = null;
+  }
   if (goal.kind === 'refuse') return hide();
   if (sought !== null) {
     const search = lookElsewhere();
@@ -415,6 +425,14 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
     const index = randomIndex(reach, isNew);
     if (index < 0) mind.looked = [];
     return walkTo(reach, index);
+  }
+
+  /** Stay near a place, or go back to it. Null if there is no way, or it is about to close. */
+  function waitAround(place: Position): Decision | null {
+    if (isClosing(place)) return null;
+    if (distance(me.position, place) <= CONFIG.goals.waitSteps) return act(REST);
+    const reach = lookAround(CONFIG.npc.wanderSteps.max);
+    return walkTo(reach, nearest(reach, (tile) => distance(tile, place) <= CONFIG.goals.waitSteps));
   }
 
   function whyAvoid(id: ContestantId): Reason[] {
@@ -581,7 +599,7 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
 
   /** What they would rather be doing than move on with the leader. */
   function objection(): Clash | null {
-    if (sought !== null) return 'wanted-to-look';
+    if (sought !== null) return view.isHelped ? null : 'wanted-to-look';
     if (goal.kind === 'refuse' && !mustLeave) return 'wanted-to-hide';
     return food === 0 && hasWork(me.position) ? 'wanted-to-search' : null;
   }

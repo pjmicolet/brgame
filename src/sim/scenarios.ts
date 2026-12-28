@@ -16,7 +16,7 @@ import {
   standOutside,
   type Meeting,
 } from './staging.ts';
-import { mannerOf } from './facts.ts';
+import { insistenceWith, mannerOf } from './facts.ts';
 import { copyState, takeTurn } from './step.ts';
 import type { Action, Contestant, DraftState, GameState, Traits } from './types.ts';
 import { bestWeapon, weighAttacking } from './violence.ts';
@@ -57,6 +57,18 @@ const AGGRESSIVE = [5, 30, 60, 90].flatMap((generous) =>
     goal: { kind: 'survive', target: null },
   }) as const),
 );
+
+/** Hard, but ready to talk. */
+const TOUGH: Meeting['characters'] = [
+  { traits: { loyal: 55, generous: 50, bold: 75, calm: 60, trusting: 42, honest: 70 }, value: 'own-life', goal: { kind: 'truth', target: null } },
+  { traits: { loyal: 55, generous: 60, bold: 60, calm: 70, trusting: 44, honest: 75 }, value: 'family', goal: { kind: 'truth', target: null } },
+  { traits: { loyal: 55, generous: 70, bold: 50, calm: 80, trusting: 44, honest: 80 }, value: 'fairness', goal: { kind: 'company', target: null } },
+];
+/** They talk to strangers, but would rather go their own way. */
+const RESERVED: Meeting['characters'] = [
+  { traits: { loyal: 50, generous: 50, bold: 45, calm: 75, trusting: 50, honest: 70 }, value: 'own-life', goal: { kind: 'truth', target: null } },
+  { traits: { loyal: 50, generous: 65, bold: 40, calm: 85, trusting: 60, honest: 70 }, value: 'no-killing', goal: { kind: 'truth', target: null } },
+];
 
 const attacks = (state: GameState, stranger: Npc, player: Contestant): boolean =>
   weighAttacking(state, stranger, player).isYes;
@@ -102,6 +114,21 @@ const talk = (label: string, manner: Manner, characters: Meeting['characters'], 
   }),
   needs,
   then: (state) => act(state, { type: 'talk' }),
+});
+
+/** Someone who is looking for a person they know. */
+const seeker = (label: string, meeting: Pick<Meeting, 'seeks'> & Partial<Meeting>): Scenario => ({
+  ...encounter(label, RULES.dayHours, {
+    healthPercent: 100,
+    suits: (state, stranger) => isPeaceful(state, stranger) && talks(state, stranger),
+    characters: [
+      { traits: { ...TRUSTING, loyal: 90 }, value: 'family', goal: { kind: 'company', target: null } },
+      { traits: { ...TRUSTING, loyal: 90 }, value: 'no-killing', goal: { kind: 'company', target: null } },
+    ],
+    isRight: isFaceOff,
+    ...meeting,
+  }),
+  needs: 3,
 });
 
 const act = (state: GameState, action: Action): GameState => {
@@ -192,6 +219,31 @@ const ALL = {
     },
     RULES.asleepHours - RULES.sleptHours,
   ),
+  'meet-seeker': seeker('Meet: looking for someone', { seeks: RULES.soughtFar }),
+  'meet-refused': encounter('Meet: said no a while ago', RULES.dayHours, {
+    healthPercent: 100,
+    hasRefused: true,
+    suits: (state, stranger) =>
+      isPeaceful(state, stranger) && talks(state, stranger) && insistenceWith(state, stranger.id).isInsisting,
+    characters: [...RESERVED, ...TOUGH],
+    isRight: isFaceOff,
+  }),
+  'meet-with-news': seeker('Meet: with bad news', { seeks: null }),
+  'with-seeker': {
+    ...seeker('Companion on a search', {
+      seeks: RULES.soughtNear,
+      suits: (state, stranger) =>
+        isPeaceful(state, stranger) &&
+        talks(state, stranger) &&
+        // Taking an interest in whom they look for makes up for the rest.
+        weighAsking(state, stranger, newTalk('stranger')).score >= RULES.nearlyJoins,
+    }),
+    then: (state) =>
+      ['just-talk', 'ask-goal', 'offer-help', 'take-favour', 'look-together'].reduce(
+        (now, line) => act(now, { type: 'say', line }),
+        act(state, { type: 'talk' }),
+      ),
+  },
   'talk-frightened': talk('Talk: frightened', 'frightened', [
     { traits: { loyal: 60, generous: 55, bold: 25, calm: 25, trusting: 70, honest: 60 }, value: 'no-killing', goal: { kind: 'home', target: null } },
     { traits: { loyal: 60, generous: 55, bold: 30, calm: 40, trusting: 90, honest: 60 }, value: 'no-killing', goal: { kind: 'company', target: null } },
@@ -200,11 +252,7 @@ const ALL = {
     { traits: { ...TRUSTING, trusting: 80 }, value: 'fairness', goal: { kind: 'company', target: null } },
   ]),
   // Those further down are less likely to attack, or more likely to talk.
-  'talk-hard': talk('Talk: hard', 'hard', [
-    { traits: { loyal: 55, generous: 50, bold: 75, calm: 60, trusting: 42, honest: 70 }, value: 'own-life', goal: { kind: 'truth', target: null } },
-    { traits: { loyal: 55, generous: 60, bold: 60, calm: 70, trusting: 44, honest: 75 }, value: 'family', goal: { kind: 'truth', target: null } },
-    { traits: { loyal: 55, generous: 70, bold: 50, calm: 80, trusting: 44, honest: 80 }, value: 'fairness', goal: { kind: 'company', target: null } },
-  ]),
+  'talk-hard': talk('Talk: hard', 'hard', TOUGH),
   'talk-grieving': talk(
     'Talk: grieving',
     'grieving',

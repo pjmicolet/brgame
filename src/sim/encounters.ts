@@ -1,12 +1,13 @@
 import { interrupt } from './actions.ts';
-import { askToJoin, effectOf, lineFor, moveFeelings, newTalk, nodeOf, treeOf, weighEnough } from './conversation.ts';
-import { fill, word } from './facts.ts';
+import { askToJoin, effectOf, insist, lineFor, moveFeelings, newTalk, nodeOf, rememberTalk, treeOf, weighEnough } from './conversation.ts';
+import { fill, insistenceWith, knowledgeOf, word } from './facts.ts';
 import { hoursToTicks } from './clock.ts';
 import { isAlive, isStarving } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { appearanceOf } from './encounter-view.ts';
 import { foodOf, fromFeelings, fromPressure, isAsleep, npcOf, readiness, type Npc } from './factors.ts';
 import { concludeFight, handOver, moveItem, opponentOf, startFight, takeFightTurn, takeNpcTurn, type Move, type Turn } from './fight.ts';
+import { actOnGoal, pointTo } from './goals.ts';
 import { getAway, startActivity } from './getaway.ts';
 import { areCompanions, companionsInSight, record } from './groups.ts';
 import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
@@ -14,7 +15,8 @@ import { isVisibleTo } from './knowledge.ts';
 import { undergo } from './lives.ts';
 import { canSee, notices, type Showing } from './noticing.ts';
 import { impress, keepAway, kinAmong, leave, weighJoining, weighSharing } from './social.ts';
-import type { Line } from './dialogue/types.ts';
+import { goalToAskAbout } from './player-goals.ts';
+import type { GoalDeed, Line } from './dialogue/types.ts';
 import { isAtBase, weighAttacking } from './violence.ts';
 import type {
   Contestant,
@@ -30,6 +32,7 @@ import type {
   Fight,
   GameEvent,
   GameState,
+  PlayerGoal,
   Question,
   Reason,
   Talk,
@@ -443,20 +446,80 @@ export function say(draft: DraftState, lineId: string): GameEvent[] {
   const happened: GameEvent[] = [];
   if (line.does === 'give-food') {
     happened.push(giveFood(draft, otherId));
+  } else if (line.does === 'ask-missing') {
+    happened.push(askMissing(draft, npcOf(draft, otherId) as Npc));
+  } else if (line.does !== undefined && isGoalDeed(line.does)) {
+    // They take in a death once they have answered.
+    if (line.does === 'tell-sighting') {
+      tellSighting(draft, otherId, line.id);
+    } else if (line.does !== 'tell-death') {
+      const { goal, events } = actOnGoal(draft, otherId, line.does);
+      change(draft, { talk: { ...(draft.encounter as Encounter & { talk: Talk }).talk, goal } });
+      happened.push(...events);
+    }
   } else if (line.does) {
     change(draft, { asked: [...asked, line.does] });
     happened.push(tell(draft, otherId, answer(draft, npcOf(draft, otherId) as Npc, line.does)));
   }
 
   const heard = (draft.encounter as Encounter & { talk: Talk }).talk;
-  const { node, obstacle, finish } = react(draft, line, by, heard);
-  const talk = { ...heard, node, obstacle };
+  const { finish, ...reaction } = react(draft, line, by, heard);
+  const talk = { ...heard, ...reaction };
   change(draft, { talk });
   const reply = word(nodeOf(talk).says, draft, otherId, talk);
+  if (line.does === 'tell-death') hearOfDeath(draft, otherId);
   return [tell(draft, otherId, { type: 'said', line: line.id, text, reply }), ...happened, ...(finish?.() ?? [])];
 }
 
-interface Reaction extends Pick<Talk, 'node' | 'obstacle'> {
+const isGoalDeed = (deed: NonNullable<Line['does']>): deed is GoalDeed => deed !== 'ask-name' && deed !== 'ask-seen' && deed !== 'give-food';
+
+/** The player has told them that the person they are seeking is dead. */
+function hearOfDeath(draft: DraftState, id: ContestantId): void {
+  const { target } = (npcOf(draft, id) as Npc).mind.goal;
+  if (target === null) return;
+  undergo(draft, id, 'death', target);
+}
+
+/** Whether they have seen anyone who fits the description that the player was given. */
+function askMissing(draft: DraftState, me: Npc): GameEvent {
+  const player = playerIn(draft);
+  const { told, ruledOut } = goalToAskAbout(draft, me.id) as PlayerGoal;
+  const verdict = weighAnswering(me, player, 'seen', draft.time);
+  if (!verdict.isYes) {
+    record(draft, me.id, 'kept-quiet', [player.id], verdict.reasons);
+    learn(draft, 'refused');
+    return tell(draft, me.id, { type: 'would-not-say', question: 'ask-seen' });
+  }
+  const fits = (id: ContestantId): boolean => {
+    const { sex, apparentAge } = appearanceOf(draft.contestants[id] as Contestant);
+    return id !== player.id && !ruledOut.includes(id) && sex === told.sex && apparentAge === told.apparentAge;
+  };
+  const otherOf = ([a, b]: readonly [ContestantId, ContestantId]) => (a === me.id ? b : a);
+  const companion = companionsInSight(draft, me.id).find(({ id }) => fits(id));
+  const contact = draft.contacts.findLast(
+    ({ between, noticedBy, position }) => noticedBy.includes(me.id) && fits(otherOf(between)) && !isAtBase(draft, position),
+  );
+  const seen = companion
+    ? { who: companion.id, position: companion.position, time: draft.time }
+    : contact && { who: otherOf(contact.between), position: contact.position, time: contact.time };
+  if (seen) draft.heard = [...draft.heard, { ...seen, from: me.id }];
+  const news: Testimony = seen ? { kind: 'person', ...appearanceOf(draft.contestants[seen.who] as Contestant), position: seen.position, time: seen.time } : { kind: 'nothing' };
+  learn(draft, news);
+  return tell(draft, me.id, { type: 'told-seen', seen: news });
+}
+
+/** The player has told them where the person they are seeking is or was. */
+function tellSighting(draft: DraftState, id: ContestantId, line: string): void {
+  const { target } = (npcOf(draft, id) as Npc).mind.goal;
+  const known = target === null ? null : knowledgeOf(draft, target);
+  // The same news a second time is no news.
+  if (target === null || !known || draft.talks.some((one) => one.with === id && one.said.includes(line))) return;
+  const news = { seen: 'seen', heard: 'heard', 'with-you': 'with-you', killed: 'killed' } as const;
+  record(draft, draft.playerId, 'brought-word', [id, target], [], { news: news[known.how] });
+  pointTo(draft, id, known.position);
+}
+
+interface Reaction extends Pick<Talk, 'node' | 'obstacle' | 'insisted'>, Partial<Pick<Talk, 'moved'>> {
   /** What is left to do once they have answered, if that was the end of it. */
   finish: (() => GameEvent[]) | null;
 }
@@ -464,12 +527,20 @@ interface Reaction extends Pick<Talk, 'node' | 'obstacle'> {
 /** Where a line leads, now that it has been said. */
 function react(draft: DraftState, { to }: Line, by: Feeling, talk: Talk): Reaction {
   const { other } = draft.encounter as Encounter;
+  if (typeof to !== 'string') return askAlong(draft, to, talk);
   const enough = weighEnough(draft, npcOf(draft, other) as Npc, talk, by);
   if (enough) {
     const { outcome, reasons } = enough;
     return { node: treeOf(talk)[outcome] as string, obstacle: null, finish: () => finishTalk(draft, outcome, reasons) };
   }
-  if (typeof to !== 'string') {
+  const next = nodeOf({ ...talk, node: to });
+  return { node: to, obstacle: null, finish: 'end' in next ? () => finishTalk(draft, next.end) : null };
+}
+
+/** The player has asked them to come along, for the first time in a while or not. */
+function askAlong(draft: DraftState, to: Exclude<Line['to'], string>, talk: Talk): Reaction {
+  const { other } = draft.encounter as Encounter;
+  if (!insistenceWith(draft, other).isInsisting) {
     const { outcome, obstacle, join } = askToJoin(draft, other, talk);
     const finish = () => {
       join?.();
@@ -477,16 +548,22 @@ function react(draft: DraftState, { to }: Line, by: Feeling, talk: Talk): Reacti
     };
     return { node: to[outcome], obstacle, finish };
   }
-  const next = nodeOf({ ...talk, node: to });
-  return { node: to, obstacle: null, finish: 'end' in next ? () => finishTalk(draft, next.end) : null };
+  const { outcome, obstacle, join, insisted, by, reasons } = insist(draft, other, talk);
+  const { affection, trust, fear } = talk.moved;
+  const moved = { affection: affection + by.affection, trust: trust + by.trust, fear: fear + by.fear };
+  const node = outcome === 'joins' || outcome === 'refuses' ? to[outcome] : (treeOf(talk)[outcome] as string);
+  const finish = () => {
+    join?.();
+    return finishTalk(draft, outcome, reasons);
+  };
+  return { node, obstacle, moved, insisted, finish };
 }
 
 /** The end of a conversation. Someone who was asked to join has recorded their reasons already. */
 function finishTalk(draft: DraftState, outcome: TalkOutcome, reasons: readonly Reason[] = []): GameEvent[] {
   const { other, talk } = draft.encounter as Encounter & { talk: Talk };
   const { playerId } = draft;
-  const { said, moved } = talk;
-  draft.talks = [...draft.talks, { with: other, time: draft.time, outcome, said, moved }];
+  rememberTalk(draft, other, talk, outcome);
   const over = tell(draft, other, { type: 'talk-over', outcome });
   switch (outcome) {
     case 'attacks':

@@ -2,6 +2,8 @@ import { perception } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { distance, terrainAt } from './map.ts';
 import { buildingOf } from './places.ts';
+import { areCompanions } from './groups.ts';
+import { couldBe } from './player-goals.ts';
 import { nextInt } from './rng.ts';
 import type { Action, Contestant, DraftState, GameState } from './types.ts';
 
@@ -43,12 +45,24 @@ const SHOWS: Partial<Record<Action['type'], Showing>> = {
 export const showing = ({ activity }: Contestant): Showing =>
   (activity && SHOWS[activity.action.type]) ?? 'resting';
 
+/** The player, and whoever they help and travel with, keep an eye out for the person they look for. */
+function lookoutPercent(state: GameState, { id }: Contestant, other: Contestant): number {
+  const isLookedFor = state.goals.some(
+    (goal) =>
+      goal.ending === null &&
+      (id === state.playerId
+        ? couldBe(state, goal, other.id)
+        : id === goal.asker && goal.target === other.id && areCompanions(state, id, state.playerId)),
+  );
+  return isLookedFor ? CONFIG.goals.lookoutPercent : 100;
+}
+
 export function notices(draft: DraftState, observer: Contestant, other: Contestant, seen: Showing): boolean {
   if (observer.activity?.action.type === 'sleep') return false;
   const { noticePercent, mostPercent, conspicuousPercent, openPercent } = CONFIG.contact;
   const terrain = terrainAt(draft.map, other.position);
   const open = buildingOf(draft, other) !== null ? openPercent.room : openPercent[terrain];
   const odds =
-    (noticePercent * perception(observer, draft.time) * conspicuousPercent[seen] * open) / 1_000_000;
+    (noticePercent * perception(observer, draft.time) * conspicuousPercent[seen] * open * lookoutPercent(draft, observer, other)) / 100_000_000;
   return nextInt(draft.rng, 10_000) < 100 * Math.min(mostPercent, odds);
 }

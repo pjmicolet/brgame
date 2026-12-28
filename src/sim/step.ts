@@ -4,6 +4,7 @@ import { hasDeparted, isAlive, isExhausted, nextHungerLoss } from './condition.t
 import { updateContacts } from './contacts.ts';
 import { finishWatching, respond, say, talkToCompanion } from './encounters.ts';
 import { tellCompanionNews } from './companions.ts';
+import { dropGoal, followGoals } from './goals.ts';
 import { decide, viewOf } from './npc.ts';
 import { recordHiding } from './lives.ts';
 import { breakDawn, endIfDecided, killIfInZone, starve } from './run.ts';
@@ -42,7 +43,12 @@ export function step(state: GameState, action: Action): StepResult {
   const events = [...result.events, ...rest.events].filter(
     (event) => !('contestantId' in event) || event.contestantId === state.playerId,
   );
-  return { ok: true, state: rest.state, events };
+  if (rest.state.goals.length === 0) return { ok: true, state: rest.state, events };
+  const draft = copyState(rest.state);
+  events.push(...followGoals(draft, events));
+  // Someone may have gone with the person they were looking for.
+  events.push(...tellCompanionNews(draft));
+  return { ok: true, state: draft, events };
 }
 
 /** Take one contestant's action. The player and NPCs both go through the same checks and costs. */
@@ -97,13 +103,15 @@ function act(
   const actor = draft.contestants[id];
   const reason = checkTurn(draft, actor, action);
   if (reason !== null || actor === undefined) return reason ?? 'unknown-contestant';
-  if (action.type === 'say' || action.type === 'talk-to' || isEncounterAction(action)) {
+  if (action.type === 'say' || action.type === 'talk-to' || action.type === 'drop-goal' || isEncounterAction(action)) {
     const happened =
       action.type === 'say'
         ? say(draft, action.line)
         : action.type === 'talk-to'
           ? talkToCompanion(draft, action.companion)
-          : respond(draft, action);
+          : action.type === 'drop-goal'
+            ? dropGoal(draft, action.goalId)
+            : respond(draft, action);
     events.push(...happened, ...endIfDecided(draft, happened));
     advanceClock(draft, events);
     return null;

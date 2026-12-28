@@ -38,6 +38,7 @@ export const HAPPENINGS = {
     { text: '{Who} stops. "This isn\'t working. I want you to know that."' },
   ],
   parted: [
+    { if: { about: 'someone' }, text: '"I found who I needed. I\'m going along. Thank you for everything."' },
     { if: { manner: 'hard' }, text: '"This is as far as I go." {Who} turns and walks off.' },
     { text: '"I\'m sorry. I have to go on alone." {Who} turns and leaves.' },
   ],

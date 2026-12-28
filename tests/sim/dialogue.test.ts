@@ -3,6 +3,7 @@ import { CONFIG } from '../../src/sim/index.ts';
 import { linesThatApply } from '../../src/sim/conversation.ts';
 import { checkText, checkTree, LIMITS } from '../../src/sim/dialogue/check.ts';
 import { COMPANION } from '../../src/sim/dialogue/companion.ts';
+import { GOAL_TEXTS } from '../../src/sim/dialogue/goals.ts';
 import { CLEAR_HINTS, HAPPENINGS, NO_HINT, VAGUE_HINTS } from '../../src/sim/dialogue/remarks.ts';
 import { STRANGER } from '../../src/sim/dialogue/stranger.ts';
 import type { Facts, Manner, Node, Says, Tree } from '../../src/sim/dialogue/types.ts';
@@ -40,7 +41,20 @@ const VALUES: { readonly [K in keyof Facts]: readonly Facts[K][] } = {
   name: ['unknown', 'told', 'refused'],
   news: ['none', 'refused', 'killer', 'attacker', 'person', 'searched-building', 'hidden-place', 'nothing'],
   sought: ['unknown', 'seen', 'heard', 'with-you', 'killed'],
-  askable: [true, false],
+  soughtDead: [true, false],
+  soughtLast: ['known', 'unknown'],
+  helping: ['none', 'open', 'dropped', 'over'],
+  missing: ['none', 'looking', 'dead', 'found'],
+  word: ['nothing', 'seen', 'heard', 'killed-someone', 'met', 'glad', 'unwilling', 'with-you', 'dead', 'killed'],
+  reaction: ['none', 'well', 'badly'],
+  waiting: [true, false],
+  wanted: ['no', 'maybe', 'known'],
+  found: ['none', 'wrong-person', 'glad', 'unwilling'],
+  reunited: ['no', 'glad', 'unwilling'],
+  searching: [true, false],
+  insisting: [true, false],
+  warned: [true, false],
+  insisted: ['no', 'warned', 'again', 'gave-in'],
   obstacle: ['none', 'no-room', 'their-companion', 'your-companion'],
   youArmed: [true, false],
   youFood: [true, false],
@@ -49,7 +63,7 @@ const VALUES: { readonly [K in keyof Facts]: readonly Facts[K][] } = {
   youKilled: ['nobody', 'attackers', 'others'],
   content: [true, false],
   leaving: [true, false],
-  about: ['none', 'food', 'unequal', 'days', 'slow', 'other'],
+  about: ['none', 'food', 'unequal', 'days', 'slow', 'someone', 'other'],
 };
 const rng = createRng(1, 50);
 /** Someone at random. As in the game, only someone who seeks a person has a goal to match. */
@@ -73,6 +87,7 @@ describe('the dialogue as written', () => {
 
   it('has something to say outside of conversations as well', () => {
     const all: (readonly Says[])[] = [...Object.values(CLEAR_HINTS), ...Object.values(VAGUE_HINTS), [{ text: NO_HINT }], ...Object.values(HAPPENINGS)];
+    expect(Object.values(GOAL_TEXTS).flatMap((text) => checkText(text.replace(/\{\w+\}/g, ''), undefined, LIMITS.says))).toEqual([]);
     for (const says of all) {
       expect(says.some((one) => one.if === undefined)).toBe(true);
       expect(says.flatMap(({ text, if: when }) => checkText(text, when, LIMITS.says))).toEqual([]);
@@ -99,12 +114,12 @@ describe('the dialogue as written', () => {
     }
   });
 
-  it('lets the player ask from the start, unless they were turned down lately, and always shows it', () => {
+  it('lets the player ask at any time, and always shows it', () => {
     for (const facts of PEOPLE) {
       for (const name of ['opening', 'know', 'decide']) {
         const { lines } = STRANGER.nodes[name] as Extract<Node, { lines: unknown }>;
         const shown = linesThatApply(lines, facts).slice(0, CONFIG.encounters.conversation.mostLines);
-        expect(shown.some(({ to }) => typeof to !== 'string'), name).toBe(facts.askable);
+        expect(shown.some(({ to }) => typeof to !== 'string'), name).toBe(true);
       }
     }
   });
@@ -116,7 +131,7 @@ describe('the dialogue as written', () => {
 
   it('sounds different for each kind of person, at every turn', () => {
     const manners: Manner[] = ['frightened', 'friendly', 'hard', 'grieving'];
-    const base = anyone({ day: 1, night: false, met: false, hungry: false, company: false, seeking: false, said: '', health: 'unhurt', goal: 'truth', obstacle: 'none' });
+    const base = anyone({ day: 1, night: false, met: false, hungry: false, company: false, seeking: false, helping: 'none', missing: 'none', found: 'none', wanted: 'no', reunited: 'no', warned: false, insisted: 'no', said: '', health: 'unhurt', goal: 'truth', obstacle: 'none' });
     for (const name of ['opening', 'know', 'question', 'not-yet', 'refuses', 'joins', 'leaves', 'attacks', 'parted']) {
       const { says } = STRANGER.nodes[name] as Node;
       const texts = manners.map((manner) => spoken(says, { ...base, manner }));

@@ -6,6 +6,7 @@ Everything people say in a conversation is data. Changing it needs no code.
 |---|---|
 | `src/sim/dialogue/stranger.ts` | Talking to someone who is not with the player |
 | `src/sim/dialogue/companion.ts` | Talking to someone who travels with the player |
+| `src/sim/dialogue/goals.ts` | Looking for someone for somebody else: the parts shared by both trees, and the texts of the list of goals |
 | `src/sim/dialogue/remarks.ts` | Hints about how they are taking it, and what companions do |
 | `src/sim/dialogue/types.ts` | Every condition there is, with its values |
 
@@ -31,7 +32,7 @@ know: {
 - **`lines`**: the first four that apply are shown, so put the most important first. At least two should always apply.
   At most 60 characters.
 - **`to`**: the next node. A line that asks them to join has a node for each answer: `to: JOIN`.
-  It is hidden for some hours after they said no. The rules decide the answer, not the text.
+  One must always be shown, also after they said no. The rules decide the answer, not the text.
 - An ending has `end` instead of `lines`. Every path must end within five lines, and can't go round in circles.
 
 ## Conditions
@@ -43,7 +44,11 @@ All parts of an `if` must hold. A list means any of them: `manner: ['hard', 'pla
 - `said`: the id of the line the player just said. Use it to have them react.
 - `goal`, `value`, `outlook`, `likes`, `trusts`, `fears`, `health`, `hungry`, `company`, `seeking`, `guarding`, `lost`, `day`, `night`.
 - `met`, `last` (how the last conversation ended), `watched`.
+- `insisting` (they said no not long ago, and nothing has changed), `warned` (they told the player to stop asking) and
+  `insisted` (how they take it, right after the player asked: `warned`, `again` or `gave-in`).
 - `youArmed`, `youFood`, `youAlone`, `youHurt`, `youKilled`, `sought` (what the player knows of the person they seek).
+- When the player looks for someone for somebody else: `helping`, `missing`, `word`, `reaction` and `waiting` for the one
+  who asked, `wanted` and `found` for the one who is sought, `searching` for anyone, `reunited` for both afterwards.
 
 ## What a line does
 
@@ -54,7 +59,8 @@ All parts of an `if` must hold. A list means any of them: `manner: ['hard', 'pla
 - After a line with points below zero in all, they may leave or attack, depending on who they are.
 - How much it all counts is in `CONFIG.encounters.conversation`.
 
-`does` makes something happen as well: `ask-name`, `ask-seen` or `give-food`.
+`does` makes something happen as well, such as `ask-name`, `ask-seen` or `give-food`. All of them are in `types.ts`
+(`Line.does` and `GoalDeed`).
 
 ## Gaps
 

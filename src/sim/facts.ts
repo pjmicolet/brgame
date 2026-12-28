@@ -5,16 +5,19 @@ import type { Facts, Level, Manner, Says, When } from './dialogue/types.ts';
 import { appearanceOf, conditionOf } from './encounter-view.ts';
 import { foodOf, isHungry, npcOf, type Npc } from './factors.ts';
 import { feelingToward } from './feelings.ts';
-import { areCompanions, companionsInSight, companionsOf } from './groups.ts';
+import { areCompanions, companionsInSight, companionsOf, partyOf } from './groups.ts';
 import { distance, quadrantAt } from './map.ts';
+import { goalAbout, goalFrom, goalToAskAbout, answerOf, isKnown, isReadOut, lastSeenBy, newsOf } from './player-goals.ts';
 import { isBelievedAlive, recentDeath, weighStaying } from './social.ts';
 import type {
   Contestant,
   ContestantId,
   GameState,
+  PlayerGoal,
   Position,
   Reason,
   Talk,
+  TalkRecord,
   Ticks,
   Trait,
 } from './types.ts';
@@ -80,23 +83,106 @@ export function killsOf({ fights, playerId }: GameState): Facts['youKilled'] {
   return won.every(({ between: [attacker] }) => attacker !== playerId) ? 'attackers' : 'others';
 }
 
+/** What the goals that the player has taken on have to do with this person. */
+function goalFactsOf(
+  state: GameState,
+  me: Npc,
+  sought: Contestant | null,
+  talk: Talk | null,
+): Pick<Facts, 'soughtDead' | 'soughtLast' | 'helping' | 'missing' | 'word' | 'reaction' | 'waiting' | 'wanted' | 'found' | 'reunited' | 'searching'> {
+  const mine = goalFrom(state, me.id, talk);
+  const about = goalAbout(state, me.id, talk);
+  const isTold = about !== null && (about.ruledOut.includes(me.id) || answerOf(about) !== null);
+  return {
+    soughtDead: sought !== null && isReadOut(sought.death, state.time),
+    soughtLast: sought && lastPlaceOf(state, me, sought.id) ? 'known' : 'unknown',
+    helping: mine ? helpingWith(mine) : 'none',
+    missing: mine ? whatBecameOf(state, me, mine.target) : 'none',
+    word: mine?.ending === null ? newsOf(state, mine).news : 'nothing',
+    reaction: mine?.ending?.reaction ?? 'none',
+    waiting: me.mind.waiting !== null,
+    wanted: !about || isTold ? 'no' : isKnown(state, about) ? 'known' : 'maybe',
+    found: !about || !isTold ? 'none' : about.ruledOut.includes(me.id) ? 'wrong-person' : (answerOf(about) ?? 'none'),
+    reunited: reunionOf(state, me.id),
+    searching: goalToAskAbout(state, me.id) !== null,
+  };
+}
+
+function reunionOf(state: GameState, id: ContestantId): Facts['reunited'] {
+  const goal = state.goals.findLast(({ ending, asker, target }) => ending?.how === 'reunited' && (asker === id || target === id));
+  if (!goal) return 'no';
+  return goal.target === id && answerOf(goal) === 'unwilling' ? 'unwilling' : 'glad';
+}
+
+function helpingWith({ ending }: PlayerGoal): Facts['helping'] {
+  if (!ending) return 'open';
+  return ending.status === 'dropped' && ending.reaction === null ? 'dropped' : 'over';
+}
+
+/** What the one who asked knows of the person themselves. */
+export function whatBecameOf(state: GameState, me: Npc, target: ContestantId): 'looking' | 'dead' | 'found' {
+  if (!isBelievedAlive(me.mind, target)) return 'dead';
+  return areCompanions(state, me.id, target) ? 'found' : 'looking';
+}
+
+export const lastPlaceOf = (state: GameState, me: Npc, target: ContestantId) =>
+  lastSeenBy(state, me.id, target, (at) => isAtBase(state, at));
+
 const aboutOf = (reason: Reason | null): Facts['about'] => {
   if (reason === null) return 'none';
   if (reason.type === 'need') return 'food';
   if (reason.type === 'situation' && reason.situation === 'has-more-food') return 'unequal';
   if (reason.type === 'situation' && reason.situation === 'days-running-out') return 'days';
+  if (reason.type === 'situation' && (reason.situation === 'looked-for' || reason.situation === 'familiar-face')) return 'someone';
   return reason.type === 'situation' && reason.situation === 'slowed-down' ? 'slow' : 'other';
 };
 
-/** The last time they turned the player down, if any. */
-export const lastAnswer = ({ talks }: GameState, id: ContestantId) =>
-  talks.findLast((one) => one.with === id && (one.outcome === 'not-yet' || one.outcome === 'refuses'));
-
-function isAskable(state: GameState, id: ContestantId): boolean {
-  const last = lastAnswer(state, id);
-  const hours = last ? RULES.askAgainHours[last.outcome as 'not-yet' | 'refuses'] : 0;
-  return !last || state.time - last.time >= hoursToTicks(hours);
+/**
+ * Whether asking them to join now would be insisting, and whether they have told the player to stop.
+ * A fair wait makes it an ordinary question again, and so does a real change.
+ */
+export function insistenceWith(state: GameState, id: ContestantId): { isInsisting: boolean; isWarned: boolean } {
+  const fresh = { isInsisting: false, isWarned: false };
+  const answers = state.talks.filter((one) => one.with === id && (one.then !== undefined || one.outcome === 'joins'));
+  const last = answers.at(-1);
+  if (!last?.then) return fresh;
+  // However often they were asked since, what counts is what they said to a fair question.
+  const first = answers.findLast(({ insisted }) => insisted === undefined);
+  const hours = RULES.askAgainHours[first?.outcome === 'not-yet' ? 'not-yet' : 'refuses'];
+  if (state.time - last.time >= hoursToTicks(hours) || hasChangedSince(state, id, last)) return fresh;
+  return { isInsisting: true, isWarned: last.insisted !== undefined };
 }
+
+/** The player has done something for them since they said no, or they are clearly worse off. */
+function hasChangedSince(state: GameState, id: ContestantId, { then, time }: TalkRecord): boolean {
+  const { history, playerId } = state;
+  const answer = history.findLastIndex(
+    ({ who, type, with: others }) => who === id && (type === 'refused' || type === 'put-off') && others.includes(playerId),
+  );
+  const isHelped = history.slice(answer + 1).some(({ who, type, with: [first, ...rest], news }) => {
+    if (who === playerId) return first === id && HELP.has(type) && news !== 'killed' && news !== 'killed-someone';
+    return who === id && (type === 'glad-to-be-sought' || type === 'found-each-other') && rest.includes(playerId);
+  });
+  const me = npcOf(state, id) as Npc;
+  if (isHelped || !then) return true;
+  return (
+    CONDITIONS.indexOf(conditionOf(me)) > CONDITIONS.indexOf(then.condition) ||
+    (isGoingHungry(me, state.time) && !then.isHungry) ||
+    me.mind.memories.some((memory) => memory.kind === 'death' && memory.time > time) ||
+    (then.crowd !== null && crowdOf(state, id) < then.crowd)
+  );
+}
+
+const HELP: ReadonlySet<string> = new Set(['shared-food', 'gave-last-food', 'promised-to-look', 'brought-word']);
+const CONDITIONS = ['unhurt', 'hurt', 'badly-hurt', 'barely-standing'] as const;
+const isGoingHungry = (me: Npc, now: Ticks): boolean => foodOf(me) === 0 && isHungry(me, now);
+const crowdOf = (state: GameState, id: ContestantId): number => partyOf(state, id).length + partyOf(state, state.playerId).length;
+
+/** How they are as they turn the player down. */
+export const stateOf = (state: GameState, id: ContestantId, isUpToOthers: boolean): NonNullable<TalkRecord['then']> => {
+  const me = npcOf(state, id) as Npc;
+  return { condition: conditionOf(me), isHungry: isGoingHungry(me, state.time), crowd: isUpToOthers ? crowdOf(state, id) : null };
+};
 
 /** Everything about someone and the player that dialogue can depend on. */
 export function factsOf(state: GameState, id: ContestantId, talk: Talk | null, reason: Reason | null = null): Facts {
@@ -115,6 +201,7 @@ export function factsOf(state: GameState, id: ContestantId, talk: Talk | null, r
   const news = talk?.news ?? null;
   const companions = companionsOf(state, id).filter((one) => one.id !== playerId);
   const isCompanion = areCompanions(state, id, playerId);
+  const { isInsisting, isWarned } = insistenceWith(state, id);
   return {
     ...levels,
     manner: mannerOf(me, time),
@@ -125,7 +212,7 @@ export function factsOf(state: GameState, id: ContestantId, talk: Talk | null, r
     trusts: levelOf(feelings.trust, RULES.feelings.trust),
     fears: levelOf(feelings.fear, RULES.feelings.fear),
     health: conditionOf(me),
-    hungry: foodOf(me) === 0 && isHungry(me, time),
+    hungry: isGoingHungry(me, time),
     killed: state.contestants.some(({ death }) => death?.by === id),
     company: companions.some((one) => distance(one.position, me.position) <= CONFIG.encounters.companionRange),
     seeking: sought !== null,
@@ -141,7 +228,10 @@ export function factsOf(state: GameState, id: ContestantId, talk: Talk | null, r
     name: known?.isNamed ? 'told' : isHere && encounter.asked.includes('ask-name') ? 'refused' : 'unknown',
     news: news === null ? 'none' : news === 'refused' ? news : news.kind === 'attacker' && news.hasKilled ? 'killer' : news.kind,
     sought: (sought && knowledgeOf(state, sought.id)?.how) ?? 'unknown',
-    askable: isAskable(state, id),
+    ...goalFactsOf(state, me, sought, talk),
+    insisting: isInsisting,
+    warned: isWarned,
+    insisted: talk?.insisted ?? 'no',
     obstacle: talk?.obstacle ?? 'none',
     youArmed: bestWeapon(player) !== null,
     youFood: foodOf(player) > 0,
@@ -175,7 +265,7 @@ export function bestFit<T extends { readonly if?: When }>(options: readonly T[],
 
 // Words
 
-const WORDS = {
+export const WORDS = {
   female: { they: 'she', them: 'her', their: 'her' },
   male: { they: 'he', them: 'him', their: 'his' },
 } as const;
@@ -205,16 +295,23 @@ export function relationOf(me: Contestant, other: Contestant): string {
   }
 }
 
-const looksOf = (person: Pick<Contestant, 'sex'> & { apparentAge: number }): string =>
+/** The same as someone else would say it: `whose` is "your" to them, or "her" to others. */
+export function relationFor(relation: string, whose: string, who: string): string {
+  if (relation.startsWith('my ')) return relation.replace('my', whose);
+  const verbs = who === 'you' ? {} : { know: 'knows', work: 'works' };
+  return relation.replace(/\bI (\w+)/, (_, verb: string) => `${who} ${(verbs as Record<string, string>)[verb] ?? verb}`);
+}
+
+export const looksOf = (person: Pick<Contestant, 'sex'> & { apparentAge: number }): string =>
   `${person.sex === 'female' ? 'woman' : 'man'} of about ${person.apparentAge}`;
 
 /** Such as "C4", as on the map. */
-const areaOf = (position: Position): string => {
+export const areaOf = (position: Position): string => {
   const { x, y } = quadrantAt(position);
   return `${String.fromCharCode('A'.charCodeAt(0) + x)}${y + 1}`;
 };
 
-const whenOf = (time: Ticks, now: Ticks): string => {
+export const whenOf = (time: Ticks, now: Ticks): string => {
   const [then, { day }] = [clockAt(time).day, clockAt(now)];
   return then === day ? 'today' : then === day - 1 ? 'yesterday' : `on day ${then}`;
 };
@@ -230,6 +327,8 @@ function wordFor(slot: string, state: GameState, me: Npc, talk: Talk | null): st
   const other = goal.kind === 'protect' && goal.target !== null ? (state.contestants[goal.target] as Contestant) : null;
   const known = other && knowledgeOf(state, other.id);
   const news = talk?.news && talk.news !== 'refused' ? talk.news : null;
+  const forGoal = goalWordFor(slot, state, me, talk);
+  if (forGoal !== undefined) return forGoal;
   switch (slot) {
     case 'they':
       return they;
@@ -253,6 +352,14 @@ function wordFor(slot: string, state: GameState, me: Npc, talk: Talk | null): st
       return other && WORDS[other.sex].they;
     case 'soughtHim':
       return other && WORDS[other.sex].them;
+    case 'soughtName':
+      return other && other.name.given;
+    case 'lastArea':
+    case 'lastWhen': {
+      const last = other && lastPlaceOf(state, me, other.id);
+      if (!last) return null;
+      return slot === 'lastArea' ? areaOf(last.position) : whenOf(last.time, state.time);
+    }
     case 'seenArea':
       return known && areaOf(known.position);
     case 'seenWhen':
@@ -266,7 +373,7 @@ function wordFor(slot: string, state: GameState, me: Npc, talk: Talk | null): st
       const lost = wordFor('lost', state, me, talk);
       const who = recentDeath(me.mind, state.time)?.who;
       if (lost === null || who == null) return null;
-      return lost.startsWith('my ') ? lost.replace('my', 'your') : WORDS[(state.contestants[who] as Contestant).sex].them;
+      return lost.startsWith('my ') ? relationFor(lost, 'your', 'you') : WORDS[(state.contestants[who] as Contestant).sex].them;
     }
     case 'newsLooks':
       return news && 'sex' in news ? looksOf(news) : null;
@@ -279,6 +386,65 @@ function wordFor(slot: string, state: GameState, me: Npc, talk: Talk | null): st
     default:
       return null;
   }
+}
+
+/** The same for the people in the player's goals. Undefined if the gap is about something else. */
+function goalWordFor(slot: string, state: GameState, me: Npc, talk: Talk | null): string | null | undefined {
+  const personOf = (id: ContestantId) => state.contestants[id] as Contestant;
+  if (/^(yourM|m)issing/.test(slot)) {
+    const goal = goalFrom(state, me.id, talk);
+    if (!goal) return null;
+    const { [goal.target]: target } = state.contestants;
+    if (!target) return null;
+    const { position, time } = newsOf(state, goal);
+    switch (slot) {
+      case 'missing':
+        return relationOf(me, target);
+      case 'yourMissing':
+        return relationFor(relationOf(me, target), 'your', 'you');
+      case 'missingName':
+        return target.name.given;
+      case 'missingLooks':
+        return looksOf(goal.told);
+      case 'missingHe':
+        return WORDS[target.sex].they;
+      case 'missingHim':
+        return WORDS[target.sex].them;
+      case 'missingArea':
+        return position && areaOf(position);
+      case 'missingWhen':
+        return position && whenOf(time, state.time);
+    }
+    return null;
+  }
+  if (slot.startsWith('seeker') || slot === 'wantedName') {
+    const goal = goalAbout(state, me.id, talk);
+    if (!goal) return null;
+    const seeker = personOf(goal.asker);
+    const known = knowledgeOf(state, goal.asker);
+    const last = known && known.time > goal.takenAt ? known : { position: goal.position, time: goal.takenAt };
+    switch (slot) {
+      case 'wantedName':
+        return personOf(goal.target).name.given;
+      case 'seekerName':
+        return seeker.name.given;
+      case 'seekerHe':
+        return WORDS[seeker.sex].they;
+      case 'seekerHim':
+        return WORDS[seeker.sex].them;
+      case 'seekerArea':
+        return areaOf(last.position);
+      case 'seekerWhen':
+        return whenOf(last.time, state.time);
+    }
+    return null;
+  }
+  if (slot.startsWith('target')) {
+    const goal = goalToAskAbout(state, me.id);
+    if (!goal) return null;
+    return slot === 'targetLooks' ? looksOf(goal.told) : slot === 'targetHim' ? WORDS[goal.told.sex].them : null;
+  }
+  return undefined;
 }
 
 export function fill(text: string, state: GameState, id: ContestantId, talk: Talk | null): string {

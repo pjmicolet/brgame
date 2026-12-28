@@ -100,6 +100,20 @@ export function weighJoining(me: Npc, others: readonly Contestant[], now: number
   ]);
 }
 
+/** Whether someone wants to be found by a person who is looking for them. */
+export function weighBeingFound(me: Npc, seeker: Contestant, now: number): Verdict {
+  const { familiar, score, protect } = CONFIG.goals.beFound;
+  const { goal } = me.mind;
+  const isAbout = goal.target === seeker.id && (goal.kind === 'score' || goal.kind === 'protect');
+  return judge([
+    { points: familiar, reason: because('looked-for', seeker.id) },
+    ...fromFeelings(me, [seeker], now),
+    ...fromFamily(me, [seeker]),
+    ...fromBadBlood(me, [seeker], 'stay'),
+    ...(isAbout ? [{ points: goal.kind === 'score' ? score : protect, reason: { type: 'goal', goal: goal.kind, target: seeker.id } } as const] : []),
+  ]);
+}
+
 /** Whether to stay with the group. Below zero they are unhappy, and far below they want to leave. */
 export function weighStaying(me: Npc, others: readonly Contestant[], now: number): Verdict {
   const { mind } = me;
@@ -496,7 +510,7 @@ export function leave(
   const others = companionsOf(draft, id);
   if (others.length === 0) return;
   const ids = others.map((other) => other.id);
-  tellPlayer(draft, id, how === 'stole-food' && victim !== draft.playerId ? 'slipped-away' : how, ids);
+  tellPlayer(draft, id, how === 'stole-food' && victim !== draft.playerId ? 'slipped-away' : how, ids, reasons[0]);
   separate(draft, id, others.filter(isAsleep).map((other) => other.id));
   record(draft, id, how, victim === undefined ? ids : [victim], reasons);
   for (const other of ids) {
@@ -520,6 +534,7 @@ export function leave(
 export function considerOthers(draft: DraftState, id: ContestantId): void {
   if (!npcOf(draft, id)) return;
   reflect(draft, id);
+  missFood(draft, id);
   if (!groupOf(draft, id)) return;
   if (hasLostThem(draft, id)) {
     const ids = companionsOf(draft, id).map((other) => other.id);
@@ -596,8 +611,25 @@ function askForFood(draft: DraftState, id: ContestantId): void {
   if (giver?.mind) give(draft, giver.id, id, false);
   if (!giver || giver.mind) return;
   // The player decides for themselves, and can only be told.
-  updateMind(draft, id, (mind) => ({ ...mind, askedAt: time }));
+  updateMind(draft, id, (mind) => ({ ...mind, askedAt: time, askedPlayerAt: time }));
   tellPlayer(draft, id, 'hungry', [giver.id]);
+}
+
+/** They asked the player for food a while ago. If nothing came of it, they remember that like any other refusal. */
+function missFood(draft: DraftState, id: ContestantId): void {
+  const { playerId, time } = draft;
+  const { mind } = draft.contestants[id] as Npc;
+  const { askedPlayerAt: askedAt } = mind;
+  if (askedAt === null) return;
+  const isFed = mind.memories.some(
+    ({ kind, who, time: when }) => (kind === 'shared-food' || kind === 'gave-last-food') && who === playerId && when >= askedAt,
+  );
+  if (!isFed && time - askedAt < hoursToTicks(RULES.playerAnswerHours)) return;
+  updateMind(draft, id, (current) => ({ ...current, askedPlayerAt: null }));
+  if (isFed) return;
+  record(draft, playerId, 'refused-food', [id]);
+  undergo(draft, id, 'refused-food', playerId);
+  rethinkGoal(draft, id, 'refused-food', playerId);
 }
 
 /** Someone has been asked for food, and gives it or not. */

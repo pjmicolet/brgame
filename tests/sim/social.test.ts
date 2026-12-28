@@ -662,7 +662,7 @@ describe('what the UI can see', () => {
   it('says nothing of them in what the functions for the UI return', () => {
     // Whole states and contestants hold hidden fields, which src/ui must leave alone: see below.
     const RETURNS_STATE = ['createContestant', 'createGame', 'simulateGame', 'step', 'takeTurn', 'playReplay'];
-    const NOT_ABOUT_STATE = ['CONFIG', 'TERRAIN_CODES', 'REPLAY_FORMAT', 'parseReplay', 'startReplay', 'recordAction', 'SCENARIOS', 'isScenario'];
+    const NOT_ABOUT_STATE = ['CONFIG', 'TERRAIN_CODES', 'REPLAY_FORMAT', 'parseReplay', 'startReplay', 'recordAction', 'SCENARIOS', 'isScenario', 'checkScenario'];
     const state = sim.createGame(4);
     const someone = state.contestants[7] as Contestant;
     const position = someone.position;
@@ -671,6 +671,8 @@ describe('what the UI can see', () => {
     const inEncounter = { ...state, encounter };
     const inTalk = { ...state, encounter: { ...encounter, talk: newTalk('stranger') } };
     const inCompany = { ...state, groups: [{ members: [0, 7], leader: 0 }] };
+    const inSearch = sim.createGame(4, { scenario: 'meet-with-news' });
+    expect(sim.goalsView(inSearch)).toHaveLength(1);
     const results: Record<string, unknown> = {
       actionCost: sim.actionCost(someone, REST),
       clockAt: sim.clockAt(0),
@@ -679,6 +681,7 @@ describe('what the UI can see', () => {
       encounterChoices: sim.encounterChoices(inEncounter),
       encounterView: sim.encounterView(inEncounter),
       departureOrder: sim.departureOrder(state),
+      goalsView: sim.goalsView(inSearch),
       hasDeparted: sim.hasDeparted(someone, 0),
       hunger: sim.hunger(someone, 0),
       isAlive: sim.isAlive(someone),
@@ -710,7 +713,7 @@ describe('what the UI can see', () => {
 
   it('is not looked up in the state by the UI', () => {
     const folder = join(import.meta.dirname, '../../src/ui');
-    const fields = /(?<!window)\.(?:mind|ties|contacts|meetings|encounter|sightings|acquaintances|talks|heard|companionNews|groups|history|feelings|memories)\b/;
+    const fields = /(?<!window)\.(?:mind|ties|contacts|meetings|encounter|sightings|acquaintances|talks|heard|companionNews|goals|groups|history|feelings|memories)\b/;
     const users = readdirSync(folder, { recursive: true, encoding: 'utf8' })
       .filter((file) => file.endsWith('.ts'))
       .filter((file) => fields.test(readFileSync(join(folder, file), 'utf8')));
