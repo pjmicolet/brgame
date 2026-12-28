@@ -2,13 +2,14 @@
 
 Where work stopped, so a new session can pick it up. The Game Designer updates this at every pause.
 
-**Paused:** 27 December 2026, late evening. Branch `milestone-1`, local only, nothing pushed.
+**Paused:** 28 December 2026, about midday. Branch `milestone-1`, local only, nothing pushed. No agent is running.
 
 ## Playable now
 
-`play/` holds the stable build of `e2898c2`. Start it with `npm run play` and open `http://127.0.0.1:4188/` exactly
-(`localhost` has separate storage). Runs are saved to `replays/` automatically; P flags a moment, F2 also works while typing.
-New since the user last played: recording, crash capture, mouse everywhere, clear resting, a box for each sighting.
+`play/` holds `02cc31d` (encounters and fights, no music) unless the user has since updated it: see `play/build.json`.
+The newest checked version is `c3f59c4`, which adds the world theme (582 tests pass):
+`npm run play:update -- c3f59c4 && npm run play`, then `http://127.0.0.1:4188/`. The update refuses while the game is
+being served, and only the user stops their game. Runs are saved to `replays/`; P flags a moment, V mutes.
 
 ## From the user's first full game
 
@@ -39,8 +40,12 @@ New since the user last played: recording, crash capture, mouse everywhere, clea
 The user chose to get a playable version first and tighten it after playing.
 
 1. Done: E1 `eb2b9fa`, F1 `8422a32`, E2 `061f2ed`, F2 `02cc31d`.
-2. Refresh `play/` to `02cc31d` once the user has stopped their game, then the user tests by hand.
-3. Ask about: surprise attacks (113 of 122 attacks on a scripted player), which may feel unfair; quiet last days
+2. **Next session starts here:** the user gives feedback on encounters, fights and the music. Replay their runs first.
+3. Music, once the user has exported `music/battle_start.wav` (a 1-2 s transition) and `music/battle_music.wav`: get the
+   BPM, bars and loop start from them. Fit the flash and wipe to the clip, start the battle music right after it without
+   waiting for Enter, and pause all music when the tab is in the background. Add tracks through `scripts/tracks.ts`.
+   To judge by ear: the loop, the volumes and the 0.7 s fades.
+4. Ask about: surprise attacks (113 of 122 attacks on a scripted player), which may feel unfair; quiet last days
    (killings peak on day 5; 14 alive as day 7 ends, target 10); how often people are noticed (1.25 a day).
 
 Small sim requests from ui-coder: keep the killer's looks when the player dies (`viewOfKiller` in `src/ui/encounterText.ts`
@@ -56,6 +61,5 @@ of starving within 36 hours isn't recorded, and the same decision can be entered
 Older requests from ui-coder to sim-coder: `previewEat` and `previewSleep`; crash stack in `npm run replay --at crash-N`.
 
 **Game Designer**
-- Ask the user how the new version played, and look at their recordings in `replays/`.
-- Open: should sleep restore some health? Are sightings, only from 1 tile away, frequent enough now that they show?
+- Open: should sleep restore some health, unless starving? Recommended, and proposed twice.
 - Proposed to the user, not yet answered: do "someone is coming" (hiding in houses) straight after encounters.
