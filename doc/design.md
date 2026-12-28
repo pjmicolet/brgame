@@ -107,6 +107,10 @@ The game never states that escape is possible. It is only hinted at in the world
 - Outdoor places have things to click too: bushes, fallen logs, tracks, disturbed earth.
 - NPCs search by the same rules and costs, without the view.
 - Opened drawers and taken items stay that way. The player can notice that someone was here before, and so can others.
+- People rarely search a place completely. They often leave once they have found something, depending on their character
+  and need, so a ransacked place may still be worth a look.
+- A ransacked place tells the player something: roughly how recently someone was there, and sometimes who. Clues are
+  honest, can be incomplete, and are read better with higher Survival. An empty house can be a warning.
 
 ### Someone is coming (milestone 2)
 

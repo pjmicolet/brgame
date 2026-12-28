@@ -5,6 +5,7 @@ A 2D, 16-bit style survival game inspired by the *Battle Royale* novel/film.
 - `doc/init.md`: the user's original vision. Do not edit.
 - `doc/design.md`: the working spec.
 - `doc/milestones/`: task breakdowns.
+- `doc/ideas.md`: ideas parked for later. Not agreed, so never build from it.
 - `doc/status.md`: where work stopped and what comes next. Read it at the start of a session.
 
 ## Roles

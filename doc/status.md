@@ -17,6 +17,14 @@ New since the user last played: recording, crash capture, mouse everywhere, clea
 - Starved after a few days. The hunger pressure felt right ("it pushed me to just enter every house"), so keep it.
   Foraging outdoors takes about 40 clicks per food against 11 in buildings: fix the clicking, not the pressure.
 
+## From the user's second game (28 December, `e2898c2`, seed 730492240, recorded in `replays/`)
+
+- Alive until the collars detonated after day 7. No crash.
+- Houses were ransacked fast: 17 of 24 buildings searched by dawn of day 2 (about 13 on average over 8 other seeds),
+  and 8 of the 10 the player entered. Agreed: task 6e. More buildings is parked in `doc/ideas.md`.
+- After leaving the base, 30 people passed close and the player noticed 2, though often asleep or very tired.
+  The Game Designer thinks that is too few: look at it with E1. The user expected sightings to lead somewhere.
+
 ## Next, in order
 
 **sim-coder** (last commit `0bf2761`, WIP, nothing uncommitted; tests and typecheck reported passing)
