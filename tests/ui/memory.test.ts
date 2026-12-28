@@ -197,6 +197,16 @@ describe('automatic notes', () => {
     [state, memory] = act(state, memory, second);
     expect(tracesIn(memory.visits, sceneOf(state))).toBe('none');
   });
+
+  it('mark a hidden place that someone told the player about', () => {
+    const state = game([], [AXE]);
+    const { position } = state.sites[CACHE] as Site;
+    const seen = { kind: 'hidden-place', site: CACHE, siteKind: 'cache', position } as const;
+    const told = { type: 'told-seen', contestantId: state.playerId, otherId: 9, seen } as const;
+    const moment = { place: at(state, 0), time: 5, sites: state.sites, scene: null };
+    const { notes } = remember(NO_MEMORY, [told], moment);
+    expect(noteAt(notes, position, 'automatic')).toMatchObject({ kind: 'cache', searched: 'nothing', seenAt: 5 });
+  });
 });
 
 /** What the player would see on going in. */

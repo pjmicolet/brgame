@@ -16,6 +16,8 @@ import { drawDialog, type DialogLine } from './dialog.ts';
 import { drawText } from './font.ts';
 import { textWidth } from './glyphs.ts';
 import { nextTile } from './directions.ts';
+import type { EncounterMenu } from './encounterMenu.ts';
+import { drawEncounter } from './encounterScreen.ts';
 import { drawFlagBox, drawToast } from './flagBox.ts';
 import type { Ground } from './ground.ts';
 import { drawClickable, drawHints, WHOLE_SCREEN } from './hints.ts';
@@ -44,8 +46,9 @@ export type Menu =
   | { type: 'help' }
   | { type: 'sleep'; hours: number }
   | { type: 'bag' }
-  /** Asking whether to go through with something that would kill the player. */
-  | { type: 'danger'; action: Action; risk: Risk }
+  /** Asking whether to go through with something that would kill the player. `back` is an encounter it came up in. */
+  | { type: 'danger'; action: Action; risk: Risk; back: EncounterMenu | null }
+  | EncounterMenu
   /** Asking whether to spend time on something that would do nothing. */
   | { type: 'waste'; action: Action; waste: Waste }
   /** The player noticed someone. */
@@ -104,11 +107,15 @@ function drawScreen(context: Context, clicks: Clicks, model: HudModel): void {
       return drawAnnouncement(context, clicks, menu);
     case 'end':
       return drawEnd(context, clicks, state, menu);
+    case 'encounter':
+      return drawEncounter(context, clicks, state, player, menu);
     case 'resume':
       return drawResume(context, clicks, menu, !model.writesFiles);
   }
   const map = menu?.type === 'note' ? menu.back : menu?.type === 'map' ? menu : null;
-  if (map) {
+  if (menu?.type === 'danger' && menu.back) {
+    drawEncounter(context, clicks, state, player, menu.back);
+  } else if (map) {
     drawIslandMap(context, clicks, { ...model, cursor: map.cursor });
   } else if (place) {
     drawPlaceScreen(context, clicks, state, player, place, message);

@@ -50,6 +50,10 @@ export function remember(
   if (scene) visits = rememberScene(visits, scene, search?.thing ?? null);
   for (const event of events) {
     if (event.type === 'entered' || event.type === 'changed-room') notes = noteVisit(notes, visits, moment);
+    if (event.type === 'told-seen' && event.seen.kind === 'hidden-place') {
+      const { site: told } = event.seen;
+      for (const site of sites) if (site.id === told) notes = noteDiscovery(notes, site, time);
+    }
     if (event.type !== 'inspected' && event.type !== 'scanned') continue;
     for (const site of sites) {
       if (event.discovered.includes(site.id)) notes = noteDiscovery(notes, site, time);

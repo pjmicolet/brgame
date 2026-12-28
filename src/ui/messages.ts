@@ -38,6 +38,13 @@ export function describeStep(
   visits: Visits,
 ): string {
   const sentences = playerEvents(after, events).map((event) => describeEvent(event, before, after, visits));
+  sentences.push(describeNeeds(before, after, events));
+  return sentences.filter((sentence) => sentence !== '').join(' ');
+}
+
+/** What a step meant for the run and for how the player is doing, whatever happened in it. */
+export function describeNeeds(before: GameState, after: GameState, events: readonly GameEvent[]): string {
+  const sentences: string[] = [];
   const ending = events.find((event) => event.type === 'ended');
   if (ending?.outcome === 'sole-survivor') sentences.push('You are the last one left alive.');
   if (ending?.outcome === 'time-up') sentences.push('The last day is over, and you are alive.');
@@ -64,7 +71,8 @@ function describeTiredness(was: Contestant, is: Contestant): string {
   return reached && tiredness(was) < reached.from ? reached.text : '';
 }
 
-function describeEvent(
+/** Encounters have words of their own, in `encounterText.ts`. */
+export function describeEvent(
   event: ContestantEvent,
   before: GameState,
   after: GameState,
@@ -109,10 +117,17 @@ function describeEvent(
     }
     case 'died':
       return DEATHS[event.cause] ?? 'You are dead.';
+    case 'heard-shots':
+      return describeShots(event);
     default:
       // The sim may report things the UI does not know how to describe yet.
       return '';
   }
+}
+
+function describeShots({ direction, isNear }: Extract<ContestantEvent, { type: 'heard-shots' }>): string {
+  if (!direction) return 'You hear shots, right beside you!';
+  return `You hear shots ${isNear ? 'close by' : 'far off'}, to the ${direction}.`;
 }
 
 function describeRest(
@@ -160,7 +175,7 @@ const DEATHS: Readonly<Record<DeathCause, string>> = {
   'kill-zone': 'Your collar goes off. You are dead.',
   detonation: 'Time is up. Every collar goes off. You are dead.',
   hunger: 'You have starved to death.',
-  killed: 'You have been killed.',
+  killed: 'You are dead.',
 };
 
 const DISCOVERIES: Readonly<Record<VisibleSite['kind'], string>> = {

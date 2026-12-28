@@ -62,7 +62,7 @@ export function drawGroup(
   clicks: Clicks,
   state: GameState,
   group: readonly { name: string; contestant: Contestant }[],
-  text: readonly string[],
+  text: readonly (string | { text: string; colour: string })[],
   hint: string,
 ): void {
   drawBox(context, 0, TABLE_TOP, SCREEN.width, SCREEN.height - TABLE_TOP);
@@ -82,7 +82,8 @@ export function drawGroup(
   });
   y += LINE + 4;
   for (const line of text) {
-    drawText(context, line, LEFT, y, UI.white);
+    const { text: words, colour } = typeof line === 'string' ? { text: line, colour: UI.white } : line;
+    drawText(context, words, LEFT, y, colour);
     y += LINE;
   }
   drawHints(context, clicks, hint, LEFT, SCREEN.height - 15, UI.grey);

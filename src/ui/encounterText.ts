@@ -1,0 +1,347 @@
+import {
+  clockAt,
+  encounterView,
+  type Action,
+  type Contestant,
+  type EncounterEnd,
+  type EncounterEvent,
+  type EncounterView,
+  type GameState,
+  type Item,
+  type ItemType,
+  type SiteKind,
+  type Testimony,
+} from '../sim/index.ts';
+import { bearing } from './messages.ts';
+import { formatTime, itemLabel, itemName, quadrantName } from './text.ts';
+
+/**
+ * Words for encounters and fights. Everything about the other person comes from `EncounterView` or
+ * from the events, which only hold what the player can know.
+ */
+
+export type Tone =
+  | 'plain'
+  /** Something new to take in at once. */
+  | 'alert'
+  /** The player was hurt. */
+  | 'hurt';
+
+export interface Said {
+  text: string;
+  tone: Tone;
+}
+
+type Looks = Pick<EncounterView, 'sex' | 'apparentAge'>;
+
+/** How to speak of someone. Every form takes a verb in the third person singular. */
+interface Person {
+  /** Their name once given, or such as "the man". */
+  who: string;
+  he: string;
+  him: string;
+  his: string;
+}
+
+const PRONOUNS = {
+  female: { who: 'the woman', he: 'she', him: 'her', his: 'her' },
+  male: { who: 'the man', he: 'he', him: 'him', his: 'his' },
+} as const;
+const UNKNOWN: Person = { who: 'the stranger', he: 'the stranger', him: 'them', his: 'their' };
+
+function personOf(view: EncounterView | null): Person {
+  if (!view) return UNKNOWN;
+  const pronouns = PRONOUNS[view.sex];
+  return view.name ? { ...pronouns, who: view.name.given } : pronouns;
+}
+
+/** Such as "a man of about 30". */
+export const describeLooks = ({ sex, apparentAge }: Looks): string =>
+  `a ${sex === 'female' ? 'woman' : 'man'} of about ${apparentAge}`;
+
+/** Such as "Kaori Mori" or "a man of about 30 you have met before". */
+export function introduce(view: EncounterView): string {
+  if (view.name) return `${view.name.given} ${view.name.family}`;
+  return `${describeLooks(view)}${view.hasMet ? ' you have met before' : ''}`;
+}
+
+const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+const DOING: Readonly<Record<EncounterView['doing'], string>> = {
+  walking: 'is on the move',
+  searching: 'is searching for something',
+  resting: 'is resting',
+  eating: 'is eating',
+  sleeping: 'is asleep',
+  'facing-you': 'is looking at you',
+  dead: 'is dead',
+};
+
+const CONDITIONS: Readonly<Record<NonNullable<EncounterView['condition']>, string>> = {
+  unhurt: 'unhurt',
+  hurt: 'hurt',
+  'badly-hurt': 'badly hurt',
+  'barely-standing': 'close to collapse',
+};
+
+const withWeapon = (weapon: ItemType | null): string =>
+  weapon === null ? 'bare hands' : `the ${itemLabel(weapon).toLowerCase()}`;
+
+const shotsFor = ({ items }: Contestant, weapon: ItemType | null): number =>
+  items.reduce((sum, { type, shots }) => sum + (type === weapon ? (shots ?? 0) : 0), 0);
+
+export const countShots = (shots: number): string =>
+  shots === 0 ? 'empty' : `${shots} ${shots === 1 ? 'shot' : 'shots'}`;
+
+/** Such as "Gun, 3 shots". */
+export const nameWeapon = (weapon: ItemType | null, shots: number | null): string => {
+  if (weapon === null) return 'Bare hands';
+  return shots === null ? itemLabel(weapon) : `${itemLabel(weapon)}, ${countShots(shots)}`;
+};
+
+export const nameSpoil = ({ type, shots }: Item): string => nameWeapon(type, shots ?? null);
+
+/** What one step was, for telling about its events. */
+export interface Telling {
+  action: Action;
+  before: GameState;
+  after: GameState;
+  /** The player was asleep when it happened. */
+  wasAsleep: boolean;
+}
+
+/** The view that has this person in it. The later one, as it knows more. */
+export function viewWith(otherId: number, { before, after }: Pick<Telling, 'before' | 'after'>): EncounterView | null {
+  const views = [encounterView(after), encounterView(before), viewOfKiller(after)];
+  return views.find((view) => view?.otherId === otherId) ?? null;
+}
+
+/**
+ * Whoever killed the player, as the player last saw them. The sim drops the encounter when the
+ * player dies, so this asks for its view of one with the same person.
+ */
+export function viewOfKiller(state: GameState): EncounterView | null {
+  const { death } = state.contestants[state.playerId] as Contestant;
+  if (death?.cause !== 'killed' || death.by === undefined) return null;
+  const encounter = { other: death.by, stage: 'fight', isWatched: true, cameToTalk: false, asked: [], fight: null } as const;
+  const view = encounterView({ ...state, encounter });
+  // By now they may have taken the player's own weapon.
+  return view && { ...view, weapon: death.weapon ?? 'none' };
+}
+
+const plain = (...sentences: string[]): Said[] => [{ text: sentences.filter(Boolean).join(' '), tone: 'plain' }];
+const alert = (...sentences: string[]): Said[] => [{ text: sentences.filter(Boolean).join(' '), tone: 'alert' }];
+
+export function describeEncounterEvent(event: EncounterEvent, telling: Telling): Said[] {
+  const { action, before, after } = telling;
+  const view = viewWith(event.otherId, telling);
+  const { who, he, him, his } = personOf(view);
+  const [Who, He] = [capital(who), capital(he)];
+  switch (event.type) {
+    case 'encounter':
+      return describeStart(event, view);
+    case 'watched':
+      return plain(`You watch ${him} for a while without being seen.`, view ? describeCloser(view, He) : '');
+    case 'agreed-to-talk':
+      return plain(`${Who} is willing to talk.`);
+    case 'would-not-talk':
+      return plain(`${Who} does not want to talk to you.`);
+    case 'told-name':
+      return plain(`"I am ${event.name.given} ${event.name.family}."`);
+    case 'told-seen':
+      return describeTestimony(event.seen, after);
+    case 'would-not-say':
+      return plain(event.question === 'ask-name' ? `${He} will not give you a name.` : `${He} will not tell you anything.`);
+    case 'gave-food':
+      return plain(`You give ${him} ${itemName(event.food.type)}.`);
+    case 'got-food':
+      return plain(`${He} gives you ${itemName(event.food.type)}.`);
+    case 'no-food-given':
+      return plain(event.why === 'has-none' ? `${He} has no food either.` : `${He} has food, but will not share it.`);
+    case 'fight-started': {
+      if (event.by === 'you') return plain(event.isSurprise ? `You attack before ${he} sees you.` : `You attack ${him}.`);
+      if (!event.isSurprise) return alert(`${view ? capital(introduce(view)) : Who} attacks you!`);
+      const how = telling.wasAsleep ? 'in your sleep!' : 'before you see it coming!';
+      return alert(`${view ? capital(introduce(view)) : Who} attacks you ${how}`);
+    }
+    case 'struck':
+      return event.by === 'you' ? describeOwnBlow(event, before, after) : describeTheirBlow(event, Who, his);
+    case 'changed-weapon': {
+      const { by, weapon } = event;
+      if (by === 'you') return plain(weapon ? `You take ${withWeapon(weapon)} in hand.` : 'You fight on with bare hands.');
+      return plain(weapon ? `${Who} reaches for ${itemName(weapon)}.` : `${Who} fights on with bare hands.`);
+    }
+    case 'flee-failed':
+      return event.by === 'you'
+        ? alert(`You try to run, but ${he} cuts you off.`)
+        : plain(`${Who} tries to run, but does not get past you.`);
+    case 'truce-offered':
+      if (event.by === 'you') return plain(event.withFood ? `You offer food and ask ${him} to stop.` : `You ask ${him} to stop.`);
+      return alert(`${Who} asks you to stop${event.withFood ? `, and offers you food` : ''}.`);
+    case 'truce-refused':
+      return plain(`${He} will not stop.`);
+    case 'you-killed':
+      return alert(`${Who} falls. You have killed ${him}.`);
+    case 'took':
+      return plain(`You take ${itemName(event.item.type)}.`);
+    case 'encounter-over': {
+      const wasOffered = action.type === 'accept-truce' && encounterView(before)?.fight?.offer === 'food';
+      return plain(describeEnd(event.how, Who, he, after), wasOffered ? `${He} hands you the food.` : '');
+    }
+  }
+}
+
+function describeStart(
+  { how, asksForFood }: Extract<EncounterEvent, { type: 'encounter' }>,
+  view: EncounterView | null,
+): Said[] {
+  const { who, he, him } = personOf(view);
+  const [Who, He] = [capital(who), capital(he)];
+  const someone = view ? introduce(view) : 'someone';
+  const where = view?.direction ? ` to the ${view.direction}` : '';
+  const company = view && view.companions.length > 0 ? `${He} is not alone.` : '';
+  switch (how) {
+    case 'you-noticed': {
+      const doing = view ? `${He} ${DOING[view.doing]}.` : '';
+      const unseen = view?.doing === 'sleeping' ? '' : 'You do not think you were seen.';
+      return alert(`You see ${someone}${where}.`, doing, company, unseen);
+    }
+    case 'both-noticed':
+      return alert(`You see ${someone}${where}. ${He} has seen you too.`, company);
+    case 'they-approached':
+      return alert(`${capital(someone)} walks up to you.`, asksForFood ? `${He} asks you for food.` : `${He} seems to want to talk.`, company);
+    case 'you-approached':
+      return plain(`You walk up to ${him}. ${He} stops and looks at you.`);
+    case 'they-noticed-you':
+      return alert(`${Who} has noticed you!`);
+    case 'they-attacked':
+      // The start of the fight says it.
+      return [];
+  }
+}
+
+const describeCloser = ({ condition, weapon }: EncounterView, He: string): string =>
+  [
+    condition && `${He} looks ${CONDITIONS[condition]}.`,
+    weapon && (weapon === 'none' ? 'You see no weapon.' : `${He} has ${itemName(weapon)}.`),
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+const HITS_ON_YOU = { light: 'grazes you', solid: 'hits you', heavy: 'hits you hard' } as const;
+const HITS = { light: 'a light hit', solid: 'a solid hit', heavy: 'a heavy hit' } as const;
+type Blow = Extract<EncounterEvent, { type: 'struck' }>;
+
+function describeOwnBlow({ weapon, result, isEmpty }: Blow, before: GameState, after: GameState): Said[] {
+  const [had, left] = [before, after].map((state) => shotsFor(state.contestants[state.playerId] as Contestant, weapon));
+  const isShot = isEmpty || (had ?? 0) > (left ?? 0);
+  const isSpent = !isShot && (weapon === 'gun' || weapon === 'crossbow');
+  const what = isShot
+    ? `You fire ${withWeapon(weapon)}`
+    : isSpent
+      ? `You swing the empty ${itemLabel(weapon).toLowerCase()}`
+      : `You attack with ${withWeapon(weapon)}`;
+  return plain(`${what}${result === 'missed' ? ' and miss' : `: ${HITS[result]}`}.`, isEmpty ? 'That was the last shot!' : '');
+}
+
+/** The sim does not say whether they fired a gun or struck with it, so neither does this. */
+function describeTheirBlow({ weapon, result, damage, isEmpty }: Blow, Who: string, his: string): Said[] {
+  const last = isEmpty ? `That was ${his} last shot.` : '';
+  if (result === 'missed') return plain(`${Who} attacks with ${withWeapon(weapon)} and misses.`, last);
+  const cost = `${damage ?? 0} health lost.`;
+  return [{ text: `${Who} ${HITS_ON_YOU[result]} with ${withWeapon(weapon)}: ${cost} ${last}`.trim(), tone: 'hurt' }];
+}
+
+function describeEnd(how: EncounterEnd, Who: string, he: string, after: GameState): string {
+  switch (how) {
+    case 'hidden':
+      return 'You keep out of sight. Nobody finds you.';
+    case 'slipped-away':
+      return 'You slip away without being seen.';
+    case 'left':
+      return 'You turn and go.';
+    case 'lost-sight':
+      return `${Who} has moved on. You have lost sight of ${he === 'she' ? 'her' : he === 'he' ? 'him' : 'them'}.`;
+    case 'they-left':
+      return `${Who} turns and goes.`;
+    case 'parted':
+      return 'You go your separate ways.';
+    case 'fled':
+      return `You get away. You have ${after.contestants[after.playerId]?.health ?? 0} health left.`;
+    case 'they-fled':
+      return `${Who} breaks off and runs. The fight is over.`;
+    case 'truce':
+      return 'You both stop. The fight is over.';
+    case 'broke-off':
+      return 'Neither of you can go on. The fight is over.';
+    case 'killed':
+      return 'There is nothing more to do here.';
+    case 'they-died':
+      return `${Who} is dead.`;
+  }
+}
+
+const HIDDEN: Readonly<Record<SiteKind, string>> = {
+  cache: 'a hidden cache',
+  food: 'a food supply',
+  lot: 'a building',
+  base: 'the base',
+};
+
+function describeTestimony(seen: Testimony, state: GameState): Said[] {
+  const here = (state.contestants[state.playerId] as Contestant).position;
+  switch (seen.kind) {
+    case 'attacker': {
+      const { he, him } = PRONOUNS[seen.sex];
+      const { day } = clockAt(seen.time);
+      const deed = seen.hasKilled ? `On day ${day} I saw ${him} kill.` : `${capital(he)} attacked on day ${day}.`;
+      return plain(`"Watch out for ${describeLooks(seen)}. ${deed}"`);
+    }
+    case 'person': {
+      const when = `day ${clockAt(seen.time).day} at ${formatTime(seen.time)}`;
+      return plain(`"I saw ${describeLooks(seen)} in ${quadrantName(seen.position)}, ${when}."`);
+    }
+    case 'searched-building':
+      return plain(`"I have been through the building ${place(here, seen.position)}."`);
+    case 'hidden-place':
+      return plain(`"There is ${HIDDEN[seen.siteKind]} ${place(here, seen.position)}."`, 'It is on your map now.');
+    case 'nothing':
+      return plain('"I have seen nothing worth telling."');
+  }
+}
+
+const place = (from: { x: number; y: number }, to: { x: number; y: number }): string =>
+  `in ${quadrantName(to)}, ${bearing(from, to)}`;
+
+/** What the player can make out, one short line each. `isDim` where they cannot tell. */
+export function listLooks(view: EncounterView): { text: string; isDim: boolean }[] {
+  const { stage, name, sex, apparentAge, hasMet, doing, condition, weapon, companions, distance, direction } = view;
+  const clear = (text: string) => ({ text, isDim: false });
+  const unclear = (text: string) => ({ text, isDim: true });
+  const lines = [
+    ...(name ? [clear(name.given), clear(name.family)] : []),
+    clear(`${sex === 'female' ? 'Woman' : 'Man'}, about ${apparentAge}`),
+    ...(hasMet && !name ? [clear('Met before')] : []),
+  ];
+  // How hurt they are means nothing any more.
+  if (stage === 'spoils') return [...lines, clear('Dead')];
+  if (stage === 'spotted') {
+    lines.push(clear(SHORT_DOING[doing]));
+    if (direction) lines.push(clear(`${distance} ${distance === 1 ? 'step' : 'steps'} away`));
+  }
+  lines.push(condition ? clear(capital(CONDITIONS[condition])) : unclear('Hurt? Unclear'));
+  if (weapon === null) lines.push(unclear('Armed? Unclear'));
+  else lines.push(clear(weapon === 'none' ? 'No weapon seen' : itemLabel(weapon)));
+  if (companions.length > 0) lines.push(clear(companions.length === 1 ? '1 person along' : `${companions.length} people along`));
+  return lines;
+}
+
+const SHORT_DOING: Readonly<Record<EncounterView['doing'], string>> = {
+  walking: 'Walking',
+  searching: 'Searching',
+  resting: 'Resting',
+  eating: 'Eating',
+  sleeping: 'Asleep',
+  'facing-you': 'Facing you',
+  dead: 'Dead',
+};

@@ -65,6 +65,7 @@ const ITEMS: Readonly<Record<string, readonly [label: string, phrase: string]>> 
 };
 
 export const itemName = (type: ItemType): string => ITEMS[type]?.[1] ?? 'something';
+export const itemLabel = (type: ItemType | null): string => (type && ITEMS[type]?.[0]) ?? 'Something';
 
 /** One line for each type of item carried, such as "Bread x2", in the order first picked up. */
 export const listItems = (items: readonly Item[]): string[] =>
