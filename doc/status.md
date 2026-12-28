@@ -29,9 +29,14 @@ New since the user last played: recording, crash capture, mouse everywhere, clea
 
 The user chose to get a playable version first and tighten it after playing.
 
-1. **sim-coder:** E1 then F1, following "First playable version" in the design. In progress since 28 December.
-2. **ui-coder:** E2 then F2.
-3. Game Designer checks it, refreshes `play/` when the user isn't playing, and the user tests by hand.
+1. Done: E1 `eb2b9fa`, F1 `8422a32`, E2 `061f2ed`, F2 `02cc31d`.
+2. Refresh `play/` to `02cc31d` once the user has stopped their game, then the user tests by hand.
+3. Ask about: surprise attacks (113 of 122 attacks on a scripted player), which may feel unfair; quiet last days
+   (killings peak on day 5; 14 alive as day 7 ends, target 10); how often people are noticed (1.25 a day).
+
+Small sim requests from ui-coder: keep the killer's looks when the player dies (`viewOfKiller` in `src/ui/encounterText.ts`
+works around it); say in `struck` whether a gun was fired or used as a club; someone can refuse a truce and offer one in the
+same turn. Not yet seen in a browser: an encounter inside a house, an interrupted rest, a fight with a gun.
 
 Waiting until after that: outdoor food (about 10 clicks per food), 6e, 6d, R3, 10c, balancing.
 
