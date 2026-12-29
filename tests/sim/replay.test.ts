@@ -69,6 +69,20 @@ suite('fingerprint', () => {
     expect(fingerprint([-0])).toBe(fingerprint([0]));
   });
 
+  /** Never change these codes: recorded replays hold others like them. */
+  it.each([
+    [null, 'fb14f37fb87d0715'],
+    ['', '901409a29ffb8667'],
+    [[], '703325414d8f9731'],
+    [{}, '7890bcb6e610c0dd'],
+    [[1, '1', true, null, -0, 0.5], 'b7c164a5675851b5'],
+    [{ b: [undefined], a: undefined }, 'cc5c0f009d4fbc61'],
+    [{ 10: 'ten', 9: 'nine', name: 'Shūya 😀', nested: { list: [{}, []] } }, '09054a3385745914'],
+    [[{ a: 1, b: 2 }, { b: 2, a: 1 }, { c: 3, b: 2 }], '15ca79e967ccf00f'],
+  ])('of %j stays %s', (value, code) => {
+    expect(fingerprint(value)).toBe(code);
+  });
+
   it('tells apart values that look alike', () => {
     const values = [
       null, 0, 1, '1', true, 'true', '', 'null', [], {}, [[]], [1, 2], [2, 1], [12], ['1', '2'],
