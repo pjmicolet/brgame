@@ -16,6 +16,14 @@ Cost is weighted: re-sent 0.1, new 1.25 (agents) or 2 (main session), written 5.
 - `src/sim/types.ts` is about 20,000 tokens and appears in 63 read commands, more than any other file. Then `src/sim/index.ts` (57),
   `config.ts` (49), `mapScene.ts` (43), `encounterMenu.ts` (39).
 
+## The log
+
+`doc/usage-log.tsv` has a row for each agent and main session: steps, largest context, tokens re-sent, new and written, files read (estimate), cost.
+`npm run usage` updates it and prints averages. Run it before committing a batch, and commit the log: Claude Code deletes old transcripts.
+To see the effect of a change: `npm run usage -- --since <when it was made>`.
+Tasks differ in size, so wait for about 5 ordinary tasks, and look at `filesRead` and `peak` before `cost`. Don't compare cost between models: it is in
+tokens of the model itself. Refactors and tooling are not ordinary tasks.
+
 ## Changed on 29 December, effect not measured yet
 
 1. Contexts are compacted at 200,000 tokens: `.claude/settings.json` and both coder agents. Estimated saving 14%.
@@ -32,8 +40,8 @@ Over 12 `sim-coder` agents, `config.ts` and `types.ts` were about 8% of all tool
 ## Next in the code
 
 `encounters.ts` is split too, into `src/sim/encounters/`. In order:
-1. `src/sim/assert.ts`, which the comment rule in `sim-coder.md` refers to, and import `weighTalking` from `talking.ts` in `conversation.ts`:
-   that takes the encounters out of a circle of 19 files that import each other.
+1. Checked lookups of people in a new `src/sim/people.ts` (`personIn`, `playerIn`, `npcIn`, `npcOf`), as in `encounters/basics.ts`. They replace private
+   copies in some 8 files and most of about 150 unchecked casts. Watch the time of `same.ts`.
 2. `Ticks` as a distinct type, so that hours and ticks can't be mixed up. Now it is only another name for `number`.
 3. `social.ts` (789 lines), then the large files in `src/ui`.
 
@@ -45,4 +53,4 @@ The full suite takes 3 minutes and already uses nearly every core. Only a faster
 
 Not worth it for now: a quiet test command, a shared screenshot script, splitting `design.md`.
 
-After the next normal task, measure again.
+After about 5 ordinary tasks, compare: `npm run usage -- --since 2026-12-29T16:20`.
