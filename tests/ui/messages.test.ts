@@ -229,7 +229,7 @@ describe('messages', () => {
 
   it('lists what is carried, counting items of the same type', () => {
     const bread = { kind: 'food', type: 'bread', owner: 0 } as const;
-    const gun = { kind: 'weapon', type: 'gun', owner: 0 } as const;
-    expect(listItems([bread, gun, bread])).toEqual(['Bread x2', 'Gun']);
+    const pistol = { kind: 'weapon', type: 'pistol', owner: 0 } as const;
+    expect(listItems([bread, pistol, bread])).toEqual(['Bread x2', 'Pistol']);
   });
 });

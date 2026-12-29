@@ -302,12 +302,12 @@ const ALL = {
   }),
   /**
    * Someone hostile attacks as soon as they notice the player, unless they think they would lose.
-   * This one would attack the player, if it were not for the gun.
+   * This one would attack the player, if it were not for the pistol.
    */
   'meet-hostile': encounter('Meet: hostile, armed', RULES.dayHours, {
     healthPercent: 100,
     strangerNeeds: 'knife',
-    playerNeeds: 'gun',
+    playerNeeds: 'pistol',
     suits: (state, stranger) =>
       bestWeapon(stranger) !== null &&
       attacks(state, stranger, unarmed(state)) &&

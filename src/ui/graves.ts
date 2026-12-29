@@ -55,7 +55,8 @@ const CAUSES: Readonly<Record<Exclude<DeathCause, 'killed'>, string>> = {
 };
 
 const WOUNDS: Readonly<Partial<Record<ItemType, string>>> = {
-  gun: 'shot',
+  pistol: 'shot',
+  automatic: 'shot',
   crossbow: 'shot',
   knife: 'stabbed',
   fork: 'stabbed',

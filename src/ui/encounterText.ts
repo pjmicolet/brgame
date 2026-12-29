@@ -2,6 +2,7 @@ import {
   clockAt,
   companionsView,
   encounterView,
+  isShooter,
   warningsView,
   type Action,
   type Contestant,
@@ -444,7 +445,7 @@ type Blow = Extract<EncounterEvent, { type: 'struck' }>;
 function describeOwnBlow({ weapon, result, isEmpty, isCritical }: Blow, before: GameState, after: GameState): Said[] {
   const [had, left] = [before, after].map((state) => shotsFor(state.contestants[state.playerId] as Contestant, weapon));
   const isShot = isEmpty || (had ?? 0) > (left ?? 0);
-  const isSpent = !isShot && (weapon === 'gun' || weapon === 'crossbow');
+  const isSpent = !isShot && isShooter(weapon);
   const what = isShot
     ? `You fire ${withWeapon(weapon)}`
     : isSpent
@@ -452,7 +453,7 @@ function describeOwnBlow({ weapon, result, isEmpty, isCritical }: Blow, before: 
       : `You attack with ${withWeapon(weapon)}`;
   const last = isEmpty ? 'That was the last shot!' : '';
   if (result === 'missed') return plain(`${what} and miss.`, last);
-  if (isCritical) return alert(`Caught unready! ${what}: a critical hit!`, last);
+  if (isCritical) return alert(`${isShot ? '' : 'Caught unready! '}${what}: a critical hit!`, last);
   return plain(`${what}: ${HITS[result]}.`, last);
 }
 

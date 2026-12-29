@@ -2,6 +2,7 @@ import {
   companionsView,
   encounterView,
   isAlive,
+  isShooter,
   type Contestant,
   type ContestantEvent,
   type EncounterView,
@@ -239,7 +240,7 @@ function describeBlow(blow: FightBlow, nameOf: (id: number) => Named, { before, 
   const shots = (state: GameState) =>
     (state.contestants[blow.by] as Contestant).items.reduce((sum, item) => sum + (item.type === weapon ? (item.shots ?? 0) : 0), 0);
   // Others may do as they like with an empty gun, but the player has to know.
-  const isSpent = by.isYou && !isEmpty && (weapon === 'gun' || weapon === 'crossbow') && shots(before) === shots(after);
+  const isSpent = by.isYou && !isEmpty && isShooter(weapon) && shots(before) === shots(after);
   const what = weapon === null ? 'bare hands' : `the ${isSpent ? 'empty ' : ''}${itemLabel(weapon).toLowerCase()}`;
   const cost = damage ? `: ${damage} health lost.` : '.';
   const last = isEmpty ? `That was ${by.isYou ? 'your' : by.his} last shot.` : '';

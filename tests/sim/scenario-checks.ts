@@ -176,8 +176,8 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
   'meet-hostile': (state) => {
     expectFaceOff(state);
     expect(encounterView(state)?.weapon).not.toBe('none');
-    expect(playerOf(state).items.some(({ type }) => type === 'gun')).toBe(true);
-    // Only the gun holds them back.
+    expect(playerOf(state).items.some(({ type }) => type === 'pistol')).toBe(true);
+    // Only the pistol holds them back.
     expect(attacks(state, playerOf(state))).toBe(false);
     expect(attacks(state, { ...playerOf(state), items: [] })).toBe(true);
   },

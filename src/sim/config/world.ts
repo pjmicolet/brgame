@@ -24,7 +24,8 @@ export const start = {
 export const items = {
   /** The one random item that each contestant leaves with. */
   bag: [
-    { type: 'gun', weight: 2 },
+    { type: 'pistol', weight: 3 },
+    { type: 'automatic', weight: 1 },
     { type: 'crossbow', weight: 2 },
     { type: 'axe', weight: 3 },
     { type: 'sickle', weight: 4 },
@@ -47,7 +48,8 @@ export const items = {
     { type: 'frying-pan', weight: 3 },
   ],
   cache: [
-    { type: 'gun', weight: 2 },
+    { type: 'pistol', weight: 3 },
+    { type: 'automatic', weight: 1 },
     { type: 'crossbow', weight: 3 },
     { type: 'axe', weight: 3 },
     { type: 'knife', weight: 3 },

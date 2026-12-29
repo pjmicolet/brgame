@@ -373,7 +373,7 @@ describe('a partner or relative of a companion', () => {
 });
 
 describe('whole runs with a player who tries everything', () => {
-  const runs = [1, 2, 3, 4, 5, 6, 7, 8].map((seed): PlayedStep[] => [...playRun(seed)]);
+  const runs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((seed): PlayedStep[] => [...playRun(seed)]);
 
   it('never leave an encounter stuck, and offer a choice for everyone noticed', { timeout: 60_000 }, () => {
     let met = 0;

@@ -187,8 +187,10 @@ export type EncounterEvent = { otherId: ContestantId } & (
       damage: number | null;
       /** That was the last shot. */
       isEmpty: boolean;
-      /** It hit someone who was unaware, and was much harder for it. */
+      /** It was much harder than usual: a hit on someone who was unaware, or a lucky one with a gun. */
       isCritical?: true;
+      /** Only there for a burst: how many of its bullets hit. */
+      hits?: number;
       /** Only there if whoever was hit stepped in the way: whom the blow was meant for. */
       meantFor?: ContestantId;
     }
@@ -221,8 +223,9 @@ export type Deeds =
       weapon: ItemType | null;
       result: 'missed' | 'light' | 'solid' | 'heavy';
       isEmpty: boolean;
-      /** This and the next as in `struck`. */
+      /** This and the next two as in `struck`. */
       isCritical?: true;
+      hits?: number;
       meantFor?: ContestantId;
     }
   | { deed: 'killed'; target: ContestantId; weapon: ItemType | null }

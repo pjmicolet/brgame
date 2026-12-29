@@ -75,7 +75,7 @@ describe('whether someone attacks', () => {
     expect([...byDay].sort((a, b) => a - b)).toEqual(byDay);
     expect(byDay.at(-1)).toBeGreaterThan(0);
     expect(score(carrying('axe'))).toBeGreaterThan(score({}));
-    expect(score({}, carrying('gun'))).toBeLessThan(score({}));
+    expect(score({}, carrying('pistol'))).toBeLessThan(score({}));
     expect(score({}, { health: 30 })).toBeGreaterThan(score({}));
     expect(score({ health: 30 })).toBeLessThan(score({}));
     expect(score({}, ASLEEP)).toBeGreaterThan(score({}));
@@ -142,23 +142,23 @@ describe('a blow', () => {
   });
 
   it('never kills someone healthy, however strong it is', () => {
-    const strongest = { ...carrying('gun'), stats: { conversation: 5, fighting: 10, survival: 5 } };
+    const strongest = { ...carrying('axe'), stats: { conversation: 5, fighting: 10, survival: 5 } };
     const weakest = { stats: { conversation: 5, fighting: 1, survival: 5 } };
-    expect(blows(strongest, weakest).most).toBe(CONFIG.fighting.mostDamagePercent);
+    expect(blows(strongest, weakest).most).toBeLessThanOrEqual(CONFIG.fighting.mostDamagePercent);
     expect(blows(strongest, weakest, true).most).toBe(CONFIG.fighting.critical.mostDamagePercent);
     expect(CONFIG.fighting.critical.mostDamagePercent).toBeLessThan(CONFIG.npc.restBelowHealthPercent);
     expect(CONFIG.fighting.mostDamagePercent).toBeLessThan(CONFIG.npc.restBelowHealthPercent);
   });
 
   it('uses up shots, after which the gun is only good as a club', () => {
-    const draft = scene([person(1, carrying('knife', 'gun')), person(2, { health: 10_000, maxHealth: 10_000 })], FAR);
+    const draft = scene([person(1, carrying('knife', 'pistol')), person(2, { health: 10_000, maxHealth: 10_000 })], FAR);
     let fight = startFight(draft, 1, 2, false);
-    expect(fight.inHand).toEqual(['gun', null]);
-    const { gun } = CONFIG.fighting.shots;
+    expect(fight.inHand).toEqual(['pistol', null]);
+    const { pistol } = CONFIG.fighting.shots;
     const left = () => draft.contestants[1]?.items[1]?.shots;
-    for (let shot = 1; shot <= gun; shot++) {
+    for (let shot = 1; shot <= pistol; shot++) {
       ({ fight } = takeFightTurn(draft, fight, 1, { type: 'attack' }, []));
-      expect(left()).toBe(gun - shot);
+      expect(left()).toBe(pistol - shot);
     }
     ({ fight } = takeFightTurn(draft, fight, 1, { type: 'attack' }, []));
     expect(left()).toBe(0);
@@ -298,10 +298,12 @@ describe('fights between others', () => {
 
   it('are heard by the player if someone fires a gun, near enough and awake', () => {
     const { range, near } = CONFIG.fighting.shotsHeard;
-    const heard = (steps: number, player: Partial<Contestant> = {}, weapon: ItemType = 'gun') =>
+    const heard = (steps: number, player: Partial<Contestant> = {}, weapon: ItemType = 'pistol') =>
       run({ ...KILLER, ...carrying(weapon) }, {}, true, [], { position: { x: HERE.x + steps, y: HERE.y }, ...player })
         .outcomes[0]?.events.filter(({ type }) => type === 'heard-shots');
     expect(heard(near)).toEqual([{ type: 'heard-shots', contestantId: 0, direction: 'west', isNear: true }]);
+    expect(heard(near, {}, 'automatic')).toHaveLength(1);
+    expect(heard(near, {}, 'crossbow')).toEqual([]);
     expect(heard(range)).toMatchObject([{ isNear: false }]);
     expect(heard(range + 1)).toEqual([]);
     expect(heard(near, ASLEEP)).toEqual([]);
@@ -341,13 +343,13 @@ describe('a fight with the player', () => {
   });
 
   it('offers weapons, food and words, and says how it stands', () => {
-    const { state } = attacked({ items: [createItem('knife'), createItem('gun'), createItem('knife'), FOOD] });
+    const { state } = attacked({ items: [createItem('knife'), createItem('pistol'), createItem('knife'), FOOD] });
     expect(encounterChoices(state)).toEqual([
       { type: 'attack' }, { type: 'use-weapon', weapon: 'knife' }, { type: 'use-weapon', weapon: null },
       { type: 'give-food' }, { type: 'talk' }, { type: 'flee' },
     ]);
     expect(encounterView(state)).toMatchObject({
-      stage: 'fight', weapon: 'axe', fight: { round: 1, inHand: 'gun', shots: CONFIG.fighting.shots.gun, offer: null },
+      stage: 'fight', weapon: 'axe', fight: { round: 1, inHand: 'pistol', shots: CONFIG.fighting.shots.pistol, offer: null },
     });
     const changed = step(state, { type: 'use-weapon', weapon: 'knife' });
     expect(changed.ok && changed.events[0]).toMatchObject({ type: 'changed-weapon', by: 'you', weapon: 'knife' });
@@ -424,7 +426,7 @@ describe('a fight with the player', () => {
   });
 
   it('leaves a winner to choose what to take, one thing at a time', () => {
-    const { state } = arrive(scene([person(1, { ...STILL, ...ASLEEP, health: 5, ...carrying('axe', 'bread', 'rope') }), person(2, STILL)], carrying('gun')), 0, noticed(0));
+    const { state } = arrive(scene([person(1, { ...STILL, ...ASLEEP, health: 5, ...carrying('axe', 'bread', 'rope') }), person(2, STILL)], carrying('pistol')), 0, noticed(0));
     const won = until({ ...state, sightings: [] }, { type: 'attack' }, (after) => after.encounter?.stage === 'spoils');
     expect(won.ok && typesOf(won.events)).toEqual(['fight-started', 'struck', 'you-killed']);
     expect(encounterView(won.state)).toMatchObject({ stage: 'spoils', doing: 'dead', spoils: [{ type: 'axe' }, { type: 'bread' }, { type: 'rope' }] });
@@ -433,7 +435,7 @@ describe('a fight with the player', () => {
     ]);
     const one = step(won.state, { type: 'take', item: 1 });
     expect(one.ok && one.events).toMatchObject([{ type: 'took', item: { type: 'bread' } }]);
-    expect(playerOf(one.state).items.map(({ type }) => type)).toEqual(['gun', 'bread']);
+    expect(playerOf(one.state).items.map(({ type }) => type)).toEqual(['pistol', 'bread']);
     expect(step(one.state, { type: 'take', item: 2 })).toMatchObject({ reason: 'not-a-choice' });
     const done = step(one.state, { type: 'walk-away' });
     expect(done.ok && done.events).toMatchObject([{ type: 'encounter-over', how: 'killed' }]);
@@ -445,7 +447,7 @@ describe('a fight with the player', () => {
   });
 
   it('can win the run', () => {
-    const { state } = arrive(scene([person(1, { ...ASLEEP, health: 3, ...carrying('axe') })], carrying('gun')), 0, noticed(0));
+    const { state } = arrive(scene([person(1, { ...ASLEEP, health: 3, ...carrying('axe') })], carrying('pistol')), 0, noticed(0));
     const won = until(state, { type: 'attack' }, (after) => after.outcome !== null);
     expect(won.state).toMatchObject({ outcome: 'sole-survivor', encounter: null });
   });

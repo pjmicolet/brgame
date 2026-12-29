@@ -11,6 +11,7 @@ export { createContestant, createGame, departureOrder, simulateGame, type GameOp
 export { goalsView } from './goals.ts';
 export { gravesInSight } from './graves.ts';
 export { HOSPITAL } from './hospital-plan.ts';
+export { isShooter } from './items.ts';
 export { isWalkable, quadrantAt, siteAt, terrainAt, TERRAIN_CODES } from './map.ts';
 export {
   parseReplay,

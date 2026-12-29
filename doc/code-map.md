@@ -28,7 +28,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `hospital.ts`: rooms, doors and things of the hospital, taken from its plan. `hospital-plan.ts`: the plan itself, drawn by hand. `building.ts`: a building on tiles. `hospital-loot.ts`: how much medicine is left there, and the signs of it.
 - `walking.ts`: the player on the tiles of a large place, and what they see of it (`walkView`). `ways.ts`: the turns and steps to a room, a thing or out, for scenarios and tests. `directions.ts`: north, east, south and west.
 - `doors.ts`: from room to room in a large place: the way out, or further in.
-- `search.ts`: scanning and inspecting. `items.ts`: making and drawing items. `knowledge.ts`: which sites someone knows about, and learning of large places.
+- `search.ts`: scanning and inspecting. `items.ts`: making and drawing items, and which of them shoot. `knowledge.ts`: which sites someone knows about, and learning of large places.
 - `graves.ts`: the graves the player can see, worked out from who is dead.
 
 **People**
@@ -62,7 +62,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 
 **Fights**
 - `fight.ts`: fights of two. `melee.ts`: fights with companions. `sides.ts`: who is on which side, and whose turn it is.
-- `moves.ts`: possible moves. `blows.ts`: what a strike, run or handover does. `siding.ts`: what companions do. `aftermath.ts`: after a melee.
+- `moves.ts`: possible moves. `blows.ts`: what a strike, burst, run or handover does. `siding.ts`: what companions do. `aftermath.ts`: after a melee.
 
 **Conversations and goals of the player**
 - `conversation.ts`: moving through dialogue, and its effects. `facts.ts`: conditions in dialogue, and words for gaps.

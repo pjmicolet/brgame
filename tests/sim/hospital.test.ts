@@ -59,8 +59,34 @@ const numberOf = (kind: HospitalRoomKind) => HOSPITAL_ROOMS.indexOf(kind);
 const withoutLaterItems = (sites: readonly Site[]): Site[] =>
   sites.map((site) => ({ ...site, items: site.items.filter(({ type }) => type !== 'radar' && type !== 'bandages') }));
 
+/** Back then the only gun was one that hit often, and never critically. */
+function useFormerGun(): void {
+  const { items, fighting } = CONFIG;
+  const { bag, cache } = items;
+  const { weapons, shots, guns, gunMostDamagePercent } = fighting;
+  onTestFinished(() => {
+    Object.assign(items, { bag, cache });
+    Object.assign(fighting, { weapons, shots, guns, gunMostDamagePercent });
+  });
+  const formerly = (table: readonly { type: string; weight: number }[]) =>
+    table.filter(({ type }) => type !== 'automatic').map((one) => (one.type === 'pistol' ? { ...one, weight: 2 } : one));
+  Object.assign(items, { bag: formerly(bag), cache: formerly(cache) });
+  Object.assign(fighting, {
+    weapons: { ...weapons, pistol: { hit: 72, damage: 44 } },
+    shots: { ...shots, pistol: 5 },
+    guns: { ...guns, pistol: { criticalPercent: 0, burst: 1 } },
+    gunMostDamagePercent: fighting.mostDamagePercent,
+  });
+}
+
+/** With that gun under its former name. */
+const formerFingerprint = <T>(value: T): string =>
+  fingerprint(JSON.parse(JSON.stringify(value).replaceAll('"pistol"', '"gun"')));
+
 describe('the rest of the island', () => {
   it('is what it was before there was a hospital', () => {
+    useFormerGun();
+    const islands = range(200).map(generateIsland);
     // From the commit before it was added, each for twenty seeds.
     const BEFORE = [
       'd6a9a47dad48e03f', 'cbaaa8d61431722b', 'dc5f4f486bb1886c', 'a9904ebdbe5e2266', '2101669127cfcbe4',
@@ -80,12 +106,13 @@ describe('the rest of the island', () => {
       return { map, start, sites: others, places };
     };
     const now = BEFORE.map((_, i) =>
-      fingerprint(ISLANDS.slice(20 * i, 20 * (i + 1)).map((island, j) => describeIsland(island, 20 * i + j))),
+      formerFingerprint(islands.slice(20 * i, 20 * (i + 1)).map((island, j) => describeIsland(island, 20 * i + j))),
     );
     expect(now).toEqual(BEFORE);
   });
 
   it('is lived on as before, by everyone, when the hospital is taken away', { timeout: 60_000 }, () => {
+    useFormerGun();
     // `simulateGame` for each seed, from the commit before the hospital was added.
     const BEFORE = { 1: '300e175a46f6c151', 2: 'ae970f6fd053e986' };
     // Food lasted less long and sleep did not heal anyone then, nobody was out for revenge, and being unaware made no difference beyond the free first blow.
@@ -133,7 +160,7 @@ describe('the rest of the island', () => {
       const traces = Object.fromEntries(
         Object.entries(rest.traces).map(([place, trace]) => [place, { ...trace, taken: trace.taken.map(({ item }) => item) }]),
       );
-      expect(fingerprint({ ...rest, traces, contestants: people } as unknown as GameState), `seed ${seed}`).toBe(before);
+      expect(formerFingerprint({ ...rest, traces, contestants: people }), `seed ${seed}`).toBe(before);
     }
   });
 });

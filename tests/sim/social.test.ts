@@ -675,7 +675,7 @@ describe('what the UI can see', () => {
   it('says nothing of them in what the functions for the UI return', () => {
     // Whole states and contestants hold hidden fields, which src/ui must leave alone: see below.
     const RETURNS_STATE = ['createContestant', 'createGame', 'simulateGame', 'step', 'takeTurn', 'playReplay'];
-    const NOT_ABOUT_STATE = ['CONFIG', 'TERRAIN_CODES', 'REPLAY_FORMAT', 'parseReplay', 'startReplay', 'recordAction', 'SCENARIOS', 'isScenario', 'checkScenario'];
+    const NOT_ABOUT_STATE = ['CONFIG', 'TERRAIN_CODES', 'REPLAY_FORMAT', 'parseReplay', 'startReplay', 'recordAction', 'SCENARIOS', 'isScenario', 'checkScenario', 'isShooter'];
     const FLOOR_PLAN = ['beside', 'Building', 'isSameSpot', 'spotKey', 'DIRECTIONS', 'nextTile', 'turned', 'HOSPITAL'];
     const state = sim.createGame(4);
     const someone = state.contestants[7] as Contestant;

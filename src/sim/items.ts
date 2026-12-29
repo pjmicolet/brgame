@@ -7,7 +7,8 @@ const KINDS: Readonly<Record<ItemType, ItemKind>> = {
   'tinned-food': 'food',
   fruit: 'food',
   'wild-plants': 'food',
-  gun: 'weapon',
+  pistol: 'weapon',
+  automatic: 'weapon',
   crossbow: 'weapon',
   axe: 'weapon',
   sickle: 'weapon',
@@ -29,10 +30,19 @@ const KINDS: Readonly<Record<ItemType, ItemKind>> = {
 export const isMedicine = (type: unknown): type is MedicineType =>
   typeof type === 'string' && Object.hasOwn(CONFIG.medicine, type);
 
+type Shooter = keyof typeof CONFIG.fighting.shots;
+type Gun = keyof typeof CONFIG.fighting.guns;
+
+/** Whether it fires shots, as guns and crossbows do. */
+export const isShooter = (type: ItemType | null): type is Shooter =>
+  type !== null && Object.hasOwn(CONFIG.fighting.shots, type);
+
+export const isGun = (type: ItemType | null): type is Gun =>
+  type !== null && Object.hasOwn(CONFIG.fighting.guns, type);
+
 /** `owner` is whose starting bag it came from. Things found on the island have none. */
 export function createItem(type: ItemType, owner: ContestantId | null = null): Item {
-  const { shots } = CONFIG.fighting;
-  const loaded = type === 'gun' || type === 'crossbow' ? { shots: shots[type] } : {};
+  const loaded = isShooter(type) ? { shots: CONFIG.fighting.shots[type] } : {};
   return { kind: KINDS[type], type, ...loaded, owner };
 }
 

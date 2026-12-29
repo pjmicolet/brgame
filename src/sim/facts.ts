@@ -484,7 +484,8 @@ export function detailsOf(state: GameState, id: ContestantId): AccusationDetails
 
 const CONDITION_WORDS = { hurt: 'hurt', 'badly-hurt': 'badly hurt', 'barely-standing': 'barely able to stand' } as const;
 const WEAPON_WORDS: Readonly<Partial<Record<ItemType, string>>> = {
-  gun: 'a gun',
+  pistol: 'a pistol',
+  automatic: 'an automatic',
   crossbow: 'a crossbow',
   axe: 'an axe',
   sickle: 'a sickle',

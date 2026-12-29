@@ -85,7 +85,8 @@ function weaponInk(type: ItemType, x: number, y: number): ColourName | null {
       if (from < 3) return 'brass';
       return from < 13 ? (from > 11 ? 'metalDark' : x + y < -4 ? 'metalLight' : 'metal') : null;
     }
-    case 'gun':
+    case 'pistol':
+    case 'automatic':
       if (y <= -2 && y > -8 && x >= -12 && x <= 2) return y === -7 ? 'metal' : 'steel';
       return y > -2 && y < 6 && x >= -2 && x <= 2 ? 'hole' : null;
     case 'crossbow': {

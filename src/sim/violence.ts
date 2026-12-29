@@ -3,6 +3,7 @@ import { slowdown } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { foodOf, fromFeelings, isAsleep, isHungry, nervesOf, type Npc } from './factors.ts';
 import { companionsInSight } from './groups.ts';
+import { isGun, isShooter } from './items.ts';
 import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
 import { distance } from './map.ts';
 import { foesOf, handOf, isActive, matesNearby, matesOf, sideOf } from './sides.ts';
@@ -13,25 +14,38 @@ import type { Contestant, ContestantId, Fight, GameState, Item, ItemType, Positi
 const RULES = CONFIG.violence;
 const FIGHTING = CONFIG.fighting;
 
-type Shooter = keyof typeof FIGHTING.shots;
-const isShooter = (weapon: ItemType | null): weapon is Shooter =>
-  weapon !== null && Object.hasOwn(FIGHTING.shots, weapon);
-
 /** The one they would fire: of several of a kind, one that is still loaded. */
 export const itemInHand = (items: readonly Item[], weapon: ItemType | null): Item | undefined =>
   items.find(({ type, shots }) => type === weapon && shots !== 0) ?? items.find(({ type }) => type === weapon);
 
-/** What a weapon does in ordinary hands. `null` is bare hands. */
-export function profileOf(items: readonly Item[], weapon: ItemType | null): { hit: number; damage: number } {
-  if (weapon === null) return FIGHTING.bareHands;
-  if (isShooter(weapon) && !itemInHand(items, weapon)?.shots) return FIGHTING.empty;
-  return FIGHTING.weapons[weapon as keyof typeof FIGHTING.weapons] ?? FIGHTING.bareHands;
+interface Profile {
+  /** Of each try. */
+  hit: number;
+  damage: number;
+  /** How often it can hit in one turn. More than once only for a burst. */
+  tries: number;
+  /** Chance that a hit is critical even though the other was aware. */
+  criticalPercent: number;
 }
 
-const worth = (items: readonly Item[], weapon: ItemType | null): number => {
-  const { hit, damage } = profileOf(items, weapon);
-  return hit * damage;
-};
+const ONE_BLOW = { tries: 1, criticalPercent: 0 };
+
+/** What a weapon does in ordinary hands. `null` is bare hands. */
+export function profileOf(items: readonly Item[], weapon: ItemType | null): Profile {
+  const shots = itemInHand(items, weapon)?.shots ?? 0;
+  if (isShooter(weapon) && shots === 0) return { ...FIGHTING.empty, ...ONE_BLOW };
+  const usual = FIGHTING.weapons[weapon as keyof typeof FIGHTING.weapons] ?? FIGHTING.bareHands;
+  if (!isGun(weapon)) return { ...usual, ...ONE_BLOW };
+  const { burst, criticalPercent } = FIGHTING.guns[weapon];
+  return { ...usual, tries: Math.min(burst, shots), criticalPercent };
+}
+
+/** The damage to expect of a turn, in hundredths, leaving aside the most that one can do. */
+export function worth(items: readonly Item[], weapon: ItemType | null): number {
+  const { hit, damage, tries, criticalPercent } = profileOf(items, weapon);
+  const extraPercent = (criticalPercent * (FIGHTING.critical.damagePercent - 100)) / 100;
+  return (tries * hit * damage * (100 + extraPercent)) / 100;
+}
 
 /** What someone reaches for first, which is also what others see them carry. */
 export function bestWeapon({ items }: Contestant): ItemType | null {
