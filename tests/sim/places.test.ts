@@ -75,12 +75,13 @@ function openGround(terrain: Terrain): Position {
 }
 
 describe('layouts', () => {
+  // The hospital is laid out by other rules: see hospital.test.ts.
   it.each([0, 25, 50, 75])('are sound for every site on 25 islands from seed %i', (first) => {
     const kinds = new Set<string>();
     for (let seed = first; seed < first + 25; seed++) {
       const { map, sites } = generateIsland(seed);
       const state = { ...game, seed, map, sites };
-      for (const site of state.sites.filter(({ kind }) => kind !== 'base')) {
+      for (const site of state.sites.filter(({ kind }) => kind !== 'base' && kind !== 'hospital')) {
         const place = placeAt(site, state);
         kinds.add(place.kind);
         const { rooms: count, thingsPerRoom, thingsOutdoors } = CONFIG.locations;
@@ -297,7 +298,7 @@ describe('inspecting', () => {
     const scene = sceneOf(state, 1);
     expect(scene.things.find(({ id }) => id === plain.thing)?.isOpened).toBe(true);
     expect(Object.keys(scene).sort()).toEqual(
-      ['doors', 'place', 'placeKind', 'room', 'roomKind', 'secondExit', 'things'],
+      ['canLeave', 'doors', 'floorPlan', 'place', 'placeKind', 'room', 'roomKind', 'secondExit', 'things'],
     );
     for (const thing of scene.things) {
       expect(Object.keys(thing).sort()).toEqual(['canHide', 'id', 'isOpened', 'kind', 'spot']);

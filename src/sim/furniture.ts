@@ -1,6 +1,6 @@
-import type { ItemKind, PlaceKind, RoomKind, ThingKind } from './types.ts';
+import type { BuildingRoomKind, ItemKind, PlaceKind, ThingKind } from './types.ts';
 
-/** What kinds of places, rooms and things there are, and which belong together. */
+/** What kinds of places, rooms and things there are, and which belong together. For the hospital, see hospital.ts. */
 
 export interface ThingTraits {
   /** What is most likely to be kept in it. Empty if it never holds anything. */
@@ -65,7 +65,7 @@ export interface RoomPlan {
   mayHave: readonly ThingKind[];
 }
 
-export const ROOMS: Readonly<Record<Exclude<RoomKind, 'outdoors'>, RoomPlan>> = {
+export const ROOMS: Readonly<Record<BuildingRoomKind, RoomPlan>> = {
   'living-room': { has: ['sofa', 'cabinet'], mayHave: ['shelf', 'table', 'drawers', 'papers', 'desk'] },
   kitchen: { has: ['cupboard', 'fridge'], mayHave: ['sink', 'table', 'drawers', 'shelf', 'sacks'] },
   bedroom: { has: ['bed', 'wardrobe'], mayHave: ['drawers', 'desk', 'papers', 'shelf', 'crate'] },
@@ -77,8 +77,6 @@ export const ROOMS: Readonly<Record<Exclude<RoomKind, 'outdoors'>, RoomPlan>> = 
   workshop: { has: ['workbench', 'toolbox'], mayHave: ['crate', 'shelf', 'drawers', 'sacks', 'cupboard'] },
 };
 
-export type IndoorRoomKind = keyof typeof ROOMS;
-
 /** Buildings in lots. The first room is where people come in, and leads to all the others. */
 export const BUILDINGS = {
   house: ['living-room', 'kitchen', 'bedroom', 'storeroom'],
@@ -86,10 +84,10 @@ export const BUILDINGS = {
   clinic: ['waiting-room', 'ward', 'office'],
   workshop: ['workshop', 'storeroom', 'office'],
   farmhouse: ['kitchen', 'bedroom', 'storeroom'],
-} as const satisfies Partial<Record<PlaceKind, readonly IndoorRoomKind[]>>;
+} as const satisfies Partial<Record<PlaceKind, readonly BuildingRoomKind[]>>;
 
 export type BuildingKind = keyof typeof BUILDINGS;
-export type OutdoorKind = Exclude<PlaceKind, BuildingKind>;
+export type OutdoorKind = Exclude<PlaceKind, BuildingKind | 'hospital'>;
 
 export const SCENERY: Readonly<Record<OutdoorKind, RoomPlan>> = {
   cache: {

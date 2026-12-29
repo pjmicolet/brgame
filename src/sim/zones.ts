@@ -95,9 +95,15 @@ export function permanentZones(sites: readonly Site[]): Position[] {
   return sites.filter(({ kind }) => kind === 'base').map(({ position }) => quadrantAt(position));
 }
 
+/** Quadrants that may not close on a day: the one with the hospital, during the first days. */
+export function sparedZones(sites: readonly Site[], day: number): Position[] {
+  if (day > CONFIG.zones.hospitalOpenDays) return [];
+  return sites.filter(({ kind }) => kind === 'hospital').map(({ position }) => quadrantAt(position));
+}
+
 /**
  * Draw the kill zones for `day`, given the zones active on the day before. The permanent ones are
- * always included and count towards the target. From every tile that is
+ * always included and count towards the target. Those in `spared` stay open. From every tile that is
  * safe the day before, land that is safe on `day` stays in reach without crossing an active zone.
  *
  * Whole draws are tried first, so every valid set is equally likely. If they all fail, the last
@@ -111,24 +117,27 @@ export function drawZones(
   active: readonly Position[],
   day: number,
   permanent: readonly Position[] = [],
+  spared: readonly Position[] = [],
 ): Position[] {
   if (day < 2 || day > CONFIG.run.days) return [];
   const walkable = walkableTiles(map);
   const land = landQuadrantIds(walkable);
   const always = permanent.map(quadrantId);
   const others = land.filter((id) => !always.includes(id));
+  const open = new Set(spared.map(quadrantId));
   const target = Math.max(always.length, targetCount(land.length, day));
 
   const canEscape = escapeCheck(walkable, new Set(active.map(quadrantId)));
   for (let attempt = 0; attempt < CONFIG.zones.drawAttempts; attempt++) {
     shuffle(rng, others);
-    const drawn = [...always, ...others.slice(0, target - always.length)];
+    const drawn = [...always, ...others.filter((id) => !open.has(id)).slice(0, target - always.length)];
     if (canEscape(new Set(drawn))) return toQuadrants(drawn);
   }
 
   const closed = new Set(always);
   for (const id of others) {
     if (closed.size === target) break;
+    if (open.has(id)) continue;
     closed.add(id);
     if (!canEscape(closed)) closed.delete(id);
   }

@@ -28,6 +28,7 @@ const LABELS: Readonly<Record<VisibleSite['kind'], string>> = {
   base: 'The base',
   cache: 'Hidden cache',
   food: 'Food supply',
+  hospital: 'Hospital',
 };
 
 export function drawLook(

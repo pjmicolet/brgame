@@ -98,6 +98,7 @@ const SITES: Readonly<Partial<Record<PlaceKind, SiteKind>>> = {
   clinic: 'lot',
   workshop: 'lot',
   farmhouse: 'lot',
+  hospital: 'hospital',
   cache: 'cache',
   'food-source': 'food',
 };

@@ -1,4 +1,4 @@
-import type { PlaceKind, RoomKind } from '../sim/index.ts';
+import type { BuildingRoomKind, PlaceKind, RoomKind } from '../sim/index.ts';
 import { hash, noise } from './noise.ts';
 import type { ColourName } from './palette.ts';
 import { ROOM } from './placeLayout.ts';
@@ -58,7 +58,7 @@ const beams =
 const isCross = (x: number, y: number, size: number): boolean =>
   (Math.abs(x) < size && Math.abs(y) < size / 3) || (Math.abs(y) < size && Math.abs(x) < size / 3);
 
-const LOOKS: Readonly<Record<Exclude<RoomKind, 'outdoors'>, RoomLook>> = {
+const ORDINARY: Readonly<Record<BuildingRoomKind, RoomLook>> = {
   'living-room': {
     wall: (x, y) => {
       if (y < 0.08) return y > 0.07 ? 'woodLight' : 'woodDark';
@@ -161,13 +161,28 @@ const LOOKS: Readonly<Record<Exclude<RoomKind, 'outdoors'>, RoomLook>> = {
   },
 };
 
+/** The hospital borrows from other buildings until it has art of its own. */
+const LOOKS: Readonly<Record<Exclude<RoomKind, 'outdoors'>, RoomLook>> = {
+  ...ORDINARY,
+  'entrance-hall': ORDINARY['waiting-room'],
+  'front-corridor': ORDINARY['waiting-room'],
+  pharmacy: ORDINARY.ward,
+  'back-corridor': ORDINARY['waiting-room'],
+  'x-ray-room': ORDINARY.ward,
+  'operating-theatre': ORDINARY.ward,
+  records: ORDINARY.office,
+  stairs: ORDINARY.storeroom,
+  'basement-corridor': ORDINARY.storeroom,
+  mortuary: ORDINARY.ward,
+};
+
 export function roomInk(kind: Exclude<RoomKind, 'outdoors'>, surface: Surface, along: number, up: number): ColourName {
   const look = LOOKS[kind];
   const finish = surface === 'floor' ? look.floor : surface === 'ceiling' ? look.ceiling : look.wall;
   return finish(along, up, surface);
 }
 
-export type WildKind = Exclude<PlaceKind, 'house' | 'shop' | 'clinic' | 'workshop' | 'farmhouse'>;
+export type WildKind = Exclude<PlaceKind, 'house' | 'shop' | 'clinic' | 'workshop' | 'farmhouse' | 'hospital'>;
 
 interface WildLook {
   /** Row of the view where the ground begins. */

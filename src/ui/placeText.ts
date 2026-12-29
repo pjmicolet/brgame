@@ -12,6 +12,16 @@ const ROOMS: Readonly<Record<Exclude<RoomKind, 'outdoors'>, string>> = {
   ward: 'Ward',
   office: 'Office',
   workshop: 'Workshop',
+  'entrance-hall': 'Entrance hall',
+  'front-corridor': 'Corridor',
+  pharmacy: 'Pharmacy',
+  'back-corridor': 'Back corridor',
+  'x-ray-room': 'X-ray room',
+  'operating-theatre': 'Operating theatre',
+  records: 'Records',
+  stairs: 'Stairs',
+  'basement-corridor': 'Basement',
+  mortuary: 'Mortuary',
 };
 
 /** For the map, and for outdoor places, which have no rooms. */
@@ -21,6 +31,7 @@ const PLACES: Readonly<Record<PlaceKind, string>> = {
   clinic: 'Clinic',
   workshop: 'Workshop',
   farmhouse: 'Farmhouse',
+  hospital: 'Hospital',
   cache: 'Hidden cache',
   'food-source': 'Fruit trees',
   forest: 'In the woods',
@@ -40,6 +51,16 @@ const ARRIVALS: Readonly<Record<Exclude<RoomKind, 'outdoors'> | Exclude<PlaceKin
   ward: 'A ward. The tiles are cold underfoot.',
   office: 'An office. The clock has stopped.',
   workshop: 'A workshop. There is oil on the floor.',
+  'entrance-hall': 'The entrance hall of the hospital.',
+  'front-corridor': 'A corridor, with doors on both sides.',
+  pharmacy: 'A pharmacy.',
+  'back-corridor': 'Another corridor, further in.',
+  'x-ray-room': 'An X-ray room.',
+  'operating-theatre': 'An operating theatre.',
+  records: 'A room full of old records.',
+  stairs: 'A staircase. It goes down.',
+  'basement-corridor': 'A low corridor under the hospital.',
+  mortuary: 'A mortuary.',
   cache: 'Someone hid things here, under the branches.',
   'food-source': 'Fruit trees, long untended.',
   forest: 'You push in between the trees and look closer.',
@@ -47,7 +68,7 @@ const ARRIVALS: Readonly<Record<Exclude<RoomKind, 'outdoors'> | Exclude<PlaceKin
   beach: 'You look along the tide line.',
   hill: 'You look among the rocks.',
 };
-const INDOOR = { house: 1, shop: 1, clinic: 1, workshop: 1, farmhouse: 1 } as const;
+const INDOOR = { house: 1, shop: 1, clinic: 1, workshop: 1, farmhouse: 1, hospital: 1 } as const;
 
 const THINGS: Readonly<Record<ThingKind, readonly [label: string, searching: string]>> = {
   window: ['Window', 'You try the window.'],

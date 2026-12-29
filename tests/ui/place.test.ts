@@ -64,7 +64,8 @@ describe('the view of a place', () => {
       }
     }
     // Ten rooms and outdoors, five kinds of building, and six kinds of outdoor place. "Workshop" is both.
-    expect(kinds.size).toBe(20);
+    // Then the hospital, with ten rooms that nothing else has.
+    expect(kinds.size).toBe(31);
   });
 
   it('gives no sign of which things could hide a person', () => {
@@ -94,7 +95,7 @@ describe('pointing', () => {
       const expected = [
         ...scene.things.map(({ id, kind }) => (isExit(kind) ? { type: 'leave' } : { type: 'inspect', thing: id })),
         ...scene.doors.map((room) => ({ type: 'go', room })),
-        { type: 'leave' },
+        ...(scene.canLeave ? [{ type: 'leave' }] : []),
       ];
       for (const by of [1, -1] as const) {
         const mode = new PlaceMode();

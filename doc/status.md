@@ -2,14 +2,17 @@
 
 Where work stopped, so a new session can pick it up. The Game Designer updates this at every pause.
 
-**Last updated:** 28 December 2026, late evening. Branch `milestone-1`, local only, nothing pushed. The user agreed to a local
+**Last updated:** 29 December 2026. Branch `milestone-1`, local only, nothing pushed. The user agreed to a local
 commit for each finished task.
 
-**Under way:** nothing, no agent is running. The fixes from the fifth game are committed, but not in `play/` yet.
-**Start here:** H1 in `doc/milestones/hospital.md`, with `sim-coder`. The user has agreed to the hospital, so it can start at once.
+**Under way:** H1 is done. Next are the peace offer (`ui-coder`) and H1b (`sim-coder`). The fixes from the fifth game are committed, but not in `play/` yet.
+**Start here:** H1b in `doc/milestones/hospital.md`.
+Recordings from before H1 only play back up to `933b753`. Ask the user: should companions follow from room to room in the hospital?
+Today they mostly wait outside buildings.
 
-Not settled: when peace has just been offered in a fight, "Attack" is still selected first, so a quick Enter turns it down.
-Ask the user whether nothing should be selected until they pick.
+Agreed, for `ui-coder` once H1 is done: when peace has just been offered in a fight, nothing is selected until the player picks.
+Agreed: in the hospital you walk out, and fleeing means running through its rooms (H1b). The chase rules are in the design.
+Agreed: revenge, right after H1b and before H2. Tasks in `doc/milestones/revenge.md`, rules in the design.
 
 ## Playable now
 
@@ -74,7 +77,7 @@ The user chose to get a playable version first and tighten it after playing.
 2. **Now:** the tasks in `doc/milestones/people.md`. Done: P1, P2 (`?debug`), P3, P5, P5b, P6, P7. P8 (companions in fights,
    rules only) is done too. P9, its screen, is done too. P10 waits for the user to say which rooms look messiest. P4 waits for the first sprite: the user is learning Pixelorama and draws the
    people at 64x64 (`art/people/`).
-   **Next: the hospital**, tasks in `doc/milestones/hospital.md`. Nothing of it is built yet.
+   **Next: the hospital**, tasks in `doc/milestones/hospital.md`. H1 is built: `?scenario=hospital-outside`. It is still empty, and looks like an ordinary house from outside until H6.
    Run full test suites one at a time: two at once make tests time out. Recordings from before P5 (`80916d3`) and P6
    (`eeef839`) only play back on the commit they were made with.
 3. Music, once the user has exported `music/battle_start.wav` (a 1-2 s transition) and `music/battle_music.wav`: get the

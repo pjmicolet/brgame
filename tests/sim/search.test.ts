@@ -74,8 +74,8 @@ const field = open('field');
 const east = ({ x, y }: Position, by: number): Position => ({ x: x + by, y });
 
 describe('visible sites', () => {
-  it('shows lots and the base from the start, but not caches and food', () => {
-    const lots = game.sites.filter(({ kind }) => kind === 'lot' || kind === 'base').map(({ id }) => id);
+  it('shows lots, the base and the hospital from the start, but not caches and food', () => {
+    const lots = game.sites.filter(({ kind }) => kind === 'lot' || kind === 'base' || kind === 'hospital').map(({ id }) => id);
     expect(visibleSites(game, 0).map(({ id }) => id)).toEqual(lots);
   });
 

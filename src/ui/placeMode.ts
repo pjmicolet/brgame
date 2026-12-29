@@ -87,7 +87,7 @@ export class PlaceMode {
     };
     const before = this.pointed;
     const at = { x: Math.floor(this.pointer.x), y: Math.floor(this.pointer.y) };
-    const onExit = at.x >= EXIT_SIGN.left && at.y < EXIT_SIGN.top + EXIT_SIGN.height;
+    const onExit = this.scene?.canLeave === true && at.x >= EXIT_SIGN.left && at.y < EXIT_SIGN.top + EXIT_SIGN.height;
     this.pointed = onExit ? EXIT : this.view && targetAt(this.view, at);
     return this.pointed !== before;
   }
@@ -118,7 +118,7 @@ export class PlaceMode {
       .map((mark, index) => ({ index, ...mark.point }))
       .sort((a, b) => a.x - b.x || a.y - b.y)
       .map(({ index }) => index);
-    order.push(EXIT);
+    if (this.scene?.canLeave) order.push(EXIT);
     const from = this.pointed === null ? -1 : order.indexOf(this.pointed);
     const next = from < 0 && by < 0 ? order.length - 1 : (from + by + order.length) % order.length;
     const index = order[next] as number;

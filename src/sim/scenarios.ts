@@ -4,7 +4,8 @@ import { STRANGER } from './dialogue/stranger.ts';
 import type { Line, Manner, Node } from './dialogue/types.ts';
 import { weighAnswering, weighTalking } from './encounters.ts';
 import type { Npc } from './factors.ts';
-import { ROOMS, type IndoorRoomKind } from './furniture.ts';
+import { ROOMS } from './furniture.ts';
+import { HOSPITAL_ROOMS } from './hospital.ts';
 import { deriveRng, RNG_STREAM, type Rng } from './rng.ts';
 import { weighJoining } from './social.ts';
 import {
@@ -12,13 +13,14 @@ import {
   letTimePass,
   meetStranger,
   playerIn,
+  standAtHospital,
   standInRoom,
   standOutside,
   type Meeting,
 } from './staging.ts';
 import { insistenceWith, mannerOf } from './facts.ts';
 import { copyState, takeTurn } from './step.ts';
-import type { Action, Contestant, DraftState, GameState, Traits } from './types.ts';
+import type { Action, BuildingRoomKind, Contestant, DraftState, GameState, HospitalRoomKind, Traits } from './types.ts';
 import { bestWeapon, weighAttacking } from './violence.ts';
 
 /**
@@ -163,7 +165,7 @@ function askAlong(state: GameState): GameState {
 const { unhurtFrom, hurtFrom, badlyHurtFrom } = CONFIG.encounters.looks;
 
 const roomScenarios = Object.fromEntries(
-  (Object.keys(ROOMS) as IndoorRoomKind[]).map((kind): [string, Scenario] => [
+  (Object.keys(ROOMS) as BuildingRoomKind[]).map((kind): [string, Scenario] => [
     `room-${kind}`,
     {
       label: `Room: ${kind.replace('-', ' ')}`,
@@ -175,7 +177,27 @@ const roomScenarios = Object.fromEntries(
       },
     },
   ]),
-) as Record<`room-${IndoorRoomKind}`, Scenario>;
+) as Record<`room-${BuildingRoomKind}`, Scenario>;
+
+const atHospital = (where: string, kind: HospitalRoomKind | null): Scenario => ({
+  label: `Hospital: ${where}`,
+  hours: RULES.dayHours,
+  set: (draft, rng) => {
+    standAtHospital(draft, rng, kind);
+    return draft;
+  },
+});
+/** Those whose whole name is too long for the menu. */
+const SHORT: Partial<Record<HospitalRoomKind, string>> = {
+  'operating-theatre': 'theatre',
+  'basement-corridor': 'basement',
+};
+const hospitalScenarios = {
+  'hospital-outside': atHospital('outside', null),
+  ...(Object.fromEntries(
+    HOSPITAL_ROOMS.map((kind) => [`hospital-${kind}`, atHospital(SHORT[kind] ?? kind.replaceAll('-', ' '), kind)]),
+  ) as Record<`hospital-${HospitalRoomKind}`, Scenario>),
+};
 
 const outside = (draft: DraftState, rng: Rng): DraftState => {
   standOutside(draft, rng);
@@ -310,6 +332,7 @@ const ALL = {
     then: (state) => askAlong(act(state, { type: 'talk' })),
   },
   ...roomScenarios,
+  ...hospitalScenarios,
   night: { label: 'Night, outdoors', hours: RULES.nightHours, set: outside },
   'before-dawn': {
     label: 'Just before dawn',

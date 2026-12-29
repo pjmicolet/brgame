@@ -78,7 +78,8 @@ export function checkAction(
       return here?.doors.includes(room) ? null : 'out-of-reach';
     }
     case 'leave':
-      return location ? null : 'not-in-location';
+      if (!location) return 'not-in-location';
+      return describePlace(state, location.place).rooms[location.room]?.canLeave ? null : 'no-way-out';
     case 'scan':
       return location ? 'in-location' : null;
     case 'rest':

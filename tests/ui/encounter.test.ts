@@ -160,7 +160,9 @@ describe('encounters on screen', () => {
   it('never gives away a name that was not given', () => {
     for (const step of steps) {
       const view = encounterView(step.after) ?? encounterView(step.before);
-      if (!view || view.name) continue;
+      // They may have given it in this very step, after which there is no encounter left to show it.
+      const isGiven = step.after.acquaintances.some(({ id, isNamed }) => id === view?.otherId && isNamed);
+      if (!view || view.name || isGiven) continue;
       const { given, family } = (step.after.contestants[view.otherId] as Contestant).name;
       expect(textOf(step)).not.toMatch(new RegExp(`\\b(${given}|${family})\\b`));
       const shown = listLooks(view).map(({ text }) => text).join(' ');

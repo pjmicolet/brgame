@@ -37,14 +37,16 @@ export function drawPlaceScreen(
   const ceiling = drawStrip(context, state, player, { about: sceneName(scene), taken: EXIT_SIGN.width });
 
   const isLeaving = choice?.action.type === 'leave';
-  context.fillStyle = isLeaving ? UI.amber : PANEL.label;
-  context.fillRect(left + EXIT_SIGN.left, top + EXIT_SIGN.top, EXIT_SIGN.width, EXIT_SIGN.height);
-  const sign = 'Way out';
-  const signLeft = left + EXIT_SIGN.left + Math.floor((EXIT_SIGN.width - textWidth(sign)) / 2);
-  drawText(context, sign, signLeft, top + 3, isLeaving ? UI.black : UI.amber);
+  if (scene.canLeave) {
+    context.fillStyle = isLeaving ? UI.amber : PANEL.label;
+    context.fillRect(left + EXIT_SIGN.left, top + EXIT_SIGN.top, EXIT_SIGN.width, EXIT_SIGN.height);
+    const sign = 'Way out';
+    const signLeft = left + EXIT_SIGN.left + Math.floor((EXIT_SIGN.width - textWidth(sign)) / 2);
+    drawText(context, sign, signLeft, top + 3, isLeaving ? UI.black : UI.amber);
+  }
 
   if (choice) drawLabel(context, player, choice, ceiling);
-  const hint = 'Enter: use   Tab: next   Esc: way out   H: help';
+  const hint = `Enter: use   Tab: next   ${scene.canLeave ? 'Esc: way out   ' : ''}H: help`;
   drawLines(context, message);
   drawGroup(context, clicks, state, { contestant: player, canTalk: true }, blink);
   drawHints(context, clicks, hint, LEFT, HINT_Y, UI.grey);

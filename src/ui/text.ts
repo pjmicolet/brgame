@@ -86,6 +86,7 @@ const PLACES: Readonly<Record<SeenNote['kind'], string>> = {
   food: 'Food supply',
   ground: 'Open ground',
   base: 'The base',
+  hospital: 'Hospital',
 };
 
 /** What the player remembers of a place, on one line: naming what they took if there is room. */

@@ -9,7 +9,7 @@ import { THINGS } from './furniture.ts';
 import { companionsInSight, groupOf, spotsRemembered } from './groups.ts';
 import { distance, quadrantAt, siteAt, terrainAt } from './map.ts';
 import { directionOf, explore, nearest, type Reach } from './paths.ts';
-import { isOpenGround, visibleScene } from './places.ts';
+import { describePlace, isOpenGround, visibleScene, wayBack } from './places.ts';
 import { between, nextInt, type Rng } from './rng.ts';
 import { visibleSites } from './knowledge.ts';
 import { isBelievedAlive } from './social.ts';
@@ -43,6 +43,8 @@ interface Companion extends Sighting {
   hasFood: boolean;
   /** Decides for themselves whether to share. That is the player, who may never do so. */
   isPlayer: boolean;
+  /** In a building, or searching a spot outdoors. */
+  isInside: boolean;
 }
 
 /**
@@ -63,6 +65,8 @@ export interface View {
   isHelped: boolean;
   /** The room or spot they are searching, if they are in one. */
   scene: Scene | null;
+  /** The rooms they came through, back to the entrance. See `wayBack` in places.ts. */
+  wayBack: readonly number[];
 }
 
 export interface Decision {
@@ -73,8 +77,9 @@ export interface Decision {
 const sightingOf = ({ id, position, activity }: Contestant): Sighting => ({ id, position, activity });
 
 export function viewOf(state: GameState, id: ContestantId): View {
+  const me = state.contestants[id] as Contestant;
   return {
-    me: state.contestants[id] as Contestant,
+    me,
     time: state.time,
     map: state.map,
     zones: state.zones,
@@ -84,10 +89,12 @@ export function viewOf(state: GameState, id: ContestantId): View {
       ...sightingOf(companion),
       hasFood: companion.items.some(({ kind }) => kind === 'food'),
       isPlayer: companion.mind === null,
+      isInside: companion.location !== null,
     })),
     leader: groupOf(state, id)?.leader ?? null,
     isHelped: state.goals.some(({ asker, ending }) => asker === id && ending === null),
     scene: visibleScene(state, id),
+    wayBack: me.location ? wayBack(describePlace(state, me.location.place), me.location.room) : [],
   };
 }
 
@@ -159,6 +166,11 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
   const mind: Mind = { ...learn(view, current) };
 
   const act = (action: Action): Decision => ({ action, mind });
+  /** Go outside, or towards the entrance if there is no way out of this room. */
+  const goOut = (): Decision => {
+    const [next] = view.wayBack;
+    return act(scene?.canLeave || next === undefined ? LEAVE : { type: 'go', room: next });
+  };
   /**
    * Take the next step of the route, or null if there is none or it has become deadly. That means
    * going outside first, if need be.
@@ -173,7 +185,7 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
       mind.route = '';
       return null;
     }
-    if (scene) return act(LEAVE);
+    if (scene) return goOut();
     mind.route = mind.route.slice(1);
     return act({ type: 'move', direction });
   };
@@ -219,7 +231,9 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
   if (food > 0 && hoursFed <= CONFIG.npc.eatWhenHoursLeft) return act({ type: 'eat' });
 
   const pace = 1 + slowdown(me);
-  const margin = (companions.length > 0 ? CONFIG.npc.groupLeaveHours : temper.leaveHours) * pace;
+  /** Hours it takes to get to a room with a way out. */
+  const indoors = scene && !scene.canLeave ? (view.wayBack.length * actionCost(me, { type: 'go', room: 0 })) / hoursToTicks(1) : 0;
+  const margin = (companions.length > 0 ? CONFIG.npc.groupLeaveHours : temper.leaveHours) * pace + indoors;
   const leave = (): Decision | null => {
     if (mind.route !== '' && !isClosing(endOf(me.position, mind.route))) {
       const onTheWay = walk();
@@ -230,7 +244,7 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
   };
   const isUrgent = mustLeave && hoursLeft <= margin;
   // Companions leave together, unless it gets late.
-  const isLed = leader !== undefined && hoursLeft > CONFIG.npc.ownWayOutHours * pace;
+  const isLed = leader !== undefined && hoursLeft > CONFIG.npc.ownWayOutHours * pace + indoors;
   if (isUrgent && !isLed) {
     const out = leave();
     if (out) return out;
@@ -468,7 +482,7 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
   /** Stay out of sight, in a building if there is one in reach, or else among trees. */
   function hide(): Decision {
     const lot = (tile: Position) => siteAt(sites, tile)?.kind === 'lot';
-    const forest = (tile: Position) => terrainAt(map, tile) === 'forest';
+    const forest = (tile: Position) => terrainAt(map, tile) === 'forest' && siteAt(sites, tile)?.kind !== 'hospital';
     if (scene && (lot(me.position) || forest(me.position))) {
       mind.deed = { type: 'holed-up' };
       return act(REST);
@@ -486,6 +500,9 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
   /** Whether there may be something to find on a tile, as far as this NPC knows. */
   function hasWork(tile: Position): boolean {
     const site = siteAt(sites, tile);
+    // For now, the hospital is only of interest to someone who followed their leader into it.
+    const isWithLeader = leader !== undefined && leader.isInside && distance(leader.position, tile) === 0;
+    if (site?.kind === 'hospital' && !isWithLeader) return false;
     if (site) return site.kind !== 'base' && !mind.finishedSites.includes(site.id);
     // They only bother with fields once they are already searching one.
     const isHere = scene !== null && distance(tile, me.position) === 0;
@@ -511,7 +528,7 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
   function searchOn({ place, room, doors, things }: Scene): Decision | null {
     const site = siteAt(sites, me.position);
     // They came here for wild food, and have just noticed that there is more to it.
-    if (site && isOpenGround(place)) return act(LEAVE);
+    if (site && isOpenGround(place)) return goOut();
 
     const promising = things.filter(({ kind, isOpened }) => !isOpened && THINGS[kind].suits.length > 0);
     const pick = promising[promising.length > 0 ? nextInt(rng, promising.length) : 0];
@@ -519,8 +536,8 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
 
     mind.finishedRooms = [...mind.finishedRooms, room];
     const onward = doors.find((door) => !mind.finishedRooms.includes(door));
-    // The first room leads to all the others, so go back there before giving up.
-    const next = onward ?? (room === 0 ? undefined : 0);
+    // There may be more on the way back to the entrance, so go there before giving up.
+    const next = onward ?? view.wayBack[0];
     if (next !== undefined) return act({ type: 'go', room: next });
     if (site) mind.finishedSites = [...mind.finishedSites, site.id];
     else mind.foraged = remember(mind, me.position, CONFIG.forage.spotRange, companions.length);
@@ -606,7 +623,7 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
 
   /** Keep an eye out for hidden sites. */
   function lookAbout(): Decision {
-    return act(scene ? LEAVE : { type: 'scan' });
+    return scene ? goOut() : act({ type: 'scan' });
   }
 
   function randomIndex(reach: Reach, test: (tile: Position, steps: number) => boolean): number {

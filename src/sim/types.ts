@@ -53,8 +53,8 @@ export interface Item {
   owner: ContestantId | null;
 }
 
-/** The base is the locked building where everyone starts. There is exactly one. */
-export type SiteKind = 'lot' | 'cache' | 'food' | 'base';
+/** The base is the locked building where everyone starts. There is exactly one, and one hospital. */
+export type SiteKind = 'lot' | 'cache' | 'food' | 'base' | 'hospital';
 
 /** A tile that was given contents at generation. */
 export interface Site {
@@ -75,6 +75,7 @@ export type PlaceKind =
   | 'clinic'
   | 'workshop'
   | 'farmhouse'
+  | 'hospital'
   | 'cache'
   | 'food-source'
   | 'forest'
@@ -82,7 +83,10 @@ export type PlaceKind =
   | 'beach'
   | 'hill';
 
-export type RoomKind =
+export type RoomKind = BuildingRoomKind | HospitalRoomKind | 'outdoors';
+
+/** Rooms of ordinary buildings. */
+export type BuildingRoomKind =
   | 'living-room'
   | 'kitchen'
   | 'bedroom'
@@ -91,8 +95,22 @@ export type RoomKind =
   | 'waiting-room'
   | 'ward'
   | 'office'
-  | 'workshop'
-  | 'outdoors';
+  | 'workshop';
+
+/** Rooms of the hospital, which has exactly one of each. */
+export type HospitalRoomKind =
+  | 'entrance-hall'
+  | 'front-corridor'
+  | 'waiting-room'
+  | 'ward'
+  | 'pharmacy'
+  | 'back-corridor'
+  | 'x-ray-room'
+  | 'operating-theatre'
+  | 'records'
+  | 'stairs'
+  | 'basement-corridor'
+  | 'mortuary';
 
 export type ThingKind =
   | 'window'
@@ -177,7 +195,37 @@ export interface Scene {
   doors: readonly number[];
   /** Another way out of the building, also among the things. No effect yet. */
   secondExit: 'window' | 'back-door' | null;
+  /** Whether the `leave` action works from this room. */
+  canLeave: boolean;
+  /** Where this room is on the floor plan. Null for places too small to have one. */
+  floorPlan: PlanRoom | null;
   things: readonly VisibleThing[];
+}
+
+/**
+ * One room on the floor plan of a large place. Lengths are in units of the plan, and positions can
+ * be halves. `y` grows towards the front of the building. All floors use the same coordinates.
+ */
+export interface PlanRoom {
+  /** 0 is the ground floor and -1 the basement. */
+  floor: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** In the same order as `Scene.doors`. */
+  doors: readonly PlanDoor[];
+  /** The door to the outside, if this room has one. */
+  exit: Position | null;
+}
+
+export interface PlanDoor {
+  /** For the `go` action. */
+  room: number;
+  /** In the middle of the wall the rooms share, or on the stairs. */
+  position: Position;
+  /** Whether it leads to another floor. */
+  stairs: 'up' | 'down' | null;
 }
 
 /** What a contestant can know about a site from the outside. */
@@ -200,7 +248,7 @@ export type Action =
   | { type: 'inspect'; thing: number }
   /** Go through a door to another room. */
   | { type: 'go'; room: number }
-  /** Back out onto the map, from any room. */
+  /** Back out onto the map. In a large place, only from a room with a way out: see `Scene.canLeave`. */
   | { type: 'leave' }
   /** Look for hidden sites from a distance. */
   | { type: 'scan' }
@@ -1319,6 +1367,8 @@ export type RejectionReason =
   | 'in-location'
   /** Only possible inside a place. */
   | 'not-in-location'
+  /** This room has no way out of the building. See `Scene.canLeave`. */
+  | 'no-way-out'
   /** There is no such thing in this room, no such door, or no such goal that is open. */
   | 'out-of-reach'
   | 'no-food'

@@ -15,6 +15,7 @@ const ALWAYS_VISIBLE: Readonly<Record<SiteKind, boolean>> = {
   lot: true,
   cache: false,
   food: false,
+  hospital: true,
 };
 
 export const isVisibleTo = ({ discovered }: Contestant, { id, kind }: Site): boolean =>

@@ -1,7 +1,7 @@
 import { CONFIG } from './config.ts';
 import { neighbours, SIZE, tilesWhere, toPosition } from './grid.ts';
 import { createItem, drawWeighted } from './items.ts';
-import { distance, isWalkable, TERRAIN_CODES } from './map.ts';
+import { distance, isWalkable, quadrantAt, TERRAIN_CODES } from './map.ts';
 import { createRng, nextFloat, nextInt, RNG_STREAM, shuffle, type Rng } from './rng.ts';
 import type { IslandMap, Item, Position, Site, SiteKind, Terrain } from './types.ts';
 import { escapeCheck, quadrantOfTile } from './zones.ts';
@@ -40,7 +40,8 @@ export function generateIsland(seed: number): Island {
   shuffle(rng, walkable);
   const base = placeBase(rng, terrain, walkable);
   const sites = placeSites(rng, walkable, base);
-  return { map, sites, start: base };
+  const hospital = placeHospital(seed, walkable, sites, base);
+  return { map, sites: [...sites, hospital], start: base };
 }
 
 /**
@@ -198,7 +199,28 @@ function placeSites(rng: Rng, shuffledTiles: readonly number[], base: Position):
   return [...sites, { id: sites.length, kind: 'base', position: base, items: [] }];
 }
 
-type StockedKind = Exclude<SiteKind, 'base'>;
+/**
+ * Put the hospital on a random tile outside the quadrant of the base, apart from the other sites. It
+ * has random numbers of its own and comes last, so that it leaves the rest of the island as it is.
+ */
+function placeHospital(seed: number, tiles: readonly number[], sites: readonly Site[], base: Position): Site {
+  const rng = createRng(seed, RNG_STREAM.hospitalSite);
+  const free = tiles.map(toPosition).filter((tile) => !isSameQuadrant(tile, base));
+  shuffle(rng, free);
+  // As for the others, the spacing gives way if the island is too full.
+  for (let gap = CONFIG.sites.spacing; gap > 0; gap--) {
+    const position = free.find((tile) => sites.every((site) => distance(tile, site.position) >= gap));
+    if (position) return { id: sites.length, kind: 'hospital', position, items: [] };
+  }
+  throw new Error('No room for the hospital');
+}
+
+function isSameQuadrant(a: Position, b: Position): boolean {
+  const [one, other] = [quadrantAt(a), quadrantAt(b)];
+  return one.x === other.x && one.y === other.y;
+}
+
+type StockedKind = Exclude<SiteKind, 'base' | 'hospital'>;
 
 /** What someone finds in a site that was never touched. */
 export function stock(rng: Rng, kind: StockedKind): Item[] {

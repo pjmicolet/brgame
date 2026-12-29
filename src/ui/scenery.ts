@@ -18,6 +18,8 @@ export const SITE_SPRITES: Readonly<Record<VisibleSite['kind'], Sprite>> = {
   base: SCENERY.base,
   cache: SCENERY.cache,
   food: SCENERY.food,
+  // For now it looks like any other building.
+  hospital: SCENERY.lot,
 };
 
 /** Tiles between the stakes that mark a quadrant boundary. */

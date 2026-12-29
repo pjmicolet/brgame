@@ -62,6 +62,8 @@ export const CONFIG = {
     escapeSleepHours: 8,
     /** Placeholder: full draws to try before settling for fewer zones. */
     drawAttempts: 20,
+    /** The area with the hospital never closes on the days up to this one. */
+    hospitalOpenDays: 3,
   },
   actions: {
     walkTilesPerHour: 8,
@@ -95,6 +97,10 @@ export const CONFIG = {
     /** Placeholder: odds of noticing each hidden site this close, each time something is inspected. */
     discoverPercent: 20,
     nearbyRange: 2,
+  },
+  hospital: {
+    /** Placeholder: chance that there is a back door. */
+    backDoorPercent: 50,
   },
   scan: {
     /** Placeholder: tiles. */

@@ -173,6 +173,7 @@ applies for now. All numbers (tune).
 - They may attack, shield someone, stand back, ask to stop or run, and think again as the fight goes on. Nobody attacks
   someone they are fond of. Who stood by whom, and who didn't, is remembered.
 - One person can stop or run while the others fight on. Whoever started the fight, or the player, can offer peace for their side.
+- When peace is offered, nothing is selected until the player picks, so a quick key press never turns it down.
 - After a win the player takes what they want first. Companions who fought take something too, or mind getting nothing.
 - Fights keep their abstract background, in the spirit of EarthBound, wherever they take place.
 - Turn-based and first-person, framed like Shin Megami Tensei: the enemy is visible, the player is not.
@@ -249,6 +250,19 @@ Agreed with the user on 28 December 2026. It gives a playthrough something to st
 - People are more likely to be met here than elsewhere, above all those who are hurt.
 - Its rooms are laid out by hand, with small differences between runs, so that they look right.
 - Someone who only wants medicine can take it and leave without noticing the trail.
+- Layout of the first version, chosen by the Game Designer for the user to try:
+  - Entrance hall, then a front corridor (waiting room, ward, pharmacy), then a back corridor (X-ray, operating theatre,
+    records, stairs). The stairs lead down to a basement corridor and the mortuary.
+  - Differences between runs: the plan can be mirrored, rooms along the same corridor swap places, furniture varies a
+    little, and some runs have a back door in the back corridor.
+  - You walk out the way you came in, or by the back door, never straight from a room deep inside. Agreed with the user.
+- **Running away inside it** means running through its rooms, not appearing outside. The tension the user wants: will they
+  come after me before I reach the door? Agreed rules:
+  - Whoever flees picks a door, towards the way out or deeper in. The other decides by character and condition whether to
+    follow. The player isn't told, but may hear footsteps.
+  - Each room is a chance to be caught. Injury and tiredness slow both. Whoever catches up strikes first.
+  - It always ends: caught, lost, given up, or out of the building. The player can chase others by the same rules.
+  - Hiding from someone who is chasing comes later.
 
 | Room | What is there |
 |---|---|
@@ -347,6 +361,22 @@ Every contestant is a person with their own reasons, in the spirit of Dwarf Fort
 - They only blame the player if they saw it or find evidence. Otherwise they learn of the death, but not
   the killer, from the dawn announcement.
 - Recruiting one half of a pair makes the other easier to recruit. Harming one makes the other an enemy.
+
+### Revenge
+
+- Someone who was hurt and got away may come looking for whoever did it once they have recovered: a personal nemesis.
+- Someone whose companion was killed may seek revenge on the killer.
+- It holds for everyone, not only towards the player, and always follows from what happened and who they are.
+- **Who**: the bold. The timid grow afraid instead, and those who refuse to kill may confront the culprit without attacking.
+- **When**: someone hurt recovers first, which needs healing sleep. Someone whose companion was killed may come at once, but
+  only if they saw it or learned who did it.
+- **Prepared**: they look for a better weapon or allies first.
+- **Finding them**: it must be a real risk, not a rare event, so the hunter gets some help.
+  - More than 2 quadrants away (tune), they know which way to go: north, east, south or west, and nothing more exact.
+  - Within 2 quadrants that sense stops. They ask the people they meet, follow what they hear, and search the area.
+  - If the other gets further away again, the sense of direction comes back.
+- **Signs for the player**: people say that someone was asking about them. The hunter remembers what was done and says so.
+- **How it ends**: a death, peace, giving up, or something that matters more. They can be talked down, but it is hard.
 
 ### Lying
 

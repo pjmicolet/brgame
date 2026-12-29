@@ -92,11 +92,11 @@ describe('island generation', () => {
       sites.forEach((site, index) => {
         expect(site.id).toBe(index);
         expect(reachable.has(key(site.position)), `${label}: site ${index} reachable`).toBe(true);
-        const stocked = site.kind !== 'base';
+        const stocked = site.kind !== 'base' && site.kind !== 'hospital';
         expect(site.items.length > 0, `${label}: site ${index} stocked`).toBe(stocked);
       });
 
-      expect(count('base'), label).toBe(1);
+      expect([count('base'), count('hospital')], label).toEqual([1, 1]);
       expect(siteAt(sites, start)?.kind, `${label}: start`).toBe('base');
       const home = key(quadrantAt(start));
       const inBase = (tile: Position) => key(quadrantAt(tile)) === home;

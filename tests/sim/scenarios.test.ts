@@ -17,6 +17,7 @@ import {
   playReplay,
   recordAction,
   SCENARIOS,
+  siteAt,
   startReplay,
   step,
   terrainAt,
@@ -31,6 +32,7 @@ import type { Manner } from '../../src/sim/dialogue/types.ts';
 import { insistenceWith, mannerOf } from '../../src/sim/facts.ts';
 import { weighTalking } from '../../src/sim/encounters.ts';
 import { ROOMS } from '../../src/sim/furniture.ts';
+import { HOSPITAL_ROOMS } from '../../src/sim/hospital.ts';
 import { distance } from '../../src/sim/map.ts';
 import { weighJoining } from '../../src/sim/social.ts';
 import { weighAttacking } from '../../src/sim/violence.ts';
@@ -199,6 +201,17 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
   },
 };
 
+/** In a room of the hospital, or outside it for null, with nobody around. */
+const expectAtHospital = (kind: string | null) => (state: GameState) => {
+  expect(state.encounter).toBeNull();
+  const { position, location } = playerOf(state);
+  expect(siteAt(state.sites, position)?.kind).toBe('hospital');
+  if (kind === null) expect(location).toBeNull();
+  else expect(visibleScene(state, 0)).toMatchObject({ placeKind: 'hospital', roomKind: kind });
+  const near = state.contestants.filter((one) => one.id !== 0 && one.health > 0 && distance(one.position, position) <= 1);
+  expect(near).toEqual([]);
+};
+
 const checks: Partial<Record<ScenarioId, (state: GameState) => void>> = {
   ...people,
   ...Object.fromEntries(
@@ -207,18 +220,23 @@ const checks: Partial<Record<ScenarioId, (state: GameState) => void>> = {
       (state: GameState) => {
         expect(state.encounter).toBeNull();
         expect(visibleScene(state, 0)?.roomKind).toBe(kind);
+        expect(visibleScene(state, 0)?.placeKind).not.toBe('hospital');
         const { position } = playerOf(state);
         const near = state.contestants.filter((one) => one.id !== 0 && one.health > 0 && distance(one.position, position) <= 1);
         expect(near).toEqual([]);
       },
     ]),
   ),
+  'hospital-outside': expectAtHospital(null),
+  ...Object.fromEntries(HOSPITAL_ROOMS.map((kind) => [`hospital-${kind}`, expectAtHospital(kind)])),
 };
 
 /** Do something, whatever is going on. */
 function anyAction(state: GameState, turn: number): Action {
   const choices = encounterChoices(state);
-  const others: Action[] = playerOf(state).location ? [{ type: 'leave' }] : [{ type: 'rest' }, { type: 'enter' }];
+  const scene = visibleScene(state, 0);
+  const wayOut: Action = scene?.canLeave === false ? { type: 'go', room: scene.doors[0] as number } : { type: 'leave' };
+  const others: Action[] = scene ? [wayOut] : [{ type: 'rest' }, { type: 'enter' }];
   const actions = choices.length > 0 ? choices : others;
   return actions[turn % actions.length] as Action;
 }

@@ -6,16 +6,17 @@ import {
   SCENERY,
   THINGS,
   type BuildingKind,
-  type IndoorRoomKind,
   type OutdoorKind,
   type RoomPlan,
 } from './furniture.ts';
+import { layOutHospital } from './hospital.ts';
 import { toPosition } from './grid.ts';
 import { createItem } from './items.ts';
 import { isPickedClean, isVisibleTo } from './knowledge.ts';
 import { siteAt, terrainAt } from './map.ts';
 import { between, deriveRng, nextInt, RNG_STREAM, shuffle, type Rng } from './rng.ts';
 import type {
+  BuildingRoomKind,
   Contestant,
   ContestantId,
   DraftState,
@@ -23,6 +24,7 @@ import type {
   Item,
   PlaceId,
   PlaceKind,
+  PlanRoom,
   RoomKind,
   Scene,
   Site,
@@ -43,6 +45,10 @@ export interface Room {
   /** Other rooms that can be reached from here. */
   doors: readonly number[];
   secondExit: SecondExit;
+  /** Whether people can go straight outside from here. */
+  canLeave: boolean;
+  /** Only in large places. */
+  floorPlan: PlanRoom | null;
 }
 
 /** Something to inspect. Its id is its index in `Place.things`. */
@@ -79,7 +85,8 @@ export const placeOfSite = (site: Site): PlaceId => `${SITE}${site.id}`;
 /** The building a contestant is inside, or null if they are outdoors, searching or not. */
 export function buildingOf(state: GameState, { location }: Contestant): PlaceId | null {
   if (!location || isOpenGround(location.place)) return null;
-  return state.sites[numberIn(location.place)]?.kind === 'lot' ? location.place : null;
+  const kind = state.sites[numberIn(location.place)]?.kind;
+  return kind === 'lot' || kind === 'hospital' ? location.place : null;
 }
 
 /** The place a contestant would enter where they stand. A hidden site counts once they know it. */
@@ -96,6 +103,7 @@ export function describePlace(state: GameState, id: PlaceId): Place {
     const site = state.sites[number] as Site;
     const rng = deriveRng(state.seed, RNG_STREAM.siteLayout, number);
     if (site.kind === 'lot') return { id, site, ...layOutBuilding(rng) };
+    if (site.kind === 'hospital') return { id, site, ...layOutHospital(rng) };
     return { id, site, ...layOutScenery(rng, site.kind === 'cache' ? 'cache' : 'food-source') };
   }
   const terrain = terrainAt(state.map, toPosition(number));
@@ -104,16 +112,16 @@ export function describePlace(state: GameState, id: PlaceId): Place {
   return { id, site: null, ...layOutScenery(rng, terrain) };
 }
 
-type Layout = Pick<Place, 'kind' | 'rooms' | 'things'>;
+export type Layout = Pick<Place, 'kind' | 'rooms' | 'things'>;
 
 function layOutBuilding(rng: Rng): Layout {
   const { rooms: range, secondExitPercent, thingsPerRoom } = CONFIG.locations;
   const kinds = Object.keys(BUILDINGS) as BuildingKind[];
   const kind = kinds[nextInt(rng, kinds.length)] as BuildingKind;
   const [entrance, ...others] = BUILDINGS[kind];
-  shuffle<IndoorRoomKind>(rng, others);
+  shuffle<BuildingRoomKind>(rng, others);
   const count = between(rng, range.min, Math.min(range.max, others.length + 1));
-  const roomKinds: IndoorRoomKind[] = [entrance, ...others.slice(0, count - 1)];
+  const roomKinds: BuildingRoomKind[] = [entrance, ...others.slice(0, count - 1)];
   const inner = roomKinds.map((_, room) => room).slice(1);
 
   const things: Thing[] = [];
@@ -121,14 +129,15 @@ function layOutBuilding(rng: Rng): Layout {
     const hasExit = nextInt(rng, 100) < secondExitPercent;
     const secondExit = hasExit ? (nextInt(rng, 2) === 0 ? 'window' : 'back-door') : null;
     things.push(...furnish(rng, ROOMS[roomKind], thingsPerRoom, room, secondExit));
-    return { kind: roomKind, doors: room === 0 ? inner : [0], secondExit };
+    return { kind: roomKind, doors: room === 0 ? inner : [0], secondExit, canLeave: true, floorPlan: null };
   });
   return { kind, rooms, things };
 }
 
 function layOutScenery(rng: Rng, kind: OutdoorKind): Layout {
   const things = furnish(rng, SCENERY[kind], CONFIG.locations.thingsOutdoors, 0, null);
-  return { kind, rooms: [{ kind: 'outdoors', doors: [], secondExit: null }], things };
+  const room: Room = { kind: 'outdoors', doors: [], secondExit: null, canLeave: true, floorPlan: null };
+  return { kind, rooms: [room], things };
 }
 
 /** Pick the things in a room and give each a spot of its own. */
@@ -161,6 +170,23 @@ function spotsOn(surface: Spot['surface']): Spot[] {
   );
   // There is no wall between the viewer and the room.
   return spots.filter(({ side, depth }) => surface === 'floor' || side !== 'middle' || depth === 'far');
+}
+
+/** The rooms to pass through to get back to the entrance, which is the last. Empty in the entrance itself. */
+export function wayBack({ rooms }: Place, from: number): number[] {
+  const next = new Map([[0, 0]]);
+  // Maps iterate over entries added during the loop, so this visits every room, nearest first.
+  for (const room of next.keys()) {
+    rooms.forEach(({ doors }, other) => {
+      if (doors.includes(room) && !next.has(other)) next.set(other, room);
+    });
+  }
+  const way: number[] = [];
+  for (let room = from; room !== 0 && next.has(room); ) {
+    room = next.get(room) as number;
+    way.push(room);
+  }
+  return way;
 }
 
 /** What has been done to a place, if anything. Open ground recovers after a while. */
@@ -214,7 +240,7 @@ export function visibleScene(state: GameState, id: ContestantId): Scene | null {
   if (!location) return null;
   const { place, room } = location;
   const { kind: placeKind, rooms, things } = describePlace(state, place);
-  const { kind: roomKind, doors, secondExit } = rooms[room] as Room;
+  const { kind: roomKind, doors, secondExit, canLeave, floorPlan } = rooms[room] as Room;
   const opened = traceOf(state, place)?.opened ?? [];
   const inRoom = things
     .map(({ kind, spot, room }, id) => ({
@@ -223,5 +249,5 @@ export function visibleScene(state: GameState, id: ContestantId): Scene | null {
     }))
     .filter((entry) => entry.room === room)
     .map(({ thing }) => thing);
-  return { place, placeKind, room, roomKind, doors, secondExit, things: inRoom };
+  return { place, placeKind, room, roomKind, doors, secondExit, canLeave, floorPlan, things: inRoom };
 }

@@ -370,6 +370,7 @@ const HIDDEN: Readonly<Record<SiteKind, string>> = {
   food: 'a food supply',
   lot: 'a building',
   base: 'the base',
+  hospital: 'the hospital',
 };
 
 /** What they say, and what comes of it. */

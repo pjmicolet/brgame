@@ -183,6 +183,7 @@ const DISCOVERIES: Readonly<Record<VisibleSite['kind'], string>> = {
   food: 'a food supply',
   lot: 'a building',
   base: 'the base',
+  hospital: 'the hospital',
 };
 
 function describeDiscoveries(ids: readonly number[], state: GameState): string {
@@ -220,6 +221,8 @@ export function describeRejection(reason: RejectionReason): string {
       return 'You have to go out first.';
     case 'not-in-location':
       return 'You have to go in first.';
+    case 'no-way-out':
+      return 'There is no way out from this room.';
     case 'out-of-reach':
       return 'You cannot reach that from here.';
     case 'no-food':

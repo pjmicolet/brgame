@@ -186,6 +186,7 @@ const PLACE_ART: Readonly<Record<SiteKind | 'ground', readonly string[]>> = {
   base: ['#######', '#.....#', '#.###.#', '#.###.#', '#.###.#', '#.....#', '#######'],
   cache: ['#####', '#.#.#', '#####', '#.#.#', '#####'],
   food: ['..#..', '.###.', '#####', '#####', '.#.#.'],
+  hospital: ['#######', '###.###', '###.###', '#.....#', '###.###', '###.###', '#######'],
   ground: ['#...#', '.#.#.', '..#..'],
 };
 const SEARCHED_LOT = ['#####', '#...#', '#...#', '#...#', '#####'];
@@ -343,7 +344,8 @@ function drawFooter(context: Context, { state, player, notes, cursor }: IslandMa
     drawText(context, describeSeen(seen, SEEN_WIDTH), LEFT, y, BRIGHT);
     dated(seen.seenAt);
   } else if (site) {
-    const about = site.kind === 'base' ? 'The base, where you started.' : 'Building. Not searched yet.';
+    const name = site.kind === 'hospital' ? 'Hospital' : 'Building';
+    const about = site.kind === 'base' ? 'The base, where you started.' : `${name}. Not searched yet.`;
     drawText(context, about, LEFT, y, BRIGHT);
   }
 

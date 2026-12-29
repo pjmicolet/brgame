@@ -6,7 +6,6 @@ import { askToJoin, newTalk, rememberTalk } from './conversation.ts';
 import { updateContacts } from './contacts.ts';
 import type { Character } from './character.ts';
 import { npcOf, type Npc } from './factors.ts';
-import type { IndoorRoomKind } from './furniture.ts';
 import { neighbours, tilesWhere, toPosition } from './grid.ts';
 import { groupOf, separate, unite, updateMind } from './groups.ts';
 import { followGoals, meetSought, takeOn } from './goals.ts';
@@ -23,12 +22,15 @@ import { impress, joinUp } from './social.ts';
 import { copyState, playNpcs } from './step.ts';
 import type {
   Action,
+  BuildingRoomKind,
   Contestant,
   ContestantId,
   DraftState,
   GameState,
+  HospitalRoomKind,
   Item,
   ItemType,
+  Location,
   Past,
   Position,
   Site,
@@ -100,14 +102,14 @@ function quietest(draft: DraftState, rng: Rng, positions: readonly Position[]): 
   return (best[nextInt(rng, best.length)] as { position: Position }).position;
 }
 
-const roomOf = (state: GameState, site: Site, kind: IndoorRoomKind): number =>
+const roomOf = (state: GameState, site: Site, kind: BuildingRoomKind): number =>
   site.kind === 'lot' ? describePlace(state, placeOfSite(site)).rooms.findIndex((room) => room.kind === kind) : -1;
 
-const buildingsWith = (state: GameState, kind: IndoorRoomKind): Site[] =>
+const buildingsWith = (state: GameState, kind: BuildingRoomKind): Site[] =>
   state.sites.filter((site) => roomOf(state, site, kind) >= 0 && !isInAnnouncedZone(state, site.position));
 
 /** Not every island has every room. Before anyone sets out, add buildings until one of them has it. */
-export function buildUntilThereIs(draft: DraftState, rng: Rng, kind: IndoorRoomKind): void {
+export function buildUntilThereIs(draft: DraftState, rng: Rng, kind: BuildingRoomKind): void {
   while (buildingsWith(draft, kind).length === 0) {
     const position = quietest(draft, rng, openGround(draft));
     draft.sites.push({ id: draft.sites.length, kind: 'lot', position, items: stock(rng, 'lot') });
@@ -115,11 +117,23 @@ export function buildUntilThereIs(draft: DraftState, rng: Rng, kind: IndoorRoomK
 }
 
 /** Put the player in a room of this kind, with the building to themselves. */
-export function standInRoom(draft: DraftState, rng: Rng, kind: IndoorRoomKind): void {
+export function standInRoom(draft: DraftState, rng: Rng, kind: BuildingRoomKind): void {
   const buildings = buildingsWith(draft, kind);
   const position = quietest(draft, rng, buildings.map((site) => site.position));
   const site = siteAt(buildings, position) as Site;
-  const location = { place: placeOfSite(site), room: roomOf(draft, site, kind) };
+  standAlone(draft, rng, position, { place: placeOfSite(site), room: roomOf(draft, site, kind) });
+}
+
+/** Put the player in a room of the hospital, or on its doorstep for null, with nobody else there. */
+export function standAtHospital(draft: DraftState, rng: Rng, kind: HospitalRoomKind | null): void {
+  const site = draft.sites.find((one) => one.kind === 'hospital') as Site;
+  const place = placeOfSite(site);
+  const room = describePlace(draft, place).rooms.findIndex((one) => one.kind === kind);
+  standAlone(draft, rng, site.position, kind && { place, room });
+}
+
+/** Put the player somewhere, and whoever is in the way somewhere else. */
+function standAlone(draft: DraftState, rng: Rng, position: Position, location: Location | null): void {
   change(draft, draft.playerId, { position, location });
 
   const isInTheWay = (one: Contestant) =>
