@@ -217,10 +217,14 @@ describe('the preview of a sleep', () => {
           const preview = previewSleep(playerOf(state), state.time, hours);
           const result = step(state, sleep(hours));
           const slept = eventsOf(result).find(({ type }) => type === 'slept');
-          if (slept) expect(slept).toEqual({ type: 'slept', contestantId: 0, ...preview });
+          if (slept) {
+            const { diesOfHunger, ...effect } = preview;
+            expect(diesOfHunger).toBe(false);
+            expect(slept).toEqual({ type: 'slept', contestantId: 0, ...effect });
+          }
           else {
             deaths++;
-            expect(preview).toEqual({ healed: 0, blockedBy: 'starving', endsStarving: true });
+            expect(preview).toEqual({ healed: 0, blockedBy: 'starving', endsStarving: true, diesOfHunger: true });
           }
         }
       }

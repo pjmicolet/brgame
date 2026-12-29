@@ -23,6 +23,7 @@ import {
   type Site,
   type Temperament,
   type Traits,
+  type Mind,
 } from '../../src/sim/index.ts';
 import { createCharacter } from '../../src/sim/character.ts';
 import { fingerprint } from '../../src/sim/fingerprint.ts';
@@ -86,13 +87,15 @@ describe('the rest of the island', () => {
   it('is lived on as before, by everyone, when the hospital is taken away', { timeout: 60_000 }, () => {
     // `simulateGame` for each seed, from the commit before the hospital was added.
     const BEFORE = { 1: '300e175a46f6c151', 2: 'ae970f6fd053e986' };
-    // Sleep did not heal anyone then.
-    const { sleep, npc } = CONFIG;
+    // Sleep did not heal anyone then, and nobody was out for revenge.
+    const { sleep, npc, revenge } = CONFIG;
     const [healing, hurtSleepsEarlierHours] = [sleep.healing, npc.hurtSleepsEarlierHours];
     onTestFinished(() => {
+      Object.assign(revenge, { isOn: true });
       Object.assign(sleep, { healing });
       Object.assign(npc, { hurtSleepsEarlierHours });
     });
+    Object.assign(revenge, { isOn: false });
     Object.assign(sleep, { healing: 0 });
     Object.assign(npc, { hurtSleepsEarlierHours: 0 });
     for (const [text, before] of Object.entries(BEFORE)) {
@@ -109,7 +112,15 @@ describe('the rest of the island', () => {
         return { ...one, mind: createMind(character, past, one.departsAt) };
       });
       const { state } = playNpcs({ ...start, rng, sites, zones, contestants, outlivesPlayer: true });
-      expect(fingerprint(state), `seed ${seed}`).toBe(before);
+      // What there was to keep track of then.
+      const { inquiries, killings, ...rest } = state;
+      expect([inquiries, killings]).toEqual([[], []]);
+      const people = state.contestants.map((one) => {
+        const { revenge: none, ...mind } = one.mind as Mind;
+        expect(none).toBeNull();
+        return { ...one, mind };
+      });
+      expect(fingerprint({ ...rest, contestants: people } as unknown as GameState), `seed ${seed}`).toBe(before);
     }
   });
 });

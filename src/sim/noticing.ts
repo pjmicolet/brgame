@@ -4,6 +4,7 @@ import { distance, terrainAt } from './map.ts';
 import { buildingOf } from './places.ts';
 import { areCompanions } from './groups.ts';
 import { couldBe } from './player-goals.ts';
+import { isAfter } from './revenge.ts';
 import { nextInt } from './rng.ts';
 import type { Action, Contestant, DraftState, GameState } from './types.ts';
 
@@ -46,8 +47,9 @@ const SHOWS: Partial<Record<Action['type'], Showing>> = {
 export const showing = ({ activity }: Contestant): Showing =>
   (activity && SHOWS[activity.action.type]) ?? 'resting';
 
-/** The player, and whoever they help and travel with, keep an eye out for the person they look for. */
-function lookoutPercent(state: GameState, { id }: Contestant, other: Contestant): number {
+/** The player, and whoever they help and travel with, keep an eye out for the person they look for. So does anyone out for revenge. */
+function lookoutPercent(state: GameState, { id, mind }: Contestant, other: Contestant): number {
+  if (mind && isAfter(mind, other.id)) return CONFIG.goals.lookoutPercent;
   const isLookedFor = state.goals.some(
     (goal) =>
       goal.ending === null &&

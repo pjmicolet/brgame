@@ -71,6 +71,9 @@ export function getAway(
 
 // Flights
 
+const RUNNING: ReadonlySet<Action['type'] | undefined> = new Set(['go', 'leave', 'flee', 'slip-away']);
+export const isRunning = ({ activity }: Contestant): boolean => RUNNING.has(activity?.action.type);
+
 export const flightOf = ({ flights }: GameState, runner: ContestantId): Flight | undefined =>
   flights?.find((flight) => flight.runner === runner);
 

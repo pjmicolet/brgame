@@ -8,12 +8,24 @@ import { CONFIG } from './config.ts';
 import { appearanceOf, roomAhead } from './encounter-view.ts';
 import { handOver, moveItem } from './blows.ts';
 import { isForPlayer, shareSpoils } from './aftermath.ts';
-import { foodOf, fromFeelings, fromPressure, isAsleep, npcOf, readiness, type Npc } from './factors.ts';
+import { foodOf, isAsleep, npcOf, type Npc } from './factors.ts';
 import { carryOn, concludeFight, fightItOut, startFight, takeFightTurn } from './fight.ts';
 import { actOnGoal, pointTo } from './goals.ts';
-import { answerFlight, flightOf, getAway, giveChase, startActivity, stopChase, takeMatesAlong } from './getaway.ts';
+import {
+  answerFlight,
+  dropFlight,
+  enterRoom,
+  flightOf,
+  getAway,
+  giveChase,
+  isRunning,
+  matesWith,
+  startActivity,
+  stopChase,
+  takeMatesAlong,
+} from './getaway.ts';
 import { areCompanions, companionsInSight, partyOf, record } from './groups.ts';
-import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
+import { because } from './judge.ts';
 import { isVisibleTo } from './knowledge.ts';
 import { undergo } from './lives.ts';
 import { deed } from './melee.ts';
@@ -21,7 +33,9 @@ import type { Ending, Move, Turn } from './moves.ts';
 import { canSee, notices, type Showing } from './noticing.ts';
 import { fighterIn, foesOf, frontOf, haveJustFought, isIn, matesOf, muster, partyIn, passTurn, sideOf } from './sides.ts';
 import { doorsFrom } from './places.ts';
+import { confront, haveHadItOut, noteFound, wantsToConfront } from './revenge.ts';
 import { impress, keepAway, kinAmong, leave, weighJoining, weighSharing } from './social.ts';
+import { weighAnswering, weighTalking } from './talking.ts';
 import { goalToAskAbout } from './player-goals.ts';
 import { deriveRng, nextInt, RNG_STREAM } from './rng.ts';
 import type { GoalDeed, Line, Says } from './dialogue/types.ts';
@@ -47,6 +61,8 @@ import type {
   TalkOutcome,
   Testimony,
 } from './types.ts';
+
+export { weighAnswering, weighTalking };
 
 /**
  * Encounters of the player. NPCs settle things among themselves at once, in social.ts, but the
@@ -74,7 +90,10 @@ export function meetPlayer(draft: DraftState, otherId: ContestantId): GameEvent[
   if (!other || areCompanions(draft, otherId, playerId)) return [];
   const seesPlayer = isAware(draft, otherId, playerId);
   const isSeen = isAware(draft, playerId, otherId);
-  if (seesPlayer) impress(draft, otherId, playerId);
+  if (seesPlayer) {
+    impress(draft, otherId, playerId);
+    noteFound(draft, otherId, playerId);
+  }
   if (draft.encounter) {
     if (isSeen && !isAtBase(draft, playerIn(draft).position)) draft.sightings = [...draft.sightings, otherId];
     return [];
@@ -84,6 +103,10 @@ export function meetPlayer(draft: DraftState, otherId: ContestantId): GameEvent[
     if (attack) return attack;
   }
   if (isAtBase(draft, playerIn(draft).position)) return [];
+  if (seesPlayer && wantsToConfront(draft, otherId, playerId)) {
+    confront(draft, otherId, playerId);
+    return begin(draft, otherId, 'they-approached');
+  }
   if (isSeen) return begin(draft, otherId, seesPlayer ? 'both-noticed' : 'you-noticed');
   return considerPlayer(draft, otherId);
 }
@@ -197,12 +220,19 @@ function face(draft: DraftState): void {
 export function end(draft: DraftState, how: EncounterEnd): GameEvent[] {
   const { other } = draft.encounter as Encounter;
   draft.encounter = null;
+  haveHadItOut(draft, other);
   if (!draft.acquaintances.some(({ id }) => id === other)) {
     draft.acquaintances = [...draft.acquaintances, { id: other, isNamed: false }];
   }
   const events = [tell(draft, other, { type: 'encounter-over', how })];
   const waiting = draft.sightings;
   draft.sightings = [];
+  const pursuer = pursuerBeside(draft, other);
+  if (pursuer !== null) {
+    events.push(...faceUpTo(draft, pursuer));
+    draft.sightings = waiting.filter((id) => id !== other && id !== pursuer);
+    return events;
+  }
   // Someone on their way out does not stop for others, and companions have been met along with them.
   if (playerIn(draft).activity) return events;
   const next = waiting.filter((id) => {
@@ -210,6 +240,39 @@ export function end(draft: DraftState, how: EncounterEnd): GameEvent[] {
     return id !== other && isAlive(one) && canSee(draft, playerIn(draft), one) && !areCompanions(draft, id, other) && !haveJustFought(draft, id, playerIn(draft).id);
   });
   for (const id of next) events.push(...meetPlayer(draft, id));
+  return events;
+}
+
+/** Whoever is still after the player, if they are in the room by now or come in at this moment. Null if the player is running again. */
+function pursuerBeside(draft: DraftState, other: ContestantId): ContestantId | null {
+  const { playerId } = draft;
+  const player = playerIn(draft);
+  const id = flightOf(draft, playerId)?.pursuer ?? null;
+  if (id === null || !isAlive(player) || isRunning(player)) return null;
+  const one = draft.contestants[id] as Contestant;
+  if (!isAlive(one) || one.activity?.action.type !== 'chase' || id === other || haveJustFought(draft, id, playerId)) {
+    // They were part of it themselves, or have something else on their mind.
+    if (isAlive(one)) record(draft, id, 'stopped-chasing', [playerId], [because('someone-else-there', other)]);
+    stopChase(draft, playerId);
+    dropFlight(draft, playerId);
+    return null;
+  }
+  return canSee(draft, player, one) || one.activity.endsAt <= draft.time ? id : null;
+}
+
+/**
+ * Someone who was after the player has had to wait for this. The player has seen them, so there is no
+ * catching them unawares, nor any getting away for nothing. The chase is over, so it happens only once.
+ */
+function faceUpTo(draft: DraftState, id: ContestantId): GameEvent[] {
+  const { playerId } = draft;
+  const room = playerIn(draft).location?.room as number;
+  for (const mate of matesWith(draft, id)) enterRoom(draft, mate.id, room);
+  enterRoom(draft, id, room);
+  dropFlight(draft, playerId);
+  record(draft, id, 'caught-up', [playerId]);
+  const events = begin(draft, id, 'both-noticed');
+  noteFound(draft, id, playerId);
   return events;
 }
 
@@ -457,36 +520,6 @@ function partingWords(state: GameState, id: ContestantId, reasons: readonly Reas
   const rng = deriveRng(state.seed, RNG_STREAM.silences, id, state.time);
   if (nextInt(rng, 100) < RULES.talk.silentPercent) return null;
   return word(WILL_NOT_TALK[unwillingFor(reasons)], state, id, null);
-}
-
-const inTalk = (me: Npc, player: Contestant, now: number): Factor[] => [
-  ...fromFeelings(me, [player], now),
-  fromTrait(me.mind, 'trusting', RULES.talk.trustingPercent),
-  {
-    points: RULES.talk.goals[me.mind.goal.kind],
-    reason: { type: 'goal', goal: me.mind.goal.kind, target: me.mind.goal.target },
-  },
-];
-
-/** Whether to talk to the player at all. `more` is what else they have to go by. */
-export function weighTalking(me: Npc, player: Contestant, now: number, more: readonly Factor[] = []): Verdict {
-  const { willing, noFood } = RULES.talk;
-  return judge([
-    ...more,
-    ...inTalk(me, player, now),
-    readiness(willing, player.id),
-    fromPressure(me, now),
-    ...(foodOf(me) === 0 ? [{ points: noFood, reason: { type: 'need', need: 'no-food' } } as const] : []),
-  ]);
-}
-
-/** Whether to answer a question. */
-export function weighAnswering(me: Npc, player: Contestant, question: 'name' | 'seen', now: number): Verdict {
-  return judge([
-    ...inTalk(me, player, now),
-    readiness(RULES.talk[question], player.id),
-    fromTrait(me.mind, 'honest', RULES.talk.honestPercent),
-  ]);
 }
 
 function answer(draft: DraftState, me: Npc, question: Question): Told {

@@ -8,6 +8,7 @@ import { companionsOf, groupOf, record, updateMind, type Details } from './group
 import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
 import { distance, quadrantAt, terrainAt } from './map.ts';
 import { buildingOf, visibleScene } from './places.ts';
+import { avengeTheft } from './revenge.ts';
 import { isInAnnouncedZone } from './zones.ts';
 import type {
   Contestant,
@@ -20,6 +21,7 @@ import type {
   Outlook,
   Position,
   Reason,
+  Revenge,
   SocialKind,
   SoloKind,
   Trait,
@@ -123,10 +125,21 @@ export function changeGoal(
   goal: Goal,
   reasons: readonly Reason[],
   about: ContestantId | null = goal.target,
+  revenge: Revenge | null = null,
 ): void {
-  updateMind(draft, id, (mind) => ({ ...mind, goal, looked: [], pursued: [] }));
+  const { goal: before, revenge: dropped } = npcIn(draft, id).mind;
+  if (dropped && before.target !== null) record(draft, id, isSettled(before.target, reasons) ? 'settled-score' : 'gave-up-revenge', [before.target], reasons);
+  updateMind(draft, id, (mind) => ({ ...mind, goal, revenge, looked: [], pursued: [], ...(revenge || dropped ? { route: '' } : {}) }));
   record(draft, id, 'changed-goal', about === null ? [] : [about], reasons, { goal });
 }
+
+/** Whether these reasons mean that it is over between them, and not just given up. */
+const isSettled = (target: ContestantId, reasons: readonly Reason[]): boolean =>
+  reasons.some(
+    (reason) =>
+      (reason.type === 'memory' && reason.of === target && (reason.memory === 'death' || reason.memory === 'made-peace')) ||
+      (reason.type === 'situation' && reason.situation === 'had-it-out'),
+  );
 
 /** Being robbed makes some want to get even, and being saved makes some want to repay it. */
 export function rethinkGoal(
@@ -142,7 +155,8 @@ export function rethinkGoal(
   const { bold, loyal } = mind.traits;
   const isWrong = kind === 'stole-food' || kind === 'killed-companion';
   if (isWrong && bold >= avengeFromBold && mind.value !== 'no-killing') {
-    changeGoal(draft, id, { kind: 'score', target: who }, [reason]);
+    if (CONFIG.revenge.isOn) avengeTheft(draft, id, who, reason);
+    else changeGoal(draft, id, { kind: 'score', target: who }, [reason]);
   }
   if (kind === 'gave-last-food' && loyal >= repayFromLoyal) {
     changeGoal(draft, id, { kind: 'protect', target: who }, [reason]);

@@ -22,6 +22,7 @@ import {
 import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
 import { reflect, rethinkGoal, undergo } from './lives.ts';
 import { distance } from './map.ts';
+import { beSpokenTo, confront, exchangeNews, haveHadItOut, isAfter, noteFound, pursueRevenge, wantsToConfront } from './revenge.ts';
 import { deriveRng, RNG_STREAM } from './rng.ts';
 import { weighAttacking } from './violence.ts';
 import type {
@@ -236,6 +237,7 @@ export function meet(
   for (const id of noticedBy) {
     const other = pair[0] === id ? pair[1] : pair[0];
     impress(draft, id, other);
+    noteFound(draft, id, other);
   }
   for (const id of noticedBy) {
     const otherId = pair[0] === id ? pair[1] : pair[0];
@@ -245,7 +247,7 @@ export function meet(
     // Nobody lays a hand on the partner or family of a companion.
     if (kinAmong(draft, id, otherId)) continue;
     // Those who only want food from a sleeper take it and go.
-    if (isAsleep(other) && robSleeper(draft, id, otherId)) return [];
+    if (isAsleep(other) && !isAfter(me.mind, otherId) && robSleeper(draft, id, otherId)) return [];
     const verdict = weighAttacking(draft, me, other);
     if (!verdict.isYes) continue;
     record(draft, id, 'attacked', [otherId], verdict.reasons);
@@ -253,9 +255,32 @@ export function meet(
   }
   for (const id of noticedBy) {
     const other = pair[0] === id ? pair[1] : pair[0];
+    if (wantsToConfront(draft, id, other)) return haveItOut(draft, id, other, fight);
+  }
+  for (const id of noticedBy) {
+    const other = pair[0] === id ? pair[1] : pair[0];
+    exchangeNews(draft, id, other);
+  }
+  for (const id of noticedBy) {
+    const other = pair[0] === id ? pair[1] : pair[0];
     if (approach(draft, id, other)) break;
   }
   return [];
+}
+
+/** Someone tells another NPC to their face what they did. The other hears them out, or attacks. */
+function haveItOut(draft: DraftState, id: ContestantId, otherId: ContestantId, fight: Fights): GameEvent[] {
+  draft.contestants[otherId] = wake(draft.contestants[otherId] as Contestant, draft.time).contestant;
+  beSpokenTo(draft, otherId, id);
+  confront(draft, id, otherId);
+  const verdict = weighAttacking(draft, npcOf(draft, otherId) as Npc, draft.contestants[id] as Contestant);
+  const events: GameEvent[] = [];
+  if (verdict.isYes && !kinAmong(draft, otherId, id)) {
+    record(draft, otherId, 'attacked', [id], verdict.reasons);
+    events.push(...fight(draft, otherId, id, false));
+  }
+  haveHadItOut(draft, id);
+  return events;
 }
 
 export function impress(draft: DraftState, id: ContestantId, other: ContestantId): void {
@@ -551,6 +576,7 @@ export function considerOthers(draft: DraftState, id: ContestantId): void {
   if (!npcOf(draft, id)) return;
   reflect(draft, id);
   missFood(draft, id);
+  pursueRevenge(draft, id);
   if (!groupOf(draft, id)) return;
   if (hasLostThem(draft, id)) {
     const ids = companionsOf(draft, id).map((other) => other.id);

@@ -50,7 +50,7 @@ export function updateMind(draft: DraftState, id: ContestantId, change: (mind: M
 }
 
 /** The parts of an entry that only some kinds have. */
-export type Details = Pick<HistoryEntry, 'goal' | 'outlook' | 'item' | 'news'>;
+export type Details = Pick<HistoryEntry, 'goal' | 'outlook' | 'item' | 'news' | 'wrong'>;
 
 export function record(
   draft: DraftState,

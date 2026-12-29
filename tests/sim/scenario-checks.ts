@@ -14,6 +14,7 @@ import {
   nextActor,
   parseReplay,
   playReplay,
+  quadrantAt,
   recordAction,
   SCENARIOS,
   siteAt,
@@ -84,6 +85,23 @@ const expectTalk = (manner: Manner) => (state: GameState) => {
   expect(mannerOf(otherIn(state), state.time)).toBe(manner);
   expect(attacks(state, playerOf(state))).toBe(false);
   expect(conversationView(state)?.lines.length).toBeGreaterThanOrEqual(2);
+};
+
+/** Someone whom the player attacked before is after them, by a way that ordinary play could have gone. */
+function expectHunter(state: GameState): Npc {
+  const [hunter, ...others] = state.contestants.filter(({ mind }) => mind?.revenge && mind.goal.target === 0) as Npc[];
+  expect(others).toEqual([]);
+  const { id, mind } = hunter as Npc;
+  expect(mind.revenge).toMatchObject({ stage: 'hunting', wrong: { kind: 'hurt', wasAttacked: true } });
+  const steps = state.history.filter((entry) => entry.who === id || entry.with.includes(id)).map(({ type }) => type);
+  for (const type of ['attacked', 'fled', 'took-up-revenge', 'set-out']) expect(steps).toContain(type);
+  expect(state.fights.some(({ between, time }) => between.includes(0) && between.includes(id) && time < state.time)).toBe(true);
+  expect(state.acquaintances.some((one) => one.id === id)).toBe(true);
+  return hunter as Npc;
+}
+const quadrantsBetween = (a: Contestant, b: Contestant): number => {
+  const [one, other] = [quadrantAt(a.position), quadrantAt(b.position)];
+  return Math.max(Math.abs(one.x - other.x), Math.abs(one.y - other.y));
 };
 
 const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
@@ -187,6 +205,24 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
     expect(clockAt(state.time).isNight).toBe(true);
     expect(state.encounter?.fight).toMatchObject({ between: [otherIn(state).id, 0], turns: 1, isSurprise: true });
     expect(playerOf(state).activity).toBeNull();
+  },
+  'hunted-far': (state) => {
+    expectOutdoorsAlone(state);
+    const hunter = expectHunter(state);
+    expect(quadrantsBetween(hunter, playerOf(state))).toBeGreaterThan(CONFIG.revenge.nearQuadrants);
+    expect(hunter.mind.revenge?.heading).not.toBeNull();
+  },
+  'hunted-near': (state) => {
+    expectOutdoorsAlone(state);
+    const hunter = expectHunter(state);
+    expect(quadrantsBetween(hunter, playerOf(state))).toBeLessThanOrEqual(CONFIG.revenge.nearQuadrants);
+    expect(hunter.mind.revenge?.heading).toBeNull();
+  },
+  'hunted-met': (state) => {
+    expect(expectHunter(state).id).toBe(otherIn(state).id);
+    expect(encounterView(state)).toMatchObject({ stage: 'fight', hasMet: true });
+    expect(state.encounter?.fight).toMatchObject({ between: [otherIn(state).id, 0], turns: 0, isSurprise: false });
+    expect(state.history.at(-1)).toMatchObject({ who: otherIn(state).id, type: 'attacked', with: [0] });
   },
   night: (state) => {
     expectOutdoorsAlone(state);

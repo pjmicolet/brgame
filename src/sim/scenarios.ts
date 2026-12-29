@@ -15,6 +15,7 @@ import {
   letTimePass,
   meetStranger,
   playerIn,
+  setHunter,
   standAtHospital,
   standInRoom,
   standOutside,
@@ -105,6 +106,14 @@ const fight = (label: string, healthPercent: number): Scenario =>
     characters: [KILLER],
     isRight: ({ encounter }) => encounter?.fight?.isSurprise === false,
   });
+
+/** Someone whom the player attacked and hurt earlier in the day, and who has come after them since. */
+const hunted = (label: string, how: 'far' | 'near'): Scenario => ({
+  label,
+  hours: RULES.grudge.hours,
+  needs: 2,
+  set: (draft, rng) => setHunter(draft, rng, how, [KILLER]),
+});
 
 const LOYAL = { traits: { loyal: 90, generous: 50, bold: 70, calm: 65, trusting: 65, honest: 65 }, value: 'fairness', goal: { kind: 'company', target: null } } as const;
 const TIMID = { traits: { loyal: 35, generous: 50, bold: 10, calm: 20, trusting: 55, honest: 50 }, value: 'own-life', goal: { kind: 'home', target: null } } as const;
@@ -381,6 +390,15 @@ const ALL = {
     }),
     then: (state) => act(state, { type: 'talk' }),
   },
+  'hunted-far': hunted('Hunted: far away', 'far'),
+  'hunted-near': hunted('Hunted: close by', 'near'),
+  'hunted-met': encounter('Hunted: face to face', RULES.grudge.hours, {
+    hasGrudge: true,
+    playerNeeds: 'knife',
+    suits: (state, stranger) => attacks(state, stranger, playerIn(state)),
+    characters: [KILLER],
+    isRight: ({ encounter }) => encounter?.fight?.isSurprise === false,
+  }),
   night: { label: 'Night, outdoors', hours: RULES.nightHours, set: outside },
   'before-dawn': {
     label: 'Just before dawn',

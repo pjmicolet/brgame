@@ -17,6 +17,7 @@ import { isBelievedAlive } from './social.ts';
 import type {
   Action,
   Activity,
+  Bearing,
   Clash,
   Contestant,
   ContestantId,
@@ -26,6 +27,7 @@ import type {
   Past,
   Position,
   Reason,
+  Revenge,
   Scene,
   Ticks,
   VisibleSite,
@@ -115,6 +117,7 @@ export function createMind(character: Character, past: Past, aloneSince: Ticks):
     entered: [],
     pursued: [],
     memories: [],
+    revenge: null,
     plan: null,
     weighed: {},
     clash: null,
@@ -142,6 +145,7 @@ const isIn = (zones: readonly Position[], position: Position): boolean => {
   return zones.some((zone) => zone.x === x && zone.y === y);
 };
 
+const HUNT = CONFIG.revenge;
 const REST: Action = { type: 'rest' };
 const LEAVE: Action = { type: 'leave' };
 const EVERYWHERE = CONFIG.map.quadrants ** 2 * CONFIG.map.quadrantTiles ** 2;
@@ -208,6 +212,8 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
   }
   // Companions tell each other.
   if (companions.length > 0) mind.announcement = { ...mind.announcement, isMissed: false };
+  // Someone who goes looking for trouble keeps track of where not to go.
+  if (mind.revenge) mind.announcement = { ...mind.announcement, isMissed: false };
   const announced = mind.announcement.isMissed ? [] : zones.announced;
   const isClosing = (position: Position) => isIn(announced, position);
   const mustLeave = me.collar === 'live' && isClosing(me.position);
@@ -225,10 +231,13 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
     !companions.some(({ id }) => id === goal.target)
       ? goal.target
       : null;
-  const foodWanted =
-    outlook === 'give-up' ? 0 : temper.foodWanted + CONFIG.social.goals[goal.kind].foodWanted;
+  const { revenge } = mind;
+  const isRecoveringFirst = revenge?.stage === 'recovering';
+  const isAfterThem = revenge !== null && !isRecoveringFirst;
+  const plenty = temper.foodWanted + CONFIG.social.goals[goal.kind].foodWanted;
+  const foodWanted = outlook === 'give-up' ? 0 : isAfterThem ? Math.min(plenty, HUNT.provisions) : plenty;
   const food = me.items.filter(({ kind }) => kind === 'food').length;
-  const isHurt = me.health * 100 < me.maxHealth * CONFIG.npc.restBelowHealthPercent;
+  const isHurt = me.health * 100 < me.maxHealth * (isRecoveringFirst ? HUNT.fitPercent : CONFIG.npc.restBelowHealthPercent);
   // Sleep heals those who are not hungry.
   const isAmongFriends = nearby.every(({ id }) => companions.some((companion) => companion.id === id));
   const isRecovering = isHurt && food > 0 && !isStarving(me, time) && isAmongFriends && !mustLeave;
@@ -339,7 +348,7 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
   const { unwelcomeBelow, unwelcomeFromFear } = CONFIG.npc;
   const unwelcome = nearby.filter(({ id }) => {
     // Someone with a score to settle is not the one to give way.
-    if (goal.kind === 'score' && goal.target === id) return false;
+    if (goal.kind === 'score' && goal.target === id && !isRecoveringFirst) return false;
     const { affection, fear } = feelingToward(mind, id, time);
     const isStranger = !me.ties.some((tie) => tie.with === id);
     const isWary = goal.kind === 'refuse' || goal.kind === 'home';
@@ -362,7 +371,7 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
     }
   }
 
-  if (isHurt && food > 0 && !isStarving(me, time)) return act(REST);
+  if (isHurt && food > 0 && !isStarving(me, time)) return isRecoveringFirst ? hide() : act(REST);
 
   if (!isFed()) {
     const here = workHere();
@@ -380,6 +389,10 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
   }
 
   // Nothing pressing, so there is time for what they are here for.
+  if (isAfterThem) {
+    const after = revenge.stage === 'arming' ? lookForWeapon() : hunt();
+    if (after) return after;
+  }
   if (mind.waiting) {
     const stay = sought !== null && companions.length === 0 && time < mind.waiting.until ? waitAround(mind.waiting.position) : null;
     if (stay) return stay;
@@ -447,6 +460,115 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
     const index = randomIndex(reach, isNew);
     if (index < 0) mind.looked = [];
     return walkTo(reach, index);
+  }
+
+  /** Look for a weapon in the places where there may be one. Null once there is none left around here. */
+  function lookForWeapon(): Decision | null {
+    const mayHaveArms = (tile: Position) => {
+      const site = siteAt(sites, tile);
+      return (site?.kind === 'lot' || site?.kind === 'cache') && hasWork(tile);
+    };
+    if (mayHaveArms(me.position)) {
+      const here = workHere();
+      if (here) return here;
+    }
+    const reach = lookAround(HUNT.armSteps);
+    const there = walkTo(reach, nearest(reach, (tile) => !isClosing(tile) && mayHaveArms(tile)));
+    if (!there && mind.revenge) mind.revenge = { ...mind.revenge, armUntil: time };
+    return there;
+  }
+
+  /** Go after someone, by which way they are if they are far off, and else by where they were seen. */
+  function hunt(): Decision | null {
+    const { heading, lead } = mind.revenge as Revenge;
+    if (heading !== null) return headFor(heading) ?? goThrough();
+    if (lead && !lead.isChecked) {
+      const inside = distance(me.position, lead.position) === 0 ? lookInside() : null;
+      if (inside) return inside;
+      const reach = lookAround(HUNT.leadSteps);
+      const index = nearest(reach, (tile) => !isClosing(tile) && distance(tile, lead.position) === 0);
+      const there = index > 0 ? walkTo(reach, index) : null;
+      if (there) return there;
+      // Either they are here and there is nobody, or there is no way.
+      mind.revenge = { ...(mind.revenge as Revenge), lead: { ...lead, isChecked: true } };
+    }
+    return goThrough();
+  }
+
+  /** Get as far as possible in a direction, going round what is in the way. */
+  function headFor(heading: Bearing): Decision | null {
+    const { x, y } = me.position;
+    const ahead = (tile: Position) => progress(me.position, tile, heading);
+    const aside = (tile: Position) => Math.abs(heading === 'north' || heading === 'south' ? tile.x - x : tile.y - y);
+    const near = lookAround(HUNT.strideSteps);
+    let [best, most] = [-1, HUNT.strideSteps / 4];
+    for (let i = 0; i < near.size; i++) {
+      const tile = near.tile(i);
+      const gain = ahead(tile) - aside(tile) / 3;
+      if (gain > most && !isClosing(tile)) [best, most] = [i, gain];
+    }
+    if (best >= 0) return walkTo(near, best);
+    const far = lookAround(EVERYWHERE);
+    return walkTo(far, nearest(far, (tile) => ahead(tile) >= HUNT.aroundTiles && !isClosing(tile)));
+  }
+
+  /** How far one gets from one place to another in a direction. */
+  function progress(from: Position, to: Position, heading: Bearing): number {
+    return { north: from.y - to.y, east: to.x - from.x, south: to.y - from.y, west: from.x - to.x }[heading];
+  }
+
+  /** Look around this area, inside its buildings as well, and then go on to the next one. */
+  function goThrough(): Decision | null {
+    const inside = lookInside();
+    if (inside) return inside;
+    const { areas, spots } = mind.revenge as Revenge;
+    const here = quadrantAt(me.position);
+    const isHere = (tile: Position) => distance(quadrantAt(tile), here) === 0;
+    const reach = lookAround(HUNT.searchSteps);
+    const note = (index: number): Decision | null => {
+      if (index < 0) return null;
+      const spots = [...(mind.revenge as Revenge).spots, reach.tile(index)].slice(-HUNT.spotsRemembered);
+      mind.revenge = { ...(mind.revenge as Revenge), spots };
+      return walkTo(reach, index);
+    };
+    if (!isIn(areas, me.position) && !isClosing(me.position)) {
+      const building = nearest(reach, (tile) => isHere(tile) && isUnseenBuilding(tile));
+      const inTheOpen = spots.filter((spot) => isHere(spot) && siteAt(sites, spot)?.kind !== 'lot').length;
+      const isFresh = (tile: Position) => isHere(tile) && spots.every((spot) => distance(spot, tile) > HUNT.spotRange);
+      const next = building >= 0 ? walkTo(reach, building) : inTheOpen < HUNT.spotsPerArea ? note(randomIndex(reach, isFresh)) : null;
+      if (next) return next;
+      mind.revenge = { ...(mind.revenge as Revenge), areas: [...areas, here].slice(-HUNT.areasRemembered) };
+    }
+    const seen = (mind.revenge as Revenge).areas;
+    const isNew = (tile: Position) => !isHere(tile) && !isClosing(tile) && !isIn(seen, tile);
+    // The other was that way when last they knew, so that comes first.
+    const { cameBy } = mind.revenge as Revenge;
+    const isAhead = (tile: Position) => cameBy !== null && progress(here, quadrantAt(tile), cameBy) > 0;
+    const further = cameBy === null ? -1 : randomIndex(reach, (tile) => isNew(tile) && isAhead(tile));
+    const onward = further >= 0 ? further : randomIndex(reach, isNew);
+    if (onward >= 0) return note(onward);
+    // They have been everywhere around here, so they start over with those they went through first.
+    mind.revenge = { ...(mind.revenge as Revenge), areas: seen.slice(Math.ceil(seen.length / 2)), spots: [] };
+    return note(randomIndex(reach, (tile) => !isHere(tile) && !isClosing(tile)));
+  }
+
+  function isUnseenBuilding(tile: Position): boolean {
+    const { spots, lead } = mind.revenge as Revenge;
+    const kind = siteAt(sites, tile)?.kind;
+    // The hospital is only worth it if the other was seen there.
+    const isPromising = kind === 'lot' || (kind === 'hospital' && lead !== null && distance(lead.position, tile) === 0);
+    return isPromising && !isClosing(tile) && spots.every((spot) => distance(spot, tile) > 0);
+  }
+
+  /** Go through the rooms of the building they are at, once. Null if there is none, or they are done with it. */
+  function lookInside(): Decision | null {
+    if (!isUnseenBuilding(me.position)) return null;
+    if (!scene) return goSearching();
+    mind.finishedRooms = [...mind.finishedRooms, scene.room];
+    const next = scene.doors.find((door) => !mind.finishedRooms.includes(door)) ?? view.wayBack[0];
+    if (next !== undefined) return act({ type: 'go', room: next });
+    mind.revenge = { ...(mind.revenge as Revenge), spots: [...(mind.revenge as Revenge).spots, me.position].slice(-HUNT.spotsRemembered) };
+    return null;
   }
 
   /** Stay near a place, or go back to it. Null if there is no way, or it is about to close. */
@@ -642,6 +764,7 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
 
   /** What they would rather be doing than move on with the leader. */
   function objection(): Clash | null {
+    if (revenge?.stage === 'hunting') return 'wanted-to-hunt';
     if (sought !== null) return view.isHelped ? null : 'wanted-to-look';
     if (goal.kind === 'refuse' && !mustLeave) return 'wanted-to-hide';
     return food === 0 && hasWork(me.position) ? 'wanted-to-search' : null;

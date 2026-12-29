@@ -648,6 +648,7 @@ export const CONFIG = {
       attacked: { affection: -50, trust: -70, fear: 30, hope: -14, halfLifeHours: 120 },
       'attacked-companion': { affection: -30, trust: -40, fear: 20, hope: -6, halfLifeHours: 96 },
       'killed-companion': { affection: -80, trust: -90, fear: 40, hope: -16, halfLifeHours: 300 },
+      'killed-dear': { affection: -80, trust: -90, fear: 25, hope: -10, halfLifeHours: 300 },
       helped: { affection: 28, trust: 32, fear: -8, hope: 14, halfLifeHours: 200 },
       'let-down': { affection: -16, trust: -26, fear: 0, hope: -8, halfLifeHours: 120 },
       'gave-away': { affection: -20, trust: -32, fear: 6, hope: -4, halfLifeHours: 120 },
@@ -743,6 +744,69 @@ export const CONFIG = {
     aloneHours: 48,
     sociableFrom: 45,
     hidingEveryHours: 24,
+  },
+  /**
+   * Placeholder: revenge, on whoever hurt someone badly or killed one of their own. As in `social`,
+   * points add up and zero or more means yes.
+   */
+  revenge: {
+    /** Off, a wrong at most changes someone's goal, and nobody goes looking for anyone. */
+    isOn: true,
+    /** Hurt badly is losing at least this share of full health in one fight, in percent. */
+    harmPercent: 25,
+    /** Anyone less bold than this grows afraid instead. */
+    timidBelow: 35,
+    /** Whether to take it up, on top of what they feel for the other: see `violence.feelingPercent`. */
+    takeUp: {
+      hurt: -26,
+      killed: -24,
+      boldPercent: 100,
+      loyalPercent: 40,
+      /** For who started the fight, them or the other. */
+      wasAttacked: 14,
+      startedIt: -14,
+      /** Of the harm beyond `harmPercent`. */
+      morePercent: 60,
+      /** Of what they felt for the dead, and for partners and family. */
+      fondPercent: 40,
+      kin: 20,
+      values: { family: 0, fairness: 8, 'no-killing': -8, 'own-life': -6 },
+      goals: { survive: 0, home: 0, refuse: -15, protect: 0, company: -5, escape: -8, truth: -4, score: 0 },
+      outlook: { steady: 0, 'seek-company': -8, 'give-up': -60, 'take-risks': 12 },
+    },
+    /** They set out from this share of full health. */
+    fitPercent: 70,
+    recoverHours: 72,
+    /** Once they have set out, they give up when starving and below this share of full health. */
+    wastingPercent: 40,
+    /** What counts as a real weapon does at least this much damage in ordinary hands. */
+    realWeaponDamage: 20,
+    armHours: 10,
+    armSteps: 40,
+    /** Items of food that will do while they are after someone. */
+    provisions: 1,
+    /** Beyond this many quadrants they know which way to go. Up to it, they do not. */
+    nearQuadrants: 2,
+    /** How far they go in one direction before they look again, and how far round something in the way at least. */
+    strideSteps: 24,
+    aroundTiles: 10,
+    /** The furthest they walk to where someone was seen, and to the next spot of their search. */
+    leadSteps: 120,
+    searchSteps: 48,
+    /** Spots to look at in one area before moving on to the next, and how far they are apart. */
+    spotsPerArea: 1,
+    spotRange: 8,
+    /** How many of the last areas and spots they do not go back to. */
+    areasRemembered: 8,
+    spotsRemembered: 16,
+    /** Within so many steps they may see the person from a distance, and how likely that is compared with close by. */
+    sightSteps: 12,
+    sightPercent: 80,
+    /** Before asking the same person again. */
+    askAgainHours: 12,
+    /** How long they go on without a lead, and in all. */
+    noLeadHours: 48,
+    huntHours: 96,
   },
   /**
    * Placeholder: how NPCs decide about company. Everything that matters adds to or takes from a
@@ -952,6 +1016,11 @@ export const CONFIG = {
     promisedHoursAgo: 3,
     /** How long ago someone turned the player down. */
     refusedHoursAgo: 1,
+    /** How long ago the player hurt someone who is after them now, how badly in percent, and how many hours the others are out by then. */
+    grudge: { hoursAgo: 10, harmPercent: 45, hours: 13 },
+    /** How far off that person is, in steps. If they are far, it is also further than `revenge.nearQuadrants`. */
+    huntedFar: { min: 33, max: 80 },
+    huntedNear: { min: 10, max: 24 },
     /** Short of joining a stranger by this much at most, someone will after a good conversation. */
     nearlyJoins: -12,
     /** Tries to get two people to notice each other in the way that was asked for. */

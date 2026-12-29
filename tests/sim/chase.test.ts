@@ -25,7 +25,7 @@ import {
   type Mind,
   type Site,
 } from '../../src/sim/index.ts';
-import { caughtOdds } from '../../src/sim/chase.ts';
+import { caughtOdds, keepUp } from '../../src/sim/chase.ts';
 import { answerFlight, flightOf, getAway, wayOut, weighChasing } from '../../src/sim/getaway.ts';
 import { unite } from '../../src/sim/groups.ts';
 import { HOSPITAL_ROOMS } from '../../src/sim/hospital.ts';
@@ -705,6 +705,109 @@ describe('companions in a large place', () => {
       count++;
     }
     expect(count).toBeGreaterThan(3);
+  });
+});
+
+describe('someone who was after the player, once the player is done with someone else', () => {
+  /** The player has been stopped by 2, with 1 after them in such a room and due so many seconds from now. */
+  function stopped(stage: 'spoils' | 'talk' | 'spotted', { room = 'ward' as HospitalRoomKind, due = 40, chaser = {} as Changes, more = [] as Changes[] } = {}): GameState {
+    const isDead = stage === 'spoils';
+    const other: Changes = isDead ? { health: 0, items: [FOOD], death: { cause: 'killed', by: 0, time: 2 * HOUR } as Contestant['death'] } : { traits: { bold: 5 } };
+    const state = onTheRun(inside('ward', [{ ...KILLER, ...chaser }, other, ...more]), 'back-corridor');
+    const [player, one, ...others] = state.contestants as [Contestant, Contestant];
+    return deepFreeze({
+      ...state,
+      contestants: [
+        player,
+        { ...one, location: { ...(one.location as Location), room: numberOf(room) }, activity: { action: CHASE, startedAt: state.time - 20, endsAt: state.time + due }, ...(chaser.activity && { activity: chaser.activity }) },
+        ...others,
+      ],
+      encounter: { ...FACE_OFF, other: 2, stage },
+    });
+  }
+  const WALK_AWAY: EncounterAction = { type: 'walk-away' };
+
+  it('stands face to face with them at once, and neither gets anything for free', () => {
+    for (const stage of ['spoils', 'talk'] as const) {
+      const start = stopped(stage);
+      const { state, events } = take(start, WALK_AWAY);
+      expect(state.time).toBe(start.time);
+      expect(typesOf(events)).toEqual(['encounter-over', 'encounter']);
+      expect(events.at(-1)).toMatchObject({ otherId: 1, how: 'both-noticed' });
+      expect(state.encounter).toMatchObject({ other: 1, stage: 'face-off', fight: null });
+      expect(playerOf(state).health).toBe(playerOf(start).health);
+      const kinds = new Set(encounterChoices(state).map(({ type }) => type));
+      expect(kinds).toEqual(new Set(['talk', 'attack', 'flee']));
+      expect(entries(state, 'caught-up')).toMatchObject([{ who: 1, with: [0] }]);
+      // The chase is over, so it does not happen again.
+      expect(state.flights).toBeUndefined();
+    }
+  });
+
+  it('comes in if they were due at that very moment, and not before', () => {
+    const now = take(stopped('spoils', { room: 'back-corridor', due: 0 }), WALK_AWAY).state;
+    expect(now.encounter).toMatchObject({ other: 1, stage: 'face-off' });
+    expect(isIn(now, 1, 'ward')).toBe(true);
+    const later = take(stopped('spoils', { room: 'back-corridor', due: 1 }), WALK_AWAY).state;
+    expect(later.encounter).toBeNull();
+    expect(flightOf(later, 0)?.pursuer).toBe(1);
+  });
+
+  it('finds them even if they hide from the other', () => {
+    const hidden = range(40).map((i) => take(roll(stopped('spotted'), i), { type: 'hide' })).filter(({ events }) => events.some((event) => event.type === 'encounter-over' && event.how === 'hidden'));
+    expect(hidden.length).toBeGreaterThan(3);
+    for (const { state } of hidden) {
+      expect(state.encounter).toMatchObject({ other: 1, stage: 'face-off' });
+      expect(playerOf(state).activity).toBeNull();
+    }
+  });
+
+  it('does not if they are dead or have turned to something else', () => {
+    const cases: Changes[] = [{ health: 0 }, { activity: { action: { type: 'sleep', hours: 8 }, startedAt: HOUR, endsAt: 9 * HOUR } }];
+    for (const chaser of cases) {
+      const { state } = take(stopped('spoils', { chaser }), WALK_AWAY);
+      expect(state.encounter).toBeNull();
+      expect(state.flights).toBeUndefined();
+    }
+  });
+
+  it('has others in the room wait for their turn', () => {
+    const start = stopped('spoils', { more: [{}] });
+    const { state } = take({ ...start, sightings: [3, 1] }, WALK_AWAY);
+    expect(state.encounter?.other).toBe(1);
+    expect(state.sightings).toEqual([3]);
+  });
+});
+
+describe('an NPC who was stopped by someone else, with another NPC after them', () => {
+  function stopped(chaser: Changes): GameState {
+    const state = inside('ward', [{ traits: { bold: 5 } }, { ...KILLER, ...chaser }], locate(FRONT_ONLY, 'back-corridor'));
+    const [player, runner, pursuer] = state.contestants as [Contestant, Contestant, Contestant];
+    return {
+      ...state,
+      contestants: [player, { ...runner, activity: resting(state) }, { ...pursuer, activity: { action: CHASE, startedAt: state.time - 20, endsAt: state.time + 40 } }],
+      flights: [{ runner: 1, from: 2, pursuer: 2, rooms: 1, reasons: [] }],
+    };
+  }
+  const decide = (chaser: Changes = {}) => {
+    const draft = copyState(stopped(chaser));
+    keepUp(draft);
+    return draft;
+  };
+
+  it('is attacked after all, or left alone, for a reason and only once', () => {
+    const attacked = decide();
+    expect(entries(attacked, 'caught-up', 'attacked').slice(0, 2)).toMatchObject([{ who: 2, type: 'caught-up', with: [1] }, { who: 2, type: 'attacked', with: [1] }]);
+    expect(attacked.fights[0]).toMatchObject({ between: [2, 1], isSurprise: false });
+    const spared = decide({ health: 8, traits: { bold: 5, generous: 95, honest: 95 } });
+    expect(spared.fights).toEqual([]);
+    const [entry] = entries(spared, 'stopped-chasing');
+    expect(entry).toMatchObject({ who: 2, with: [1] });
+    expect(entry?.reasons.length).toBeGreaterThan(0);
+    expect(spared.flights).toBeUndefined();
+    const count = spared.history.length;
+    keepUp(spared);
+    expect(spared.history).toHaveLength(count);
   });
 });
 

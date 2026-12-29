@@ -7,7 +7,8 @@ import { updateContacts } from './contacts.ts';
 import type { Character } from './character.ts';
 import { npcOf, type Npc } from './factors.ts';
 import { neighbours, tilesWhere, toPosition } from './grid.ts';
-import { groupOf, separate, unite, updateMind } from './groups.ts';
+import { groupOf, record, separate, unite, updateMind } from './groups.ts';
+import { undergo } from './lives.ts';
 import { followGoals, meetSought, takeOn } from './goals.ts';
 import { stock } from './island.ts';
 import { because } from './judge.ts';
@@ -18,6 +19,7 @@ import { createPasts } from './pasts.ts';
 import { describePlace, placeOfSite } from './places.ts';
 import { deriveRng, nextInt, RNG_STREAM, shuffle, type Rng } from './rng.ts';
 import { kill } from './run.ts';
+import { bearingTo, pursueRevenge, takeStock } from './revenge.ts';
 import { impress, joinUp } from './social.ts';
 import { copyState, playNpcs } from './step.ts';
 import type {
@@ -182,6 +184,8 @@ export interface Meeting {
   seeks?: { min: number; max: number } | null;
   /** The player asked the stranger to come along a while ago, and they said no. */
   hasRefused?: true;
+  /** The player attacked and hurt the stranger some hours ago, who got away and has been after them since. */
+  hasGrudge?: true;
   /** The room of the hospital that they are both in. Outdoors if left out. */
   room?: HospitalRoomKind;
   /** Who travels with the player and with the stranger. They are unhurt, armed and close by. */
@@ -236,6 +240,7 @@ function castStranger(draft: DraftState, rng: Rng, meeting: Meeting): { staged: 
       if (character) giveCharacter(staged, id, character);
       placeStranger(staged, id, position, meeting);
       if (location) change(staged, id, { location });
+      if (meeting.hasGrudge && !holdGrudge(staged, id, position)) continue;
       if (meeting.isMourning) bereave(staged, id);
       if (meeting.company && !accompany(staged, id, people, meeting.company)) continue;
       const { seeks } = meeting;
@@ -355,7 +360,6 @@ function separateFromSomeone(draft: DraftState, id: ContestantId, steps: Meeting
   return true;
 }
 
-/** The player has promised to look for someone, and was there when that person was killed. */
 /** Have the player ask someone to come along, a while ago. False if they would have said yes. */
 function isTurnedDown(draft: DraftState, id: ContestantId): boolean {
   const { time } = draft;
@@ -368,6 +372,89 @@ function isTurnedDown(draft: DraftState, id: ContestantId): boolean {
   return outcome !== 'joins';
 }
 
+/**
+ * Have the player have attacked someone a while ago, who was hurt badly and got away. They have
+ * recovered and set out since. False if they would not want revenge.
+ */
+function holdGrudge(draft: DraftState, id: ContestantId, position: Position): boolean {
+  const { playerId, time } = draft;
+  const { hoursAgo, harmPercent } = RULES.grudge;
+  const then = time - hoursToTicks(hoursAgo);
+  const isLater = (one: { time: number }) => one.time > then;
+  const later = { history: draft.history.filter(isLater), contacts: draft.contacts.filter(isLater), fights: draft.fights.filter(isLater) };
+  draft.time = then;
+  draft.history = draft.history.filter((one) => !isLater(one));
+  draft.contacts = draft.contacts.filter((one) => !isLater(one));
+  draft.fights = draft.fights.filter((one) => !isLater(one));
+
+  const between = [playerId, id] as const;
+  const { maxHealth } = draft.contestants[id] as Contestant;
+  change(draft, id, { health: maxHealth });
+  impress(draft, id, playerId);
+  draft.contacts.push({ between: [Math.min(playerId, id), Math.max(playerId, id)], noticedBy: [...between].sort((a, b) => a - b), position, time: then });
+  record(draft, playerId, 'attacked', [id]);
+  undergo(draft, id, 'attacked', playerId);
+  record(draft, id, 'fled', [playerId], [because('badly-hurt', playerId)]);
+  const turns = 6;
+  draft.fights.push({ between, position, time: then, isSurprise: false, turns, end: 'flight', by: id });
+  const harm = [{ by: playerId, to: id, health: Math.ceil((maxHealth * harmPercent) / 100) }];
+  takeStock(draft, { between, isSurprise: false, turns, inHand: [null, null], hasPleaded: [false, false], offer: null, harm });
+
+  draft.time = time;
+  draft.history.push(...later.history);
+  draft.contacts.push(...later.contacts);
+  draft.fights.push(...later.fights);
+  if (!draft.acquaintances.some((one) => one.id === id)) draft.acquaintances = [...draft.acquaintances, { id, isNamed: false }];
+  const { goal, revenge } = (npcOf(draft, id) as Npc).mind;
+  if (!revenge || goal.target !== playerId) return false;
+  change(draft, id, { health: Math.ceil((maxHealth * CONFIG.revenge.fitPercent) / 100) });
+  provide(draft, id, 'knife', ({ kind }) => kind === 'weapon');
+  provide(draft, id, 'bread', ({ kind }) => kind === 'food');
+  pursueRevenge(draft, id);
+  // Someone with nothing but a fork would still be looking for something better.
+  if ((npcOf(draft, id) as Npc).mind.revenge?.stage === 'arming') {
+    change(draft, id, { items: [...(draft.contestants[id] as Contestant).items, createItem('knife')] });
+    pursueRevenge(draft, id);
+  }
+  return true;
+}
+
+/** Put the player outdoors, with someone out for revenge so many steps away. */
+export function setHunter(draft: DraftState, rng: Rng, how: 'far' | 'near', characters: Meeting['characters']): DraftState {
+  const { playerId } = draft;
+  const { min, max } = how === 'far' ? RULES.huntedFar : RULES.huntedNear;
+  const people = draft.contestants.filter((one) => one.mind && isAlive(one) && hasDeparted(one, draft.time)).map(({ id }) => id);
+  shuffle(rng, people);
+  people.sort((a, b) => Number(groupOf(draft, a) !== null) - Number(groupOf(draft, b) !== null));
+  for (let i = 0; i < RULES.attempts; i++) {
+    const attempt = copyState(draft);
+    standOutside(attempt, rng);
+    const { position } = playerIn(attempt);
+    const { active, announced } = attempt.zones;
+    const reach = explore(attempt.map, position, [...active, ...announced], max);
+    const tiles = Array.from({ length: reach.size }, (_, index) => reach.tile(index)).filter(
+      (tile, index) =>
+        reach.steps(index) >= min &&
+        (bearingTo(tile, position) !== null) === (how === 'far') &&
+        siteAt(attempt.sites, tile) === null &&
+        attempt.contestants.every((one) => !isAlive(one) || distance(one.position, tile) > CONFIG.contact.endDistance),
+    );
+    if (tiles.length === 0) continue;
+    const there = tiles[nextInt(rng, tiles.length)] as Position;
+    for (const character of [null, ...characters]) {
+      for (const id of people) {
+        const staged = copyState(attempt);
+        if (character) giveCharacter(staged, id, character);
+        separate(staged, id);
+        bring(staged, id, there);
+        if (holdGrudge(staged, id, position)) return staged;
+      }
+    }
+  }
+  throw new Error(`Seed ${draft.seed}: nobody can be ${how} from contestant ${playerId} and after them`);
+}
+
+/** The player has promised to look for someone, and was there when that person was killed. */
 function promiseAndLose(draft: DraftState, id: ContestantId, target: ContestantId): void {
   const { playerId, time } = draft;
   draft.time = time - hoursToTicks(RULES.promisedHoursAgo);

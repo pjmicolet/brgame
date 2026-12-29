@@ -57,7 +57,7 @@ export type Unwilling = 'distrust' | 'fear' | 'dislike' | 'survival' | 'refuse' 
 
 /** What the player did to them, rather than something that passed between the two. */
 const WRONGS: ReadonlySet<MemoryKind> = new Set([
-  'attacked', 'attacked-companion', 'killed-companion', 'attacked-dear', 'needless-attack', 'stole-food', 'refused-food',
+  'attacked', 'attacked-companion', 'killed-companion', 'killed-dear', 'attacked-dear', 'needless-attack', 'stole-food', 'refused-food',
   'slipped-away', 'gave-away', 'let-down', 'left-alone', 'left-with-nothing',
 ]);
 

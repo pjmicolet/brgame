@@ -65,6 +65,13 @@ export function patchFighter(fight: Fight, id: ContestantId, changes: Partial<Fi
   return { ...fight, melee: { ...melee, people } };
 }
 
+/** Who has cost whom how much health, with another blow added. */
+export function addHarm({ harm = [] }: Fight, by: ContestantId, to: ContestantId, health: number): Pick<Fight, 'harm'> {
+  if (health === 0) return harm.length > 0 ? { harm } : {};
+  const before = harm.find((one) => one.by === by && one.to === to);
+  return { harm: [...harm.filter((one) => one !== before), { by, to, health: (before?.health ?? 0) + health }] };
+}
+
 /** Whose turn it is after someone's, and the fight with its rounds counted. */
 export function passTurn(fight: Fight, id: ContestantId): { fight: Fight; next: ContestantId } {
   const { melee } = fight;

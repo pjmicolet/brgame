@@ -10,9 +10,10 @@ import { undergo } from './lives.ts';
 import { distance } from './map.ts';
 import { gather, judgeAttack, takeMeleeTurn, takeNpcMeleeTurn, tellWitnesses } from './melee.ts';
 import { moveAgainst, type Decision, type Ending, type Move, type Turn } from './moves.ts';
+import { takeStock, witnessKilling } from './revenge.ts';
 import { nextInt } from './rng.ts';
 import { kill } from './run.ts';
-import { foesOf, frontOf, isIn, opponentOf, partyIn, passTurn, sideOf } from './sides.ts';
+import { addHarm, foesOf, frontOf, isIn, opponentOf, partyIn, passTurn, sideOf } from './sides.ts';
 import type { ContestantId, DraftState, Fight, GameEvent } from './types.ts';
 import { bestWeapon, weighTruce } from './violence.ts';
 
@@ -85,9 +86,9 @@ export function takeFightTurn(
       const victim = someone(draft, foe);
       if (victim.health > blow.damage) {
         draft.contestants[foe] = { ...victim, health: victim.health - blow.damage };
-        return after(null);
+        return after(null, addHarm(fight, by, foe, blow.damage));
       }
-      tellWitnesses(draft, foe, by, 'killed-companion');
+      witnessKilling(draft, foe, by, tellWitnesses(draft, foe, by, 'killed-companion'));
       events.push(...kill(draft, foe, 'killed', { by, weapon: blow.weapon }));
       return after({ end: 'death', by });
     }
@@ -163,6 +164,7 @@ export function carryOn(draft: DraftState, { fight, ending }: Turn, from: Contes
 export function concludeFight(draft: DraftState, fight: Fight, ending: Ending): void {
   if (fight.melee) concludeMelee(draft, fight, ending);
   else concludeDuel(draft, fight, ending);
+  takeStock(draft, fight);
   if (ending.end !== 'flight') return;
   // One of those they ran from decides for all whether to go after them.
   const by = ownLeader(draft, fight, ending.by) ?? ending.by;

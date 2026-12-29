@@ -20,7 +20,7 @@ const BUILD = { commit: 'abc1234', isDirty: false };
 const REST: Action = { type: 'rest' };
 const SCAN: Action = { type: 'scan' };
 /** A run in which the player lives for days. */
-const REPLAYED_SEED = 15;
+const REPLAYED_SEED = 0;
 /** Unlike the other two, this always leaves its mark on the state. */
 const EAT: Action = { type: 'eat' };
 

@@ -10,6 +10,7 @@ import {
   flightOf,
   follow,
   forgetMeeting,
+  isRunning,
   keepBusy,
   matesWith,
   patchFlight,
@@ -23,8 +24,10 @@ import {
 } from './getaway.ts';
 import { companionsOf, groupOf, record } from './groups.ts';
 import { because } from './judge.ts';
+import { canSee } from './noticing.ts';
 import { nextInt } from './rng.ts';
-import type { Action, Activity, Contestant, ContestantId, Door, DraftState, EncounterEnd, Flight, GameEvent, Reason } from './types.ts';
+import { haveJustFought, isFacingPlayer } from './sides.ts';
+import type { Activity, Contestant, ContestantId, Door, DraftState, EncounterEnd, Flight, GameEvent, Reason } from './types.ts';
 
 /**
  * Running from room to room in a large place, with someone behind or not. While the runner is in a
@@ -35,9 +38,6 @@ import type { Action, Activity, Contestant, ContestantId, Door, DraftState, Enco
  */
 
 const RULES = CONFIG.hospital.chase;
-
-const RUNNING: ReadonlySet<Action['type'] | undefined> = new Set(['go', 'leave', 'flee', 'slip-away']);
-const isRunning = ({ activity }: Contestant): boolean => RUNNING.has(activity?.action.type);
 
 const someone = (draft: DraftState, id: ContestantId): Contestant => draft.contestants[id] as Contestant;
 const isPlayer = (draft: DraftState, id: ContestantId): boolean => id === draft.playerId && isInteractive(draft);
@@ -55,6 +55,10 @@ export function keepUp(draft: DraftState): GameEvent[] {
     const me = someone(draft, runner);
     const isOver = !isAlive(me) || me.location === null || (!isPlayer(draft, runner) && !isRunning(me));
     if (isOver) {
+      if (canStrikeAgain(draft, flight)) {
+        events.push(...decideAgain(draft, flight));
+        continue;
+      }
       // Someone else has stopped them, or worse.
       events.push(...giveUp(draft, flight, isAlive(me)));
       dropFlight(draft, runner);
@@ -82,6 +86,26 @@ export function keepUp(draft: DraftState): GameEvent[] {
     }
   }
   return events;
+}
+
+/** Whether an NPC who has been stopped by someone else has their pursuer, another NPC, beside them. */
+function canStrikeAgain(draft: DraftState, { runner, pursuer }: Flight): boolean {
+  if (pursuer === null || isPlayer(draft, runner) || isPlayer(draft, pursuer)) return false;
+  const [me, other] = [someone(draft, pursuer), someone(draft, runner)];
+  const isFree = isAlive(me) && me.activity?.action.type === 'chase' && !isFacingPlayer(draft, pursuer) && !isFacingPlayer(draft, runner);
+  return isFree && isAlive(other) && other.location !== null && canSee(draft, me, other) && !haveJustFought(draft, pursuer, runner);
+}
+
+/** They go for them after all, or leave it at that. Either way the chase is over. */
+function decideAgain(draft: DraftState, { runner, pursuer: id, rooms }: Flight): GameEvent[] {
+  const pursuer = id as ContestantId;
+  const { isYes, reasons } = weighChasing(draft, npcOf(draft, pursuer) as Npc, someone(draft, runner), rooms, true);
+  record(draft, pursuer, isYes ? 'caught-up' : 'stopped-chasing', [runner], isYes ? [] : reasons);
+  stopChase(draft, runner);
+  dropFlight(draft, runner);
+  if (!isYes) return [];
+  record(draft, pursuer, 'attacked', [runner], reasons);
+  return fightBetween(draft, pursuer, runner, false);
 }
 
 /** A chase ends because of something that has nothing to do with it. */

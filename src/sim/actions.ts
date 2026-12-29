@@ -21,6 +21,7 @@ import type {
   RejectionReason,
   RestEffect,
   SleepEffect,
+  SleepForecast,
   Ticks,
 } from './types.ts';
 
@@ -329,11 +330,11 @@ function sleepEffect(contestant: Contestant, { hours, startedAt, endsAt }: Sleep
  * What a sleep would do for a contestant who starts one now, if nothing else happens to them. It heals
  * nothing if they would starve to death before they wake.
  */
-export function previewSleep(contestant: Contestant, now: Ticks, hours: number): SleepEffect {
+export function previewSleep(contestant: Contestant, now: Ticks, hours: number): SleepForecast {
   const endsAt = now + actionCost(contestant, { type: 'sleep', hours });
   const health = contestant.health - hungerLosses(contestant, now, endsAt);
-  if (health <= 0) return { healed: 0, blockedBy: 'starving', endsStarving: true };
-  return sleepEffect({ ...contestant, health }, { hours, startedAt: now, endsAt }, endsAt);
+  if (health <= 0) return { healed: 0, blockedBy: 'starving', endsStarving: true, diesOfHunger: true };
+  return { ...sleepEffect({ ...contestant, health }, { hours, startedAt: now, endsAt }, endsAt), diesOfHunger: false };
 }
 
 /** Pocket what a search turned up, and remember it. */

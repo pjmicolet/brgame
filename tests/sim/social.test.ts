@@ -639,6 +639,7 @@ describe('what the UI can see', () => {
   const HIDDEN = [
     'mind', 'ties', 'traits', 'value', 'goal', 'feelings', 'memories', 'plan', 'groups', 'history',
     'reasons', 'past', 'outlook', 'deed', 'contacts', 'meetings', 'aware', 'noticedBy', 'affection', 'trust', 'fear',
+    'revenge', 'inquiries', 'killings',
   ];
   function hiddenKeys(value: unknown): string[] {
     if (typeof value !== 'object' || value === null) return [];
@@ -717,7 +718,7 @@ describe('what the UI can see', () => {
 
   it('is not looked up in the state by the UI', () => {
     const folder = join(import.meta.dirname, '../../src/ui');
-    const names = 'mind|ties|contacts|meetings|encounter|sightings|acquaintances|talks|heard|companionNews|goals|groups|history|feelings|memories';
+    const names = 'mind|ties|contacts|meetings|encounter|sightings|acquaintances|talks|heard|companionNews|goals|groups|history|feelings|memories|revenge|inquiries|killings';
     const field = new RegExp(`(?<!window)\\.(?:${names})\\b`);
     const name = new RegExp(`[{,]\\s*(?:${names})\\s*[,:=}]`);
     /** What follows the last brace of a pattern, rather than of an object: a type, a value or an arrow. */

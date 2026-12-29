@@ -469,6 +469,8 @@ export type SocialKind =
   /** Attacked someone who was with them, or killed them. */
   | 'attacked-companion'
   | 'killed-companion'
+  /** Killed someone they cared about who was not with them. They saw it, or were told by someone who did. */
+  | 'killed-dear'
   /** Fought on their side, shielded them or spoke up for them. */
   | 'stood-up-for'
   /** The one remembering did that for them. */
@@ -537,6 +539,8 @@ export type Situation =
   | 'wanted-to-hide'
   /** `about` was not looking for the person they want to find. */
   | 'wanted-to-look'
+  /** They want to go after `about`, to get even. */
+  | 'wanted-to-hunt'
   /** Nothing about them, or about `about`, spoke against it. */
   | 'no-harm-in-it'
   /** `about` is weaker, by the look of them, or stronger. */
@@ -589,7 +593,31 @@ export type Situation =
   /** Someone else came between them and `about`. */
   | 'someone-else-there'
   /** The area closes soon. */
-  | 'area-closing';
+  | 'area-closing'
+  /** They attacked `about` themselves, and got the worst of it. */
+  | 'started-it'
+  /** `about` was killed, and was their partner or family, or someone else they were fond of. */
+  | 'lost-kin'
+  | 'lost-a-friend'
+  /** They are fit again after what `about` did to them, or were never badly hurt. */
+  | 'fit-again'
+  | 'fit-enough'
+  /** They have a real weapon by now, or have looked for one long enough. */
+  | 'well-armed'
+  | 'no-weapon-found'
+  /** `about` has told them where the person they are after was seen, or who did it. */
+  | 'told-by'
+  /** They have seen `about`, the person they are after, from a distance. */
+  | 'seen-far-off'
+  /** They came across `about` while going through the area. */
+  | 'searched-area'
+  /** They have not heard or seen anything of `about` for a long time, or have been after them for too long. */
+  | 'no-lead'
+  | 'long-hunt'
+  /** They never got well enough to go after `about`. */
+  | 'never-recovered'
+  /** They have told `about` to their face what they did. */
+  | 'had-it-out';
 
 export type Clash = Extract<Situation, `wanted-${string}`>;
 
@@ -606,6 +634,8 @@ export interface HistoryEntry {
   reasons: readonly Reason[];
   /** For `changed-goal`: the new one. Its target is in `with`, unless `with` is who they lost. */
   goal?: Goal;
+  /** For the steps of revenge: what was done to them. */
+  wrong?: WrongKind;
   /** For `lost-hope`: what they turned to. */
   outlook?: Outlook;
   /** For `brought-word`, `took-well` and `took-badly`. */
@@ -651,7 +681,7 @@ export type DecisionKind =
   | 'walked-off'
   /** Had a conversation with `with`, the player, that came to a peaceful end. */
   | 'talked'
-  /** Would not answer a question of `with`, the player. */
+  /** Would not answer a question of `with`, the player or someone on a hunt. */
   | 'kept-quiet'
   | 'attacked'
   /** What they did about a fight of a companion: strike at `with`, shield `with`, or stay out of it. */
@@ -683,7 +713,27 @@ export type DecisionKind =
   | 'took-badly'
   /** Was told by the player that someone is looking for them. `with` is who that is, and the player. */
   | 'glad-to-be-sought'
-  | 'would-not-be-found';
+  | 'would-not-be-found'
+  /** Was told by the first of `with` that the second has killed the third. */
+  | 'learned-who'
+  /**
+   * The steps of revenge. `with` is the person they are after, and for `took-up-revenge` also whom
+   * that person killed, if that is why. A `changed-goal` comes with the first and the last.
+   */
+  | 'took-up-revenge'
+  /** Went looking for them, fit and prepared enough. */
+  | 'set-out'
+  /** Asked the first of `with` whether they have seen the second. */
+  | 'asked-about'
+  /** Learned where `with` was seen. */
+  | 'got-lead'
+  /** Has noticed them. What comes of it follows. */
+  | 'found-target'
+  /** Someone who refuses to kill told them to their face what they did. */
+  | 'confronted'
+  /** It is over between them: `with` is dead, they made peace, or they have had it out. */
+  | 'settled-score'
+  | 'gave-up-revenge';
 
 export type HappeningKind =
   /** Lost track of the group. */
@@ -724,12 +774,95 @@ export type Deed =
   | { type: 'hid'; who: ContestantId; reasons: readonly Reason[] }
   | { type: 'holed-up' };
 
+export type WrongKind =
+  | 'stole-food'
+  /** Hurt them badly in a fight. */
+  | 'hurt'
+  /** Killed someone who travelled with them or whom they were fond of, or their partner or family. */
+  | 'killed-companion'
+  | 'killed-kin';
+
+/** What someone did that calls for revenge. */
+export interface Wrong {
+  kind: WrongKind;
+  /** Who was killed, if that is what it was. */
+  victim: ContestantId | null;
+  /** How much of their full health it cost them, in percent. Zero unless they were hurt. */
+  harm: number;
+  /** They were hurt in a fight that they had not started. */
+  wasAttacked: boolean;
+  time: Ticks;
+  position: Position;
+  /** Who told them who did it. Null if they know it for themselves. */
+  toldBy: ContestantId | null;
+}
+
+/** One of only four, and never more exact than that. */
+export type Bearing = 'north' | 'east' | 'south' | 'west';
+
+/** Where someone they are after has really been seen. */
+export interface Lead {
+  position: Position;
+  time: Ticks;
+  /** Who told them. Null if they saw it themselves. */
+  from: ContestantId | null;
+  /** They have been there since. */
+  isChecked: boolean;
+}
+
+/** How far someone has got with their revenge on the target of their goal. See revenge.ts. */
+export interface Revenge {
+  wrong: Wrong;
+  since: Ticks;
+  /** First getting fit again, then looking for a weapon, then for the person. */
+  stage: 'recovering' | 'arming' | 'hunting';
+  /** When they stop looking for a weapon. */
+  armUntil: Ticks | null;
+  setOutAt: Ticks | null;
+  /** Which way to go, while the person is far off. Null close by, where they have to ask and search. */
+  heading: Bearing | null;
+  /** Which way they last knew the other to be, for as long as they have nothing better to go by. */
+  cameBy: Bearing | null;
+  /** The last time they had a new lead or knew which way to go. */
+  newsAt: Ticks;
+  /** The latest one. */
+  lead: Lead | null;
+  /** Quadrants they have gone through and spots they have looked at, oldest first. They forget in time. */
+  areas: readonly Position[];
+  spots: readonly Position[];
+  /** When they last noticed the person. */
+  foundAt: Ticks | null;
+  /** They are having it out with the player at this moment. */
+  isConfronting: boolean;
+}
+
+/** Someone out for revenge has asked after the person they are looking for. */
+export interface Inquiry {
+  by: ContestantId;
+  about: ContestantId;
+  asked: ContestantId;
+  time: Ticks;
+  answer: 'lead' | 'dead' | 'nothing' | 'refused';
+}
+
+/** One person killed another, and who knows that. */
+export interface Killing {
+  victim: ContestantId;
+  by: ContestantId;
+  time: Ticks;
+  position: Position;
+  /** The killer, those who saw it, and those who were told since. */
+  knownTo: readonly ContestantId[];
+}
+
 /** Who an NPC is, and what they remember and intend. Sim internal, and never for the UI. */
 export interface Mind {
   /** What happens to them can shift these a little. See `CONFIG.lives.shifts`. */
   traits: Traits;
   value: Value;
   goal: Goal;
+  /** Only while their goal is a `score` that they have taken up during the run. */
+  revenge: Revenge | null;
   past: Past;
   outlook: Outlook;
   /** How they felt about people to begin with. Memories come on top: see `feelingToward`. */
@@ -1095,6 +1228,8 @@ export interface Fight {
   inHand: readonly [ItemType | null, ItemType | null];
   /** Who has asked the other to stop already. NPCs only ask once. */
   hasPleaded: readonly [boolean, boolean];
+  /** Who has cost whom how much health so far. Only there if anyone has. */
+  harm?: readonly { by: ContestantId; to: ContestantId; health: number }[];
   /** What the player has been offered to stop, until they do something else. */
   offer: 'words' | 'food' | null;
   /**
@@ -1377,6 +1512,10 @@ export interface GameState {
   heard: readonly { who: ContestantId; from: ContestantId; position: Position; time: Ticks }[];
   /** What the player has taken on for others, open or not, oldest first. For the UI there is `goalsView`. */
   goals: readonly PlayerGoal[];
+  /** Who was asked after whom, oldest first. Not for the UI: it tells who is after whom. */
+  inquiries: readonly Inquiry[];
+  /** Who killed whom. Not for the UI: it tells more than the player knows. */
+  killings: readonly Killing[];
   /** Empty whenever it is the player's turn, as they have been told by then. */
   companionNews: readonly CompanionNews[];
   /** Not for the UI, which has `companionsView` for the player's own companions. */
@@ -1446,6 +1585,11 @@ export interface SleepEffect {
   blockedBy: 'starving' | 'full-health' | 'too-short' | null;
   /** They are starving when they wake. If it healed them all the same, it stopped doing so along the way. */
   endsStarving: boolean;
+}
+
+export interface SleepForecast extends SleepEffect {
+  /** They would starve to death before they wake. */
+  diesOfHunger: boolean;
 }
 
 /** Something that happened to one contestant. */

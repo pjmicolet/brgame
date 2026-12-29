@@ -3,11 +3,12 @@ import { escapeOdds, handOver, someone, strike } from './blows.ts';
 import { CONFIG } from './config.ts';
 import { getAway } from './getaway.ts';
 import { companionsInSight, record } from './groups.ts';
-import { rethinkGoal, undergo } from './lives.ts';
+import { undergo } from './lives.ts';
 import { moveAgainst, rearm, type Decision, type Move, type Turn } from './moves.ts';
+import { witnessKilling } from './revenge.ts';
 import { nextInt } from './rng.ts';
 import { kill } from './run.ts';
-import { fighterIn, foesOf, frontOf, isActive, isIn, isPrincipal, matesOf, muster, patchFighter, sideOf } from './sides.ts';
+import { addHarm, fighterIn, foesOf, frontOf, isActive, isIn, isPrincipal, matesOf, muster, patchFighter, sideOf } from './sides.ts';
 import { chooseSide, chooseTarget, weighApproval, weighFollowing } from './siding.ts';
 import type { ContestantId, Deeds, DraftState, Fight, Fighter, GameEvent, Melee, SocialKind } from './types.ts';
 import { bestWeapon, weighTruce } from './violence.ts';
@@ -62,13 +63,11 @@ export function judgeAttack(draft: DraftState, fight: Fight): Fight {
   return judged;
 }
 
-/** Companions who see what happens to someone do not forget. */
-export function tellWitnesses(draft: DraftState, victimId: ContestantId, by: ContestantId, kind: SocialKind): void {
-  for (const witness of companionsInSight(draft, victimId)) {
-    if (isAsleep(witness) || witness.id === by) continue;
-    undergo(draft, witness.id, kind, by);
-    if (kind === 'killed-companion') rethinkGoal(draft, witness.id, kind, by);
-  }
+/** Companions who see what happens to someone do not forget. Returns who they are. */
+export function tellWitnesses(draft: DraftState, victimId: ContestantId, by: ContestantId, kind: SocialKind): ContestantId[] {
+  const witnesses = companionsInSight(draft, victimId).filter((one) => !isAsleep(one) && one.id !== by).map(({ id }) => id);
+  for (const id of witnesses) undergo(draft, id, kind, by);
+  return witnesses;
 }
 
 /** Something that someone did, for the player if they are still in the fight. */
@@ -173,9 +172,9 @@ export function takeMeleeTurn(draft: DraftState, before: Fight, by: ContestantId
       const victim = someone(draft, foe);
       if (victim.health > damage) {
         draft.contestants[foe] = { ...victim, health: victim.health - damage };
-        return after(fight, by);
+        return after({ ...fight, ...addHarm(fight, by, foe, damage) }, by);
       }
-      tellWitnesses(draft, foe, by, 'killed-companion');
+      witnessKilling(draft, foe, by, tellWitnesses(draft, foe, by, 'killed-companion'));
       events.push(...kill(draft, foe, 'killed', { by, weapon: blow.weapon }));
       undergo(draft, by, 'death', foe);
       record(draft, by, 'killed', [foe], [], blow.weapon ? { item: blow.weapon } : {});

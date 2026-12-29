@@ -87,13 +87,19 @@ export function weighAttacking(state: GameState, me: Npc, other: Contestant, mor
 /** Something they would not do for anything. */
 export const refusal = (reason: Reason): Verdict => ({ score: Number.NEGATIVE_INFINITY, isYes: false, reasons: [reason] });
 
+/** Whether someone's goal is about this person. While they recover from what was done to them, revenge has to wait. */
+export function isAbout({ goal, revenge }: Pick<Npc['mind'], 'goal' | 'revenge'>, id: ContestantId): boolean {
+  if (goal.target !== id) return false;
+  return goal.kind === 'protect' || (goal.kind === 'score' && revenge?.stage !== 'recovering');
+}
+
 /** Everything about someone that speaks for or against attacking them. */
 export function attackFactors(state: GameState, me: Npc, other: Contestant): Factor[] {
   const { mind } = me;
   const { value, goal, outlook } = mind;
   const rules = RULES.attack;
   const { time } = state;
-  const isAboutThem = goal.target === other.id && (goal.kind === 'score' || goal.kind === 'protect');
+  const isAboutThem = isAbout(mind, other.id);
   const goalPoints = isAboutThem ? rules.target[goal.kind as 'score' | 'protect'] : rules.goals[goal.kind];
   const edge = within(advantageOver(me, other) * rules.perDoubling, rules.mostFromStrength);
   const factors: Factor[] = [
@@ -123,8 +129,7 @@ export function attackFactors(state: GameState, me: Npc, other: Contestant): Fac
 }
 
 export const targetPoints = (me: Npc, other: Contestant, rules: { score: number; protect: number }): number | null => {
-  const { kind, target } = me.mind.goal;
-  return target === other.id && (kind === 'score' || kind === 'protect') ? rules[kind] : null;
+  return isAbout(me.mind, other.id) ? rules[me.mind.goal.kind as 'score' | 'protect'] : null;
 };
 
 /** How much health someone has lost below the point where it begins to matter, as a percentage. */
