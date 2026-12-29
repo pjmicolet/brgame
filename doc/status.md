@@ -41,6 +41,16 @@ Scenarios (`?scenario=`): `hospital-attacked`, `hospital-chased`, `hospital-purs
 - Not seen in a browser: slipping away by a door, being woken from a healing sleep, a reunion with a hunter in a group fight or asleep,
   peace with a hunter.
 
+## From the user's seventh game (29 December, `43cdd78`, seed 1936301839, two runs)
+
+- Always starving in the end: 56 of 120 hours in the first run (1 food found in 5 days), the last 43 hours in the second.
+  Done in `0e87657`: an item of food lasts 14 hours, not 10. The amount of food is unchanged.
+- Over 160 runs hunger deaths fell from 8.2 to 4.2 per run, and 16.3 instead of 13.6 live as day 7 ends (target 10).
+  Ask whether food feels right first, then bring the number alive down some other way than hunger.
+- Wanted tombstones where people died. Done in `0e87657`, scenario `graves`, "Graves" in the design. The user has not seen them yet.
+  Ask: should graves hold what the dead carried, and should people react to the grave of someone they knew?
+- `ui-coder` on Sonnet did the tombstones in one round, without fixes: about 156k tokens, 6 minutes.
+
 ## From the user's sixth game (29 December, `1cd65be`, seed 2976653153)
 
 - Explored the hospital. Doors in a picture are confusing: make it a dungeon crawler to walk through, with recognisable walls.
@@ -58,7 +68,7 @@ Scenarios (`?scenario=`): `hospital-attacked`, `hospital-chased`, `hospital-purs
 
 ## Playable now
 
-`play/` holds `f5b288a`, the first playable hospital: conversations, companions, goals, group fights, debug rooms (`?debug`). To refresh it, the user stops
+`play/` holds `43cdd78`, the first playable hospital (tombstones and longer-lasting food are in `0e87657`, not in it yet): conversations, companions, goals, group fights, debug rooms (`?debug`). To refresh it, the user stops
 `npm run play`, then runs `npm run play:update -- <commit> && npm run play`, at `http://127.0.0.1:4188/`. Only the user stops
 their game. Runs are saved to `replays/`; P flags a moment, V mutes. Rule changes stop unfinished runs from resuming: say so.
 
