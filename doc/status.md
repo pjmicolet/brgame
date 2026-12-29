@@ -11,23 +11,22 @@ next is under "Next in the code" in `doc/usage.md`. The next `ui-coder` task is 
 **Then:** two lines of work that don't depend on each other.
 1. **Revenge**, `doc/milestones/revenge.md`. V1 to V4 are committed. Ask the user whether they ever felt hunted, then V5 (figures, `tuner`).
    With a player who attacks often, 24 of 150 runs earn a hunter. 13 of 44 talking players are warned before being found.
-2. **The hospital as a dungeon**, `doc/milestones/dungeon.md`. The user approved C1: "exactly what I want to see". People become random
-   encounters, and the user draws the final art.
-   - **C2 is done** on branch `crawler` (worktree `.claude/worktrees/crawler`, `0552ae7`, has `milestone-1` merged in). Merge it into `milestone-1`
-     only with C3, as the old hospital screens don't work with it. The only failing test file is `tests/ui/running.test.ts`, about those
-     screens: C3 replaces it and keeps what still counts (companions, being caught, silent pursuers).
-   - Figures: walking through a room meets the person there 57 to 93% of the time, staying in it always. To the mortuary and back takes 10.7
-     minutes. Of those who keep running, 39% get out, 35% are caught, 25% shake them off. Slipping away works 38% (21 of 56), aim about half.
-   - C4's rules (hidden hospital, 4 radars) are on `milestone-1`. Left: its look in the landscape, and how a radar looks in the bag.
-   - **NPCs never enter the hospital by themselves** (0 in 200 runs). So next, on `crawler`: medicine and people coming for it (H2 and part of
-     H4), beside C2b (seeing them first). Then C3, and the user plays it.
-   - **Agreed:** medicine as proposed, and a third of runs each full, partly emptied or stripped. In the design, tasks in `hospital.md`.
-   - **Running now**, each in its own worktree from `crawler`: H2 (`medicine`), C2b (`seen-first`), C3a (`walk-screens`). Then H4a and
-     C3b, merge everything, and the user plays it. After that H3 (locked and dark rooms) and H5 (the trail, words with the user).
+2. **The hospital as a dungeon**, `doc/milestones/dungeon.md` and `hospital.md`. **A first version is ready for the user to play:** C2, C2b, C3a,
+   C3b, C4, H2, H4a. Walking in first person, seen from 8 tiles, medicine, signs, visitors, seeing someone first, critical ambushes.
+   - Ask after they played: is it too empty (someone inside in 54% of runs, 1 to 1.7 visitors per run)? Is walking up ever worth it? May
+     sleepers wake when someone sneaks past (never now)? People join up 12% less often since they startle each other.
+   - **Next:** H3 (locked and dark rooms), H5 (the trail, starting inside the hospital), H5b (the last of the medical staff, the user's idea).
+     Asked, no answer yet: do they hide what they did, are they a 51st person outside the list, can they join the player?
+   - Small things left: the entrance hall looks the same in all three states, only the text differs. Two debug scenarios wanted: hurt with
+     medicine inside the hospital, and someone seen first who is busy. Not seen in a browser: medicine used indoors, the shake of a critical blow.
+     Nothing reads image files yet: `src/ui/crawl/art.ts` is the one place for the user's own art.
+   - H4a: 48 of 115 who set out for medicine have no recorded end of the trip, not looked into.
+   - Test browsers must be muted: the user makes music meanwhile.
 
 **Built on 29 December:** H1 and H1b (hospital, running and being chased), nothing selected when peace is offered, healing sleep, revenge.
 Scenarios (`?scenario=`): `hospital-attacked`, `hospital-chased`, `hospital-pursuit`, `hospital-companion`, `hunted-far`, `hunted-near`, `hunted-met`,
-`hunter-talks`, `hunter-asks`, `warned-stranger`, `warned-companion`.
+`hunter-talks`, `hunter-asks`, `warned-stranger`, `warned-companion`, `radar`, `medicine`, `hospital-full`, `hospital-partly`, `hospital-stripped`,
+`hospital-visitors`, `seen-first-hospital`, `seen-first-outdoors`, `seen-first-asleep`, `ambushed`.
 
 **Figures to keep in mind**
 - Revenge, per run: 7 take it up, 2.5 set out, 42% of those find the person. A player who stays put is found within 2 days by 17 of 40

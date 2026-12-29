@@ -41,7 +41,7 @@ searches, and they got lost. Goes before H2 in `hospital.md`, and replaces the f
 | C2 (done) | sim | The hospital as a grid for the player: position and facing, time per step, searching what one faces, encounters while walking, being chased while walking | C1 | The section on C2 below; ordinary houses and open ground give the same results as before |
 | C2b (done) | sim | Seeing them first: sneaking past, a critical first blow, and talking that may startle | C2 | Each choice has a real risk; how someone reacts follows from who they are, with a recorded reason |
 | C3a (done) | ui | The real walking screens on top of C2: map that fills in, searching, encounters and chases from the corridor | C2 | The player always knows where they are and how to get out; no quick or held key walks them into something |
-| C3b | ui | Someone seen first (from behind, busy, asleep), medicine in the bag and in use, signs of what was taken. An ambusher is never shown before the attack | C2b, H2, C3a | Every choice of C2b can be made; medicine can be used in a few keys |
+| C3b (done) | ui | Someone seen first (from behind, busy, asleep), medicine in the bag and in use, signs of what was taken. An ambusher is never shown before the attack | C2b, H2, C3a | Every choice of C2b can be made; medicine can be used in a few keys |
 | C4 (done) | sim, then ui | Not on the map until found, the radar, and a look of its own in the landscape | - | Recognised by sight; nobody, NPCs included, knows of it without having seen it, been told or used a radar |
 
 C4 doesn't depend on the others, so it can run beside C2.
