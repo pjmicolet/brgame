@@ -42,7 +42,7 @@ searches, and they got lost. Goes before H2 in `hospital.md`, and replaces the f
 | C2b | sim | Seeing them first: sneaking past, a critical first blow, and talking that may startle | C2 | Each choice has a real risk; how someone reacts follows from who they are, with a recorded reason |
 | C3 | ui | The real screens on top of C2 and C2b: a map that fills in, encounters that start from the corridor, someone seen from behind | C2, C2b | The player always knows where they are and how to get out; no quick or held key walks them into something |
 | C2b | sim | Seeing them first: sneaking past, a critical first blow, and talking that may startle | C2 | Each choice has a real risk; how someone reacts follows from who they are, with a recorded reason |
-| C4 | sim, then ui | Not on the map until found, the radar, and a look of its own in the landscape | - | Recognised by sight; nobody, NPCs included, knows of it without having seen it, been told or used a radar |
+| C4 (rules done, its look is left) | sim, then ui | Not on the map until found, the radar, and a look of its own in the landscape | - | Recognised by sight; nobody, NPCs included, knows of it without having seen it, been told or used a radar |
 
 C4 doesn't depend on the others, so it can run beside C2.
 
@@ -103,12 +103,18 @@ screen `doors.ts`, `doorLayout.ts` and most of `onTheRun.ts`, unless houses use 
   startles less than being right behind them. A friend or companion is never startled into a fight.
 - Everywhere, not only in the hospital, and the same for NPCs who find someone unaware.
 
+**People have to come here first.** In 200 runs with only NPCs, nobody entered the hospital: they go in only after someone or behind
+their leader. Without them there are no encounters, so H2 (medicine, a reason to come) and the part of H4 that brings people here come
+straight after C2, before C3 is shown to the user.
+
 **Then** H2 to H5 and H7 in `hospital.md` go on top: loot, locked and dark rooms, people who come here, the trail. The user found the empty
 hospital to be 24 searches for nothing, so H2 comes right after C3.
 
 ## C4: notes
 
-- Now always visible: `ALWAYS_VISIBLE` in `knowledge.ts`. `discovered` already exists for hidden sites and could carry it.
+- Rules built: `noticeLargePlaces` in `knowledge.ts`, seen from 5 tiles. About 19 of 50 learn of the hospital per run: 9 by sight, 7.5
+  from companions, 2.4 by radar. Scenario `radar`. Still to do on screen: its look in the landscape, a note on the map, how a radar looks
+  in the bag.
 - The trail's first lead (H5) can tell the player that there is a hospital.
 - Agreed: a few radars, hidden on the island, which only show where the important places are. Detecting people is in `doc/ideas.md`.
 - Chosen by the Game Designer, to try: 4 radars (tune). One shows all large places at once and doesn't run out. It works as soon as it is
