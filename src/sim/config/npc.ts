@@ -177,3 +177,48 @@ export const npc = {
   /** How close those who want answers like to be to the base. */
   nearBaseTiles: 28,
 } as const;
+
+/** Placeholder: visits to the hospital. Points as in `social`: zero or more means that they go. */
+export const visits = {
+  /** The furthest they will go for it. */
+  steps: 90,
+  perStep: -0.4,
+  /** Hours they can go without eating, counting what they carry, before they set out, and before they leave. */
+  fedHours: { toGo: 14, toStay: 6 },
+  /** Hours they stay at most. */
+  hours: { medicine: 8, ambush: 12, 'look-around': 4 },
+  /** Hours before anyone goes there again. */
+  againAfterHours: 12,
+  /** How likely passages seem to lead somewhere, on the scale of `hospital.medicineWeights`. */
+  passageAppeal: 4,
+  medicine: {
+    /** Nobody goes for less than this share of their health, and with what they have they want to get back to so much. */
+    missingPercent: 25,
+    enoughPercent: 85,
+    /** Points for each percent of health they are missing. */
+    perMissingPercent: 1,
+    danger: -30,
+    boldPercent: 40,
+    company: 10,
+    recklessBonus: 15,
+  },
+  ambush: {
+    chance: 20,
+    reluctance: -65,
+    boldPercent: 60,
+    generousPercent: -40,
+    armed: 15,
+    survive: 20,
+    ownLife: 15,
+    recklessBonus: 20,
+  },
+  'look-around': {
+    danger: -30,
+    boldPercent: 40,
+    truth: 25,
+    nowhereElse: 25,
+    /** For those who want to stay out of all this. */
+    wary: -30,
+    recklessBonus: 15,
+  },
+} as const;

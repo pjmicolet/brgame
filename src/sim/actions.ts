@@ -11,6 +11,7 @@ import { describePlace, placeHere } from './places.ts';
 import { roomNumberAt } from './hospital.ts';
 import { isMedicine } from './items.ts';
 import { inspect, scan, type SearchResult } from './search.ts';
+import { signsFor } from './hospital-loot.ts';
 import { isOnGrid, isStepWay, justInside, playerInRoom, stepOf, thingAhead } from './walking.ts';
 import type {
   Action,
@@ -231,8 +232,9 @@ export function completeAction(
     }
     case 'enter': {
       const place = describePlace(draft, placeHere(draft, contestant));
-      const isWalking = place.building !== undefined && contestant.mind === null;
-      update({ location: isWalking ? playerInRoom(place, 0) : { place: place.id, room: 0 }, fatigue });
+      const isLarge = place.building !== undefined;
+      const inFirstRoom = { place: place.id, room: 0, ...(isLarge && { signs: signsFor(draft, contestantId, place) }) };
+      update({ location: isLarge && contestant.mind === null ? playerInRoom(draft, place, 0) : inFirstRoom, fatigue });
       return [{ type: 'entered', contestantId, place: place.id, placeKind: place.kind }];
     }
     case 'go': {
@@ -320,7 +322,7 @@ export function completeAction(
 /** Where someone is after going through a door. */
 export function intoRoom(state: GameState, { location }: Contestant, room: number): Contestant['location'] {
   if (!location) return null;
-  const { place: id, room: from, stance } = location;
+  const { place: id, room: from, stance, signs } = location;
   if (room === from) return location;
   const place = describePlace(state, id);
   return {
@@ -328,6 +330,7 @@ export function intoRoom(state: GameState, { location }: Contestant, room: numbe
     room,
     ...(place.building && { cameFrom: { room: from, at: state.time } }),
     ...(stance && { stance: justInside(place, room, from) }),
+    ...(signs && { signs }),
   };
 }
 

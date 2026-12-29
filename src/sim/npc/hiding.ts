@@ -24,7 +24,7 @@ export function avoidOthers(ctx: Context): Decision | null {
   const apart = walkTo(ctx, reach, away);
   if (apart) {
     const [first] = unwelcome as [Sighting];
-    ctx.mind.deed = { type: 'hid', who: first.id, reasons: whyAvoid(ctx, first.id) };
+    ctx.mind.deed ??= { type: 'hid', who: first.id, reasons: whyAvoid(ctx, first.id) };
   }
   return apart;
 }

@@ -213,7 +213,7 @@ export function forgetOldTraces(draft: DraftState): void {
   }
 }
 
-/** Everything that was ever in a place, in a fixed order. `Trace.taken` holds indexes into this. */
+/** Everything that was ever in a place, in a fixed order. `Trace.taken` refers to these by index. */
 export function hoardsIn(state: GameState, place: Place): Hoard[] {
   return place.site ? hoardsAtSite(state, place, place.site) : wildFood(state, place);
 }

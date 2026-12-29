@@ -20,7 +20,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `run.ts`: dawn, hunger, kill zones, death and the end of the run. `zones.ts`: which quadrants close, and when.
 - `condition.ts`: effects of being hurt, tired or hungry.
 - `replay.ts`: recording and playing back. For any new input of the player.
-- `scenarios.ts`: the debug scenarios. `staging.ts`: tools to set them up.
+- `scenarios.ts`: the debug scenarios. `staging.ts`: tools to set them up. `staging-visitors.ts`: others in the hospital.
 
 **Island and places**
 - `island.ts`: generating the island, radars included. `map.ts`: terrain, quadrants and distance. `grid.ts`: tiles as flat indexes. `paths.ts`: walking routes.
@@ -39,8 +39,9 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `npc.ts`: only the order of the steps. The steps are in `npc/`:
   - `context`: what all steps of one decision share. Read it before changing a step. `view`: what they can see. `mind`: a new mind, and what they learn.
   - `needs`: eating, sleeping, recovering, leaving closing areas. `searching`: food, in rooms and outdoors.
-  - `company`: following, waiting for and finding companions. `hiding`: avoiding people. `hunting`: revenge.
+  - `company`: following, waiting for and finding companions. `hiding`: avoiding people. `hunting`: revenge. `hospital`: why they go to the hospital, and what they do there.
   - `errands`: scattering, warning the player, looking for someone, passing the time. `travel`, `tiles`: walking and positions.
+- `visits.ts`: notes in the history why they went to the hospital and left.
 - `factors.ts`: what weighs in more than one kind of decision. `social.ts`: joining, staying, sharing, robbing and meeting.
 - `groups.ts`: who travels with whom, and changes to minds and history.
 - `violence.ts`: whether to attack, stop or accept a truce. `talking.ts`: whether to talk and answer.

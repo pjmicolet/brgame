@@ -3,7 +3,7 @@ import { CONFIG } from './config.ts';
 import { createItem, drawWeighted } from './items.ts';
 import { describePlace, hoardsIn, placeOfSite, traceOf, type Place } from './places.ts';
 import { between, createRng, deriveRng, RNG_STREAM, shuffle } from './rng.ts';
-import type { GameState, LootState, MedicineType, Site, Trace } from './types.ts';
+import type { ContestantId, GameState, LootState, MedicineType, Site, Trace } from './types.ts';
 
 /** What others had left in the hospital by the start of the run, and the signs of it. */
 
@@ -32,12 +32,12 @@ export function earlierTraces(state: GameState): Record<string, Trace> {
   return opened.length > 0 ? { [place.id]: { opened, taken: [], since: 0 } } : {};
 }
 
-/** What the hospital looks like by now, with what was taken during the run. */
-export function signsIn(state: GameState, { id, site }: Place): LootState {
+/** What the hospital looks like to someone who comes in now. What they took themselves counts as still there. */
+export function signsFor(state: GameState, visitor: ContestantId, { id, site }: Place): LootState {
   const hospital = required(site, `Place ${id} is not the hospital`);
-  const taken = traceOf(state, id)?.taken.length ?? 0;
-  if (taken === 0) return lootOf(hospital);
-  return taken < hospital.items.length ? 'partly-emptied' : 'stripped';
+  const takenByOthers = traceOf(state, id)?.taken.filter(({ by }) => by !== visitor).length ?? 0;
+  if (takenByOthers === 0) return lootOf(hospital);
+  return takenByOthers < hospital.items.length ? 'partly-emptied' : 'stripped';
 }
 
 const lootOf = ({ id, loot }: Site): LootState => required(loot, `Site ${id} has no state of its loot`);

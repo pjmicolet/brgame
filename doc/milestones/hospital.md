@@ -40,4 +40,4 @@ Part of H4, straight after H2.
 - NPCs who are hurt, know of the hospital and dare to go there come for medicine. A few come to lie in wait, or to look around.
 - Each has a recorded reason, and leaves once they have what they came for or found it stripped. What they saw there they remember.
 - They only know what they have seen or been told: nobody knows the state beforehand.
-- First aim (tune): somebody inside for part of days 1 to 3 in at least half of the runs, without more deaths by closing zones.
+- **Done**, aim met (about 54% of runs, 1 to 1.7 visitors per run). First aim (tune): somebody inside for part of days 1 to 3 in at least half of the runs, without more deaths by closing zones.

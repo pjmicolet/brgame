@@ -75,7 +75,7 @@ function inside(room: HospitalRoomKind, others: Changes[], player: Partial<Conte
     ...game,
     time: 2 * HOUR,
     zones: { active: [], announced: [] },
-    contestants: [{ ...playerOf(game), ...WELL_FED, ...at, location: playerInRoom(placeIn(game), numberOf(room)), ...player }, ...people],
+    contestants: [{ ...playerOf(game), ...WELL_FED, ...at, location: playerInRoom(game, placeIn(game), numberOf(room)), ...player }, ...people],
     meetings: people.map(({ id }) => ({ between: [0, id] as const, aware: [0, id], hasLooked: true })),
   };
 }

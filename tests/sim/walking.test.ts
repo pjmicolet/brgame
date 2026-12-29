@@ -53,7 +53,7 @@ function inside(kind: HospitalRoomKind, others: Other[] = [], game = GAME, playe
     ...game,
     time,
     zones: { active: [], announced: [] },
-    contestants: [{ ...playerOf(game), ...WELL_FED, position, location: playerInRoom(place, numberOf(kind)), ...player }, ...people],
+    contestants: [{ ...playerOf(game), ...WELL_FED, position, location: playerInRoom(game, place, numberOf(kind)), ...player }, ...people],
   };
 }
 const roll = (state: GameState, i: number): GameState => ({ ...state, rng: createRng(i, 60) });

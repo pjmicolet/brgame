@@ -59,7 +59,7 @@ const RULES = CONFIG.scenarios;
 
 export const playerIn = (state: GameState): Contestant => state.contestants[state.playerId] as Contestant;
 
-const change = (draft: DraftState, id: ContestantId, changes: Partial<Contestant>): void => {
+export const change = (draft: DraftState, id: ContestantId, changes: Partial<Contestant>): void => {
   draft.contestants[id] = { ...(draft.contestants[id] as Contestant), ...changes };
 };
 
@@ -140,7 +140,7 @@ export function standAtHospital(draft: DraftState, rng: Rng, kind: HospitalRoomK
   const site = draft.sites.find((one) => one.kind === 'hospital') as Site;
   const place = placeOfSite(site);
   const room = describePlace(draft, place).rooms.findIndex((one) => one.kind === kind);
-  standAlone(draft, rng, site.position, kind && playerInRoom(describePlace(draft, place), room));
+  standAlone(draft, rng, site.position, kind && playerInRoom(draft, describePlace(draft, place), room));
   learnOf(draft, draft.playerId, site);
 }
 
@@ -191,7 +191,7 @@ function standAlone(draft: DraftState, rng: Rng, position: Position, location: L
 }
 
 /** Move an NPC, who stops what they were doing. */
-function bring(draft: DraftState, id: ContestantId, position: Position): void {
+export function bring(draft: DraftState, id: ContestantId, position: Position): void {
   const { contestant } = interrupt(draft.contestants[id] as Contestant, draft.time);
   const mind = contestant.mind && { ...contestant.mind, route: '', inClosingArea: false };
   draft.contestants[id] = { ...contestant, mind, position, location: null };
@@ -621,7 +621,7 @@ function provide(draft: DraftState, id: ContestantId, type: ItemType, isEnough: 
 }
 
 /** Make someone a different person, with a past to match. */
-function giveCharacter(draft: DraftState, id: ContestantId, character: Meeting['characters'][number]): void {
+export function giveCharacter(draft: DraftState, id: ContestantId, character: Meeting['characters'][number]): void {
   const npc = npcOf(draft, id) as Npc;
   const rng = deriveRng(draft.seed, RNG_STREAM.scenarios, 2, id);
   const [past] = createPasts(rng, [{ ...npc, ties: [] }], [{ ...character, feelings: [] }]) as [Past];

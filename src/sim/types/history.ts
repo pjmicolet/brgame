@@ -119,7 +119,24 @@ export type Situation =
   /** `about` has a weapon. */
   | 'armed'
   /** They have told `about` to their face what they did. */
-  | 'had-it-out';
+  | 'had-it-out'
+  /** About the hospital: others will come there, for good or ill. */
+  | 'others-will-come'
+  /** They have searched everything around them. */
+  | 'nowhere-else'
+  | 'far-away'
+  /** They have the medicine they came for, or there is none left as far as they can tell. */
+  | 'found-enough'
+  | 'nothing-left'
+  /** Nothing came of it in all the time they wanted to give it. */
+  | 'stayed-long-enough'
+  /** Someone was there whom they did not want to be near. */
+  | 'not-alone-there'
+  /** `about` leads them, and went somewhere else. */
+  | 'went-with-leader';
+
+/** What someone goes to the hospital for. */
+export type VisitKind = 'medicine' | 'ambush' | 'look-around';
 
 export type Clash = Extract<Situation, `wanted-${string}`>;
 
@@ -142,6 +159,8 @@ export interface HistoryEntry {
   outlook?: Outlook;
   /** For `brought-word`, `took-well` and `took-badly`. */
   news?: GoalNews | 'given-up';
+  /** For `headed-for-hospital` and `left-hospital`. */
+  visit?: VisitKind;
   /** For `used-medicine`, `found-weapon`, and `killed` unless it was with bare hands. */
   item?: ItemType;
 }
@@ -169,6 +188,8 @@ export type DecisionKind =
   | 'changed-goal'
   /** Began to see to their wounds. */
   | 'used-medicine'
+  | 'headed-for-hospital'
+  | 'left-hospital'
   /** Noticed `with` and got out of their way. */
   | 'hid'
   /** Took the food of `with`, a sleeping stranger. `robbed` follows when they wake up. */

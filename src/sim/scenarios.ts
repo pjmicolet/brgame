@@ -25,6 +25,7 @@ import {
   standOutside,
   type Meeting,
 } from './staging.ts';
+import { enterAmongVisitors } from './staging-visitors.ts';
 import { insistenceWith, mannerOf } from './facts.ts';
 import { copyState, step, takeTurn } from './step.ts';
 import type { Action, BuildingRoomKind, Contestant, DraftState, GameState, HospitalRoomKind, LootState, Traits } from './types.ts';
@@ -452,6 +453,17 @@ const ALL = {
       isRight: isFaceOff,
     }),
     then: (state) => act(state, { type: 'talk' }),
+  },
+  'hospital-visitors': {
+    label: 'Hospital: others inside',
+    hours: RULES.dayHours,
+    needs: 3,
+    prepare: (draft) => restockHospital(draft, 'full'),
+    set: (draft, rng) =>
+      enterAmongVisitors(draft, rng, [
+        { kind: 'medicine', character: TIMID, room: 'ward', healthPercent: RULES.woundedPercent },
+        { kind: 'ambush', character: KILLER, room: 'pharmacy', healthPercent: 100 },
+      ]),
   },
   'hunted-far': hunted('Hunted: far away', 'far'),
   'hunted-near': hunted('Hunted: close by', 'near'),
