@@ -1,7 +1,8 @@
 import { CONFIG } from './config.ts';
 import { foodOf, fromFeelings, fromPressure, readiness, type Npc } from './factors.ts';
-import { fromTrait, judge, type Factor, type Verdict } from './judge.ts';
+import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
 import type { Contestant } from './types.ts';
+import { refusal } from './violence.ts';
 
 /** Whether NPCs talk to someone, and answer them. See judge.ts for how they weigh things. */
 
@@ -18,6 +19,7 @@ const inTalk = (me: Npc, player: Contestant, now: number): Factor[] => [
 
 /** Whether to talk to the player at all. `more` is what else they have to go by. */
 export function weighTalking(me: Npc, player: Contestant, now: number, more: readonly Factor[] = []): Verdict {
+  if (me.isKiller) return refusal(because('out-to-kill', me.id));
   const { willing, noFood } = RULES.talk;
   return judge([
     ...more,

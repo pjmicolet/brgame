@@ -9,7 +9,7 @@ import { isAsleep, npcOf, type Npc } from './factors.ts';
 import { applies, bestFit, factsOf, fill, insistenceWith, mannerOf, preyOf, stateOf, word } from './facts.ts';
 import { areCompanions, partyOf, record, updateMind } from './groups.ts';
 import { because, fromTrait, type Factor, type Verdict } from './judge.ts';
-import { answerOf, goalAbout } from './player-goals.ts';
+import { answerOf, goalAbout, isNamed } from './player-goals.ts';
 import { nextInt } from './rng.ts';
 import { weighPeace } from './revenge.ts';
 import { impress, joinUp, kinAmong, leave, recentDeath, weighJoining, weighStaying } from './social.ts';
@@ -93,11 +93,11 @@ function askedAbout(state: GameState, asker: ContestantId): Pick<ConversationVie
   const prey = preyOf(npcOf(state, asker) as Npc, playerId);
   if (prey === null) return {};
   const looks = appearanceOf(contestants[prey] as Contestant);
-  const known = acquaintances.flatMap(({ id, isNamed }) => {
+  const known = acquaintances.flatMap(({ id }) => {
     const one = contestants[id] as Contestant;
     const { sex, apparentAge } = appearanceOf(one);
     const isFitting = id !== asker && sex === looks.sex && apparentAge === looks.apparentAge;
-    return isFitting ? [{ id, name: isNamed ? one.name : null, isCompanion: areCompanions(state, id, playerId) }] : [];
+    return isFitting ? [{ id, name: isNamed(state, id) ? one.name : null, isCompanion: areCompanions(state, id, playerId) }] : [];
   });
   return { asksAbout: { ...looks, known } };
 }

@@ -59,7 +59,7 @@ export const HAPPENINGS = {
 } as const satisfies Record<string, readonly Says[]>;
 
 /** Why someone will not talk to the player at all, as far as they let on. */
-export type Unwilling = 'distrust' | 'fear' | 'dislike' | 'survival' | 'refuse' | 'score' | 'days' | 'wronged' | 'history' | 'other';
+export type Unwilling = 'distrust' | 'fear' | 'dislike' | 'survival' | 'refuse' | 'score' | 'days' | 'wronged' | 'history' | 'killer' | 'other';
 
 /** What the player did to them, rather than something that passed between the two. */
 const WRONGS: ReadonlySet<MemoryKind> = new Set([
@@ -84,6 +84,7 @@ export function unwillingFor(reasons: readonly Reason[]): Unwilling {
         return WRONGS.has(reason.memory) ? 'wronged' : 'history';
       case 'situation':
         if (reason.situation === 'days-running-out') return 'days';
+        if (reason.situation === 'out-to-kill') return 'killer';
         break;
     }
   }
@@ -92,6 +93,14 @@ export function unwillingFor(reasons: readonly Reason[]): Unwilling {
 
 /** What they say as they turn away. It should hint at the reason, and never explain it. */
 export const WILL_NOT_TALK: Readonly<Record<Unwilling, readonly Says[]>> = {
+  killer: [
+    { if: { youHurt: true }, text: "You're bleeding. Good. That saves me some work." },
+    { if: { youArmed: true }, text: "Go on, lift it. The others tried that too." },
+    { if: { met: true }, text: "You again. I don't leave things half done." },
+    { if: { night: true }, text: 'You should have stayed in the dark.' },
+    { text: 'You know who I am. So you know there is nothing to say.' },
+    { text: "Don't beg. It takes longer, and it changes nothing." },
+  ],
   distrust: [
     { if: { manner: 'frightened' }, text: "No. I don't know what you want. Stay there. Please, just stay there." },
     { if: { manner: 'friendly' }, text: "I'm sorry. I'd like to believe you. I can't." },

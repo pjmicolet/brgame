@@ -1,5 +1,6 @@
 import { actions, contestant, forage, hunger, injury, medicine, perception, rest, sleep } from './config/body.ts';
 import { contact, encounters, goals } from './config/encounters.ts';
+import { killers } from './config/killers.ts';
 import { npc, social, visits } from './config/npc.ts';
 import { cast, character, lives, memories } from './config/people.ts';
 import { revenge } from './config/revenge.ts';
@@ -39,6 +40,7 @@ export const CONFIG = {
   memories, // people.ts: what memories do to feelings and hope, and how they fade
   lives, // people.ts: what people go through by themselves
   revenge, // revenge.ts: taking up revenge, hunting, and how it ends
+  killers, // killers.ts: how many there are, their weapons, and when they back down
   social, // npc.ts: how NPCs decide about each other
   npc, // npc.ts: how NPCs behave otherwise
   visits, // npc.ts: why NPCs go to the hospital, and how long they stay

@@ -31,7 +31,7 @@ export interface Decision {
 
 /** What an NPC does about the person they are up against. */
 export function moveAgainst(me: Npc, other: Contestant, fight: Fight, now: number): Decision {
-  const mayAsk = !hasPleaded(fight, me.id);
+  const mayAsk = !me.isKiller && !other.isKiller && !hasPleaded(fight, me.id);
 
   const stopping = weighStopping(me, other, fight, now);
   if (stopping.isYes) {

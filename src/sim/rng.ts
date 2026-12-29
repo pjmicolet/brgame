@@ -28,6 +28,7 @@ export const RNG_STREAM = {
   radars: 14,
   hospitalLoot: 15,
   bandages: 16,
+  killers: 17,
 } as const;
 
 const WARM_UP_ROUNDS = 15;

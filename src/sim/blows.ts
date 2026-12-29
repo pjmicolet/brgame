@@ -3,6 +3,7 @@ import { CONFIG } from './config.ts';
 import { isGun } from './items.ts';
 import { between, nextInt, type Rng } from './rng.ts';
 import type { Contestant, ContestantId, DraftState, Fight, Item, ItemType } from './types.ts';
+import { drawKillers } from './prowling.ts';
 import { itemInHand, profileOf } from './violence.ts';
 
 /** What happens when someone strikes, runs or hands something over, in any fight. */
@@ -66,6 +67,7 @@ function fire(draft: DraftState, by: ContestantId, weapon: ItemType | null, coun
   if (!item?.shots) return null;
   const shots = item.shots - count;
   draft.contestants[by] = { ...me, items: me.items.map((one) => (one === item ? { ...item, shots } : one)) };
+  if (isGun(weapon)) drawKillers(draft, by);
   return shots;
 }
 

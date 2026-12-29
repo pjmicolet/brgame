@@ -4,6 +4,7 @@ import { companionsOf } from './groups.ts';
 import { accusationOf, calledBy } from './facts.ts';
 import { distance } from './map.ts';
 import { canSee } from './noticing.ts';
+import { isNamed } from './player-goals.ts';
 import { fighterIn, foesOf, handOf, matesOf, sideOf } from './sides.ts';
 import { canSneakPast } from './sneaking.ts';
 import { bestWeapon, itemInHand, weaponChoices } from './violence.ts';
@@ -24,9 +25,10 @@ import type {
 /** What the player knows about the encounter they are in, and what they can do. */
 
 /** Ages are only ever a guess. */
-export const appearanceOf = ({ sex, age }: Contestant): Appearance => ({
+export const appearanceOf = ({ sex, age, isKiller }: Contestant): Appearance => ({
   sex,
   apparentAge: Math.round(age / 10) * 10,
+  ...(isKiller && { isKiller }),
 });
 
 /** Null if there is nobody to deal with. */
@@ -51,7 +53,7 @@ export function encounterView(state: GameState): EncounterView | null {
     stage: encounter.stage,
     otherId: other.id,
     ...appearanceOf(other),
-    name: known?.isNamed ? other.name : null,
+    name: isNamed(state, other.id) ? other.name : null,
     hasMet: known !== undefined,
     ...seen,
     ...recognise(state, other, seen),
@@ -97,14 +99,14 @@ const DOING = {
 
 /** Everyone in a fight, in the order of their turns. */
 function viewFighters(state: GameState, fight: Fight): FighterView[] {
-  const { playerId, acquaintances } = state;
+  const { playerId } = state;
   const [attacker, victim] = fight.between;
   const ids = fight.melee?.people.map(({ id }) => id) ?? [victim, attacker];
   return ids.map((id) => {
     const one = state.contestants[id] as Contestant;
     const fighter = fighterIn(fight, id);
     const isYou = id === playerId;
-    const isKnown = isYou || acquaintances.some((known) => known.id === id && known.isNamed);
+    const isKnown = isYou || isNamed(state, id);
     const usual = fight.turns === 0 ? 'ready' : 'striking';
     const stance = fighter ? (fighter.stance ? DOING[fighter.stance] : 'ready') : usual;
     return {

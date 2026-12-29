@@ -16,6 +16,7 @@ import { canHoldRadar, stock } from './island.ts';
 import { takeLooks } from './looks.ts';
 import { because } from './judge.ts';
 import { createItem } from './items.ts';
+import { makeKiller } from './killers.ts';
 import { earlierTraces, stockHospital } from './hospital-loot.ts';
 import { learnOf } from './knowledge.ts';
 import { distance, isWalkable, siteAt, terrainAt } from './map.ts';
@@ -215,6 +216,7 @@ export interface Meeting {
   playerNeeds?: ItemType;
   /** Given to the stranger, unless they have something of the same kind. */
   strangerNeeds?: ItemType;
+  isKiller?: true;
   /** What the stranger is in the middle of, in which case it is the player who comes along. */
   strangerDoes?: Action;
   /** How long the player has been asleep. */
@@ -304,6 +306,7 @@ function castStranger(draft: DraftState, rng: Rng, meeting: Meeting): { staged: 
     for (const id of people) {
       const staged = copyState(draft);
       if (character) giveCharacter(staged, id, character);
+      if (meeting.isKiller) staged.contestants[id] = makeKiller(npcOf(staged, id) as Npc, rng);
       placeStranger(staged, id, position, meeting);
       if (location) change(staged, id, { location: { place: location.place, room: location.room } });
       if (meeting.hasGrudge && !holdGrudge(staged, id, position)) continue;

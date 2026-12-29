@@ -122,7 +122,7 @@ const fight = (label: string, healthPercent: number): Scenario =>
   });
 
 /** The player comes across someone who has not noticed them. */
-const seenFirst = (label: string, hours: number, meeting: Pick<Meeting, 'strangerDoes' | 'room'>): Scenario =>
+const seenFirst = (label: string, hours: number, meeting: Pick<Meeting, 'strangerDoes' | 'room' | 'isKiller'>): Scenario =>
   encounter(label, hours, {
     ...meeting,
     suits: () => true,
@@ -330,6 +330,14 @@ const ALL = {
   'fight-hurt': fight('Fight: hurt', (unhurtFrom + hurtFrom) / 2),
   'fight-badly-hurt': fight('Fight: badly hurt', (hurtFrom + badlyHurtFrom) / 2),
   'fight-barely-standing': fight('Fight: barely standing', badlyHurtFrom / 2),
+  'killer-met': encounter('Killer: face to face', RULES.dayHours, {
+    isKiller: true,
+    playerNeeds: 'pistol',
+    suits: (state, stranger) => attacks(state, stranger, playerIn(state)),
+    characters: [],
+    isRight: ({ encounter }) => encounter?.fight?.isSurprise === false,
+  }),
+  'killer-seen-first': seenFirst('Killer: has not seen you', RULES.dayHours, { isKiller: true, strangerDoes: { type: 'rest' } }),
   'attacked-asleep': encounter(
     'Attacked in your sleep',
     RULES.asleepHours,

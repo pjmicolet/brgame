@@ -1,6 +1,7 @@
 import { expect } from 'vitest';
 import { playRun, type PlayedStep, type Policy } from '../../scripts/player.ts';
 import { CONFIG, playReplay, recordAction, startReplay } from '../../src/sim/index.ts';
+import { isGun } from '../../src/sim/items.ts';
 import { playerOf } from './helpers.ts';
 
 /** Replaying costs far more than playing, so only some are, most of them in a test file of their own. */
@@ -22,9 +23,10 @@ export function checkPlayedRuns(policy: Policy, from: number, to: number): void 
       if (events.some(({ type }) => type === 'fight-started')) fights++;
       if (!events.some((event) => event.type === 'died' && event.cause === 'killed')) continue;
       const me = playerOf(before);
-      const wasHealthy = me.health * 100 >= me.maxHealth * CONFIG.npc.restBelowHealthPercent;
       const blows = events.filter((event) => event.type === 'struck' && event.by === 'them');
-      if (wasHealthy) expect(blows.length).toBeGreaterThan(1);
+      const isByGun = blows.some((event) => event.type === 'struck' && isGun(event.weapon));
+      const healthyFrom = isByGun ? CONFIG.fighting.gunMostDamagePercent : CONFIG.npc.restBelowHealthPercent;
+      if (me.health * 100 > me.maxHealth * healthyFrom) expect(blows.length).toBeGreaterThan(1);
     }
     expect(steps.at(-1)?.after.outcome).not.toBeNull();
     if (REPLAYED.includes(seed)) checkReplay(seed, steps);

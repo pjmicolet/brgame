@@ -25,8 +25,9 @@ export const isOpen = ({ ending }: PlayerGoal): boolean => ending === null;
 export const personIn = ({ contestants }: GameState, id: ContestantId): Contestant =>
   required(contestants[id], `There is no contestant ${id}`);
 
-export const isNamed = ({ acquaintances }: GameState, id: ContestantId): boolean =>
-  acquaintances.some((one) => one.id === id && one.isNamed);
+/** Everyone knows the names of the killers. */
+export const isNamed = ({ acquaintances, contestants }: GameState, id: ContestantId): boolean =>
+  contestants[id]?.isKiller === true || acquaintances.some((one) => one.id === id && one.isNamed);
 
 /** Everyone hears the names at dawn. */
 export const isReadOut = (death: Death | null, now: Ticks): boolean =>

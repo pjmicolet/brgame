@@ -5,6 +5,7 @@ import { foodOf, fromFeelings, isAsleep, isHungry, nervesOf, type Npc } from './
 import { companionsInSight } from './groups.ts';
 import { isGun, isShooter } from './items.ts';
 import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
+import { weighBreakingOff, weighKilling } from './killers.ts';
 import { distance } from './map.ts';
 import { foesOf, handOf, isActive, matesNearby, matesOf, sideOf } from './sides.ts';
 import type { Contestant, ContestantId, Fight, GameState, Item, ItemType, Position, Reason, Situation } from './types.ts';
@@ -99,6 +100,7 @@ export function isAtBase({ sites }: GameState, position: Position): boolean {
 
 /** Whether to attack someone they have noticed. `more` is what else they have to go by. */
 export function weighAttacking(state: GameState, me: Npc, other: Contestant, more: readonly Factor[] = []): Verdict {
+  if (me.isKiller) return weighKilling(state, me, other);
   const { value } = me.mind;
   if (value === 'no-killing') return refusal({ type: 'value', value });
   return judge([...more, ...attackFactors(state, me, other)]);
@@ -158,6 +160,7 @@ export const lossOf = ({ health, maxHealth }: Contestant): number =>
 
 /** Whether they have had enough of a fight. `other` is whom they are up against. */
 export function weighStopping(me: Npc, other: Contestant, fight: Fight, now: number, more: readonly Factor[] = []): Verdict {
+  if (me.isKiller) return weighBreakingOff(me, other);
   const { mind } = me;
   const { value, goal, outlook } = mind;
   const rules = RULES.stop;
@@ -229,6 +232,7 @@ export function weighSparing(me: Npc, other: Contestant): Verdict {
 
 /** Whether to stop because the other asks for it. */
 export function weighTruce(me: Npc, other: Contestant, fight: Fight, withFood: boolean, now: number): Verdict {
+  if (me.isKiller) return refusal(because('out-to-kill', me.id));
   const { mind } = me;
   const { value } = mind;
   const rules = RULES.truce;

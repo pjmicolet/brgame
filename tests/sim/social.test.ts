@@ -524,7 +524,7 @@ describe('looking for food together', () => {
 
 describe('whole runs', () => {
   const HAPPENINGS = [
-    'killed', 'broke-off', 'stood-up-for', 'left-alone', 'lost', 'died', 'found-body', 'missed-someone', 'heard-death', 'starving', 'saved-by-food', 'close-call', 'already-searched', 'robbed',
+    'killed', 'broke-off', 'stood-up-for', 'left-alone', 'lost', 'died', 'found-body', 'missed-someone', 'heard-death', 'got-out', 'starving', 'saved-by-food', 'close-call', 'already-searched', 'robbed',
     'lonely', 'at-peace', 'found-weapon', 'stocked-up', 'holed-up', 'searched-for', 'scouted-coast', 'watched-base',
   ];
   /** Things that only concern whoever went through them. */
@@ -716,6 +716,7 @@ describe('what the UI can see', () => {
       isInActiveZone: sim.isInActiveZone(state, position),
       isInAnnouncedZone: sim.isInAnnouncedZone(state, position),
       isStarving: sim.isStarving(someone, 0),
+      knownKillers: sim.knownKillers(state),
       isValidSeed: sim.isValidSeed(1),
       isWalkable: sim.isWalkable('field'),
       landQuadrants: sim.landQuadrants(state.map),

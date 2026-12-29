@@ -246,6 +246,9 @@ Asked for by the user on 29 December 2026: too few people die without the player
 - **Everyone knows who they are.** Proposed: they are pointed out at the base before anyone leaves, and have a look of their own, so that the player knows
   them on sight. People talk about them and where they were seen, truthfully.
 - They kill other people as well as the player, and that is meant to bring down the number alive by day 7 (about 16 now, target 10).
+- First version: they leave everyone alone for the first 6 hours and at the base, go for whoever is easiest (alone, asleep, hurt), and keep away to rest
+  when below 75% health. Over 40 runs they kill about 7 a run, and half of them live until day 7 ends. Even so about 15 people are alive then: many
+  of those they kill would have died anyway. Stronger killers hardly changed that, so reaching 10 needs something else. Open.
 
 ## Persuasion (milestone 3)
 

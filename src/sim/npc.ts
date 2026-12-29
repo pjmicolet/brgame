@@ -4,7 +4,7 @@ import { createContext, type Decision } from './npc/context.ts';
 import { goWarn, keepWaiting, passTime, pursueGoal, scatter } from './npc/errands.ts';
 import { continueVisit, followVisit, lookForOthersOrAnswers, seekMedicine } from './npc/hospital.ts';
 import { avoidOthers } from './npc/hiding.ts';
-import { takeRevenge } from './npc/hunting.ts';
+import { prowl, takeRevenge } from './npc/hunting.ts';
 import { eat, leaveInTime, recover, sleep, treatWounds } from './npc/needs.ts';
 import { findFood } from './npc/searching.ts';
 import { walk } from './npc/travel.ts';
@@ -48,6 +48,7 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
     findFood(ctx) ??
     // Nothing pressing, so there is time for what they are here for.
     takeRevenge(ctx) ??
+    prowl(ctx) ??
     // For a while they go back to where they last saw the player, whom they want to warn.
     goWarn(ctx, CONFIG.revenge.warn.seekSteps) ??
     keepWaiting(ctx) ??

@@ -196,6 +196,14 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
     expect(encounterView(state)).toMatchObject({ stage: 'spotted', attention: 'turned-away' });
     expect(encounterChoices(state)).toContainEqual({ type: 'sneak-past' });
   },
+  'killer-met': (state) => {
+    expect(encounterView(state)).toMatchObject({ isKiller: true, name: otherIn(state).name });
+    expect(playerOf(state).items).toContainEqual(expect.objectContaining({ type: 'pistol' }));
+    expect(state.encounter?.stage).toBe('fight');
+  },
+  'killer-seen-first': (state) => {
+    expect(encounterView(state)).toMatchObject({ stage: 'spotted', isKiller: true, name: otherIn(state).name });
+  },
   'seen-first-asleep': (state) => {
     expect(encounterView(state)).toMatchObject({ stage: 'spotted', attention: 'asleep' });
   },

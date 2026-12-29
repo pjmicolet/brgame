@@ -8,7 +8,7 @@ import { areCompanions, companionsInSight, updateMind } from './groups.ts';
 import { fromTrait, judge } from './judge.ts';
 import { distance } from './map.ts';
 import { buildingOf } from './places.ts';
-import { isReadOut } from './player-goals.ts';
+import { isNamed, isReadOut } from './player-goals.ts';
 import { weighAnswering } from './talking.ts';
 import type {
   AccuserView,
@@ -187,7 +187,7 @@ export function companionsWithWarnings(state: GameState): { who: ContestantId; i
 // What the player makes of it
 
 const nameKnown = (state: GameState, id: ContestantId): string | null =>
-  state.acquaintances.some((one) => one.id === id && one.isNamed) ? someone(state, id).name.given : null;
+  isNamed(state, id) ? someone(state, id).name.given : null;
 
 const hasAccused = ({ accusations }: GameState, id: ContestantId): boolean => accusations.some(({ by }) => by === id);
 
@@ -216,7 +216,7 @@ export function recognise(state: GameState, other: Contestant, view: Pick<Encoun
 }
 
 /** How the player knows that someone is dead. Null if they do not, or only that some stranger is. */
-function knownEnding(state: GameState, id: ContestantId, isNameKnown: boolean): HunterEnding | null {
+export function knownEnding(state: GameState, id: ContestantId, isNameKnown: boolean): HunterEnding | null {
   const { playerId, seenDead, fights, time } = state;
   const { death } = someone(state, id);
   if (!death) return null;

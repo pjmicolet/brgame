@@ -40,6 +40,10 @@ export type Situation =
   | 'wanted-to-hunt'
   /** Nothing about them, or about `about`, spoke against it. */
   | 'no-harm-in-it'
+  /** `about` is one of the killers. */
+  | 'known-killer'
+  /** They are one of the killers themselves. */
+  | 'out-to-kill'
   /** `about` is weaker, by the look of them, or stronger. */
   | 'easy-target'
   | 'outmatched'

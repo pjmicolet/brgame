@@ -1,7 +1,7 @@
 import type { Clash, Reason, VisitKind } from './history.ts';
 import type { Memory, Outlook } from './memories.ts';
 import type { Feeling, Goal, Past, Traits, Value } from './people.ts';
-import type { Deed, Revenge } from './revenge.ts';
+import type { Deed, Revenge, Search } from './revenge.ts';
 import type { ContestantId, PlaceId, Position, Ticks } from './world.ts';
 
 /** People who travel together. */
@@ -28,6 +28,8 @@ export interface Mind {
   goal: Goal;
   /** Only while their goal is a `score` that they have taken up during the run. */
   revenge: Revenge | null;
+  /** How the search for anyone at all is going. Only for the killers. */
+  prowl?: Search;
   past: Past;
   outlook: Outlook;
   /** How they felt about people to begin with. Memories come on top: see `feelingToward`. */

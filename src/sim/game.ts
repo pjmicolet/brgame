@@ -3,6 +3,7 @@ import { createCast } from './cast.ts';
 import { CONFIG } from './config.ts';
 import { earlierTraces } from './hospital-loot.ts';
 import { generateIsland } from './island.ts';
+import { appointKillers } from './killers.ts';
 import { createItem, drawWeighted } from './items.ts';
 import { createCharacter, type Character } from './character.ts';
 import { createPasts } from './pasts.ts';
@@ -86,6 +87,7 @@ export function setUpGame(seed: number, options: GameOptions = {}): GameState {
   if (!Number.isInteger(count) || count < 1) throw new RangeError(`Bad contestant count: ${count}`);
   const { map, sites, start } = generateIsland(seed);
   const rng = createRng(seed, RNG_STREAM.play);
+  const everyone = createContestants(seed, count, start);
   const announced = drawZones(rng, map, [], 2, permanentZones(sites), sparedZones(sites, 2));
   const state: GameState = {
     seed,
@@ -96,7 +98,8 @@ export function setUpGame(seed: number, options: GameOptions = {}): GameState {
     sites,
     foraged: [],
     traces: {},
-    contestants: createContestants(seed, count, start),
+    // A scenario brings its own killer if it is about one.
+    contestants: options.scenario === undefined ? appointKillers(seed, everyone) : everyone,
     zones: { active: [], announced },
     contacts: [],
     fights: [],

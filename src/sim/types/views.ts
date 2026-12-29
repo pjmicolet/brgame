@@ -83,6 +83,15 @@ export type Compass =
 export interface Appearance {
   sex: Sex;
   apparentAge: number;
+  /** Everyone knows the killers when they see one. */
+  isKiller?: true;
+}
+
+export interface KnownKiller extends Appearance {
+  id: ContestantId;
+  name: Name;
+  /** The player heard it at dawn, saw it, or did it. */
+  isKnownDead: boolean;
 }
 
 /** What the player can make out about the person in front of them. */

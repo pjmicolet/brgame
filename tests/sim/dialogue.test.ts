@@ -129,7 +129,9 @@ describe('the dialogue as written', () => {
   it('has words for everyone who will not talk, for each reason and in their manner', () => {
     const manners: Manner[] = ['frightened', 'friendly', 'hard', 'grieving', 'plain'];
     const base = anyone({ day: 2, met: false, youArmed: false });
-    for (const [why, says] of Object.entries(WILL_NOT_TALK)) {
+    // A killer is as cold whatever their manner.
+    const { killer: _, ...others } = WILL_NOT_TALK;
+    for (const [why, says] of Object.entries(others)) {
       const texts = new Set(manners.map((manner) => spoken(says, { ...base, manner })));
       expect(texts.size, why).toBeGreaterThanOrEqual(why === 'other' ? 3 : 5);
     }

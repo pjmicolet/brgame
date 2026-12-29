@@ -37,6 +37,11 @@ import { NO_VISITS } from '../../src/ui/visits.ts';
 import { carefulPolicy, playRun, randomPolicy, talkingPolicy, type PlayedStep, type Policy } from '../../scripts/player.ts';
 
 const isEncounter = (screen: StepScreen): screen is EncounterMenu => screen.type === 'encounter';
+/** Killers are known by name, and these are about people who are not. */
+const withoutKillers = (state: GameState): GameState => ({
+  ...state,
+  contestants: state.contestants.map(({ isKiller: _, ...one }) => one),
+});
 const playerOf = (state: GameState) => state.contestants[state.playerId] as Contestant;
 
 function collect(): PlayedStep[] {
@@ -254,7 +259,7 @@ describe('what the player can make out', () => {
 });
 
 describe('blows', () => {
-  const base = createGame(3, { contestants: 2 });
+  const base = withoutKillers(createGame(3, { contestants: 2 }));
   const otherId = base.contestants.find(({ id }) => id !== base.playerId)?.id as number;
   const strike = (changes: Partial<Extract<EncounterEvent, { type: 'struck' }>>) => {
     const event = { type: 'struck', contestantId: base.playerId, otherId, by: 'them', weapon: 'pistol', result: 'heavy', damage: 30, isEmpty: false, ...changes } as const;
@@ -278,7 +283,7 @@ describe('blows', () => {
 });
 
 describe('being killed', () => {
-  const base = createGame(3, { contestants: 2 });
+  const base = withoutKillers(createGame(3, { contestants: 2 }));
   const by = base.contestants.find(({ id }) => id !== base.playerId)?.id as number;
   const { given, family } = (base.contestants[by] as Contestant).name;
   const killed = (isNamed: boolean, weapon: ItemType | null): string => {

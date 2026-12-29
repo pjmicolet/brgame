@@ -6,6 +6,7 @@ import {
   createContestant,
   encounterChoices,
   encounterView,
+  knownKillers,
   step,
   takeTurn,
   type Action,
@@ -407,9 +408,9 @@ describe('whole runs with a player who tries everything', () => {
     expect(state).toStrictEqual(steps.at(-1)?.after);
   });
 
-  it('never give away a name before it was told', () => {
+  it('never give away a name before it was told, but for the killers', () => {
     for (const steps of runs) {
-      const named = new Set<number>();
+      const named = new Set(knownKillers((steps[0] as PlayedStep).before).map(({ id }) => id));
       for (const { after, events } of steps) {
         for (const event of events) {
           // Someone a companion brings along is introduced by name.

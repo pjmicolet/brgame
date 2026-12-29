@@ -10,7 +10,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 
 **Shared**
 - `types/`: `world`, `actions`, `people`, `memories`, `history`, `revenge`, `mind`, `encounters`, `talk`, `goals`, `fights`, `views`, `state`, `events`. `types.ts` says what is in each.
-- `config/`: `world`, `body`, `people`, `encounters`, `violence`, `revenge`, `npc`, `tools`. `config.ts` says which has each section of `CONFIG`.
+- `config/`: `world`, `body`, `people`, `encounters`, `violence`, `revenge`, `killers`, `npc`, `tools`. `config.ts` says which has each section of `CONFIG`.
 - `rng.ts`: the seeded generator and its streams. `judge.ts`: adding up points and reasons in decisions of NPCs.
 - `clock.ts`: hours, days and ticks. `fingerprint.ts`: a short code for equal data.
 - `assert.ts`: `assert` for what must never happen, and `required` for a value that can never be missing.
@@ -40,13 +40,14 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `npc.ts`: only the order of the steps. The steps are in `npc/`:
   - `context`: what all steps of one decision share. Read it before changing a step. `view`: what they can see. `mind`: a new mind, and what they learn.
   - `needs`: eating, sleeping, recovering, leaving closing areas. `searching`: food, in rooms and outdoors.
-  - `company`: following, waiting for and finding companions. `hiding`: avoiding people. `hunting`: revenge. `hospital`: why they go to the hospital, and what they do there.
+  - `company`: following, waiting for and finding companions. `hiding`: avoiding people. `hunting`: searching for someone, for revenge or as a killer. `hospital`: why they go to the hospital, and what they do there.
   - `errands`: scattering, warning the player, looking for someone, passing the time. `travel`, `tiles`: walking and positions.
 - `visits.ts`: notes in the history why they went to the hospital and left.
 - `factors.ts`: what weighs in more than one kind of decision. `social.ts`: joining, staying, sharing, robbing and meeting.
 - `groups.ts`: who travels with whom, and changes to minds and history.
 - `violence.ts`: whether to attack, stop or accept a truce. `talking.ts`: whether to talk and answer.
 - `revenge.ts`: taking up revenge, finding someone, and how it ends.
+- `killers.ts`: who the killers are, whom they attack, and what the player knows of them. `prowling.ts`: how they learn where people are.
 - `suspicion.ts`: finding out that a companion was killed while they slept, and whom they suspect.
 
 **Encounters of the player**
