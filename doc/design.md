@@ -266,6 +266,7 @@ Agreed with the user on 28 December 2026. It gives a playthrough something to st
 - Companions stay in the same room as whoever leads them, the player included. They come in, move on, run and leave together,
   and don't split off to search other rooms.
 - If a pursuer is in the room when the player is done with someone else, the two come face to face, without a free blow.
+- (The next rules were made for rooms with doors to pick. C2 in `doc/milestones/dungeon.md` turns them into rules by position.)
 - **Running away inside it** means running through its rooms, not appearing outside. The tension the user wants: will they
   come after me before I reach the door? Agreed rules:
   - Whoever flees picks a door, towards the way out or deeper in. The other decides by character and condition whether to
