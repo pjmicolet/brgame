@@ -10,6 +10,8 @@ export interface Figure {
   id: number;
   sex: Sex;
   apparentAge: number;
+  /** Has a look of their own: pale hair, a long black coat and a red scarf. */
+  isKiller?: true;
   /** `busy` is crouched over a bag, seen from behind. `wary` holds up a hand, and `threaten` the weapon. */
   pose: 'standing' | 'away' | 'low' | 'lying' | 'busy' | 'wary' | 'threaten';
   /** Null for nothing that can be seen. */
@@ -41,6 +43,9 @@ const HAIR: readonly Shades[] = [
   ['hairLight', 'hair', 'ink'],
 ];
 const GREY: Shades = ['concreteLight', 'concrete', 'concreteDark'];
+const KILLER_COAT: Shades = ['steel', 'hole', 'ink'];
+const KILLER_HAIR: Shades = ['paper', 'sandLight', 'sandDark'];
+const SCARF: Shades = ['collarLight', 'clothRed', 'clothRedDark'];
 
 /** Lit from the left. `at` runs from -1 to 1 across a shape. */
 const shade = ([light, mid, dark]: Shades, at: number): ColourName => (at < -0.35 ? light : at < 0.45 ? mid : dark);
@@ -106,11 +111,11 @@ function weaponInk(type: ItemType, x: number, y: number): ColourName | null {
   }
 }
 
-function paint({ id, sex, apparentAge, pose, weapon }: Figure): Sprite {
+function paint({ id, sex, apparentAge, isKiller, pose, weapon }: Figure): Sprite {
   const pick = <T>(list: readonly T[], salt: number): T => list[hash(id, salt, 77) % list.length] as T;
-  const clothes = pick(CLOTHES, 1);
-  const trousers = pick(TROUSERS, 2);
-  const hair = apparentAge >= 50 ? GREY : pick(HAIR, 3);
+  const clothes = isKiller ? KILLER_COAT : pick(CLOTHES, 1);
+  const trousers = isKiller ? KILLER_COAT : pick(TROUSERS, 2);
+  const hair = isKiller ? KILLER_HAIR : apparentAge >= 50 ? GREY : pick(HAIR, 3);
   const skin: Shades = pick([['skin', 'skin', 'skinDark'], ['skin', 'skinDark', 'wood']] as const, 4);
   const isLongHaired = sex === 'female' ? hash(id, 5, 77) % 4 !== 0 : hash(id, 5, 77) % 6 === 0;
   const shoulders = sex === 'female' ? 12 : 15;
@@ -171,6 +176,11 @@ function paint({ id, sex, apparentAge, pose, weapon }: Figure): Sprite {
       if (y > 14 && y < 18 && x === 1) return skin[2];
       return shade(skin, x / 8);
     }
+    if (isKiller) {
+      // Around the neck under the collar, with one end hanging down.
+      if (y >= 29 && y < 35 && Math.abs(x) <= 8) return shade(SCARF, x / 8);
+      if (y >= 35 && y < 58 && x >= 3 && x <= 7) return shade(SCARF, (x - 5) / 2);
+    }
     if (isLongHaired && y > 10 && y < 34 && Math.abs(x) <= 10 && (isAway || Math.abs(x) >= 6)) return shade(hair, x / 10);
     if (y >= 23 && y < 31 && Math.abs(x) <= 4) {
       // Everyone wears one.
@@ -189,7 +199,7 @@ function paint({ id, sex, apparentAge, pose, weapon }: Figure): Sprite {
         return shade(clothes, x / half);
       }
     }
-    if (upper !== null) return shade(clothes, upper);
+    if (upper !== null) return isKiller && y >= 39 && y < 44 ? shade(SCARF, upper) : shade(clothes, upper);
     if (lower !== null) return shade(clothes, lower);
     if (Math.hypot(px - other.hand.x, y - other.hand.y - (isWary ? 0 : 3)) < 4) return shade(skin, 0.6);
     const [otherUpper, otherLower] = [
@@ -198,6 +208,11 @@ function paint({ id, sex, apparentAge, pose, weapon }: Figure): Sprite {
     ];
     if (otherUpper !== null || otherLower !== null) return shade(clothes, (otherUpper ?? otherLower ?? 0) + 0.3);
 
+    // The coat reaches the knees, and flares.
+    if (isKiller && !isLow && y >= 65 && y < 88) {
+      const half = waist + (y - 65) / 4;
+      if (Math.abs(x) <= half) return !isAway && x === 0 ? 'clothRedDark' : shade(clothes, x / half);
+    }
     for (const side of [-1, 1]) {
       if (isLow) {
         // Crouching: thighs towards the eye, and boots just under them.

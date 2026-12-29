@@ -1,6 +1,7 @@
 import {
   clockAt,
   companionsView,
+  type Appearance,
   encounterView,
   isShooter,
   warningsView,
@@ -11,10 +12,12 @@ import {
   type EncounterEvent,
   type EncounterView,
   type GameState,
+  type Impression,
   type Item,
   type ItemType,
   type SiteKind,
   type TalkOutcome,
+  type ThreatAnswer,
   type Testimony,
   type WarningView,
 } from '../sim/index.ts';
@@ -82,6 +85,20 @@ export const headingFor = ({ name, sex, apparentAge }: Pick<EncounterView, 'name
   name ? `${name.given} ${name.family}` : `${sex === 'female' ? 'Woman' : 'Man'}, about ${apparentAge}`;
 
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** Everyone knows them on sight. Empty for anyone else. */
+export const markOf = (view: Pick<Appearance, 'isKiller'> | null): string => (view?.isKiller ? 'One of the killers.' : '');
+
+/** How they look at the player, who may be about to threaten them. */
+export const IMPRESSIONS: Readonly<Record<Impression, string>> = {
+  unimpressed: 'Looks unafraid',
+  uneasy: 'Looks uneasy',
+  frightened: 'Looks scared',
+};
+
+/** The shots in every gun the player carries: how often they can still fire. */
+export const shotsLeft = (items: readonly Item[]): number =>
+  items.reduce((sum, { type, shots }) => sum + (type === 'pistol' || type === 'automatic' ? (shots ?? 0) : 0), 0);
 
 const DOING: Readonly<Record<EncounterView['doing'], string>> = {
   walking: 'is on the move',
@@ -205,7 +222,7 @@ export function describeGuess(asked: ConversationView['asksAbout']): string {
 
 /** Who has just spoken up, and whether the player was warned of them. `isUnseen` if the player had no idea they were there. */
 export const describeSpeaker = (view: EncounterView, state: GameState, isUnseen = false): Said[] =>
-  alert(`It is ${introduce(view)}.`, isUnseen ? `You had not noticed ${personOf(view).him}.` : '', describeSuspicion(view, state));
+  alert(`It is ${introduce(view)}.`, markOf(view), isUnseen ? `You had not noticed ${personOf(view).him}.` : '', describeSuspicion(view, state));
 
 /** What one step was, for telling about its events. */
 export interface Telling {
@@ -250,6 +267,32 @@ export function viewOfKiller(state: GameState): EncounterView | null {
 const plain = (...sentences: string[]): Said[] => [{ text: sentences.filter(Boolean).join(' '), tone: 'plain' }];
 const alert = (...sentences: string[]): Said[] => [{ text: sentences.filter(Boolean).join(' '), tone: 'alert' }];
 
+/** What came of a threat, besides what they said. Empty if what follows shows it. */
+function describeAnswer(answer: ThreatAnswer, items: readonly Item[], He: string): string {
+  switch (answer) {
+    case 'gave-food':
+      return `You get ${joinNames(items.map(({ type }) => itemName(type)))}.`;
+    case 'gave-weapon':
+      return `${He} hands you ${joinNames(items.map(({ type }) => itemName(type)))}.`;
+    case 'refused':
+      return `${He} refuses.`;
+    case 'has-none':
+      return `${He} has no food to give.`;
+    case 'called-bluff':
+      return `${He} does not believe your gun is loaded.`;
+    case 'saw-back-down':
+      return `You back down. ${He} saw it.`;
+    case 'ran':
+    case 'attacked':
+    case 'attacks-empty':
+    case 'leaves-empty':
+      return '';
+  }
+}
+
+const joinNames = (names: readonly string[]): string =>
+  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+
 /** `runsTo` says where someone on the run is going, such as "into the ward". */
 export function describeEncounterEvent(event: EncounterEvent, telling: Telling, runsTo = ''): Said[] {
   const { action, before, after } = telling;
@@ -277,12 +320,14 @@ export function describeEncounterEvent(event: EncounterEvent, telling: Telling, 
       return plain(event.question === 'ask-name' ? `${He} will not give you a name.` : `${He} will not tell you anything.`);
     case 'gave-food':
       return plain(`You give ${him} ${itemName(event.food.type)}.`);
-    case 'threat-answered':
-      return plain(`${Who}: "${event.text}"`, ...event.items.map(({ type }) => `You get ${itemName(type)}.`));
+    case 'threat-answered': {
+      const outcome = describeAnswer(event.answer, event.items, He);
+      return [...plain(`${Who}: "${event.text}"`), ...(outcome ? alert(outcome) : [])];
+    }
     case 'fired-round':
-      return alert('You fire a round.');
+      return alert('You fire a round. The shot is heard far off.');
     case 'gun-clicked':
-      return alert('Click. The gun is empty.');
+      return alert(`Click. Your ${itemLabel(event.weapon).toLowerCase()} is empty.`);
     case 'gave-weapon':
       return plain(`You give ${him} ${itemName(event.item.type)}.`);
     case 'got-food':
@@ -298,14 +343,15 @@ export function describeEncounterEvent(event: EncounterEvent, telling: Telling, 
       // Whoever has said why they are here has been introduced, and so has anyone the player was dealing with.
       const isNew = event.text === undefined && encounterView(before)?.otherId !== event.otherId;
       const attacker = view && isNew ? capital(introduce(view)) : Who;
-      if (!event.isSurprise) return alert(`${attacker} attacks you!`);
+      const mark = isNew ? markOf(view) : '';
+      if (!event.isSurprise) return alert(`${attacker} attacks you!`, mark);
       if (telling.caught) {
         const { where, isSame } = telling.caught;
         const attacks = 'attacks you before you see it coming!';
-        return alert(`You only get as far as ${where}.`, isSame ? `${Who} catches up with you, and ${attacks}` : `${attacker} ${attacks}`);
+        return alert(`You only get as far as ${where}.`, isSame ? `${Who} catches up with you, and ${attacks}` : `${attacker} ${attacks}`, isSame ? '' : mark);
       }
       const how = telling.wasAsleep ? 'in your sleep!' : 'before you see it coming!';
-      return alert(`${attacker} attacks you ${how}`);
+      return alert(`${attacker} attacks you ${how}`, mark);
     }
     case 'struck':
       return event.by === 'you' ? describeOwnBlow(event, before, after) : describeTheirBlow(event, Who, his);
@@ -367,22 +413,23 @@ function describeStart(
   const someone = text !== undefined ? him : view ? introduce(view) : 'someone';
   const where = view?.direction ? ` to the ${view.direction}` : '';
   const company = view && view.companions.length > 0 ? `${He} is not alone.` : '';
+  const mark = markOf(view);
   switch (how) {
     case 'you-noticed': {
       const doing = !view ? '' : view.attention ? `${He} ${UNAWARE[view.attention](personOf(view).his)}.` : `${He} ${DOING[view.doing]}.`;
       const unseen = view?.attention === 'asleep' ? '' : 'You have not been seen.';
-      return alert(`You see ${someone}${where}.`, doing, company, unseen, suspicion);
+      return alert(`You see ${someone}${where}.`, mark, doing, company, unseen, suspicion);
     }
     case 'both-noticed':
-      return alert(`You see ${someone}${where}. ${He} has seen you too.`, company, suspicion);
+      return alert(`You see ${someone}${where}.`, mark, `${He} has seen you too.`, company, suspicion);
     case 'they-approached':
-      return alert(`${text !== undefined ? Who : capital(someone)} walks up to you.`, asksForFood ? `${He} asks you for food.` : `${He} seems to want to talk.`, company, suspicion);
+      return alert(`${text !== undefined ? Who : capital(someone)} walks up to you.`, mark, asksForFood ? `${He} asks you for food.` : `${He} seems to want to talk.`, company, suspicion);
     case 'you-approached':
       return [...plain(`You walk up to ${him}. ${He} stops and looks at you.`), ...alert(suspicion).filter((said) => said.text !== '')];
     case 'you-called-out':
       return [...plain(`You speak to ${him}. ${He} turns to you.`), ...alert(suspicion).filter((said) => said.text !== '')];
     case 'they-noticed-you':
-      return alert(`${Who} has noticed you!`, suspicion);
+      return alert(`${Who} has noticed you!`, mark, suspicion);
     case 'you-caught-up':
     case 'they-attacked':
       // The start of the fight says it.
@@ -420,6 +467,12 @@ export function describeOutcome(outcome: TalkOutcome, otherId: number, telling: 
 
 /** The encounter that a run starts in, for which there are no events. */
 export function describeScene(state: GameState, wasAsleep: boolean, runsTo = ''): Said[] {
+  const said = describeStandingScene(state, wasAsleep, runsTo);
+  const mark = markOf(encounterView(state));
+  return !mark || said.some(({ text }) => text.includes(mark)) ? said : [...said, ...alert(mark)];
+}
+
+function describeStandingScene(state: GameState, wasAsleep: boolean, runsTo: string): Said[] {
   const view = encounterView(state);
   if (view?.stage === 'chase') {
     return [...alert(`${capital(introduce(view))} runs from you${runsTo ? `, ${runsTo}` : ''}.`), ...plain(view.companions.length > 0 ? `${capital(personOf(view).he)} is not alone.` : '', warnOfChase(personOf(view).him))];
@@ -540,11 +593,13 @@ export function describeTestimony(seen: Testimony, state: GameState): { quote: s
       const { he, him } = PRONOUNS[seen.sex];
       const { day } = clockAt(seen.time);
       const deed = seen.hasKilled ? `On day ${day} I saw ${him} kill.` : `${capital(he)} attacked on day ${day}.`;
-      return only(`Watch out for ${describeLooks(seen)}. ${deed}`);
+      const who = seen.isKiller ? `one of the killers, ${describeLooks(seen)}` : describeLooks(seen);
+      return only(`Watch out for ${who}. ${deed}`);
     }
     case 'person': {
       const when = `day ${clockAt(seen.time).day} at ${formatTime(seen.time)}`;
-      return only(`I saw ${describeLooks(seen)} in ${quadrantName(seen.position)}, ${when}.`);
+      const who = seen.isKiller ? `one of the killers, ${describeLooks(seen)},` : describeLooks(seen);
+      return only(`I saw ${who} in ${quadrantName(seen.position)}, ${when}.`);
     }
     case 'hunter':
       return only([
@@ -587,6 +642,7 @@ export function listLooks(view: EncounterView, suspicion: ReturnType<typeof susp
     ...(name ? [clear(name.given), clear(name.family)] : []),
     clear(`${sex === 'female' ? 'Woman' : 'Man'}, about ${apparentAge}`),
     ...(hasMet && !name ? [clear('Met before')] : []),
+    ...(view.isKiller ? [{ text: 'Killer', isDim: false, isAlert: true }] : []),
     // Someone far off with a name has the longest list already, and the text says it too.
     ...(threat && stage !== 'spoils' && (stage !== 'spotted' || !name) ? [{ text: threat, isDim: false, isAlert: true }] : []),
   ];
@@ -603,6 +659,7 @@ export function listLooks(view: EncounterView, suspicion: ReturnType<typeof susp
   lines.push(condition ? clear(capital(CONDITIONS[condition])) : unclear('Hurt? Unclear'));
   if (weapon === null) lines.push(unclear('Armed? Unclear'));
   else lines.push(clear(weapon === 'none' ? 'No weapon seen' : itemLabel(weapon)));
+  if (view.impression) lines.push({ text: IMPRESSIONS[view.impression], isDim: false, isAlert: view.impression !== 'unimpressed' });
   if (companions.length > 0) lines.push(clear(companions.length === 1 ? '1 person along' : `${companions.length} people along`));
   return lines;
 }

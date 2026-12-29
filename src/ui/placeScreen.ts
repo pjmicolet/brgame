@@ -43,7 +43,7 @@ export function drawPlaceScreen(
   if (back) drawBackMark(context, back);
 
   if (choice) drawLabel(context, player, choice, ceiling);
-  const hint = `Enter: use   Tab: next   ${scene.canLeave ? 'Esc: way out   ' : ''}H: help`;
+  const hint = `Enter: use   Tab: next   ${scene.canLeave ? 'Esc: out   ' : ''}B: bag   H: help`;
   drawLines(context, message);
   drawGroup(context, clicks, state, { contestant: player, canTalk: true }, blink);
   drawHints(context, clicks, hint, LEFT, HINT_Y, UI.grey);

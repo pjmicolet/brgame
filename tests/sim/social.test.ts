@@ -696,6 +696,8 @@ describe('what the UI can see', () => {
     expect(sim.walkView(chased)).not.toBeNull();
     const amongGraves = sim.createGame(4, { scenario: 'graves' });
     expect(sim.gravesInSight(amongGraves)).toHaveLength(2);
+    const killed = accept(sim.step(sim.createGame(4, { contestants: 12, scenario: 'companion-strikes' }), { type: 'sleep', hours: 3 }));
+    expect(sim.whyKilledAsleep(killed)).toHaveLength(1);
     const results: Record<string, unknown> = {
       actionCost: sim.actionCost(someone, REST),
       ammunitionView: sim.ammunitionView(state),
@@ -733,6 +735,7 @@ describe('what the UI can see', () => {
       visibleScene: state.contestants.map(({ id }) => sim.visibleScene(state, id)),
       visibleSites: sim.visibleSites(state, 7),
       walkView: sim.walkView(chased),
+      whyKilledAsleep: sim.whyKilledAsleep(killed),
       wouldDieInZone: sim.wouldDieInZone(state, someone, REST),
     };
     // A new export has to be put in one of these lists on purpose.

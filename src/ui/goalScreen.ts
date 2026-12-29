@@ -4,7 +4,7 @@ import { drawDialog } from './dialog.ts';
 import { drawText } from './font.ts';
 import { drawFrame } from './frame.ts';
 import { textWidth } from './glyphs.ts';
-import { describeEntry, GOAL_ROWS, HUNTERS_HEADING, listEntries, pagesOf, rowsInView, type GoalMenu } from './goalMenu.ts';
+import { describeEntry, GOAL_ROWS, listEntries, pagesOf, rowsInView, type GoalMenu } from './goalMenu.ts';
 import { drawHints } from './hints.ts';
 import { HINT_Y, PAGE, STRIP_HEIGHT } from './screen.ts';
 import { drawTime } from './strip.ts';
@@ -32,9 +32,9 @@ export function drawGoals(context: CanvasRenderingContext2D, clicks: Clicks, sta
   context.fillStyle = UI.amber;
   context.fillRect(LEFT, RULE_Y, TEXT_WIDTH, 1);
 
-  rowsInView(entries, choice).forEach(({ entry: one, index }, i) => {
+  rowsInView(entries, choice).forEach(({ entry: one, index, heading = '' }, i) => {
     const y = LIST_Y + i * LINE;
-    if (!one || index === null) return void drawText(context, HUNTERS_HEADING, LEFT, y, UI.blue);
+    if (!one || index === null) return void drawText(context, heading, LEFT, y, UI.blue);
     const isChosen = index === choice;
     const { title, status, colour } = describeEntry(one);
     clicks.add({ left: LEFT, top: y - 2, width: TEXT_WIDTH, height: LINE }, { type: 'choose', choice: index });

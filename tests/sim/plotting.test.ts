@@ -2,10 +2,10 @@ import { describe, expect, it, onTestFinished } from 'vitest';
 import { clockAt, CONFIG, createGame, parseReplay, playReplay, recordAction, startReplay, step, type ContestantId, type DraftState, type GameEvent, type Plot } from '../../src/sim/index.ts';
 import { carryOutPlot } from '../../src/sim/encounters.ts';
 import { suspects } from '../../src/sim/feelings.ts';
-import { areCompanions, separate, unite } from '../../src/sim/groups.ts';
+import { areCompanions, record, separate, unite } from '../../src/sim/groups.ts';
 import { createItem, type PlainItemType } from '../../src/sim/items.ts';
 import { undergo } from '../../src/sim/lives.ts';
-import { considerPlot, isReadyToKill } from '../../src/sim/plotting.ts';
+import { considerPlot, isReadyToKill, whyKilledAsleep } from '../../src/sim/plotting.ts';
 import { createRng } from '../../src/sim/rng.ts';
 import { noticeLosses } from '../../src/sim/suspicion.ts';
 import { accept, playerOf, roundTrip } from './helpers.ts';
@@ -208,6 +208,16 @@ describe('the right moment', () => {
     expect(isReady({ hinted: { at: LATE - RULES.warningHours * HOUR + 1, times: 1 } })).toBe(false);
   });
 
+  it.each(['spoke-darkly', 'sized-up', 'watched'] as const)('waits until the player has been told of their hint: %s', (what) => {
+    const isReadyWithNews = (who: ContestantId) => {
+      const draft = camp([ruthless(1, plotting(0)), person(2, ASLEEP)], ASLEEP);
+      draft.companionNews = [{ who, what, reason: null }];
+      return isReadyToKill(draft, npc(draft, 1), plotOf(draft) as Plot);
+    };
+    expect(isReadyWithNews(1)).toBe(false);
+    expect(isReadyWithNews(2)).toBe(true);
+  });
+
   it('does not come while another companion is awake', () => {
     expect(isReady({}, ASLEEP, [person(2, STILL)])).toBe(false);
     expect(isReady({}, ASLEEP, [person(2, ASLEEP)])).toBe(true);
@@ -274,6 +284,29 @@ describe('killing them in their sleep', () => {
   });
 });
 
+describe('why the player was killed in their sleep', () => {
+  const HUNGRY = [{ type: 'need', need: 'hungry' }] as const;
+  const FEW_LEFT = [{ type: 'situation', situation: 'few-left', about: null }] as const;
+  const killedBy = (by: ContestantId, death: object = { inSleep: true }) => {
+    const draft = camp([person(1), person(2)]);
+    record(draft, 1, 'planned-to-kill', [0], FEW_LEFT);
+    record(draft, 1, 'planned-to-kill', [0], HUNGRY);
+    record(draft, 1, 'planned-to-kill', [2], FEW_LEFT);
+    draft.contestants[0] = { ...playerOf(draft), death: { cause: 'killed', time: LATE, by, weapon: null, ...death } };
+    return draft;
+  };
+
+  it('is what the killer last planned it for', () => {
+    expect(whyKilledAsleep(killedBy(1))).toEqual(HUNGRY);
+  });
+
+  it('is not told while they live, if they were awake, or without a plan of the killer', () => {
+    expect(whyKilledAsleep({ ...killedBy(1), contestants: camp([person(1)]).contestants })).toBeNull();
+    expect(whyKilledAsleep(killedBy(1, {}))).toBeNull();
+    expect(whyKilledAsleep(killedBy(2))).toBeNull();
+  });
+});
+
 describe('asking a companion what is going on', () => {
   const asked = (changes: Partial<Plot>, trust: number) => {
     const mind = { ...plotting(0, changes).mind, feelings: [feeling(0, trust)] };
@@ -300,6 +333,29 @@ it('ends in death on some islands and in a fight on others, in the debug scenari
     return playerOf(state).death ? 'death' : state.encounter?.stage;
   });
   expect(new Set(ends)).toEqual(new Set(['death', 'fight']));
+});
+
+it('shows the hint before the attack when the player sleeps at once, in the debug scenario', () => {
+  const sleep = { type: 'sleep', hours: 8 } as const;
+  const attacks = range(12).map((seed) => {
+    const start = createGame(seed, { contestants: 12, scenario: 'companion-plans-it' });
+    const first = step(start, sleep);
+    if (!first.ok) throw new Error(first.reason);
+    expect(first.events).toContainEqual(expect.objectContaining({ type: 'companion', what: 'spoke-darkly' }));
+    expect(typesOf(first.events)).not.toContain('struck');
+    expect(typesOf(first.events)).not.toContain('died');
+    const second = step(first.state, sleep);
+    return second.ok && entries(second.state as DraftState, 'attacked').some(({ with: [victim] }) => victim === start.playerId);
+  });
+  expect(attacks).toContain(true);
+});
+
+it('records why the companion planned it, at the time of the plan, in the debug scenario', () => {
+  const state = createGame(3, { contestants: 12, scenario: 'companion-strikes' });
+  const plotter = state.contestants.find(({ mind }) => mind?.plot?.victim === state.playerId);
+  const planned = state.history.find(({ type, who }) => type === 'planned-to-kill' && who === plotter?.id);
+  const { since, reasons } = plotter?.mind?.plot as Plot;
+  expect(planned).toMatchObject({ who: plotter?.id, with: [state.playerId], time: since, reasons });
 });
 
 it('replays a night in which a companion strikes', () => {

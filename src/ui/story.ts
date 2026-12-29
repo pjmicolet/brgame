@@ -1,4 +1,4 @@
-import { CONFIG, departureOrder, isAlive, type Death, type DeathCause, type GameState, type Reason } from '../sim/index.ts';
+import { CONFIG, departureOrder, isAlive, knownKillers, type Death, type DeathCause, type GameState, type KnownKiller, whyKilledAsleep, type Reason } from '../sim/index.ts';
 import { describeLooks, personOf, viewOfKiller, type Person } from './encounterText.ts';
 import { wrapText } from './glyphs.ts';
 import { TEXT_WIDTH } from './style.ts';
@@ -8,8 +8,10 @@ import { formatTime, itemName } from './text.ts';
 
 export interface OpeningPage {
   /** Which way the picture looks: at the base from outside, or away from its doors. */
-  view: 'base' | 'outside';
+  view: 'base' | 'outside' | 'killers';
   text: string;
+  /** Those who are shown, on the page that points them out. */
+  killers?: readonly KnownKiller[];
 }
 
 export function writeOpening(state: GameState): OpeningPage[] {
@@ -29,6 +31,7 @@ export function writeOpening(state: GameState): OpeningPage[] {
       view: 'base',
       text: `The rules are read out once. One of you goes home. You have ${days} days. If more than one is alive when they end, every collar goes off.`,
     },
+    ...pointOut(knownKillers(state)),
     {
       view: 'outside',
       text: 'Each dawn the loudspeakers name the dead, and the areas that will be danger zones a day later. The first ones are on your map.',
@@ -38,6 +41,19 @@ export function writeOpening(state: GameState): OpeningPage[] {
       text: `You are sent out one at a time, with a bag each. ${left} It is ${formatTime(state.time)}. The doors lock behind you.`,
     },
   ];
+}
+
+const HOW_MANY = ['', 'One of you', 'These two', 'These three'];
+
+/** The page that shows everyone who is out to kill them. None on an island without killers. */
+function pointOut(killers: readonly KnownKiller[]): OpeningPage[] {
+  if (killers.length === 0) return [];
+  const names = killers.map(({ name }) => `${name.given} ${name.family}`);
+  const isOne = names.length === 1;
+  const all = isOne ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+  const many = HOW_MANY[names.length] ?? 'These';
+  const text = `${many} asked to be here: ${all}. ${isOne ? (killers[0]?.sex === 'female' ? 'She means' : 'He means') : 'They mean'} to kill all of you. Look at ${isOne ? (killers[0]?.sex === 'female' ? 'her' : 'him') : 'them'} well.`;
+  return [{ view: 'killers', text, killers }];
 }
 
 export interface Ending {
@@ -69,18 +85,14 @@ function describeKilling(state: GameState, death: Death): string {
   if (!inSleep) return told;
   // As many reasons as there is room for, the weightiest first.
   let all = told;
-  for (const sentence of describeMotives(state, death, personOf(view))) {
+  for (const sentence of describeMotives(state, personOf(view))) {
     if (wrapText(`${all} ${sentence}`, TEXT_WIDTH).length <= ENDING_LINES) all = `${all} ${sentence}`;
   }
   return all;
 }
 
-/** Why the killer had made up their mind to, as the sim noted it at the time. */
-function describeMotives(state: GameState, { by }: Death, person: Person): string[] {
-  const plan = state.history.findLast(
-    (entry) => entry.who === by && entry.type === 'planned-to-kill' && entry.with[0] === state.playerId,
-  );
-  const sentences = (plan?.reasons ?? []).map((reason) => describeMotive(reason, state.playerId, person));
+function describeMotives(state: GameState, person: Person): string[] {
+  const sentences = (whyKilledAsleep(state) ?? []).map((reason) => describeMotive(reason, state.playerId, person));
   return [...new Set(sentences.filter((sentence) => sentence !== ''))];
 }
 

@@ -1,7 +1,7 @@
 import { hoursToTicks } from './clock.ts';
 import { CONFIG } from './config.ts';
 import { npcOf, type Npc } from './factors.ts';
-import { companionsOf, tellPlayer, updateMind } from './groups.ts';
+import { companionsOf, record, tellPlayer, updateMind } from './groups.ts';
 import { createItem } from './items.ts';
 import { hostilityTo, weighPlot } from './plotting.ts';
 import type { Rng } from './rng.ts';
@@ -33,8 +33,13 @@ export function campWithPlotter(draft: DraftState, rng: Rng, plannedHoursAgo: nu
   const { isYes, reasons } = weighPlot(draft, me, player);
   if (!isYes) throw new Error(`Seed ${draft.seed}: the companion would not plan it`);
   const hinted = { at: time - hoursToTicks(hintedHoursAgo), times: CONFIG.betrayal.hints.most };
-  const plot = { victim: playerId, since: time - hoursToTicks(plannedHoursAgo), reasons, hostility: hostilityTo(me, player, time), hinted };
+  const since = time - hoursToTicks(plannedHoursAgo);
+  const plot = { victim: playerId, since, reasons, hostility: hostilityTo(me, player, time), hinted };
   updateMind(draft, id, (mind) => ({ ...mind, plot }));
+  draft.time = since;
+  record(draft, id, 'planned-to-kill', [playerId], reasons);
+  draft.time = time;
+  draft.history.sort((a, b) => a.time - b.time);
   if (hintedHoursAgo === 0) tellPlayer(draft, id, 'spoke-darkly', [playerId]);
   return draft;
 }

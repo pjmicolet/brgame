@@ -258,7 +258,7 @@ function drawHelp(context: Context, clicks: Clicks, { state, player, place, walk
     ['B', medicinesIn(player).length > 0 ? 'Bag, and medicine' : 'Look in your bag', 'no time'],
     ['M', 'Look at the map', 'no time'],
     ['N', 'Write a note', 'no time'],
-    ['J', 'Look at your goals', 'no time'],
+    ['J', 'Goals and the killers', 'no time'],
     ...(companionsView(state).length > 0 ? ([['G', 'Turn to your group', 'no time']] as const) : []),
     ['P or F2', 'Flag this moment', 'no time'],
     ['V', isMuted ? 'Turn the music on' : 'Turn the music off', 'no time'],

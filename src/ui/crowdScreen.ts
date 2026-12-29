@@ -43,7 +43,7 @@ function drawPlate(context: Context, foe: FighterView, named: Named, { plate }: 
     context.fillStyle = UI.amber;
     context.fillRect(plate.left, plate.top, plate.width, LINE);
   }
-  centred(plateHeading(foe, named), 0, isAimedAt ? UI.black : UI.white);
+  centred(plateHeading(foe, named), 0, isAimedAt ? UI.black : foe.isKiller ? UI.red : UI.white);
   if (!condition) return void centred('Dead', 1, UI.grey);
   centred(SHORT_CONDITIONS[condition], 1, CONDITION_COLOURS[condition]);
   centred(weapon === 'none' ? 'Bare hands' : itemLabel(weapon), 2, UI.white);

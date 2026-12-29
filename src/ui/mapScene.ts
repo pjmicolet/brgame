@@ -35,7 +35,7 @@ import { directionOf, isConfirmKey, letterOf, WalkKeys } from './controls.ts';
 import { activeQuadrants, riskOf } from './danger.ts';
 import { DIRECTIONS, facingTowards, moveCursor, nextTile, turned } from './directions.ts';
 import { answerEncounter, choose, entriesOf, isDeciding, isOngoing, isUnanswered, needsPause, openScene, reopen, skipAhead, writeStep, type EncounterMenu, type EncounterPage, type StepScreen } from './encounterMenu.ts';
-import { drawFightBackdrop, drawPeople, drawRunner, facingOf, pictureKey } from './encounterPicture.ts';
+import { drawFightBackdrop, drawPeople, drawRunner, facingOf, pictureKey, drawLineUp } from './encounterPicture.ts';
 import { drawFirstPerson } from './firstPerson.ts';
 import { listEntries, steerGoals, type GoalMenu } from './goalMenu.ts';
 import { paintGround } from './ground.ts';
@@ -531,6 +531,16 @@ export class MapScene extends Phaser.Scene implements Witness {
     const page = encounterPage(this.menu);
     if (page) {
       this.drawEncounterView(page);
+      return;
+    }
+    const shown = this.menu?.type === 'opening' ? this.menu.pages[this.menu.page]?.killers : undefined;
+    if (shown) {
+      const key = `${this.paletteKey}/killers`;
+      if (key === this.sightKey) return;
+      this.sightKey = key;
+      drawLineUp(this.viewPixels, shown, this.palette);
+      this.view.context.putImageData(this.viewImage, 0, 0);
+      this.view.refresh();
       return;
     }
     const sight = this.sight();

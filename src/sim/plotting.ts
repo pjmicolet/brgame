@@ -9,7 +9,7 @@ import { distance } from './map.ts';
 import { isInOtherRoom } from './places.ts';
 import { nextInt } from './rng.ts';
 import { caresAbout } from './siding.ts';
-import type { Contestant, ContestantId, DraftState, GameState, MemoryKind, Plot, Reason } from './types.ts';
+import type { CompanionHappening, Contestant, ContestantId, DraftState, GameState, MemoryKind, Plot, Reason } from './types.ts';
 import { fromHostility, fromTime, isAbout, refusal, situation } from './violence.ts';
 
 /** How NPCs come to plan the killing of a companion in their sleep, what they let slip of it, and why they give it up. */
@@ -19,6 +19,8 @@ const ATTACK = CONFIG.violence.attack;
 
 /** What can turn someone even against people they care about. */
 const GRAVE: ReadonlySet<MemoryKind> = new Set(['attacked', 'attacked-dear', 'killed-companion', 'killed-dear', 'stole-food']);
+
+const HINTS: ReadonlySet<CompanionHappening> = new Set(['spoke-darkly', 'sized-up', 'watched']);
 
 /** Draws at random for the hint, if they give one. */
 export function considerPlot(draft: DraftState, id: ContestantId): void {
@@ -114,6 +116,16 @@ export function forgetPlot(draft: DraftState, id: ContestantId): void {
   updateMind(draft, id, ({ plot: _, ...mind }) => mind);
 }
 
+// Being found out
+
+/** Null unless the player was killed in their sleep by someone who had planned it. */
+export function whyKilledAsleep({ contestants, playerId, history }: GameState): readonly Reason[] | null {
+  const death = contestants[playerId]?.death;
+  if (death?.cause !== 'killed' || !death.inSleep) return null;
+  const plan = history.findLast(({ who, type, with: [victim] }) => who === death.by && type === 'planned-to-kill' && victim === playerId);
+  return plan?.reasons ?? null;
+}
+
 // Letting something slip
 
 /** Whether the player travels with them, and so has to have had a chance to notice. */
@@ -137,6 +149,10 @@ function hint(draft: DraftState, id: ContestantId): void {
 
 // The right moment
 
+/** Whether the player has yet to be told of a hint they gave. */
+const isHintWaiting = ({ companionNews }: GameState, id: ContestantId): boolean =>
+  companionNews.some(({ who, what }) => who === id && HINTS.has(what));
+
 /** The victim is asleep right beside them, and nobody else who is near is awake. */
 export function isReadyToKill(state: GameState, me: Npc, { victim, since, hinted }: Plot): boolean {
   const { time } = state;
@@ -145,6 +161,6 @@ export function isReadyToKill(state: GameState, me: Npc, { victim, since, hinted
   if (distance(me.position, other.position) > CONFIG.contact.distance) return false;
   if (time - since < hoursToTicks(RULES.planHours)) return false;
   const isFair = hinted !== null && time - hinted.at >= hoursToTicks(RULES.warningHours);
-  if (isAroundPlayer(state, me.id) && !isFair) return false;
+  if (isAroundPlayer(state, me.id) && (!isFair || isHintWaiting(state, me.id))) return false;
   return companionsInSight(state, victim).every((one) => one.id === me.id || isAsleep(one));
 }

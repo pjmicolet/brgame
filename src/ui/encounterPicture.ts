@@ -1,4 +1,4 @@
-import type { Compass, Direction, EncounterView } from '../sim/index.ts';
+import type { Compass, Direction, EncounterView, KnownKiller } from '../sim/index.ts';
 import { PERSON, standsFor } from './crowdLayout.ts';
 import { isCrowd, type EncounterPage } from './encounterMenu.ts';
 import { foesIn } from './fightText.ts';
@@ -48,9 +48,9 @@ export function drawPeople(target: Uint32Array, page: EncounterPage, palette: Pa
   // In a conversation their words are beside them.
   const middle = screen === 'talk' ? PORTRAIT.left + PORTRAIT.width / 2 : MIDDLE;
   const ground = WINDOW.top + feet;
-  view.companions.forEach(({ sex, apparentAge }, i) => {
+  view.companions.forEach(({ sex, apparentAge, isKiller }, i) => {
     const side = i % 2 === 0 ? 1 : -1;
-    const other = { id: view.otherId + 101 + i, sex, apparentAge, pose: 'standing', weapon: null } as const;
+    const other = { id: view.otherId + 101 + i, sex, apparentAge, ...(isKiller && { isKiller }), pose: 'standing', weapon: null } as const;
     put(target, other, middle + Math.round(side * height * 0.24), ground - Math.round(height * 0.08), height * 0.85, palette);
   });
   put(target, figureOf(view, isDown), middle, ground, height, palette);
@@ -60,14 +60,29 @@ export function drawPeople(target: Uint32Array, page: EncounterPage, palette: Pa
 export const drawRunner = (target: Uint32Array, view: EncounterView, middle: number, feet: number, tall: number, palette: Palette): void =>
   put(target, { ...figureOf(view, false), pose: 'away' }, middle, feet, tall, palette);
 
+/** Where each of the killers stands when they are pointed out, across the picture. */
+export const lineUpMiddle = (index: number, count: number): number =>
+  WINDOW.left + Math.round((WINDOW.width * (index + 1)) / (count + 1));
+
+/** The killers side by side, as they are shown to everyone before they leave. */
+export function drawLineUp(target: Uint32Array, killers: readonly KnownKiller[], palette: Palette): void {
+  drawFightBackdrop(target, 'inside');
+  killers.forEach(({ id, sex, apparentAge }, i) => {
+    const figure = { id, sex, apparentAge, isKiller: true, pose: 'standing', weapon: null } as const;
+    put(target, figure, lineUpMiddle(i, killers.length), WINDOW.top + LINE_UP.feet, LINE_UP.height, palette);
+  });
+}
+
+const LINE_UP = { height: 92, feet: 100 } as const;
+
 /** Two or three opponents side by side, the dead on the ground and those who ran gone. */
 function drawCrowd(target: Uint32Array, { fighters }: EncounterPage, palette: Palette): void {
   const foes = foesIn(fighters ?? []);
   standsFor(foes.length).forEach(({ person }, i) => {
-    const { id, sex, apparentAge, doing, weapon } = foes[i] as (typeof foes)[number];
+    const { id, sex, apparentAge, isKiller, doing, weapon } = foes[i] as (typeof foes)[number];
     if (doing === 'fled') return;
     const middle = person.left + PERSON / 2;
-    const look = { id, sex, apparentAge, weapon: weapon === 'none' ? null : weapon } as const;
+    const look = { id, sex, apparentAge, ...(isKiller && { isKiller }), weapon: weapon === 'none' ? null : weapon } as const;
     if (doing === 'dead') return put(target, { ...look, pose: 'lying' }, middle, person.top + PERSON, 104, palette);
     // The placeholder figures are taller than the space, so their legs are behind the plate.
     const sprite = figureSprite({ ...look, pose: 'standing' });
@@ -77,8 +92,8 @@ function drawCrowd(target: Uint32Array, { fighters }: EncounterPage, palette: Pa
 }
 
 function figureOf(view: EncounterView, isDown: boolean): Figure {
-  const { otherId: id, sex, apparentAge, doing } = view;
-  return { id, sex, apparentAge, pose: isDown ? 'lying' : poseOf(view, doing), weapon: view.weapon === 'none' ? null : view.weapon };
+  const { otherId: id, sex, apparentAge, isKiller, doing } = view;
+  return { id, sex, apparentAge, ...(isKiller && { isKiller }), pose: isDown ? 'lying' : poseOf(view, doing), weapon: view.weapon === 'none' ? null : view.weapon };
 }
 
 function poseOf({ attention, startled }: EncounterView, doing: EncounterView['doing']): Figure['pose'] {
