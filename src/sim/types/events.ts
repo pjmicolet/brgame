@@ -102,8 +102,8 @@ export type ContestantEvent = { contestantId: ContestantId } & (
   | ({ type: 'slept' } & SleepEffect)
   /** Sleep cut short because the dawn announcement named the quadrant they are in. */
   | ({ type: 'woken'; cause: 'zone-announced' } & SleepEffect)
-  /** `by` and `weapon` as in `Death`. */
-  | { type: 'died'; cause: DeathCause; by?: ContestantId; weapon?: ItemType | null }
+  /** `by`, `weapon` and `inSleep` as in `Death`. */
+  | { type: 'died'; cause: DeathCause; by?: ContestantId; weapon?: ItemType | null; inSleep?: true }
   /**
    * The player noticed someone close by. Nothing tells the player when only the other did. Away
    * from the base an `encounter` follows, now or after the one that is going on.

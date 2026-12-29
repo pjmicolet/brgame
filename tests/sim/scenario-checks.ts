@@ -322,6 +322,18 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
     expect(companionsView(state)).toMatchObject([{ canAttack: true, canTalk: false }, { canAttack: true, canTalk: false }]);
     expect(playerOf(state).items.map(({ type }) => type)).toContain('knife');
   },
+  'companion-plans-it': (state) => {
+    expect(clockAt(state.time).isNight).toBe(false);
+    expect(companionsView(state)).toMatchObject([{ canTalk: true }]);
+    const result = step(state, { type: 'rest' });
+    expect(result.ok && result.events).toContainEqual(expect.objectContaining({ type: 'companion', what: 'spoke-darkly' }));
+  },
+  'companion-strikes': (state) => {
+    const { encounter, contestants } = accept(step(state, { type: 'sleep', hours: 3 }));
+    const { death } = contestants[state.playerId] as Contestant;
+    if (death) expect(death).toMatchObject({ cause: 'killed', weapon: 'bat', inSleep: true });
+    else expect(encounter).toMatchObject({ stage: 'fight', fight: { isSurprise: false } });
+  },
   'companion-last': (state) => {
     expect(companionsView(state)).toMatchObject([{ canAttack: true, canTalk: false }]);
     expect(state.contestants.filter(({ health }) => health > 0)).toHaveLength(2);

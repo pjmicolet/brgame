@@ -15,10 +15,10 @@ import { addHarm, matesNearby, takeInHand } from '../sides.ts';
 import { caresAbout, weighApproval } from '../siding.ts';
 import { kinAmong } from '../social.ts';
 import { sleepThrough } from '../suspicion.ts';
-import type { ContestantId, DraftState, Fight, GameEvent, ItemType } from '../types.ts';
+import type { Contestant, ContestantId, DraftState, Fight, GameEvent, ItemType } from '../types.ts';
 import { bestWeapon, itemInHand, weighAttacking } from '../violence.ts';
 import { IN_FIGHT, isInteractive, npcIn, playerIn, tell } from './basics.ts';
-import { opening } from './beginning.ts';
+import { interruptPlayer, opening } from './beginning.ts';
 import { attackPlayer, fightBetween, goOn } from './course.ts';
 import { attack } from './fighting.ts';
 
@@ -32,14 +32,15 @@ export function attackCompanion(draft: DraftState, victimId: ContestantId, weapo
 }
 
 /** The attacker leaves the group, along with any who side with them. It wakes everyone. */
-function breakUp(draft: DraftState, attackerId: ContestantId, victimId: ContestantId): void {
-  for (const { id } of companionsInSight(draft, victimId)) wake(draft, id);
+export function breakUp(draft: DraftState, attackerId: ContestantId, victimId: ContestantId): GameEvent[] {
+  const woken = companionsInSight(draft, victimId).flatMap(({ id }) => wake(draft, id));
   const helpers = matesNearby(draft, attackerId)
     .map(({ id }) => id)
     .filter((id) => id !== victimId && sidesWith(draft, id, attackerId, victimId));
   const unaware = companionsOf(draft, attackerId).filter(isAsleep).map(({ id }) => id);
   for (const id of [attackerId, ...helpers]) separate(draft, id, unaware);
   if (helpers.length > 0) unite(draft, [attackerId, ...helpers]);
+  return woken;
 }
 
 function sidesWith(draft: DraftState, id: ContestantId, attackerId: ContestantId, victimId: ContestantId): boolean {
@@ -52,27 +53,39 @@ function sidesWith(draft: DraftState, id: ContestantId, attackerId: ContestantId
   return isYes;
 }
 
-const wake = (draft: DraftState, id: ContestantId): void => {
-  if (isAsleep(someone(draft, id))) draft.contestants[id] = interrupt(someone(draft, id), draft.time).contestant;
-};
+function wake(draft: DraftState, id: ContestantId): GameEvent[] {
+  if (!isAsleep(someone(draft, id))) return [];
+  if (id === draft.playerId) return interruptPlayer(draft);
+  draft.contestants[id] = interrupt(someone(draft, id), draft.time).contestant;
+  return [];
+}
+
+/** They wake before the harm is done, or what they slept for would heal it. */
+export function wakeHurt(draft: DraftState, victimId: ContestantId, { damage }: Blow): GameEvent[] {
+  const events = wake(draft, victimId);
+  const victim = someone(draft, victimId);
+  draft.contestants[victimId] = { ...victim, health: victim.health - damage };
+  return events;
+}
 
 // In their sleep
 
+export const isLoadedGun = ({ items }: Contestant, weapon: ItemType | null): boolean =>
+  isGun(weapon) && (itemInHand(items, weapon)?.shots ?? 0) > 0;
+
 function strikeSleeper(draft: DraftState, victimId: ContestantId, weapon: ItemType | null): GameEvent[] {
   const { playerId } = draft;
-  const { items } = playerIn(draft);
-  const isShot = isGun(weapon) && (itemInHand(items, weapon)?.shots ?? 0) > 0;
+  const isShot = isLoadedGun(playerIn(draft), weapon);
   record(draft, playerId, 'attacked', [victimId]);
   draft.encounter = { ...IN_FIGHT, other: victimId, stage: 'fight', fight: null };
   const blow = strike(draft, playerId, victimId, weapon, 'asleep');
-  const victim = someone(draft, victimId);
-  if (victim.health <= blow.damage) return killInSleep(draft, victimId, blow, isShot);
-  draft.contestants[victimId] = { ...victim, health: victim.health - blow.damage };
+  if (someone(draft, victimId).health <= blow.damage) return killInSleep(draft, victimId, blow, isShot);
   return wakeToFight(draft, victimId, blow);
 }
 
 function wakeToFight(draft: DraftState, victimId: ContestantId, blow: Blow): GameEvent[] {
   const { playerId } = draft;
+  wakeHurt(draft, victimId, blow);
   breakUp(draft, playerId, victimId);
   const begun = takeInHand(startFight(draft, playerId, victimId, false), playerId, blow.weapon);
   const fight = { ...begun, ...addHarm(begun, playerId, victimId, blow.damage) };
@@ -83,20 +96,20 @@ function wakeToFight(draft: DraftState, victimId: ContestantId, blow: Blow): Gam
 
 function killInSleep(draft: DraftState, victimId: ContestantId, blow: Blow, isShot: boolean): GameEvent[] {
   const { playerId } = draft;
-  const fight = duelWith(draft, victimId, blow.weapon);
+  const fight = deadlyBlow(playerId, victimId, blow.weapon);
   const events = firstBlow(draft, victimId, fight, blow);
   disturb(draft, victimId, isShot);
   sleepThrough(draft, victimId);
   const witnesses = tellWitnesses(draft, victimId, playerId, 'killed-companion');
   witnessKilling(draft, victimId, playerId, witnesses);
-  events.push(...kill(draft, victimId, 'killed', { by: playerId, weapon: blow.weapon }));
+  events.push(...kill(draft, victimId, 'killed', { by: playerId, weapon: blow.weapon, inSleep: true }));
   if (witnesses.length > 0) faceWitnesses(draft, witnesses);
   goOn(draft, { fight: { ...fight, turns: 1 }, ending: { end: 'death', by: playerId } }, victimId, events, victimId);
   return events;
 }
 
-const duelWith = ({ playerId }: DraftState, victimId: ContestantId, weapon: ItemType | null): Fight => ({
-  between: [playerId, victimId], isSurprise: true, turns: 0, inHand: [weapon, null], hasPleaded: [false, false], offer: null,
+export const deadlyBlow = (attackerId: ContestantId, victimId: ContestantId, weapon: ItemType | null): Fight => ({
+  between: [attackerId, victimId], isSurprise: true, turns: 0, inHand: [weapon, null], hasPleaded: [false, false], offer: null,
 });
 
 const firstBlow = (draft: DraftState, victimId: ContestantId, fight: Fight, blow: Blow): GameEvent[] => [
@@ -105,10 +118,10 @@ const firstBlow = (draft: DraftState, victimId: ContestantId, fight: Fight, blow
 ];
 
 /** Each of the others who sleep nearby may be woken by it. */
-function disturb(draft: DraftState, victimId: ContestantId, isShot: boolean): void {
-  for (const { id } of companionsInSight(draft, victimId).filter(isAsleep)) {
-    if (isShot || nextInt(draft.rng, 100) < CONFIG.betrayal.wakePercent) wake(draft, id);
-  }
+export function disturb(draft: DraftState, victimId: ContestantId, isShot: boolean): GameEvent[] {
+  return companionsInSight(draft, victimId)
+    .filter(isAsleep)
+    .flatMap(({ id }) => (isShot || nextInt(draft.rng, 100) < CONFIG.betrayal.wakePercent ? wake(draft, id) : []));
 }
 
 /** Those who saw the player kill a companion run at once, or have it out with them next. */
@@ -144,11 +157,11 @@ export function strikeFirst(draft: DraftState, id: ContestantId): GameEvent[] | 
     if (!isYes) continue;
     const others = partyOf(draft, id).filter((one) => one !== id);
     const isPlayerThere = matesNearby(draft, id).some((one) => one.id === draft.playerId);
-    breakUp(draft, id, suspect.id);
+    const woken = breakUp(draft, id, suspect.id);
     if (!isPlayerThere) tellPlayer(draft, id, 'slipped-away', others);
-    if (suspect.id === draft.playerId && isInteractive(draft)) return attackPlayer(draft, id, false, reasons);
+    if (suspect.id === draft.playerId && isInteractive(draft)) return [...woken, ...attackPlayer(draft, id, false, reasons)];
     record(draft, id, 'attacked', [suspect.id], reasons);
-    return fightBetween(draft, id, suspect.id, false);
+    return [...woken, ...fightBetween(draft, id, suspect.id, false)];
   }
   return null;
 }

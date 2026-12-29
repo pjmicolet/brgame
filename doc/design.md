@@ -218,7 +218,9 @@ Asked for by the user on 29 December 2026: only one can live, so the player must
 - **Companions can do it to the player too**, and to each other (agreed on 29 December 2026), by the same rules. The player may die of it
   without waking. It always follows from who they are and what happened, and mostly comes late in the week.
   - What they say and do beforehand hints at it, so that remarks about only one surviving are a real threat. Every hint is true.
-  - Someone awake and loyal keeps watch, and makes it much less likely.
+  - Anyone else awake nearby keeps it from happening.
+  - First version, over 300 runs each: where the player sleeps in company on day 5 or later, someone plans it in about 28% and tries in about 9%.
+    Among the others it happens in a third of the runs. More for the player would need companions of the player to be treated differently, which we don't want.
 
 ### Threatening
 

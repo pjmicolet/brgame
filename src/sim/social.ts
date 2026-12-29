@@ -762,7 +762,8 @@ function thinkAgain(draft: DraftState, id: ContestantId): void {
   const fresh = (Object.keys(concerns) as Concern[]).filter(
     (concern) => concerns[concern] && mind.weighed[concern] !== day,
   );
-  if (fresh.length === 0) return;
+  // Someone who means to kill a companion does not leave before that.
+  if (fresh.length === 0 || mind.plot) return;
 
   const verdict = weighStaying(me, others, draft.time);
   const weighed = { ...mind.weighed, ...Object.fromEntries(fresh.map((concern) => [concern, day])) };

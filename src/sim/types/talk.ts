@@ -88,6 +88,13 @@ export type CompanionHappening =
   | 'brought'
   /** Suspects the player, after someone was killed or went missing. */
   | 'wary'
+  /** Means to kill someone in the group while they sleep, and says or does something that gives it away. */
+  | 'spoke-darkly'
+  | 'sized-up'
+  /** The same, but another companion has noticed and tells the player. */
+  | 'watched'
+  /** Has just killed a companion in their sleep, and the player sees who it was. */
+  | 'killed-sleeper'
   /** Told the player that someone was asking about them. */
   | 'warned';
 

@@ -18,6 +18,7 @@ import {
   type GameState,
   type ItemType,
 } from '../../src/sim/index.ts';
+import { interrupt } from '../../src/sim/actions.ts';
 import { strike } from '../../src/sim/blows.ts';
 import { handOf } from '../../src/sim/sides.ts';
 import { strikeFirst } from '../../src/sim/encounters.ts';
@@ -217,6 +218,20 @@ describe('attacking a companion who is asleep', () => {
     expect(state.encounter).toMatchObject({ other: 1, stage: 'fight' });
     expect(isUp(state, 1)).toBe(true);
     expect(areCompanions(state, 0, 1)).toBe(false);
+  });
+
+  it('does not let the sleep heal any of the harm', () => {
+    const rested = asleep(1, { health: 70 });
+    const start = camp([rested], { items: [] });
+    start.time = 8 * HOUR;
+    const { state, events } = untilStruck(start, () => true);
+    const [harm] = state.encounter?.fight?.harm ?? [];
+    expect(typesOf(events)).toContain('struck');
+    const { maxHealth } = rested;
+    const woken = interrupt(rested, start.time).contestant.health;
+    expect(woken).toBeGreaterThan(rested.health);
+    expect(woken).toBeLessThanOrEqual(maxHealth);
+    expect(npc(state, 1).health).toBe(woken - (harm?.health ?? 0));
   });
 
   it('leads to the usual spoils and records if they die', () => {

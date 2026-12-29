@@ -1,0 +1,32 @@
+/** Placeholder: killing a companion in their sleep, and what the others make of it. */
+export const betrayal = {
+  /** Whether NPCs come to plan it as well. */
+  isOn: true,
+  /** Chance that someone asleep nearby is woken by it. A gunshot or a fight always wakes them. */
+  wakePercent: 25,
+  /** How close someone who wakes up has to be to find the body. */
+  bodyNearSteps: 3,
+  /** How many times over they suspect someone who was there, if that was the only one, one of two, or one of more. */
+  suspicionTimes: [3, 2, 1],
+  /** Whether an NPC plans it. Feelings, goals, ties and hunger count as in `violence.attack`. */
+  plot: {
+    reluctance: -110,
+    /** What the days running out add on each day, for someone ordinary. */
+    byDay: [0, 0, 0, 10, 40, 60, 80],
+    /** For each person fewer than this who is still alive. It moves the calm as well, who hardly feel the days running out. */
+    fewLeft: { below: 40, each: 8 },
+    boldPercent: 35,
+    loyalPercent: -50,
+    generousPercent: -45,
+    honestPercent: -20,
+    values: { family: -5, fairness: -18, 'own-life': 25 },
+  },
+  /** They give it up if they have come to like the other this much more since, in points as above. */
+  softenedBy: 3.5,
+  /** From the plan to the deed at least, and from a hint to the deed. */
+  planHours: 6,
+  warningHours: 1,
+  hints: { most: 3, everyHours: 3 },
+  /** The calm stay afterwards and say nothing. The rest slip away. */
+  staysFromCalm: 55,
+} as const;

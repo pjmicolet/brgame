@@ -20,6 +20,16 @@ export interface Loss {
   suspects: readonly ContestantId[];
 }
 
+export interface Plot {
+  victim: ContestantId;
+  since: Ticks;
+  reasons: readonly Reason[];
+  /** What they had against the victim then, in points. Less than nothing if they liked them. */
+  hostility: number;
+  /** When the player could last notice something, and how often. */
+  hinted: { at: Ticks; times: number } | null;
+}
+
 /** Who an NPC is, and what they remember and intend. Sim internal, and never for the UI. */
 export interface Mind {
   /** What happens to them can shift these a little. See `CONFIG.lives.shifts`. */
@@ -37,6 +47,10 @@ export interface Mind {
   memories: readonly Memory[];
   /** Has decided to leave the group as soon as the others sleep. */
   plan: { type: 'slipped-away' | 'stole-food'; reasons: readonly Reason[] } | null;
+  /** Means to kill a companion in their sleep. */
+  plot?: Plot;
+  /** The last day on which they thought about doing that. */
+  plottedOn?: number;
   /** The last day on which each concern made them think again. */
   weighed: Readonly<Partial<Record<Concern, number>>>;
   /** Their last visit to the hospital. */

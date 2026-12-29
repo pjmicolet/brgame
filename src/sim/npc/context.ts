@@ -111,8 +111,8 @@ export function createContext(view: View, current: Mind, rng: Rng): Context {
     leader: companions.find(({ id }) => id === view.leader),
     sought: soughtBy(view, mind),
     ...needsOf(view, mind, temper, mustLeave),
-    // Someone who means to slip away waits for the others to fall asleep first.
-    isWaiting: mind.plan !== null && companions.length > 0,
+    // Someone who means to slip away, or to kill one of them, waits for the others to fall asleep first.
+    isWaiting: (mind.plan !== null || mind.plot !== undefined) && companions.length > 0,
     // The last one awake keeps watch for a while. Nobody sleeps beside someone they suspect if they can help it.
     isOnWatch:
       companions.some(({ id }) => suspects(mind, id)) ||

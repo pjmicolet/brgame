@@ -150,6 +150,10 @@ export type Situation =
   | 'doubts-the-gun'
   | 'proved-loaded'
   | 'gun-not-loaded'
+  /** Not many people are alive any more. */
+  | 'few-left'
+  /** They do not travel with `about` any more, or `about` is dead. */
+  | 'no-longer-together'
   /** `about` leads them, and went somewhere else. */
   | 'went-with-leader';
 
@@ -239,6 +243,10 @@ export type DecisionKind =
   | 'attacked'
   /** Went along with a companion who turned on another. `with` is the companion, and whom they attacked. */
   | 'sided-with'
+  /** Made up their mind to kill `with`, a companion, in their sleep. `attacked` or `gave-up-plan` follows, or not. */
+  | 'planned-to-kill'
+  /** Will not kill `with` after all. */
+  | 'gave-up-plan'
   /** Suspects a companion of having killed another. `with` is the suspect, and the victim. */
   | 'suspected'
   /** What they did about a fight of a companion: strike at `with`, shield `with`, or stay out of it. */
@@ -297,6 +305,8 @@ export type DecisionKind =
   | 'gave-up-revenge';
 
 export type HappeningKind =
+  /** Let the player, in `with`, see or hear something of their plan to kill a companion. */
+  | 'gave-hint'
   /** Lost track of the group. */
   | 'lost'
   /** Died as part of a group. */

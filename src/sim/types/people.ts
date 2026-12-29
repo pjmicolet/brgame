@@ -17,6 +17,8 @@ export interface Death {
   /** For `killed`: by whom, and with what. Null is bare hands. */
   by?: ContestantId;
   weapon?: ItemType | null;
+  /** Only there if they were killed in their sleep, by a companion. */
+  inSleep?: true;
 }
 
 export type Sex = 'female' | 'male';

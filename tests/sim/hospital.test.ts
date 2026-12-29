@@ -117,14 +117,15 @@ describe('the rest of the island', () => {
     useFormerGun();
     // `simulateGame` for each seed, from the commit before the hospital was added.
     const BEFORE = { 1: '300e175a46f6c151', 2: 'ae970f6fd053e986' };
-    // Food lasted less long and sleep did not heal anyone then, there were no killers, anyone could tell an empty gun, nobody was out for revenge, and being unaware made no difference beyond the free first blow.
-    const { sleep, hunger, npc, revenge, killers, threats, fighting, encounters } = CONFIG;
+    // Food lasted less long and sleep did not heal anyone then, there were no killers, anyone could tell an empty gun, nobody was out for revenge or killed a sleeping companion, and being unaware made no difference beyond the free first blow.
+    const { sleep, hunger, npc, revenge, killers, threats, fighting, encounters, betrayal } = CONFIG;
     const { hoursPerFood } = hunger;
     const [critical, startled] = [fighting.critical, encounters.alarm.startled];
     const [healing, hurtSleepsEarlierHours] = [sleep.healing, npc.hurtSleepsEarlierHours];
     onTestFinished(() => {
       Object.assign(revenge, { isOn: true });
       Object.assign(killers, { isOn: true });
+      Object.assign(betrayal, { isOn: true });
       Object.assign(threats, { hidesEmptyGuns: true });
       Object.assign(fighting, { critical });
       Object.assign(encounters.alarm, { startled });
@@ -134,6 +135,7 @@ describe('the rest of the island', () => {
     });
     Object.assign(revenge, { isOn: false });
     Object.assign(killers, { isOn: false });
+    Object.assign(betrayal, { isOn: false });
     Object.assign(threats, { hidesEmptyGuns: false });
     Object.assign(fighting, { critical: { damagePercent: 100, mostDamagePercent: fighting.mostDamagePercent } });
     Object.assign(encounters.alarm, { startled: -1000 });

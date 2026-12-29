@@ -85,8 +85,8 @@ export const fromHostility = (me: Npc, other: Contestant, now: number): Factor[]
     .map(({ points, reason }) => ({ points: (-points * RULES.feelingPercent) / 100, reason }));
 
 /** Only one can live, which is a reason to attack. */
-export const fromTime = (me: Npc, now: number): Factor => ({
-  points: (RULES.attack.byDay[clockAt(now).day - 1] ?? 0) * nervesOf(me),
+export const fromTime = (me: Npc, now: number, byDay: readonly number[] = RULES.attack.byDay): Factor => ({
+  points: (byDay[clockAt(now).day - 1] ?? 0) * nervesOf(me),
   reason: because('days-running-out'),
 });
 

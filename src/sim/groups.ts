@@ -105,7 +105,7 @@ export function separate(
 
 /**
  * Something happened to `who`, a companion of `others`. If the player is one of them, keep what they
- * can notice of it until it is their turn.
+ * can notice of it until it is their turn. Returns whether there is anything.
  */
 export function tellPlayer(
   draft: DraftState,
@@ -113,16 +113,20 @@ export function tellPlayer(
   happened: Exclude<CompanionHappening, 'gone' | 'warned'> | 'slipped-away',
   others: readonly ContestantId[],
   reason: Reason | null = null,
-): void {
+): boolean {
   const player = draft.contestants[draft.playerId] as Contestant;
-  if (player.mind || !isAlive(player) || !others.includes(player.id)) return;
+  if (player.mind || !isAlive(player) || !others.includes(player.id)) return false;
   // They are telling each other to their face.
-  if (draft.encounter?.other === who) return;
+  if (draft.encounter?.other === who) return false;
   const isNear = distance((draft.contestants[who] as Contestant).position, player.position) <= CONFIG.social.sight;
   const isSeen = isNear && player.activity?.action.type !== 'sleep';
-  const what = isSeen ? (happened === 'slipped-away' ? 'gone' : happened) : UNSEEN[happened];
-  if (what === null) return;
+  // A body beside them is there to see when they wake up.
+  const isKnown = isSeen || (isNear && happened === 'died');
+  const seen = happened === 'slipped-away' ? 'gone' : happened;
+  const what = isKnown ? seen : UNSEEN[happened];
+  if (what === null) return false;
   draft.companionNews = [...draft.companionNews, { who, what, reason: what === 'argued' || what === 'parted' ? reason : null }];
+  return true;
 }
 
 /** What the player finds out later about what they did not see. */
@@ -137,6 +141,10 @@ const UNSEEN = {
   lost: 'lost',
   died: 'lost',
   brought: 'brought',
+  'spoke-darkly': null,
+  'sized-up': null,
+  watched: null,
+  'killed-sleeper': null,
 } as const;
 
 /** Someone in a group died. Those who were there know it at once, unless they slept through it. */

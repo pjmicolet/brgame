@@ -1,13 +1,3 @@
-/** Placeholder: killing a companion in their sleep, and what the others make of it. */
-export const betrayal = {
-  /** Chance that someone asleep nearby is woken by it. A gunshot or a fight always wakes them. */
-  wakePercent: 25,
-  /** How close someone who wakes up has to be to find the body. */
-  bodyNearSteps: 3,
-  /** How many times over they suspect someone who was there, if that was the only one, one of two, or one of more. */
-  suspicionTimes: [3, 2, 1],
-} as const;
-
 /** Placeholder: everything about fighting. Two people take turns, one move each. */
 export const fighting = {
   /** What a gun or crossbow is loaded with, and the most it holds. Nothing more can be found for the crossbow. */

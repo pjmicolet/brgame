@@ -29,6 +29,7 @@ import {
 } from './staging.ts';
 import { campWithCompanions, outliveAllBut } from './staging-companions.ts';
 import { standAmongGraves } from './staging-graves.ts';
+import { campWithPlotter } from './staging-plotters.ts';
 import { arm, faceDoubter, faceWithWeapon } from './staging-threats.ts';
 import { enterAmongVisitors } from './staging-visitors.ts';
 import { insistenceWith, mannerOf } from './facts.ts';
@@ -578,6 +579,18 @@ const ALL = {
     hours: RULES.asleepHours,
     set: (draft, rng) => campWithCompanions(draft, rng, 2),
     needs: 8,
+  },
+  'companion-plans-it': {
+    label: 'A companion plans it',
+    hours: RULES.plotter.eveningHours,
+    set: (draft, rng) => campWithPlotter(draft, rng, RULES.plotter.plansAgo, 0),
+    needs: 2,
+  },
+  'companion-strikes': {
+    label: 'Sleep, and be attacked',
+    hours: RULES.asleepHours,
+    set: (draft, rng) => campWithPlotter(draft, rng, RULES.plotter.struckPlansAgo, RULES.plotter.struckHintAgo),
+    needs: 2,
   },
   'companion-last': {
     label: 'The last one, asleep',

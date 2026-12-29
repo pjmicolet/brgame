@@ -82,6 +82,8 @@ const VALUES: { readonly [K in keyof Facts]: readonly Facts[K][] } = {
   youKilled: ['nobody', 'attackers', 'others'],
   content: [true, false],
   leaving: [true, false],
+  plotting: ['no', 'you', 'other'],
+  hinted: [true, false],
   wary: [true, false],
   about: ['none', 'food', 'unequal', 'days', 'slow', 'threats', 'someone', 'other'],
 };

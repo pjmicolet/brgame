@@ -122,6 +122,10 @@ export interface Facts extends Readonly<Record<Trait, Level>> {
   /** For companions: they are happy enough to stay, or mean to leave without telling. */
   content: boolean;
   leaving: boolean;
+  /** They mean to kill the player, or another companion, in their sleep. */
+  plotting: 'no' | 'you' | 'other';
+  /** The player could have noticed something of that. */
+  hinted: boolean;
   /** They suspect the player of having killed a companion. */
   wary: boolean;
   /** For an argument: what it is about. `food`: nobody has any. `unequal`: someone else has more. For leaving: `someone` they want to be with. */

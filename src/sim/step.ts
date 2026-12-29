@@ -3,7 +3,7 @@ import { arrive, closeIn, isAfterSomeone, keepUp } from './chase.ts';
 import { clockAt, startOfDay } from './clock.ts';
 import { hasDeparted, isAlive, isExhausted, nextHungerLoss } from './condition.ts';
 import { updateContacts } from './contacts.ts';
-import { attackCompanion, finishWatching, respond, say, strikeFirst, talkToCompanion } from './encounters.ts';
+import { attackCompanion, carryOutPlot, finishWatching, respond, say, strikeFirst, talkToCompanion } from './encounters.ts';
 import { tellCompanionNews } from './companions.ts';
 import { dropGoal, followGoals } from './goals.ts';
 import { takeMatesAlong } from './getaway.ts';
@@ -12,6 +12,7 @@ import { noticeLargePlaces } from './knowledge.ts';
 import { record } from './groups.ts';
 import { recordHiding } from './lives.ts';
 import { recordVisit } from './visits.ts';
+import { considerPlot } from './plotting.ts';
 import { breakDawn, endIfDecided, killIfInZone, starve, wakeEndangered } from './run.ts';
 import { nextLook, planLooks, takeLooks } from './looks.ts';
 import { showing } from './noticing.ts';
@@ -76,7 +77,8 @@ export function playNpcs(state: GameState): { state: GameState; events: GameEven
   for (let id = nextActor(draft); id !== null; id = nextActor(draft)) {
     if (!draft.contestants[id]?.mind) break;
     considerOthers(draft, id);
-    const struck = strikeFirst(draft, id);
+    considerPlot(draft, id);
+    const struck = strikeFirst(draft, id) ?? carryOutPlot(draft, id);
     if (struck) {
       events.push(...struck, ...endIfDecided(draft, struck));
       advanceClock(draft, events);

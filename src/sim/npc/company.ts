@@ -11,13 +11,14 @@ import { letterTowards } from './tiles.ts';
 import { lookAround, rejoin, walk, walkTo, wayTo } from './travel.ts';
 import { isAsleep, type Companion } from './view.ts';
 
-/** Someone who means to rob their companions goes up to one with food once they are all asleep. */
+/** Someone who means to kill a companion, or to rob one with food, goes up to them once they are all asleep. */
 export function sneakUp(ctx: Context): Decision | null {
   const { companions } = ctx.view;
-  if (ctx.mind.plan?.type !== 'stole-food' || !companions.every(isAsleep)) return null;
+  const { plan, plot } = ctx.mind;
+  if ((plan?.type !== 'stole-food' && !plot) || !companions.every(isAsleep)) return null;
   const reach = lookAround(ctx, ctx.foodSteps);
-  const victim = companions.filter(({ hasFood }) => hasFood);
-  const isAtThem = (tile: Position) => victim.some(({ position }) => distance(position, tile) === 0);
+  const victims = companions.filter(({ id, hasFood }) => (plot ? id === plot.victim : hasFood));
+  const isAtThem = (tile: Position) => victims.some(({ position }) => distance(position, tile) === 0);
   return walkTo(ctx, reach, nearest(reach, isAtThem));
 }
 

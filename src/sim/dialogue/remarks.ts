@@ -56,6 +56,26 @@ export const HAPPENINGS = {
     { if: { manner: 'hard' }, text: '{Who} looks at you, then at your hands. "You were here."' },
     { text: '{Who} looks at you. "You were here. You must have heard something."' },
   ],
+  // These four are only used for someone who really has a plan to kill in the group, or has just done it.
+  'spoke-darkly': [
+    { if: { manner: 'frightened' }, text: '{Who} does not look at you. "Only one of us can live. I wish I could stop thinking it."' },
+    { if: { manner: 'friendly' }, text: '{Who} smiles, but not for long. "It\'s a shame. That only one can live, I mean."' },
+    { if: { manner: 'hard' }, text: '"Only one goes home," says {who}. "Sooner or later, someone here has to act on that."' },
+    { if: { manner: 'grieving' }, text: '"In the end there is one left," says {who}. "However kind we are until then."' },
+    { text: '"Only one of us will live," says {who}. "We both know it."' },
+  ],
+  'sized-up': [
+    { if: { night: true, youArmed: true }, text: '{Who} looks at your weapon. "Do you keep that beside you when you sleep?"' },
+    { if: { youArmed: true }, text: '{Who} keeps looking at your weapon, and looks away when you notice.' },
+    { if: { night: true }, text: '"You look tired," says {who}. "Go to sleep. I\'ll stay up."' },
+    { if: { manner: 'hard' }, text: '"Who keeps watch tonight?" asks {who}. "Nobody? Good to know."' },
+    { text: '{Who} asks who will keep watch tonight, and how deeply everyone sleeps.' },
+  ],
+  watched: [
+    { if: { night: true }, text: 'Someone in your group whispers to you. "{Who} isn\'t sleeping. Just sits there and looks at us."' },
+    { text: 'Someone in your group takes you aside. "I don\'t like how {who} looks at us. Be careful tonight."' },
+  ],
+  'killed-sleeper': [{ text: 'It was {who}. You saw it. They were asleep.' }],
   brought: [{ text: 'Someone your companion knows has found you. {Who} is coming along.' }],
 } as const satisfies Record<string, readonly Says[]>;
 

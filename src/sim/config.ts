@@ -1,3 +1,4 @@
+import { betrayal } from './config/betrayal.ts';
 import { actions, contestant, forage, hunger, injury, medicine, perception, rest, sleep } from './config/body.ts';
 import { contact, encounters, goals } from './config/encounters.ts';
 import { killers } from './config/killers.ts';
@@ -6,7 +7,7 @@ import { cast, character, lives, memories } from './config/people.ts';
 import { revenge } from './config/revenge.ts';
 import { replay, scenarios } from './config/tools.ts';
 import { threats } from './config/threats.ts';
-import { betrayal, fighting, violence } from './config/violence.ts';
+import { fighting, violence } from './config/violence.ts';
 import { graves, hospital, items, locations, map, run, scan, sites, start, time, zones } from './config/world.ts';
 
 /** Every tunable number in the sim. Values marked "placeholder" are not in doc/design.md. */
@@ -35,7 +36,7 @@ export const CONFIG = {
   encounters, // encounters.ts: encounters of the player, and conversations
   goals, // encounters.ts: what the player takes on for others
   fighting, // violence.ts: the rules of a fight
-  betrayal, // violence.ts: killing a sleeping companion, and being suspected of it
+  betrayal, // betrayal.ts: planning to kill a sleeping companion, doing it, and being suspected of it
   violence, // violence.ts: how NPCs decide to attack, stop or accept a truce
   character, // people.ts: traits, first impressions and goals of NPCs
   memories, // people.ts: what memories do to feelings and hope, and how they fade

@@ -13,6 +13,7 @@ import type { Move } from './moves.ts';
 import type { DraftState, EncounterAction, GameEvent } from './types.ts';
 
 export { attackCompanion, strikeFirst } from './encounters/betrayal.ts';
+export { carryOutPlot } from './encounters/night-killing.ts';
 export { isInteractive } from './encounters/basics.ts';
 export { attackPlayer, end, fightBetween, meetPlayer } from './encounters/course.ts';
 export { finishWatching } from './encounters/facing.ts';

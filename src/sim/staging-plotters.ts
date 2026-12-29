@@ -1,0 +1,40 @@
+import { hoursToTicks } from './clock.ts';
+import { CONFIG } from './config.ts';
+import { npcOf, type Npc } from './factors.ts';
+import { companionsOf, tellPlayer, updateMind } from './groups.ts';
+import { createItem } from './items.ts';
+import { hostilityTo, weighPlot } from './plotting.ts';
+import type { Rng } from './rng.ts';
+import { campWithCompanions } from './staging-companions.ts';
+import { change, giveCharacter, playerIn } from './staging.ts';
+import type { Contestant, DraftState } from './types.ts';
+
+const RULES = CONFIG.scenarios.plotter;
+
+/** Has every reason to do it, so that it does not take until the last days. */
+const PLOTTER = {
+  traits: { loyal: 5, generous: 5, bold: 100, calm: 70, trusting: 20, honest: 5 },
+  value: 'own-life',
+  goal: { kind: 'survive', target: null },
+} as const;
+
+/** Put the player outdoors with food and a knife, beside a hungry companion with a bat who planned to kill them some hours ago. */
+export function campWithPlotter(draft: DraftState, rng: Rng, plannedHoursAgo: number, hintedHoursAgo: number): DraftState {
+  const { playerId, time } = draft;
+  campWithCompanions(draft, rng, 1);
+  const { id } = companionsOf(draft, playerId)[0] as Contestant;
+  giveCharacter(draft, id, PLOTTER);
+  change(draft, id, { activity: null, fatigue: 0, items: [createItem('bat')], ties: [], nourishedUntil: time });
+  change(draft, playerId, { ties: playerIn(draft).ties.filter((tie) => tie.with !== id), items: [...playerIn(draft).items, createItem('bread')] });
+  updateMind(draft, id, (mind) => ({ ...mind, memories: [], feelings: [{ toward: playerId, ...RULES.feels }] }));
+
+  const me = npcOf(draft, id) as Npc;
+  const player = playerIn(draft);
+  const { isYes, reasons } = weighPlot(draft, me, player);
+  if (!isYes) throw new Error(`Seed ${draft.seed}: the companion would not plan it`);
+  const hinted = { at: time - hoursToTicks(hintedHoursAgo), times: CONFIG.betrayal.hints.most };
+  const plot = { victim: playerId, since: time - hoursToTicks(plannedHoursAgo), reasons, hostility: hostilityTo(me, player, time), hinted };
+  updateMind(draft, id, (mind) => ({ ...mind, plot }));
+  if (hintedHoursAgo === 0) tellPlayer(draft, id, 'spoke-darkly', [playerId]);
+  return draft;
+}

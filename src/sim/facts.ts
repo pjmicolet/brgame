@@ -306,6 +306,8 @@ export function factsOf(state: GameState, id: ContestantId, talk: Talk | null, r
     youKilled: killsOf(state),
     content: !isCompanion || weighStaying(me, companionsOf(state, id), time).isYes,
     leaving: mind.plan !== null,
+    plotting: !mind.plot ? 'no' : mind.plot.victim === playerId ? 'you' : 'other',
+    hinted: (mind.plot?.hinted ?? null) !== null,
     wary: suspects(mind, playerId),
     about: aboutOf(reason),
   };

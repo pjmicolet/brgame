@@ -34,6 +34,8 @@ export const scenarios = {
   /** How far off that person is, in steps. If they are far, it is also further than `revenge.nearQuadrants`. */
   huntedFar: { min: 33, max: 80 },
   huntedNear: { min: 10, max: 24 },
+  /** A companion who means to kill the player: what they feel, and how long ago they planned it and gave a hint. */
+  plotter: { feels: { affection: -60, trust: -60, fear: 0 }, eveningHours: 11, plansAgo: 3, struckPlansAgo: 9, struckHintAgo: 2 },
   /** Short of joining a stranger by this much at most, someone will after a good conversation. */
   nearlyJoins: -12,
   /** Tries to get two people to notice each other in the way that was asked for. */
