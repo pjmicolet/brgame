@@ -49,8 +49,12 @@ export class Sketch implements Sprite {
   }
 
   shape(corners: readonly Corner[], colour: ColourName | null): void {
-    for (let y = 0; y < this.height; y++) {
-      for (let x = 0; x < this.width; x++) if (isWithin(corners, x, y)) this.dot(x, y, colour);
+    const reach = (values: number[], size: number) =>
+      [Math.max(0, Math.floor(Math.min(...values))), Math.min(size - 1, Math.ceil(Math.max(...values)))] as const;
+    const [left, right] = reach(corners.map(([x]) => x), this.width);
+    const [top, bottom] = reach(corners.map(([, y]) => y), this.height);
+    for (let y = top; y <= bottom; y++) {
+      for (let x = left; x <= right; x++) if (isWithin(corners, x, y)) this.dot(x, y, colour);
     }
   }
 
