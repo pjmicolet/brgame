@@ -19,8 +19,6 @@ import { accept, deepFreeze, playerOf, roundTrip } from './helpers.ts';
 const BUILD = { commit: 'abc1234', isDirty: false };
 const REST: Action = { type: 'rest' };
 const SCAN: Action = { type: 'scan' };
-/** A run in which the player lives for days. */
-const REPLAYED_SEED = 32;
 /** Unlike the other two, this always leaves its mark on the state. */
 const EAT: Action = { type: 'eat' };
 
@@ -44,6 +42,16 @@ function record(...actions: Action[]): Replay {
     replay = recordAction(replay, action, state);
   }
   return deepFreeze(replay);
+}
+
+/** The first run in which the player lasts for days and there is a group fight, so that it covers most of what can happen. */
+function longRun(): ReturnType<typeof playThrough> {
+  for (let seed = 0; seed < 40; seed++) {
+    const run = playThrough(seed, CONFIG.cast.size);
+    const isLong = run.state.time > 5 * 24 * 3600 && run.replay.actions.length > 200;
+    if (isLong && run.state.fights.some(({ sides }) => sides)) return run;
+  }
+  throw new Error('No run is long enough');
 }
 
 function parsed(value: unknown): Replay {
@@ -94,12 +102,8 @@ suite('fingerprint', () => {
 });
 
 suite('playing a replay', () => {
-  it('ends a whole run with the full cast in the same state', { timeout: 30_000 }, () => {
-    const { replay, state } = playThrough(REPLAYED_SEED, CONFIG.cast.size);
-    // The player lasted for days, so the recording covers most of what can happen.
-    expect(state.time).toBeGreaterThan(5 * 24 * 3600);
-    expect(replay.actions.length).toBeGreaterThan(200);
-    expect(state.fights.some(({ sides }) => sides)).toBe(true);
+  it('ends a whole run with the full cast in the same state', { timeout: 90_000 }, () => {
+    const { replay, state } = longRun();
     const playback = playReplay(parsed(replay));
     expect(playback.divergence).toBeNull();
     expect(playback.lastGood).toBe(replay.actions.length);

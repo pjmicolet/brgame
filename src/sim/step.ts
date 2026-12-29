@@ -29,7 +29,7 @@ import type {
 } from './types.ts';
 
 const CHANGES_PLACE: ReadonlySet<Action['type']> = new Set([
-  'move', 'enter', 'go', 'leave', 'step', 'slip-away', 'flee',
+  'move', 'enter', 'go', 'leave', 'step', 'slip-away', 'sneak-past', 'flee',
 ]);
 
 /** Who acts next. Ties go to the lowest id. Null once the run is over or nobody can act. */

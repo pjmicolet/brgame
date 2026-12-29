@@ -1,4 +1,5 @@
 import { wake } from './actions.ts';
+import { recordReaction, runFrom, weighReaction } from './alarm.ts';
 import { firstImpression } from './character.ts';
 import { clockAt, hoursToTicks, startOfDay } from './clock.ts';
 import { isStarving } from './condition.ts';
@@ -266,7 +267,8 @@ export function meet(
   }
   for (const id of noticedBy) {
     const other = pair[0] === id ? pair[1] : pair[0];
-    if (approach(draft, id, other)) break;
+    const events = approach(draft, id, other, fight);
+    if (events) return events;
   }
   return [];
 }
@@ -306,20 +308,20 @@ export function impress(draft: DraftState, id: ContestantId, other: ContestantId
 }
 
 /**
- * Someone thinks about joining a person they noticed, and if they like the idea, speaks up. True
- * if they did, whatever came of it.
+ * Someone thinks about joining a person they noticed, and if they like the idea, speaks up. Null
+ * if they did not, and otherwise what came of it, as for `meet`.
  */
-function approach(draft: DraftState, id: ContestantId, otherId: ContestantId): boolean {
+function approach(draft: DraftState, id: ContestantId, otherId: ContestantId, fight: Fights): GameEvent[] | null {
   let me = npcOf(draft, id);
   const other = npcOf(draft, otherId);
-  if (!me || !other) return false;
+  if (!me || !other) return null;
   const kin = kinAmong(draft, id, otherId);
   if (kin && !areKin(me, otherId)) {
     // Whoever has a partner or relative among the others is the one to speak to them.
     impress(draft, ...kin);
-    return approach(draft, ...kin);
+    return approach(draft, ...kin, fight);
   }
-  if (isAsleep(other) && !isFondOf(me.mind, otherId, draft.time)) return false;
+  if (isAsleep(other) && !isFondOf(me.mind, otherId, draft.time)) return null;
   helpOut(draft, id, otherId);
   helpOut(draft, otherId, id);
 
@@ -329,14 +331,14 @@ function approach(draft: DraftState, id: ContestantId, otherId: ContestantId): b
   const isForKin = areKin(me, otherId);
   // Nobody but partners and family joins the player's group without a word to the player.
   const isPlayers = [...mine, ...theirs].some((member) => draft.contestants[member]?.mind === null);
-  if (isPlayers && !isForKin) return false;
-  if (isForKin ? wereTurnedAway(draft, id, [otherId]) : mine.some((member) => wereTurnedAway(draft, member, theirs))) return false;
+  if (isPlayers && !isForKin) return null;
+  if (isForKin ? wereTurnedAway(draft, id, [otherId]) : mine.some((member) => wereTurnedAway(draft, member, theirs))) return null;
   const weigh = (who: Npc, others: readonly ContestantId[]) =>
     weighJoining(who, others.map((member) => draft.contestants[member] as Contestant), draft.time);
   let wish = weigh(me, theirs);
   if (!wish.isYes) {
     keepAway(draft, id, otherId, wish.reasons);
-    return false;
+    return null;
   }
   const isLeavingForThem = me.mind.goal.kind === 'protect' && me.mind.goal.target === otherId;
   if (mine.length + theirs.length > RULES.maxGroup) {
@@ -347,19 +349,23 @@ function approach(draft: DraftState, id: ContestantId, otherId: ContestantId): b
       if (mine.length === RULES.maxGroup) mine = [id];
       theirs = [otherId];
       wish = weigh(me, theirs);
-      if (!wish.isYes) return false;
+      if (!wish.isYes) return null;
     } else {
-      return false;
+      return null;
     }
   }
 
-  if (isAsleep(other)) draft.contestants[otherId] = wake(draft.contestants[otherId] as Contestant, draft.time).contestant;
+  const isUnaware = draft.meetings.some(({ between, aware }) => between.includes(id) && between.includes(otherId) && !aware.includes(otherId));
+  const wasAsleep = isAsleep(other);
+  if (wasAsleep) draft.contestants[otherId] = wake(draft.contestants[otherId] as Contestant, draft.time).contestant;
   draft.meetings = draft.meetings.map((meeting) =>
     meeting.between.includes(id) && meeting.between.includes(otherId)
       ? { ...meeting, aware: meeting.between }
       : meeting,
   );
   impress(draft, otherId, id);
+  const alarmed = isUnaware ? startle(draft, id, otherId, wasAsleep, fight) : null;
+  if (alarmed) return alarmed;
 
   /** Members with a partner or relative on the other side. They decide for their side. */
   const kinOf = (side: readonly ContestantId[], others: readonly ContestantId[]) =>
@@ -386,7 +392,7 @@ function approach(draft: DraftState, id: ContestantId, otherId: ContestantId): b
       if (theirs.includes(member)) {
         undergo(draft, id, 'turned-away', member);
       }
-      return true;
+      return [];
     }
     reasons.set(member, verdict.reasons);
   }
@@ -397,7 +403,23 @@ function approach(draft: DraftState, id: ContestantId, otherId: ContestantId): b
   for (const [side, others] of [[mine, theirs], [theirs, mine]] as const) {
     for (const newcomer of others) tellPlayer(draft, newcomer, 'brought', side);
   }
-  return true;
+  return [];
+}
+
+/** An NPC has spoken to another who had not noticed them. Null if that one is calm about it. */
+function startle(draft: DraftState, id: ContestantId, otherId: ContestantId, wasAsleep: boolean, fight: Fights): GameEvent[] | null {
+  const by = draft.contestants[id] as Contestant;
+  const isWithKin = kinAmong(draft, otherId, id) !== null;
+  const reaction = weighReaction(npcOf(draft, otherId) as Npc, { by, how: 'startled', wasAsleep, isWithKin }, draft.time);
+  if (reaction.reaction === 'calms-down') return null;
+  recordReaction(draft, otherId, id, reaction);
+  if (reaction.reaction === 'runs') runFrom(draft, otherId, id);
+  if (reaction.reaction !== 'raises-weapon') return [];
+  // The other has come to talk, and backs away unless it comes to blows.
+  const verdict = weighAttacking(draft, npcOf(draft, otherId) as Npc, by);
+  if (!verdict.isYes) return [];
+  record(draft, otherId, 'attacked', [id], verdict.reasons);
+  return fight(draft, otherId, id, false);
 }
 
 /** Make one group of two parties, none of whose members is in another. Each has their reasons. */

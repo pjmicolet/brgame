@@ -22,7 +22,7 @@ export function seeThemRun(draft: DraftState, id: ContestantId): GameEvent[] {
 export function runDown(draft: DraftState, id: ContestantId): GameEvent[] {
   const events = begin(draft, id, 'you-caught-up');
   record(draft, draft.playerId, 'attacked', [id]);
-  const fight = startFight(draft, draft.playerId, id, true);
+  const fight = startFight(draft, draft.playerId, id, true, true);
   change(draft, { ...IN_FIGHT, stage: 'fight', fight });
   return [...events, ...opening(draft, id, fight)];
 }

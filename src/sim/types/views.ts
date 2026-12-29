@@ -1,5 +1,5 @@
 import type { BuildingPlan, GridSpot, GridStance, PlanLink } from './building.ts';
-import type { EncounterStage } from './encounters.ts';
+import type { Encounter, EncounterStage } from './encounters.ts';
 import type { Name, Sex } from './people.ts';
 import type { ContestantId, Item, ItemType, LootState, ThingKind } from './world.ts';
 
@@ -82,6 +82,10 @@ export interface EncounterView extends Appearance {
   /** Null as for `condition`. */
   weapon: ItemType | 'none' | null;
   doing: 'walking' | 'searching' | 'resting' | 'eating' | 'sleeping' | 'facing-you' | 'running-away' | 'dead';
+  /** Why they have not noticed the player. Null once they have. */
+  attention: 'turned-away' | 'busy' | 'asleep' | null;
+  /** How they still are after the player startled them. */
+  startled?: NonNullable<Encounter['startled']>;
   /** The room they are running into. Only there in the `chase` stage. */
   runsTo?: number;
   /** They have told the player to their face what they hold against them. */

@@ -50,10 +50,11 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `encounters.ts`: only `respond`, with one line for each choice, and what other files may use. The rest is in `encounters/`:
   - `basics`: what all of them share. `beginning`: putting someone in front of the player, and their first words.
   - `course`: meeting someone, being attacked, the fight going on, spoils and the end. These lead to one another, so they are together.
-  - `facing`: watching, hiding, approaching, getting away. `fighting`: the player attacks or takes a turn. `pursuit`: chases in large places.
+  - `facing`: watching, hiding, getting away, sneaking past. `startling`: speaking to someone unaware. `fighting`: the player attacks or takes a turn. `pursuit`: chases in large places.
   - `talk`: how a conversation starts and ends. `lines`: what a line does and where it leads. `answers`: names and what they have seen. `sharing`: food and weapons.
 - `encounter-view.ts`: what the player sees of an encounter and can choose.
 - `contacts.ts`: who is near and noticed. `looks.ts`: when people in a large place look up and may notice the player. `noticing.ts`: who can see whom. `sightings.ts`: when someone was last seen.
+- `alarm.ts`: how someone reacts who is spoken to while unaware. `sneaking.ts`: whether and where to the player can sneak past.
 - `getaway.ts`: getting away, and things that take time. `chase.ts`: running from room to room.
 - `companions.ts`: companions as the player knows them.
 

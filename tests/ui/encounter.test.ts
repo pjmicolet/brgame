@@ -200,7 +200,7 @@ describe('encounters on screen', () => {
       const at = pages.findIndex(({ isAttack }) => isAttack);
       expect(pages[at]).toMatchObject({ screen: 'fight', figure: 'there', damage: 0 });
       expect(pages[at]?.lines.map(({ text }) => text).join(' ')).toMatch(new RegExp(`attacks ${whom} ${how}!`));
-      expect(pages[at + 1]?.lines.map(({ text }) => text).join(' ')).toMatch(new RegExp(`attacks ${isPlayer ? '' : `${whom} `}with .* misses|(hits|grazes) ${whom}`));
+      expect(pages[at + 1]?.lines.map(({ text }) => text).join(' ')).toMatch(new RegExp(`attacks ${isPlayer ? '' : `${whom} `}with .* misses|(hits|grazes|misses) ${whom}`));
     }
   });
 
@@ -239,7 +239,7 @@ describe('encounters on screen', () => {
 describe('what the player can make out', () => {
   const view: EncounterView = {
     stage: 'spotted', otherId: 1, sex: 'female', apparentAge: 30, name: null, hasMet: false, condition: null, weapon: null,
-    doing: 'walking', hasAccused: false, accusation: null, warnedOf: [], companions: [], direction: 'north', distance: 2, fight: null, spoils: [],
+    doing: 'walking', attention: 'turned-away', hasAccused: false, accusation: null, warnedOf: [], companions: [], direction: 'north', distance: 2, fight: null, spoils: [],
   };
   const read = (changes: Partial<EncounterView>) => listLooks({ ...view, ...changes }).map(({ text }) => text).join(', ');
 

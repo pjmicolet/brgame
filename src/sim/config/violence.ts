@@ -30,6 +30,8 @@ export const fighting = {
   hitOdds: { least: 10, most: 95 },
   /** No blow costs more than this share of full health, so nobody healthy dies of one. */
   mostDamagePercent: 55,
+  /** A blow at someone unaware does this much of the usual damage, under a limit of its own. */
+  critical: { damagePercent: 175, mostDamagePercent: 59 },
   /** From how much of full health lost a blow looks solid or heavy. */
   solidFromPercent: 12,
   heavyFromPercent: 25,

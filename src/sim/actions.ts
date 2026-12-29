@@ -123,6 +123,7 @@ const ENCOUNTER_ACTIONS: Readonly<Record<EncounterAction['type'], true>> = {
   watch: true,
   hide: true,
   'slip-away': true,
+  'sneak-past': true,
   approach: true,
   flee: true,
   chase: true,
@@ -196,6 +197,8 @@ export function baseCost(action: Action): Ticks {
       return hoursToTicks(hideMinutes / 60);
     case 'chase':
       return hoursToTicks(moveMinutes / 60);
+    case 'sneak-past':
+      return (getAwaySteps * hoursToTicks(1)) / walkTilesPerHour;
     case 'slip-away':
     case 'flee':
       if (typeof action.room === 'number') return hoursToTicks(moveMinutes / 60);
@@ -223,6 +226,7 @@ export function completeAction(
       const from = contestant.position;
       const to = neighbour(from, action.direction) ?? from;
       update({ position: to, fatigue });
+      if (contestantId === draft.playerId) draft.heading = { direction: action.direction, time: draft.time };
       return [{ type: 'moved', contestantId, from, to }];
     }
     case 'enter': {
@@ -294,9 +298,10 @@ export function completeAction(
       update({ fatigue, health: contestant.health + effect.healed });
       return [{ type: 'slept', contestantId, ...effect }];
     }
+    case 'sneak-past':
     case 'slip-away':
     case 'flee': {
-      const { room } = action;
+      const room = action.type === 'sneak-past' ? undefined : action.room;
       if (typeof room === 'number') {
         update({ location: intoRoom(draft, contestant, room), fatigue });
         return [{ type: 'changed-room', contestantId, room }];

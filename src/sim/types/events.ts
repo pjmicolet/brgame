@@ -1,5 +1,5 @@
 import type { Action } from './actions.ts';
-import type { Question } from './encounters.ts';
+import type { Question, Startled } from './encounters.ts';
 import type { GoalStatus } from './goals.ts';
 import type { DeathCause, Name } from './people.ts';
 import type { GameState, Outcome } from './state.ts';
@@ -151,6 +151,8 @@ export type EncounterEvent = { otherId: ContestantId } & (
   | { type: 'encounter'; how: EncounterStart; asksForFood: boolean; text?: string; warning?: number; isUnseen?: true }
   /** The player got a better look, without being noticed. */
   | { type: 'watched' }
+  /** What someone who was unaware made of the player speaking to them. After `runs` comes the end, or a `ran-off`. */
+  | { type: 'startled'; reaction: Startled }
   | { type: 'agreed-to-talk' }
   /** They would rather not, and leave. `text` is what they say, and is not there if they say nothing. */
   | { type: 'would-not-talk'; text?: string }
@@ -185,6 +187,8 @@ export type EncounterEvent = { otherId: ContestantId } & (
       damage: number | null;
       /** That was the last shot. */
       isEmpty: boolean;
+      /** It hit someone who was unaware, and was much harder for it. */
+      isCritical?: true;
       /** Only there if whoever was hit stepped in the way: whom the blow was meant for. */
       meantFor?: ContestantId;
     }
@@ -217,7 +221,8 @@ export type Deeds =
       weapon: ItemType | null;
       result: 'missed' | 'light' | 'solid' | 'heavy';
       isEmpty: boolean;
-      /** As in `struck`. */
+      /** This and the next as in `struck`. */
+      isCritical?: true;
       meantFor?: ContestantId;
     }
   | { deed: 'killed'; target: ContestantId; weapon: ItemType | null }
@@ -245,6 +250,8 @@ export type EncounterStart =
   /** They walked up to the player, who had not noticed them. */
   | 'they-approached'
   | 'you-approached'
+  /** The player spoke to them from where they stood. */
+  | 'you-called-out'
   /** They noticed the player, who was trying to stay unseen. */
   | 'they-noticed-you'
   /** The player ran after them and has got hold of them. A `fight-started` follows, and the player has the first move. */
@@ -254,6 +261,8 @@ export type EncounterEnd =
   /** The player hid, and was not found. */
   | 'hidden'
   | 'slipped-away'
+  /** The player went on past them unseen. In a large place, that is up to them now. */
+  | 'sneaked-past'
   /** The player turned and went. */
   | 'left'
   /** They moved on while the player was watching. */

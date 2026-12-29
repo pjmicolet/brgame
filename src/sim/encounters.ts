@@ -2,9 +2,10 @@ import { assert } from './assert.ts';
 import { ask } from './encounters/answers.ts';
 import { encounterIn } from './encounters/basics.ts';
 import { takeFromBody } from './encounters/course.ts';
-import { comeFaceToFace, flee, hide, letGo, slipAway } from './encounters/facing.ts';
+import { flee, hide, letGo, slipAway, sneakPast } from './encounters/facing.ts';
 import { attack, fightOn } from './encounters/fighting.ts';
 import { giveFood } from './encounters/sharing.ts';
+import { speakTo } from './encounters/startling.ts';
 import { startTalking, walkAway } from './encounters/talk.ts';
 import { giveChase, startActivity } from './getaway.ts';
 import type { Move } from './moves.ts';
@@ -35,8 +36,10 @@ export function respond(draft: DraftState, action: EncounterAction): GameEvent[]
       return hide(draft, action);
     case 'slip-away':
       return slipAway(draft);
+    case 'sneak-past':
+      return sneakPast(draft);
     case 'approach':
-      return comeFaceToFace(draft, 'you-approached');
+      return speakTo(draft, 'you-approached');
     case 'attack':
       return attack(draft);
     case 'flee':
@@ -47,7 +50,7 @@ export function respond(draft: DraftState, action: EncounterAction): GameEvent[]
     case 'let-go':
       return letGo(draft);
     case 'talk':
-      return startTalking(draft);
+      return stage === 'spotted' ? speakTo(draft, 'you-called-out') : startTalking(draft);
     case 'ask-name':
     case 'ask-seen':
     case 'ask-food':

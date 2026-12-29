@@ -2,6 +2,7 @@ import { actionCost, interrupt } from './actions.ts';
 import { required } from './assert.ts';
 import { hoursToTicks } from './clock.ts';
 import { hasDeparted, isAlive } from './condition.ts';
+import { DIRECTIONS, nextTile } from './directions.ts';
 import { CONFIG } from './config.ts';
 import { askToJoin, newTalk, rememberTalk } from './conversation.ts';
 import { updateContacts } from './contacts.ts';
@@ -32,6 +33,7 @@ import type {
   BuildingRoomKind,
   Contestant,
   ContestantId,
+  Direction,
   DraftState,
   GameState,
   HospitalRoomKind,
@@ -251,6 +253,7 @@ export function meetStranger(draft: DraftState, rng: Rng, meeting: Meeting): Dra
   }
   const { staged, id } = castStranger(draft, rng, meeting);
   const arriving = meeting.strangerDoes ? playerId : id;
+  if (arriving === playerId && !meeting.room) staged.heading = { direction: directionTo(staged, id), time: staged.time };
   for (let i = 0; i < RULES.attempts; i++) {
     const attempt = copyState(staged);
     attempt.rng = deriveRng(draft.seed, RNG_STREAM.scenarios, 1, i);
@@ -260,6 +263,16 @@ export function meetStranger(draft: DraftState, rng: Rng, meeting: Meeting): Dra
     if (encounter?.other === id && sightings.length === 0 && meeting.isRight(attempt)) return attempt;
   }
   throw new Error(`Seed ${draft.seed}: the player and contestant ${id} never met as they should`);
+}
+
+/** The way the player walks who comes up to someone on the next tile. */
+function directionTo(state: GameState, id: ContestantId): Direction {
+  const { x, y } = (state.contestants[id] as Contestant).position;
+  const isThere = (direction: Direction) => {
+    const next = nextTile(playerIn(state).position, direction);
+    return next.x === x && next.y === y;
+  };
+  return required(DIRECTIONS.find(isThere), `Contestant ${id} is not beside the player`);
 }
 
 /** In a large place, people would otherwise take a while to look up. */

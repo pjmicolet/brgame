@@ -34,7 +34,7 @@ describe('noticing someone', () => {
     const { state, events } = arrive(scene([person(1, STILL)]), 0, noticed(0));
     expect(events).toMatchObject([{ type: 'contact' }, { type: 'encounter', otherId: 1, how: 'you-noticed' }]);
     expect(encounterChoices(state)).toEqual([
-      { type: 'watch' }, { type: 'hide' }, { type: 'slip-away' }, { type: 'approach' }, { type: 'attack' },
+      { type: 'watch' }, { type: 'hide' }, { type: 'slip-away' }, { type: 'approach' }, { type: 'talk' }, { type: 'attack' },
     ]);
     for (const action of [{ type: 'rest' }, { type: 'move', direction: 'north' }] as const) {
       expect(step(state, action)).toEqual({ ok: false, state, reason: 'in-encounter' });
@@ -315,7 +315,7 @@ describe('what the player can make out', () => {
     draft.encounter = { other: 1, stage: 'face-off', isWatched: false, cameToTalk: false, asked: [], fight: null };
     expect(encounterView(draft)).toEqual({
       stage: 'face-off', otherId: 1, sex: 'male', apparentAge: 30, name: null, hasMet: false, condition: 'badly-hurt',
-      weapon: 'bat', doing: 'facing-you', hasAccused: false, accusation: null, warnedOf: [], companions: [{ sex: 'female', apparentAge: 70 }], direction: 'east', distance: 1, fight: null, spoils: [],
+      weapon: 'bat', doing: 'facing-you', attention: null, hasAccused: false, accusation: null, warnedOf: [], companions: [{ sex: 'female', apparentAge: 70 }], direction: 'east', distance: 1, fight: null, spoils: [],
     });
   });
 

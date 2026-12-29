@@ -51,7 +51,9 @@ export type EncounterAction =
   | { type: 'hide' }
   /** Get away before they notice. As for `flee`, the player in a large place then has to walk. */
   | { type: 'slip-away'; room?: Door }
-  /** Walk up to them openly. */
+  /** Go on past them, before they notice. Outdoors that is straight ahead, and in a large place the player walks on. */
+  | { type: 'sneak-past' }
+  /** Walk up to them openly. That startles those who are unaware more than a `talk` from a distance. */
   | { type: 'approach' }
   /**
    * Turn and go, although they have seen you. Out of a fight, this can fail. In a large place NPCs
@@ -61,7 +63,7 @@ export type EncounterAction =
   /** Someone is running from the player in a large place: go after them, or do not. */
   | { type: 'chase' }
   | { type: 'let-go' }
-  /** In a fight: ask them to stop. */
+  /** Speak to them, from a distance if they are unaware. In a fight: ask them to stop. */
   | { type: 'talk' }
   /** Start a fight, or strike a blow in one. In a fight: at `target`, or else at whoever is in front. */
   | { type: 'attack'; target?: ContestantId }

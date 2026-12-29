@@ -1,8 +1,8 @@
+import { runFrom } from '../alarm.ts';
 import { CONFIG } from '../config.ts';
 import { newTalk, rememberTalk, weighLettingGo } from '../conversation.ts';
 import { unwillingFor, WILL_NOT_TALK } from '../dialogue/remarks.ts';
 import { word } from '../facts.ts';
-import { getAway, takeMatesAlong } from '../getaway.ts';
 import { record } from '../groups.ts';
 import { because } from '../judge.ts';
 import { undergo } from '../lives.ts';
@@ -11,15 +11,17 @@ import { deriveRng, nextInt, RNG_STREAM } from '../rng.ts';
 import { leave } from '../social.ts';
 import { weighTalking } from '../talking.ts';
 import type { ContestantId, DraftState, GameEvent, GameState, Reason, TalkOutcome } from '../types.ts';
+import { situation } from '../violence.ts';
 import { testimonyOf } from '../warnings.ts';
 import { change, conversationIn, encounterIn, npcIn, playerIn, tell } from './basics.ts';
 import { stopForPlayer } from './beginning.ts';
 import { attackPlayer, end, leaveBody, letRun } from './course.ts';
 
 export function startTalking(draft: DraftState): GameEvent[] {
-  const { other: otherId, cameToTalk, called } = encounterIn(draft);
+  const { other: otherId, cameToTalk, called, startled } = encounterIn(draft);
   const other = npcIn(draft, otherId);
-  const verdict = weighTalking(other, playerIn(draft), draft.time);
+  const wary = startled ? [situation(CONFIG.encounters.alarm.talk[startled], 'startled', draft.playerId)] : [];
+  const verdict = weighTalking(other, playerIn(draft), draft.time, wary);
   if (cameToTalk || verdict.isYes) {
     const { goal, revenge } = other.mind;
     const tree = revenge && goal.target === draft.playerId ? 'hunter' : 'stranger';
@@ -28,6 +30,7 @@ export function startTalking(draft: DraftState): GameEvent[] {
     return [tell(draft, otherId, { type: 'agreed-to-talk' })];
   }
   record(draft, otherId, 'refused-talk', [draft.playerId], verdict.reasons);
+  if (startled === 'raises-weapon') return attackPlayer(draft, otherId, false, verdict.reasons);
   const text = partingWords(draft, otherId, verdict.reasons);
   return [tell(draft, otherId, { type: 'would-not-talk', ...(text !== null && { text }) }), ...walkOff(draft, otherId)];
 }
@@ -46,9 +49,8 @@ export function talkToCompanion(draft: DraftState, id: ContestantId): GameEvent[
   return [tell(draft, id, { type: 'agreed-to-talk' })];
 }
 
-function walkOff(draft: DraftState, id: ContestantId): GameEvent[] {
-  getAway(draft, id, draft.playerId, 'flee');
-  takeMatesAlong(draft, id);
+export function walkOff(draft: DraftState, id: ContestantId): GameEvent[] {
+  runFrom(draft, id, draft.playerId);
   return letRun(draft, id, 'they-left');
 }
 

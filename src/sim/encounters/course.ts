@@ -80,25 +80,25 @@ export function considerAttack(draft: DraftState, id: ContestantId, isSurprise: 
   return verdict.isYes ? attackPlayer(draft, id, isSurprise, verdict.reasons) : null;
 }
 
-export function attackPlayer(draft: DraftState, id: ContestantId, isSurprise: boolean, reasons: readonly Reason[]): GameEvent[] {
+export function attackPlayer(draft: DraftState, id: ContestantId, isSurprise: boolean, reasons: readonly Reason[], isRunDown = false): GameEvent[] {
   record(draft, id, 'attacked', [draft.playerId], reasons);
-  return standUp(draft, id, [id, draft.playerId], isSurprise);
+  return standUp(draft, id, [id, draft.playerId], isSurprise, isRunDown);
 }
 
-export function fightBetween(draft: DraftState, attackerId: ContestantId, victimId: ContestantId, isSurprise: boolean): GameEvent[] {
+export function fightBetween(draft: DraftState, attackerId: ContestantId, victimId: ContestantId, isSurprise: boolean, isRunDown = false): GameEvent[] {
   const { playerId } = draft;
   const [attackers, victims] = muster(draft, [attackerId, victimId]);
   const isAttacking = attackers.includes(playerId);
   const isPlayers = isInteractive(draft) && draft.encounter === null && (isAttacking || victims.includes(playerId));
-  if (!isPlayers) return fightItOut(draft, attackerId, victimId, isSurprise);
-  return standUp(draft, isAttacking ? victimId : attackerId, [attackerId, victimId], isSurprise);
+  if (!isPlayers) return fightItOut(draft, attackerId, victimId, isSurprise, isRunDown);
+  return standUp(draft, isAttacking ? victimId : attackerId, [attackerId, victimId], isSurprise, isRunDown);
 }
 
 /** The player is in a fight that someone else has started. */
-function standUp(draft: DraftState, otherId: ContestantId, between: Fight['between'], isSurprise: boolean): GameEvent[] {
+function standUp(draft: DraftState, otherId: ContestantId, between: Fight['between'], isSurprise: boolean, isRunDown: boolean): GameEvent[] {
   const [attacker, victim] = between;
   const events = begin(draft, otherId, 'they-attacked');
-  const fight = startFight(draft, attacker, victim, isSurprise);
+  const fight = startFight(draft, attacker, victim, isSurprise, isRunDown);
   events.push(...opening(draft, otherId, fight, speakUp(draft, attacker)));
   const turn = isSurprise ? takeFightTurn(draft, fight, attacker, { type: 'attack' }, events) : { fight, ending: null };
   goOn(draft, turn, victim, events);

@@ -1,5 +1,5 @@
 import type { Rng } from '../rng.ts';
-import type { Activity } from './actions.ts';
+import type { Activity, Direction } from './actions.ts';
 import type { Acquaintance, Contact, Encounter, Meeting } from './encounters.ts';
 import type { FightRecord } from './fights.ts';
 import type { PlayerGoal } from './goals.ts';
@@ -97,6 +97,8 @@ export interface GameState {
   meetings: readonly Meeting[];
   /** Those on the run inside a large place. Only there if there are any. Not for the UI: it tells who is after the player. */
   flights?: readonly Flight[];
+  /** The player's last step outdoors, and when it was done. */
+  heading?: { direction: Direction; time: Ticks };
   /** Null while the player is free to go about their business. For the UI there is `encounterView`. */
   encounter: Encounter | null;
   /** Others the player has noticed and still has to deal with, in order. */

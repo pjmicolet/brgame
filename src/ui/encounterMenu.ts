@@ -298,6 +298,8 @@ function labelOf(action: EncounterAction, view: EncounterView, { items }: Contes
       return 'Hide';
     case 'slip-away':
       return 'Slip away';
+    case 'sneak-past':
+      return 'Sneak by';
     case 'approach':
       return 'Walk up';
     case 'attack':
@@ -633,6 +635,7 @@ function describeInterruption(event: Extract<ContestantEvent, { type: 'interrupt
 const ENCOUNTER_EVENTS: Readonly<Record<EncounterEvent['type'], true>> = {
   encounter: true,
   watched: true,
+  startled: true,
   'agreed-to-talk': true,
   'would-not-talk': true,
   'told-name': true,

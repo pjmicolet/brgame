@@ -235,6 +235,8 @@ export function describeEncounterEvent(event: EncounterEvent, telling: Telling, 
       return describeStart(event, view, view && event.text === undefined ? describeNewSuspicion(view, before, after) : '');
     case 'watched':
       return plain(`You watch ${him} for a while without being seen.`, view ? describeCloser(view, He) : '').concat(view ? alert(describeNewSuspicion(view, before, after)).filter(({ text }) => text !== '') : []);
+    case 'startled':
+      return plain(`${Who} ${STARTLED[event.reaction]}.`);
     case 'agreed-to-talk':
       return plain(`${Who} is willing to talk.`);
     case 'would-not-talk':
@@ -309,6 +311,13 @@ export function describeEncounterEvent(event: EncounterEvent, telling: Telling, 
   }
 }
 
+const STARTLED = {
+  'calms-down': 'is startled, but calms down',
+  'backs-off': 'is startled, and backs away from you',
+  runs: 'is startled, and runs',
+  'raises-weapon': 'is startled, and raises a weapon',
+} as const;
+
 /** The player should know what they are getting into: catching someone starts a fight. */
 const warnOfChase = (him: string): string => `If you catch ${him}, you attack.`;
 
@@ -336,6 +345,8 @@ function describeStart(
       return alert(`${text !== undefined ? Who : capital(someone)} walks up to you.`, asksForFood ? `${He} asks you for food.` : `${He} seems to want to talk.`, company, suspicion);
     case 'you-approached':
       return [...plain(`You walk up to ${him}. ${He} stops and looks at you.`), ...alert(suspicion).filter((said) => said.text !== '')];
+    case 'you-called-out':
+      return [...plain(`You speak to ${him}. ${He} turns to you.`), ...alert(suspicion).filter((said) => said.text !== '')];
     case 'they-noticed-you':
       return alert(`${Who} has noticed you!`, suspicion);
     case 'you-caught-up':
@@ -437,6 +448,8 @@ function describeEnd(how: EncounterEnd, Who: string, he: string, after: GameStat
       return 'You keep out of sight. Nobody finds you.';
     case 'slipped-away':
       return 'You slip away without being seen.';
+    case 'sneaked-past':
+      return `You get past ${him} without being seen.`;
     case 'left':
       return 'You turn and go.';
     case 'lost-sight':
