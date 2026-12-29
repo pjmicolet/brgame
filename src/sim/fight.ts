@@ -1,6 +1,6 @@
 import { interrupt } from './actions.ts';
 import { concludeMelee } from './aftermath.ts';
-import { escapeOdds, handOver, someone, strike } from './blows.ts';
+import { escapeOdds, firstBlowOf, handOver, someone, strike } from './blows.ts';
 import { CONFIG } from './config.ts';
 import { compassTo } from './encounter-view.ts';
 import { isAsleep, npcOf, type Npc } from './factors.ts';
@@ -36,7 +36,7 @@ function replaceAt<T>(pair: readonly [T, T], side: Side, value: T): readonly [T,
  * Stop everyone who takes part in whatever they were doing. That is the two of them, and any
  * companions who are near. Everyone who sees it will remember.
  */
-export function startFight(draft: DraftState, attackerId: ContestantId, victimId: ContestantId, isSurprise: boolean): Fight {
+export function startFight(draft: DraftState, attackerId: ContestantId, victimId: ContestantId, isSurprise: boolean, isRunDown = false): Fight {
   const melee = gather(draft, attackerId, victimId);
   for (const id of melee?.people.map((one) => one.id) ?? [attackerId, victimId]) {
     draft.contestants[id] = interrupt(someone(draft, id), draft.time).contestant;
@@ -46,6 +46,7 @@ export function startFight(draft: DraftState, attackerId: ContestantId, victimId
   const fight: Fight = {
     between: [attackerId, victimId],
     isSurprise,
+    ...(isRunDown && { isRunDown }),
     turns: 0,
     inHand: [bestWeapon(someone(draft, attackerId)), bestWeapon(someone(draft, victimId))],
     hasPleaded: [false, false],
@@ -80,8 +81,7 @@ export function takeFightTurn(
 
   switch (move.type) {
     case 'attack': {
-      const isOpening = before.turns === 0 && before.isSurprise;
-      const blow = strike(draft, by, foe, fight.inHand[side], isOpening);
+      const blow = strike(draft, by, foe, fight.inHand[side], firstBlowOf(before));
       tell({ type: 'struck', ...blow, damage: foe === playerId ? blow.damage : null });
       const victim = someone(draft, foe);
       if (victim.health > blow.damage) {
@@ -202,12 +202,12 @@ function concludeDuel(draft: DraftState, fight: Fight, ending: Ending): void {
  * NPCs fight it out among themselves, with any companions who are near. The defender has seen it
  * coming and moves first, unless it is a surprise.
  */
-export function fightItOut(draft: DraftState, attackerId: ContestantId, victimId: ContestantId, isSurprise: boolean): GameEvent[] {
+export function fightItOut(draft: DraftState, attackerId: ContestantId, victimId: ContestantId, isSurprise: boolean, isRunDown = false): GameEvent[] {
   for (const one of [attackerId, victimId]) {
     tellPlayer(draft, one, 'fought', companionsOf(draft, one).map((companion) => companion.id));
   }
   const events: GameEvent[] = [];
-  const start = startFight(draft, attackerId, victimId, isSurprise);
+  const start = startFight(draft, attackerId, victimId, isSurprise, isRunDown);
   const shotsBefore = shotsOf(draft, start);
   const opening: Turn = isSurprise
     ? takeFightTurn(draft, start, attackerId, { type: 'attack' }, events)

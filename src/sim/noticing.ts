@@ -42,6 +42,7 @@ const SHOWS: Partial<Record<Action['type'], Showing>> = {
   watch: 'watching',
   hide: 'hiding',
   'slip-away': 'slippingAway',
+  'sneak-past': 'sneakingPast',
   flee: 'walking',
   chase: 'walking',
 };

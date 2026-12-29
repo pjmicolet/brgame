@@ -89,15 +89,20 @@ describe('the rest of the island', () => {
   it('is lived on as before, by everyone, when the hospital is taken away', { timeout: 60_000 }, () => {
     // `simulateGame` for each seed, from the commit before the hospital was added.
     const BEFORE = { 1: '300e175a46f6c151', 2: 'ae970f6fd053e986' };
-    // Sleep did not heal anyone then, and nobody was out for revenge.
-    const { sleep, npc, revenge } = CONFIG;
+    // Sleep did not heal anyone then, nobody was out for revenge, and being unaware made no difference beyond the free first blow.
+    const { sleep, npc, revenge, fighting, encounters } = CONFIG;
+    const [critical, startled] = [fighting.critical, encounters.alarm.startled];
     const [healing, hurtSleepsEarlierHours] = [sleep.healing, npc.hurtSleepsEarlierHours];
     onTestFinished(() => {
       Object.assign(revenge, { isOn: true });
+      Object.assign(fighting, { critical });
+      Object.assign(encounters.alarm, { startled });
       Object.assign(sleep, { healing });
       Object.assign(npc, { hurtSleepsEarlierHours });
     });
     Object.assign(revenge, { isOn: false });
+    Object.assign(fighting, { critical: { damagePercent: 100, mostDamagePercent: fighting.mostDamagePercent } });
+    Object.assign(encounters.alarm, { startled: -1000 });
     Object.assign(sleep, { healing: 0 });
     Object.assign(npc, { hurtSleepsEarlierHours: 0 });
     for (const [text, before] of Object.entries(BEFORE)) {
@@ -115,7 +120,7 @@ describe('the rest of the island', () => {
       });
       const { state } = playNpcs({ ...start, rng, sites, zones, contestants, outlivesPlayer: true });
       // What there was to keep track of then.
-      const { inquiries, warnings, accusations, rumours, seenDead, killings, ...rest } = state;
+      const { inquiries, warnings, accusations, rumours, seenDead, killings, heading: _, ...rest } = state;
       expect([inquiries, warnings, accusations, rumours, seenDead, killings]).toEqual([[], [], [], [], [], []]);
       const people = state.contestants.map((one) => {
         const { revenge: none, ...mind } = one.mind as Mind;

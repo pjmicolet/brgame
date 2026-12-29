@@ -8,7 +8,7 @@ import { personIn } from '../player-goals.ts';
 import { accuse } from '../revenge.ts';
 import { fighterIn, matesOf, sideOf } from '../sides.ts';
 import { impress, keepAway, weighJoining } from '../social.ts';
-import type { ContestantId, DraftState, EncounterStart, Fight, GameEvent, GameState } from '../types.ts';
+import type { ContestantId, Direction, DraftState, EncounterStart, Fight, GameEvent, GameState } from '../types.ts';
 import { giveWarning, noteLooks, wantsToWarn } from '../warnings.ts';
 import { change, encounterIn, npcIn, playerIn, tell } from './basics.ts';
 
@@ -19,14 +19,22 @@ interface Greeting {
 }
 
 export function begin(draft: DraftState, otherId: ContestantId, how: EncounterStart, isUnseen = false): GameEvent[] {
+  const heading = headingOf(draft);
   const events = interruptPlayer(draft);
   const cameToTalk = how === 'they-approached';
-  draft.encounter = { other: otherId, stage: 'spotted', isWatched: false, cameToTalk, asked: [], fight: null };
+  draft.encounter = { other: otherId, stage: 'spotted', isWatched: false, cameToTalk, asked: [], fight: null, ...(heading && { heading }) };
   if (how !== 'you-noticed') face(draft);
   const asksForFood = cameToTalk && isBegging(npcIn(draft, otherId), draft);
   const isQuiet = how === 'you-noticed' || how === 'they-attacked' || how === 'you-caught-up';
   const greeting = isQuiet ? {} : greet(draft, otherId);
   return [...events, tell(draft, otherId, { type: 'encounter', how, asksForFood, ...greeting, ...(isUnseen && { isUnseen }) })];
+}
+
+/** The way the player is walking outdoors, or was until this moment. */
+function headingOf(state: DraftState): Direction | undefined {
+  const action = playerIn(state).activity?.action;
+  if (action) return action.type === 'move' ? action.direction : undefined;
+  return state.heading?.time === state.time ? state.heading.direction : undefined;
 }
 
 function interruptPlayer(draft: DraftState): GameEvent[] {

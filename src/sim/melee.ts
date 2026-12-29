@@ -1,5 +1,5 @@
 import { isAsleep, npcOf, type Npc } from './factors.ts';
-import { escapeOdds, handOver, someone, strike } from './blows.ts';
+import { escapeOdds, firstBlowOf, handOver, someone, strike } from './blows.ts';
 import { CONFIG } from './config.ts';
 import { getAway } from './getaway.ts';
 import { companionsInSight, record } from './groups.ts';
@@ -152,7 +152,7 @@ export function takeMeleeTurn(draft: DraftState, before: Fight, by: ContestantId
       const guard = melee.people.find(({ stance, about, out }) => out === null && stance === 'protects' && about === aimed);
       const foe = guard && nextInt(draft.rng, 100) < RULES.shieldPercent ? guard.id : aimed;
       const meantFor = foe === aimed ? {} : { meantFor: aimed };
-      const blow = strike(draft, by, foe, me.inHand, before.turns === 0 && before.isSurprise);
+      const blow = strike(draft, by, foe, me.inHand, firstBlowOf(before));
       const { damage, ...seen } = blow;
       if (by === playerId || foe === playerId) {
         const [otherId, side] = by === playerId ? [foe, 'you'] : [by, 'them'];

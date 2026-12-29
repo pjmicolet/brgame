@@ -5,6 +5,8 @@ export interface Fight {
   between: readonly [ContestantId, ContestantId];
   /** The attacker strikes the first blow, because the other did not see it coming. */
   isSurprise: boolean;
+  /** That free first blow is no critical one: the other was run down, and knew who was after them. */
+  isRunDown?: true;
   /** Turns taken so far, by either. */
   turns: number;
   inHand: readonly [ItemType | null, ItemType | null];

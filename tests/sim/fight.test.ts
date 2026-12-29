@@ -143,8 +143,10 @@ describe('a blow', () => {
 
   it('never kills someone healthy, however strong it is', () => {
     const strongest = { ...carrying('gun'), stats: { conversation: 5, fighting: 10, survival: 5 } };
-    const { most } = blows(strongest, { stats: { conversation: 5, fighting: 1, survival: 5 } }, true);
-    expect(most).toBe(CONFIG.fighting.mostDamagePercent);
+    const weakest = { stats: { conversation: 5, fighting: 1, survival: 5 } };
+    expect(blows(strongest, weakest).most).toBe(CONFIG.fighting.mostDamagePercent);
+    expect(blows(strongest, weakest, true).most).toBe(CONFIG.fighting.critical.mostDamagePercent);
+    expect(CONFIG.fighting.critical.mostDamagePercent).toBeLessThan(CONFIG.npc.restBelowHealthPercent);
     expect(CONFIG.fighting.mostDamagePercent).toBeLessThan(CONFIG.npc.restBelowHealthPercent);
   });
 
@@ -451,7 +453,7 @@ describe('a fight with the player', () => {
 
 describe('news of a killing', () => {
   it('is read out at dawn as a name and nothing else', () => {
-    const draft = scene([person(1, KILLER), person(2, { health: 5 }), person(3)], { ...FAR, ...ASLEEP, collar: 'disarmed' });
+    const draft = scene([person(1, KILLER), person(2, { health: 5 }), person(3, { position: { x: 60, y: 60 } })], { ...FAR, ...ASLEEP, collar: 'disarmed' });
     draft.time = DAY - 2 * HOUR;
     draft.contestants[0] = { ...playerOf(draft), activity: null };
     draft.contestants[2] = patchContestant(draft, 2, { health: 0, death: { cause: 'killed', time: draft.time, by: 1, weapon: 'axe' } }).contestants[2] as Contestant;

@@ -17,6 +17,7 @@ export const contact = {
     /** Trying not to be seen. */
     watching: 35,
     slippingAway: 50,
+    sneakingPast: 65,
     hiding: 20,
   },
   /** Placeholder: how much the ground they are on lets others see. A room is small. */
@@ -52,6 +53,24 @@ export const encounters = {
     honestPercent: 30,
     /** From this generous on, they tell of hidden places that they have yet to search. */
     placesFromGenerous: 55,
+  },
+  /** Whether someone who is spoken to while unaware takes alarm, and what they do then. */
+  alarm: {
+    /** By how they were spoken to. */
+    startled: -8,
+    'startled-close-by': 12,
+    asleep: 12,
+    armed: 14,
+    calmPercent: -60,
+    trustingPercent: -40,
+    /** For those they knew and liked before, and those they are fond of. */
+    familiar: -60,
+    /** From this score on, those who do not stand up to it run. */
+    runsFrom: 22,
+    /** Whether they raise a weapon, if they have one. */
+    raise: { reluctance: -6, boldPercent: 80, perDoubling: 12, mostFromStrength: 24 },
+    /** Towards talking, afterwards. */
+    talk: { 'backs-off': -12, 'raises-weapon': -28 },
   },
   /** Conversations. What the lines themselves do to feelings is in `dialogue/`. */
   conversation: {

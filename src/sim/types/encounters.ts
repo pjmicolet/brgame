@@ -1,4 +1,4 @@
-import type { EncounterAction } from './actions.ts';
+import type { Direction, EncounterAction } from './actions.ts';
 import type { Fight } from './fights.ts';
 import type { Talk } from './talk.ts';
 import type { ContestantId, Position, Ticks } from './world.ts';
@@ -24,6 +24,8 @@ export interface Meeting {
   hasLooked: boolean;
   /** When someone in the same room as the player in a large place looks up, unless one of them is gone by then. */
   looksAt?: Ticks;
+  /** The player has sneaked past them in a large place, and can be met again once out of the room. */
+  isPassed?: true;
 }
 
 /**
@@ -41,6 +43,10 @@ export interface Encounter {
   asked: readonly Question[];
   /** What they called out as they met, if that was a warning: index into `GameState.warnings`. */
   called?: number;
+  /** The way the player was walking when they saw them, outdoors. */
+  heading?: Direction;
+  /** The player spoke to them while they were unaware, and they have not got over it. */
+  startled?: Extract<Startled, 'backs-off' | 'raises-weapon'>;
   /** Null unless they are fighting. */
   fight: Fight | null;
   /** Only there while they talk. For the UI there is `conversationView`. */
@@ -72,6 +78,9 @@ export type EncounterStage =
   | 'chase'
   /** They are dead, and the player can take what they carried. */
   | 'spoils';
+
+/** How someone who was unaware takes it when they are spoken to. */
+export type Startled = 'calms-down' | 'backs-off' | 'runs' | 'raises-weapon';
 
 export type Question = Extract<EncounterAction['type'], `ask-${string}`>;
 

@@ -113,6 +113,11 @@ export type Situation =
   | 'long-hunt'
   /** They never got well enough to go after `about`. */
   | 'never-recovered'
+  /** `about` spoke to them out of nowhere, or from right behind them. */
+  | 'startled'
+  | 'startled-close-by'
+  /** `about` has a weapon. */
+  | 'armed'
   /** They have told `about` to their face what they did. */
   | 'had-it-out';
 
@@ -172,6 +177,11 @@ export type DecisionKind =
   | 'approached'
   /** Would not talk to `with`, the player, and left. */
   | 'refused-talk'
+  /** What they did when `with` spoke to them and they had not noticed them. Among NPCs, `calmed-down` is not noted. */
+  | 'calmed-down'
+  | 'backed-off'
+  | 'took-fright'
+  | 'raised-weapon'
   /** Told `with`, the player, that they may join later. `refused` and `joined` are the other answers. */
   | 'put-off'
   /** Had enough of a conversation with `with`, the player, and left. */

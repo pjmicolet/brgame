@@ -167,7 +167,7 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
     expect(goalsView(state)).toMatchObject([{ status: 'open', asker: { id: otherIn(state).id }, sought: { id: expect.any(Number) } }]);
     expect(state.contestants[state.goals[0]?.target as number]?.health).toBe(0);
     // They have not heard.
-    expect(otherIn(state).mind.memories.some(({ kind }) => kind === 'death')).toBe(false);
+    expect(otherIn(state).mind.memories.some(({ kind, who }) => kind === 'death' && who === state.goals[0]?.target)).toBe(false);
     const talking = accept(step(state, { type: 'talk' }));
     const report = accept(step(talking, { type: 'say', line: 'raise-goal' }));
     expect(conversationView(report)?.lines.map(({ id }) => id)).toContain('tell-dead');
@@ -185,6 +185,24 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
     const meeting = state.meetings.find(({ between }) => between.includes(0) && between.includes(otherIn(state).id));
     expect(meeting?.aware).toEqual([0]);
     expect(encounterChoices(state)).toContainEqual({ type: 'watch' });
+  },
+  'seen-first-outdoors': (state) => {
+    expect(encounterView(state)).toMatchObject({ stage: 'spotted', attention: 'turned-away' });
+    expect(encounterChoices(state)).toContainEqual({ type: 'sneak-past' });
+  },
+  'seen-first-hospital': (state) => {
+    expect(playerOf(state).location?.stance).toBeDefined();
+    expect(encounterView(state)).toMatchObject({ stage: 'spotted', attention: 'turned-away' });
+    expect(encounterChoices(state)).toContainEqual({ type: 'sneak-past' });
+  },
+  'seen-first-asleep': (state) => {
+    expect(encounterView(state)).toMatchObject({ stage: 'spotted', attention: 'asleep' });
+  },
+  ambushed: (state) => {
+    const { health, maxHealth } = playerOf(state);
+    expect(state.encounter?.fight).toMatchObject({ between: [otherIn(state).id, 0], turns: 1, isSurprise: true });
+    expect(health).toBeLessThan(maxHealth);
+    expect(health).toBeGreaterThan(0);
   },
   'fight-unhurt': expectFight('unhurt'),
   'fight-hurt': expectFight('hurt'),

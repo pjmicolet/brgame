@@ -116,6 +116,15 @@ const fight = (label: string, healthPercent: number): Scenario =>
     isRight: ({ encounter }) => encounter?.fight?.isSurprise === false,
   });
 
+/** The player comes across someone who has not noticed them. */
+const seenFirst = (label: string, hours: number, meeting: Pick<Meeting, 'strangerDoes' | 'room'>): Scenario =>
+  encounter(label, hours, {
+    ...meeting,
+    suits: () => true,
+    characters: [],
+    isRight: ({ encounter }) => encounter?.stage === 'spotted',
+  });
+
 /** Someone whom the player attacked and hurt earlier in the day, and who has come after them since. */
 const hunted = (label: string, how: 'far' | 'near'): Scenario => ({
   label,
@@ -295,11 +304,15 @@ const ALL = {
     characters: AGGRESSIVE,
     isRight: isFaceOff,
   }),
-  'meet-unaware': encounter('Meet: has not seen you', RULES.dayHours, {
-    strangerDoes: { type: 'rest' },
-    suits: () => true,
-    characters: [],
-    isRight: ({ encounter }) => encounter?.stage === 'spotted',
+  'meet-unaware': seenFirst('Meet: has not seen you', RULES.dayHours, { strangerDoes: { type: 'rest' } }),
+  'seen-first-outdoors': seenFirst('Seen first: outdoors', RULES.dayHours, { strangerDoes: { type: 'scan' } }),
+  'seen-first-hospital': seenFirst('Seen first: hospital', RULES.dayHours, { strangerDoes: { type: 'rest' }, room: 'stairs' }),
+  'seen-first-asleep': seenFirst('Seen first: asleep', RULES.asleepHours, { strangerDoes: { type: 'sleep', hours: CONFIG.sleep.collapseHours } }),
+  /** They have struck already, and it was a critical blow. */
+  ambushed: encounter('Ambushed', RULES.dayHours, {
+    suits: (state, stranger) => attacks(state, stranger, playerIn(state)),
+    characters: [KILLER],
+    isRight: ({ encounter }) => encounter?.fight?.isSurprise === true && encounter.fight.harm !== undefined,
   }),
   'fight-unhurt': fight('Fight: unhurt', 100),
   'fight-hurt': fight('Fight: hurt', (unhurtFrom + hurtFrom) / 2),

@@ -279,7 +279,7 @@ function catchUp(draft: DraftState, flight: Flight): GameEvent[] {
   dropFlight(draft, runner);
   record(draft, pursuer, 'caught-up', [runner]);
   if (isPlayer(draft, pursuer)) return [...entered, ...runDown(draft, runner)];
-  if (isPlayer(draft, runner)) return attackPlayer(draft, pursuer, true, reasons);
+  if (isPlayer(draft, runner)) return attackPlayer(draft, pursuer, true, reasons, true);
   record(draft, pursuer, 'attacked', [runner], reasons);
-  return fightBetween(draft, pursuer, runner, true);
+  return fightBetween(draft, pursuer, runner, true, true);
 }

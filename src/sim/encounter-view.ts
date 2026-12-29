@@ -5,6 +5,7 @@ import { accusationOf, calledBy } from './facts.ts';
 import { distance } from './map.ts';
 import { canSee } from './noticing.ts';
 import { fighterIn, foesOf, handOf, matesOf, sideOf } from './sides.ts';
+import { canSneakPast } from './sneaking.ts';
 import { bestWeapon, itemInHand } from './violence.ts';
 import { recognise } from './warnings.ts';
 import type {
@@ -57,6 +58,8 @@ export function encounterView(state: GameState): EncounterView | null {
     accusation: isAlive(other) ? accusationOf(state, other.id) : null,
     ...(encounter.called !== undefined && isAlive(other) && { calledOut: { id: encounter.called, text: calledBy(state, other.id, encounter.called) } }),
     doing: !isAlive(other) ? 'dead' : encounter.stage === 'spotted' ? doingOf(other) : encounter.stage === 'chase' ? 'running-away' : 'facing-you',
+    attention: encounter.stage === 'spotted' ? ATTENTION[doingOf(other)] : null,
+    ...(encounter.startled && { startled: encounter.startled }),
     ...(encounter.stage === 'chase' && { runsTo: roomAhead(other) as number }),
     companions: companionsOf(state, other.id).filter((one) => one.id !== playerId && isInSight(one)).map(appearanceOf),
     direction: compassTo(me.position, other.position),
@@ -126,6 +129,15 @@ export function conditionOf({ health, maxHealth }: Contestant): NonNullable<Enco
   return percent >= badlyHurtFrom ? 'badly-hurt' : 'barely-standing';
 }
 
+const ATTENTION = {
+  walking: 'turned-away',
+  resting: 'turned-away',
+  searching: 'busy',
+  eating: 'busy',
+  sleeping: 'asleep',
+  dead: null,
+} as const satisfies Record<ReturnType<typeof doingOf>, EncounterView['attention']>;
+
 export function doingOf({ activity }: Contestant): Exclude<EncounterView['doing'], 'facing-you' | 'running-away'> {
   switch (activity?.action.type) {
     case undefined:
@@ -181,7 +193,9 @@ export function encounterChoices(state: GameState): EncounterAction[] {
         ...(isWatched ? [] : [{ type: 'watch' } as const]),
         { type: 'hide' },
         { type: 'slip-away' },
+        ...(canSneakPast(state) ? [{ type: 'sneak-past' } as const] : []),
         { type: 'approach' },
+        { type: 'talk' },
         { type: 'attack' },
       ];
     case 'face-off':

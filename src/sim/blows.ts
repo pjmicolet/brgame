@@ -1,7 +1,7 @@
 import { slowdown } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { between, nextInt } from './rng.ts';
-import type { Contestant, ContestantId, DraftState, Item, ItemType } from './types.ts';
+import type { Contestant, ContestantId, DraftState, Fight, Item, ItemType } from './types.ts';
 import { itemInHand, profileOf } from './violence.ts';
 
 /** What happens when someone strikes, runs or hands something over, in any fight. */
@@ -18,10 +18,20 @@ export interface Blow {
   result: 'missed' | 'light' | 'solid' | 'heavy';
   damage: number;
   isEmpty: boolean;
+  /** It hit someone who was not aware of whoever struck it. */
+  isCritical?: true;
+}
+
+/** A first blow that the other cannot answer: `critical` if they were unaware, `free` if they were run down. */
+export type FirstBlow = 'free' | 'critical';
+
+export function firstBlowOf({ turns, isSurprise, isRunDown }: Fight): FirstBlow | null {
+  if (turns > 0 || !isSurprise) return null;
+  return isRunDown ? 'free' : 'critical';
 }
 
 /** Work out a blow, using up a shot if it was one. Taking off the damage is left to the caller. */
-export function strike(draft: DraftState, by: ContestantId, foe: ContestantId, weapon: ItemType | null, isSurprise: boolean): Blow {
+export function strike(draft: DraftState, by: ContestantId, foe: ContestantId, weapon: ItemType | null, firstBlow: FirstBlow | null): Blow {
   const me = someone(draft, by);
   const victim = someone(draft, foe);
   const { hit, damage } = profileOf(me.items, weapon);
@@ -36,16 +46,18 @@ export function strike(draft: DraftState, by: ContestantId, foe: ContestantId, w
   const { hitPerSkill, slowedHit, surpriseHit, hitOdds, spreadPercent, damagePercentPerSkill, slowedDamagePercent } = RULES;
   const weakness = slowdown(me);
   const odds =
-    hit + hitPerSkill * (me.stats.fighting - victim.stats.fighting) - slowedHit * weakness + (isSurprise ? surpriseHit : 0);
+    hit + hitPerSkill * (me.stats.fighting - victim.stats.fighting) - slowedHit * weakness + (firstBlow ? surpriseHit : 0);
   if (nextInt(draft.rng, 100) >= limit(odds, hitOdds)) return { weapon, result: 'missed', damage: 0, isEmpty };
 
   const skill = 100 + damagePercentPerSkill * (me.stats.fighting - 5) - slowedDamagePercent * weakness;
   const luck = between(draft.rng, 100 - spreadPercent, 100 + spreadPercent);
-  const most = Math.floor((victim.maxHealth * RULES.mostDamagePercent) / 100);
-  const dealt = Math.min(most, Math.max(1, Math.round((damage * skill * luck) / 10_000)));
+  const isCritical = firstBlow === 'critical';
+  const { damagePercent, mostDamagePercent } = isCritical ? RULES.critical : { damagePercent: 100, mostDamagePercent: RULES.mostDamagePercent };
+  const most = Math.floor((victim.maxHealth * mostDamagePercent) / 100);
+  const dealt = Math.min(most, Math.max(1, Math.round((damage * damagePercent * skill * luck) / 1_000_000)));
   const share = (100 * dealt) / victim.maxHealth;
   const result = share >= RULES.heavyFromPercent ? 'heavy' : share >= RULES.solidFromPercent ? 'solid' : 'light';
-  return { weapon, result, damage: dealt, isEmpty };
+  return { weapon, result, damage: dealt, isEmpty, ...(isCritical && { isCritical }) };
 }
 
 /** The chance in percent that someone gets away from whoever is after them. */

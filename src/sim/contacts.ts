@@ -38,9 +38,10 @@ export function updateContacts(draft: DraftState, id: ContestantId, isLeavingBas
   const me = draft.contestants[id] as Contestant;
   if (!isAlive(me)) return [];
   const { position } = me;
-  draft.meetings = draft.meetings.filter(({ between: [a, b] }) => {
+  draft.meetings = draft.meetings.filter(({ between: [a, b], isPassed }) => {
     if (a !== id && b !== id) return true;
     const other = draft.contestants[a === id ? b : a] as Contestant;
+    if (isPassed && isWalledOff(draft, me, other)) return false;
     return distance(other.position, position) <= CONFIG.contact.endDistance;
   });
 

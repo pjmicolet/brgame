@@ -5,6 +5,7 @@ import { canSee, notices, type Showing } from '../noticing.ts';
 import { doorsFrom } from '../places.ts';
 import { personIn } from '../player-goals.ts';
 import { confront, goOnHunting, wantsWords } from '../revenge.ts';
+import { tileAhead } from '../sneaking.ts';
 import type { DraftState, EncounterAction, EncounterStart, GameEvent } from '../types.ts';
 import { change, encounterIn, npcIn, playerIn, tell } from './basics.ts';
 import { face, greet } from './beginning.ts';
@@ -33,11 +34,25 @@ export function slipAway(draft: DraftState): GameEvent[] {
   return end(draft, 'slipped-away');
 }
 
+export function sneakPast(draft: DraftState): GameEvent[] {
+  const { playerId } = draft;
+  const { other } = encounterIn(draft);
+  if (isFoundOut(draft, 'sneakingPast')) return comeFaceToFace(draft, 'they-noticed-you');
+  const to = tileAhead(draft);
+  if (to) startActivity(draft, playerId, { type: 'sneak-past' }, to);
+  else {
+    draft.meetings = draft.meetings.map((meeting) =>
+      meeting.between.includes(playerId) && meeting.between.includes(other) ? { ...meeting, isPassed: true } : meeting,
+    );
+  }
+  return end(draft, 'sneaked-past');
+}
+
 /** Rolls the dice. */
 function isFoundOut(draft: DraftState, seen: Showing): boolean {
   const player = playerIn(draft);
   // In a large place there is a door to go through, rather than a small room to cross.
-  const isByDoor = seen === 'slippingAway' && doorsFrom(draft, player) !== null;
+  const isByDoor = (seen === 'slippingAway' || seen === 'sneakingPast') && doorsFrom(draft, player) !== null;
   const openness = isByDoor ? CONFIG.hospital.slipAwayOpenPercent : undefined;
   return notices(draft, npcIn(draft, encounterIn(draft).other), player, seen, openness);
 }
