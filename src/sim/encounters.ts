@@ -34,13 +34,13 @@ export function respond(draft: DraftState, action: EncounterAction): GameEvent[]
     case 'hide':
       return hide(draft, action);
     case 'slip-away':
-      return slipAway(draft, action.room);
+      return slipAway(draft);
     case 'approach':
       return comeFaceToFace(draft, 'you-approached');
     case 'attack':
       return attack(draft);
     case 'flee':
-      return flee(draft, action.room);
+      return flee(draft);
     case 'chase':
       giveChase(draft, draft.playerId, other);
       return [];

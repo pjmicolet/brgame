@@ -2,7 +2,7 @@ import { required } from '../assert.ts';
 import { isAlive } from '../condition.ts';
 import { roomAhead } from '../encounter-view.ts';
 import { startFight } from '../fight.ts';
-import { dropFlight, enterRoom, flightOf, isRunning, matesWith, stopChase } from '../getaway.ts';
+import { dropFlight, enterRoom, flightOf, hasJustFled, isRunning, matesWith, stopChase } from '../getaway.ts';
 import { record } from '../groups.ts';
 import { because } from '../judge.ts';
 import { canSee } from '../noticing.ts';
@@ -35,7 +35,7 @@ export function pursuerBeside(draft: DraftState, other: ContestantId): Contestan
   const { playerId } = draft;
   const player = playerIn(draft);
   const id = flightOf(draft, playerId)?.pursuer ?? null;
-  if (id === null || !isAlive(player) || isRunning(player)) return null;
+  if (id === null || !isAlive(player) || isRunning(player) || hasJustFled(draft, playerId)) return null;
   const one = personIn(draft, id);
   if (!isAlive(one) || one.activity?.action.type !== 'chase' || id === other || haveJustFought(draft, id, playerId)) {
     // They were part of it themselves, or have something else on their mind.

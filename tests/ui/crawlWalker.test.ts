@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Building, type Link, type Plan, type Stance } from '../../src/ui/crawl/grid.ts';
+import { Building, type PlanLink as Link, type BuildingPlan as Plan, type GridStance as Stance } from '../../src/sim/index.ts';
 import { PACE, Walker } from '../../src/ui/crawl/walker.ts';
 
 const DOOR: Link = { level: 0, x: 0, y: 1, side: 'north', kind: 'door', look: '' };

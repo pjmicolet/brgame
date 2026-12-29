@@ -1,25 +1,22 @@
-import { actionCost } from './actions.ts';
 import { isAlive, perception, slowdown } from './condition.ts';
 import { CONFIG } from './config.ts';
+import { updateContacts } from './contacts.ts';
+import { doorTaken, goThrough, roomsAround, wayDeeper, wayOut } from './doors.ts';
 import { attackPlayer, end, fightBetween, isInteractive, runDown, seeThemRun } from './encounters.ts';
 import { npcOf, type Npc } from './factors.ts';
 import {
-  doorOf,
+  comeAfter,
   dropFlight,
   enterRoom,
   flightOf,
   follow,
   forgetMeeting,
   isRunning,
-  keepBusy,
   matesWith,
   patchFlight,
-  roomsAround,
   startActivity,
   stopChase,
   takeMatesAlong,
-  wayDeeper,
-  wayOut,
   weighChasing,
 } from './getaway.ts';
 import { companionsOf, groupOf, record } from './groups.ts';
@@ -27,14 +24,15 @@ import { because } from './judge.ts';
 import { canSee } from './noticing.ts';
 import { nextInt } from './rng.ts';
 import { haveJustFought, isFacingPlayer } from './sides.ts';
-import type { Activity, Contestant, ContestantId, Door, DraftState, EncounterEnd, Flight, GameEvent, Reason } from './types.ts';
+import { isOnGrid } from './walking.ts';
+import type { Contestant, ContestantId, Door, DraftState, EncounterEnd, Flight, GameEvent, Reason } from './types.ts';
 
 /**
  * Running from room to room in a large place, with someone behind or not. While the runner is in a
  * room, the pursuer is in the one before it. How it begins is in getaway.ts.
  *
- * NPCs on the run take their next door as soon as they come into a room. The player is free to do
- * anything there, but whatever takes time and is not running lets the pursuer catch up.
+ * NPCs on the run take their next door as soon as they come into a room. The player walks there tile by
+ * tile. They are free to do anything else, but whatever takes time lets the pursuer catch up.
  */
 
 const RULES = CONFIG.hospital.chase;
@@ -67,7 +65,7 @@ export function keepUp(draft: DraftState): GameEvent[] {
     const { pursuer } = flight;
     if (pursuer === null) {
       // Whoever stops running is no longer on the run.
-      if (!isRunning(me)) dropFlight(draft, runner);
+      if (!isRunning(me)) events.push(...stopRunning(draft, flight));
       continue;
     }
     const { activity } = someone(draft, pursuer);
@@ -77,8 +75,9 @@ export function keepUp(draft: DraftState): GameEvent[] {
     }
     const endsAt = me.activity?.endsAt ?? draft.time;
     if (isRunning(me)) {
+      if (isOnGrid(me)) continue;
       const there = someone(draft, pursuer).location?.room;
-      const isBehind = there === me.location?.room || there === doorOf((me.activity as Activity).action);
+      const isBehind = there === me.location?.room || there === doorTaken(draft, me);
       if (activity.endsAt !== endsAt || !isBehind) follow(draft, runner);
     } else {
       const caughtAt = draft.time + Math.max(1, Math.floor((endsAt - draft.time) / 2));
@@ -86,6 +85,14 @@ export function keepUp(draft: DraftState): GameEvent[] {
     }
   }
   return events;
+}
+
+/** Whoever is still in the room that they wanted to get out of can be noticed there after all. */
+function stopRunning(draft: DraftState, { runner, from }: Flight): GameEvent[] {
+  dropFlight(draft, runner);
+  if (!isOnGrid(someone(draft, runner))) return [];
+  draft.meetings = draft.meetings.filter(({ between }) => !(between.includes(runner) && between.includes(from)));
+  return updateContacts(draft, runner);
 }
 
 /** Whether an NPC who has been stopped by someone else has their pursuer, another NPC, beside them. */
@@ -130,7 +137,7 @@ export function closeIn(draft: DraftState, id: ContestantId): GameEvent[] {
   const runner = someone(draft, flight.runner);
   if (!isAlive(runner)) return callOff(draft, flight.runner, 'lost-them');
   // Someone who gets through the next door at this very moment has a chance: see `arrive`.
-  if (isRunning(runner) && runner.activity?.endsAt === draft.time) return [];
+  if (doorTaken(draft, runner) !== null && runner.activity?.endsAt === draft.time) return [];
   return catchUp(draft, flight);
 }
 
@@ -161,7 +168,9 @@ export function arrive(draft: DraftState, id: ContestantId): GameEvent[] {
   }
 
   const chaser = someone(draft, pursuer);
-  if (chaser.location?.room === room || nextInt(draft.rng, 100) < caughtOdds(me, chaser)) return catchUp(draft, flight);
+  if (chaser.location?.room === room) return catchUp(draft, flight);
+  if (isOnGrid(me)) comeAfter(draft, me, pursuer, me.location.cameFrom.room);
+  if (nextInt(draft.rng, 100) < caughtOdds(me, chaser)) return catchUp(draft, flight);
   const here = roomsAround(draft, me)[room];
   const isDeadEnd = !here?.canLeave && (here?.doors.length ?? 0) < 2;
   const isLost = nextInt(draft.rng, 100) < RULES.lostPercent * rooms;
@@ -176,7 +185,6 @@ export function arrive(draft: DraftState, id: ContestantId): GameEvent[] {
     return shakeOff(draft, id, 'let-go');
   }
   if (isPlayer(draft, id)) {
-    keepBusy(draft, pursuer, { type: 'chase' }, draft.time + actionCost(chaser, { type: 'chase' }));
     const isHeard = nextInt(draft.rng, 10_000) < RULES.hearPercent * perception(me, draft.time);
     return isHeard ? [{ type: 'heard-footsteps', contestantId: id, room: me.location.cameFrom.room }] : [];
   }
@@ -234,7 +242,7 @@ function isLed(draft: DraftState, { id, location }: Contestant): boolean {
 /** Have an NPC take the next door. Null if there is none, and they stay where they are. */
 function runOn(draft: DraftState, id: ContestantId, door: Door | null): void {
   if (door === null) return dropFlight(draft, id);
-  startActivity(draft, id, door === 'outside' ? { type: 'leave' } : { type: 'go', room: door });
+  startActivity(draft, id, goThrough(door));
   takeMatesAlong(draft, id);
 }
 

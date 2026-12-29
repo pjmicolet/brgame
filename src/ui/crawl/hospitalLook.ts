@@ -1,4 +1,4 @@
-import type { Direction } from '../../sim/index.ts';
+import { beside, type Building, type Direction, type GridSpot as Spot, type PlanLink as Link } from '../../sim/index.ts';
 import { DIRECTIONS, turned } from '../directions.ts';
 import { hash, noise } from '../noise.ts';
 import type { ColourName } from '../palette.ts';
@@ -9,7 +9,6 @@ import { tinyRows, tinyWidth } from '../tinyGlyphs.ts';
 import { tileWidthAt, WALL_ART, type EdgeView, type Plate, type Tile } from './crawlView.ts';
 import { doorArt, isDoorLook, paintBackDoor, paintDoorway, paintEntrance, paintLeaf, paintStairs } from './doorArt.ts';
 import { TILE_SIZE } from './furnitureArt.ts';
-import { beside, type Building, type Link, type Spot } from './grid.ts';
 import { pictureOf, type Picture } from './picture.ts';
 import {
   anatomy, archive, arrow, bareBricks, basins, bigLetter, blinds, boarded, both, brokenTiles, brokenWindow, clock, crack, damp,

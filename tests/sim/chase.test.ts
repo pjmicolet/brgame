@@ -26,14 +26,17 @@ import {
   type Site,
 } from '../../src/sim/index.ts';
 import { caughtOdds, keepUp } from '../../src/sim/chase.ts';
-import { answerFlight, flightOf, getAway, wayOut, weighChasing } from '../../src/sim/getaway.ts';
+import { wayOut } from '../../src/sim/doors.ts';
+import { answerFlight, flightOf, getAway, weighChasing } from '../../src/sim/getaway.ts';
 import { unite } from '../../src/sim/groups.ts';
 import { HOSPITAL_ROOMS } from '../../src/sim/hospital.ts';
 import { distance } from '../../src/sim/map.ts';
 import { describePlace, placeOfSite } from '../../src/sim/places.ts';
 import { createRng, nextInt } from '../../src/sim/rng.ts';
 import { copyState } from '../../src/sim/step.ts';
-import { deepFreeze, FOOD, patchContestant, playerOf, roundTrip, soloGame, WELL_FED } from './helpers.ts';
+import { justInside, playerInRoom } from '../../src/sim/walking.ts';
+import { walkFor } from '../../src/sim/ways.ts';
+import { deepFreeze, FOOD, patchContestant, perform, playerOf, roundTrip, soloGame, WELL_FED } from './helpers.ts';
 import { GUARDED, person, typesOf, type Changes } from './people.ts';
 
 const HOUR = 3600;
@@ -41,9 +44,9 @@ const DAY = 24 * HOUR;
 const MOST = CONFIG.hospital.chase.mostRooms;
 const range = (count: number) => Array.from({ length: count }, (_, i) => i);
 const numberOf = (kind: HospitalRoomKind) => HOSPITAL_ROOMS.indexOf(kind);
-const go = (room: HospitalRoomKind): Action => ({ type: 'go', room: numberOf(room) });
+const go = (room: HospitalRoomKind) => ({ type: 'go', room: numberOf(room) }) as const;
 const flee = (room: HospitalRoomKind | 'outside'): EncounterAction => ({ type: 'flee', room: room === 'outside' ? room : numberOf(room) });
-const LEAVE: Action = { type: 'leave' };
+const LEAVE = { type: 'leave' } as const;
 const CHASE: EncounterAction = { type: 'chase' };
 const ENDINGS: ReadonlySet<HistoryEntry['type']> = new Set(['caught-up', 'lost-them', 'stopped-chasing', 'got-out']);
 
@@ -57,6 +60,7 @@ const [FRONT_ONLY, WITH_BACK_DOOR] = [false, true].map((hasBackDoor) =>
   range(30).map(soloGame).find((game) => describePlace(game, placeOfSite(siteOf(game))).rooms[numberOf('back-corridor')]?.canLeave === hasBackDoor),
 ) as [GameState, GameState];
 
+const placeIn = (game: GameState) => describePlace(game, placeOfSite(siteOf(game)));
 const locate = (game: GameState, room: HospitalRoomKind): { position: Contestant['position']; location: Location } => ({
   position: siteOf(game).position,
   location: { place: placeOfSite(siteOf(game)), room: numberOf(room) },
@@ -70,7 +74,7 @@ function inside(room: HospitalRoomKind, others: Changes[], player: Partial<Conte
     ...game,
     time: 2 * HOUR,
     zones: { active: [], announced: [] },
-    contestants: [{ ...playerOf(game), ...WELL_FED, ...at, ...player }, ...people],
+    contestants: [{ ...playerOf(game), ...WELL_FED, ...at, location: playerInRoom(placeIn(game), numberOf(room)), ...player }, ...people],
     meetings: people.map(({ id }) => ({ between: [0, id] as const, aware: [0, id], hasLooked: true })),
   };
 }
@@ -92,26 +96,22 @@ const resting = (state: GameState) => ({ action: { type: 'rest' }, startedAt: st
 /** The player as they come into another room, with person 1 after them in the one before, or just resting there. */
 function onTheRun(state: GameState, from: HospitalRoomKind, isChased = true, rooms = 1): GameState {
   const [player, chaser, ...others] = state.contestants as [Contestant, Contestant];
-  const chasing = { action: CHASE, startedAt: state.time, endsAt: state.time + 60 };
+  const chasing = { action: CHASE, startedAt: state.time, endsAt: state.time + 10 * CONFIG.hospital.chase.stepsPerRoom };
   const here = player.location as Location;
   return deepFreeze({
     ...state,
     contestants: [
-      { ...player, location: { ...here, cameFrom: { room: numberOf(from), at: state.time } } },
+      { ...player, location: { ...here, cameFrom: { room: numberOf(from), at: state.time }, stance: justInside(placeIn(state), here.room, numberOf(from)) } },
       { ...chaser, location: { place: here.place, room: numberOf(from) }, activity: isChased ? chasing : resting(state) },
       ...others,
     ],
-    flights: [{ runner: 0, from: 1, pursuer: isChased ? 1 : null, rooms, reasons: [{ type: 'goal', goal: 'survive', target: null }] }],
+    flights: [{ runner: 0, from: 1, since: 0, pursuer: isChased ? 1 : null, rooms, reasons: [{ type: 'goal', goal: 'survive', target: null }] }],
   });
 }
 const entries = ({ history }: GameState, ...types: HistoryEntry['type'][]) => history.filter(({ type }) => types.includes(type));
 const isIn = (state: GameState, id: number, room: HospitalRoomKind) => state.contestants[id]?.location?.room === numberOf(room);
 
-function take(state: GameState, action: Action): { state: GameState; events: GameEvent[] } {
-  const result = step(state, action);
-  if (!result.ok) throw new Error(`${JSON.stringify(action)}: ${result.reason}`);
-  return result;
-}
+const take = perform;
 /** Try over different dice until something happens. */
 function tryUntil(start: GameState, action: Action, test: (state: GameState, events: GameEvent[]) => boolean) {
   for (const i of range(400)) {
@@ -122,19 +122,12 @@ function tryUntil(start: GameState, action: Action, test: (state: GameState, eve
 }
 
 describe('the ways to run', () => {
-  const doorsFor = (state: GameState, type: 'flee' | 'slip-away') =>
-    encounterChoices(state).flatMap((choice) => (choice.type === type && 'room' in choice ? [choice.room] : []));
-
-  it('are one for each door, and one for outside only where there is a way out', () => {
-    for (const game of [FRONT_ONLY, WITH_BACK_DOOR]) {
-      for (const kind of HOSPITAL_ROOMS) {
-        const state = inside(kind, [{}], {}, game);
-        const scene = visibleScene(state, 0);
-        const expected = [...(scene?.canLeave ? ['outside'] : []), ...(scene?.doors ?? [])];
-        expect(doorsFor(facing(state), 'flee')).toEqual(expected);
-        expect(doorsFor(spotting(state), 'slip-away')).toEqual(expected);
-        expect(fightChoices(attacked(state)).filter(({ type }) => type === 'flee')).toHaveLength(expected.length);
-      }
+  it('leave it to the player where to go in a large place', () => {
+    for (const kind of HOSPITAL_ROOMS) {
+      const state = inside(kind, [{}]);
+      expect(encounterChoices(facing(state)).filter(({ type }) => type === 'flee')).toEqual([{ type: 'flee' }]);
+      expect(encounterChoices(spotting(state)).filter(({ type }) => type === 'slip-away')).toEqual([{ type: 'slip-away' }]);
+      expect(fightChoices(attacked(state)).filter(({ type }) => type === 'flee')).toHaveLength(1);
     }
   });
 
@@ -156,29 +149,19 @@ describe('the ways to run', () => {
     }
   });
 
-  it('refuse a door that is not there, or none at all', () => {
+  it('refuse a door, which is for NPCs', () => {
     const state = facing(inside('mortuary', [{}]));
-    for (const action of [flee('outside'), flee('ward'), { type: 'flee' }, { type: 'flee', room: 99 }] as Action[]) {
+    for (const action of [flee('outside'), flee('basement-corridor'), { type: 'flee', room: 99 }] as Action[]) {
       expect(step(state, action)).toMatchObject({ ok: false, reason: 'not-a-choice' });
     }
   });
 
-  it('lead to the room chosen, and never outside from a room deep inside', () => {
-    for (const kind of HOSPITAL_ROOMS) {
-      const state = facing(inside(kind, [{}]));
-      for (const door of doorsFor(state, 'flee')) {
-        const { state: after, events } = take(state, { type: 'flee', room: door as number });
-        const { location, position } = playerOf(after);
-        if (door === 'outside') {
-          expect(kind).toBe('entrance-hall');
-          expect(location).toBeNull();
-          expect(distance(position, playerOf(state).position)).toBeGreaterThan(0);
-        } else {
-          expect(location?.room).toBe(door);
-          expect(typesOf(events)).toEqual(['encounter-over', 'changed-room']);
-        }
-      }
-    }
+  it('take no time by themselves', () => {
+    const start = facing(inside('ward', [{}]));
+    const { state, events } = take(start, { type: 'flee' });
+    expect(typesOf(events)).toEqual(['encounter-over']);
+    expect(state.time).toBe(start.time);
+    expect(playerOf(state)).toMatchObject({ activity: null, location: playerOf(start).location });
   });
 });
 
@@ -289,7 +272,7 @@ describe('whether someone gives chase', () => {
   it('is up to the one who leads, and whoever is with them comes along', () => {
     const draft = copyState(inside('stairs', [KILLER, { ...KILLER, traits: { ...KILLER.traits, bold: 60 } }]));
     unite(draft, [1, 2]);
-    getAway(draft, 0, 1, 'flee', numberOf('back-corridor'));
+    getAway(draft, 0, 1, 'flee');
     answerFlight(draft, 0, 1, true);
     expect(flightOf(draft, 0)).toMatchObject({ pursuer: 1, from: 1 });
     expect(draft.contestants[2]?.activity).toMatchObject({ action: { type: 'go' }, endsAt: draft.contestants[1]?.activity?.endsAt });
@@ -346,7 +329,8 @@ describe('a chase', () => {
     // Walking back to where they were, they notice each other or not, as with anyone.
     const met = range(60).filter((i) => {
       const back = roll({ ...state, contestants: state.contestants.map((one) => (one.id === 1 ? { ...one, location: { ...(one.location as Location), room: numberOf('stairs') }, activity: resting(state) } : one)) }, i);
-      return take(back, go('stairs')).state.encounter !== null;
+      const there = take(back, go('stairs')).state;
+      return (there.encounter ? there : take(there, { type: 'rest' }).state).encounter !== null;
     });
     expect(met.length).toBeGreaterThan(0);
   });
@@ -369,7 +353,8 @@ describe('a chase', () => {
   it('is given up when the player has run into someone else', () => {
     const other: Changes = { ...locate(FRONT_ONLY, 'back-corridor'), traits: { generous: 95 }, activity: resting(start) };
     const run = onTheRun({ ...inside('stairs', [KILLER, other]), meetings: [{ between: [0, 1], aware: [0, 1], hasLooked: true }] }, 'basement-corridor');
-    const { state } = tryUntil(run, go('back-corridor'), (after) => after.encounter?.stage === 'spotted' && flightOf(after, 0)?.pursuer === 1);
+    const there = tryUntil(run, go('back-corridor'), (after) => flightOf(after, 0)?.pursuer === 1).state;
+    const { state } = tryUntil(there, go('front-corridor'), (after) => after.encounter?.stage === 'spotted' && flightOf(after, 0)?.pursuer === 1);
     const after = take(state, { type: 'watch' }).state;
     expect(entries(after, 'stopped-chasing')).toMatchObject([{ who: 1, reasons: [{ type: 'situation', situation: 'someone-else-there', about: 2 }] }]);
     expect(after.encounter?.other).toBe(2);
@@ -694,12 +679,13 @@ describe('companions in a large place', () => {
   it('come together again after a fight that the player ran from', () => {
     const start = facing(threatened('stairs'));
     let count = 0;
-    for (const i of range(60)) {
+    for (const i of range(120)) {
       let { state } = take(roll(start, i), { type: 'attack' });
       while (state.encounter?.stage === 'fight' && isIn(state, 0, 'stairs')) ({ state } = take(state, flee('back-corridor')));
       if (state.encounter || !isIn(state, 0, 'back-corridor') || state.contestants[2]?.death) continue;
-      // Those who are hurt take a little longer.
-      if (!sameRoom(state, [2])) ({ state } = take(state, { type: 'rest' }));
+      for (const onward of [go('front-corridor'), go('entrance-hall'), LEAVE, { type: 'rest' }] as const) {
+        if (!state.encounter && !state.outcome) ({ state } = take(state, onward));
+      }
       if (state.encounter || !isAlive(playerOf(state)) || !isAlive(state.contestants[2] as Contestant)) continue;
       expect(sameRoom(state, [2])).toBe(true);
       count++;
@@ -786,7 +772,7 @@ describe('an NPC who was stopped by someone else, with another NPC after them', 
     return {
       ...state,
       contestants: [player, { ...runner, activity: resting(state) }, { ...pursuer, activity: { action: CHASE, startedAt: state.time - 20, endsAt: state.time + 40 } }],
-      flights: [{ runner: 1, from: 2, pursuer: 2, rooms: 1, reasons: [] }],
+      flights: [{ runner: 1, from: 2, since: 0, pursuer: 2, rooms: 1, reasons: [] }],
     };
   }
   const decide = (chaser: Changes = {}) => {
@@ -848,8 +834,8 @@ describe('a hospital full of people', () => {
       const after = take(deepFreeze(state), action).state;
       // Nobody lands outside who was not in a room with a way out.
       if (scene && !scene.canLeave) expect(playerOf(after).location).not.toBeNull();
-      for (const { runner, pursuer } of after.flights ?? []) {
-        if (runner !== 0 || pursuer === null || after.encounter) continue;
+      for (const { runner, pursuer, rooms } of after.flights ?? []) {
+        if (runner !== 0 || pursuer === null || rooms === 0 || after.encounter) continue;
         expect(after.contestants[pursuer]?.location?.room).not.toBe(playerOf(after).location?.room);
       }
       state = after;
@@ -892,11 +878,11 @@ it('plays back from a replay, chased all the way out', { timeout: 60_000 }, () =
   for (const seed of range(4)) {
     let state = createGame(seed, options);
     let replay = startReplay({ commit: 'a', isDirty: false }, seed, options, state);
-    for (let turn = 0; turn < 25 && state.outcome === null; turn++) {
+    for (let turn = 0; turn < 80 && state.outcome === null; turn++) {
       const choices = encounterChoices(state);
       const door = playerOf(state).location && !state.encounter ? wayOut(state, playerOf(state), null) : null;
-      const onward: Action = door === null ? { type: 'rest' } : door === 'outside' ? LEAVE : { type: 'go', room: door };
-      const action = choices.find(({ type }) => type === 'flee') ?? choices[0] ?? onward;
+      const [onward] = door === null ? [{ type: 'rest' } as const] : walkFor(state, door === 'outside' ? LEAVE : { type: 'go', room: door });
+      const action = choices.find(({ type }) => type === 'flee') ?? choices[0] ?? (onward as Action);
       ({ state } = take(state, action));
       replay = recordAction(replay, action, state);
     }

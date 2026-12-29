@@ -1,6 +1,12 @@
-import type { Direction } from '../../sim/index.ts';
+import {
+  isSameSpot,
+  type Building,
+  type Direction,
+  type GridSpot as Spot,
+  type GridStance as Stance,
+  type PlanLink as Link,
+} from '../../sim/index.ts';
 import { DIRECTIONS, turned } from '../directions.ts';
-import { isSameSpot, type Building, type Link, type Spot, type Stance } from './grid.ts';
 
 /** Walking a grid in steps and quarter turns, with smooth glides between them. */
 

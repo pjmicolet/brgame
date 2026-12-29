@@ -3,7 +3,7 @@ import { CONFIG } from './config.ts';
 import { areCompanions } from './groups.ts';
 import { fightBetween, isInteractive, meetPlayer } from './encounters.ts';
 import { distance } from './map.ts';
-import { canSee, isClose, isWalledOff, notices, showing } from './noticing.ts';
+import { canSee, isClose, isWalledOff, notices, showing, type Showing } from './noticing.ts';
 import { haveJustFought, isFacingPlayer, isInMelee } from './sides.ts';
 import { meet } from './social.ts';
 import type {
@@ -13,7 +13,9 @@ import type {
   GameEvent,
   GameState,
   Meeting,
+  Position,
 } from './types.ts';
+import { isOnGrid } from './walking.ts';
 
 /** Everyone close by whom this contestant has noticed. */
 export function nearbyContestants(state: GameState, id: ContestantId): Contestant[] {
@@ -29,13 +31,14 @@ export function nearbyContestants(state: GameState, id: ContestantId): Contestan
 /**
  * Bring meetings up to date after a contestant left the base, moved, or went in or out of
  * somewhere. When two people come close, each notices the other or not, once until they have been
- * well apart again. Walls put this off until they are in the same room.
+ * well apart again. Walls put this off until they are in the same room, and see looks.ts for the player
+ * in a large place.
  */
 export function updateContacts(draft: DraftState, id: ContestantId, isLeavingBase = false): GameEvent[] {
   const me = draft.contestants[id] as Contestant;
   if (!isAlive(me)) return [];
   const { position } = me;
-  const meetings = draft.meetings.filter(({ between: [a, b] }) => {
+  draft.meetings = draft.meetings.filter(({ between: [a, b] }) => {
     if (a !== id && b !== id) return true;
     const other = draft.contestants[a === id ? b : a] as Contestant;
     return distance(other.position, position) <= CONFIG.contact.endDistance;
@@ -48,37 +51,48 @@ export function updateContacts(draft: DraftState, id: ContestantId, isLeavingBas
     // Companions know where they are.
     if (!isClose(me, other) || areCompanions(draft, id, other.id)) continue;
     const between = [Math.min(id, other.id), Math.max(id, other.id)] as const;
-    const index = meetings.findIndex((m) => m.between[0] === between[0] && m.between[1] === between[1]);
-    const current = meetings[index];
-    const isApart = isWalledOff(draft, me, other);
-    if (current && (current.hasLooked || isApart)) continue;
+    const current = draft.meetings.find((m) => m.between[0] === between[0] && m.between[1] === between[1]);
+    const canLook = !isWalledOff(draft, me, other) && !isOnGrid(me) && !isOnGrid(other);
+    if (current && (current.hasLooked || !canLook)) continue;
 
-    const mine = isLeavingBase ? 'leavingBase' : 'walking';
-    const noticedBy = isApart
-      ? []
-      : [
-          ...(notices(draft, me, other, showing(other)) ? [id] : []),
-          ...(notices(draft, other, me, mine) ? [other.id] : []),
-        ].sort((a, b) => a - b);
-    const meeting: Meeting = { between, aware: noticedBy, hasLooked: !isApart };
-    if (noticedBy.length > 0) met.push(meeting);
-    if (current) {
-      meetings[index] = meeting;
-      // The same approach, so what was a near miss through a wall no longer counts as one.
-      const isSame = ({ between: [a, b] }: { between: Meeting['between'] }) =>
-        a === between[0] && b === between[1];
-      draft.contacts.splice(draft.contacts.findLastIndex(isSame), 1);
-    } else {
-      meetings.push(meeting);
-    }
-    draft.contacts.push({ between, noticedBy, position, time: draft.time });
-
-    const { playerId } = draft;
-    if (!noticedBy.includes(playerId)) continue;
-    const otherId = id === playerId ? other.id : id;
-    events.push({ type: 'contact', contestantId: playerId, otherId, position });
+    const aware = canLook ? whoNotices(draft, me, other, isLeavingBase ? 'leavingBase' : 'walking') : [];
+    const meeting: Meeting = { between, aware, hasLooked: canLook };
+    if (aware.length > 0) met.push(meeting);
+    events.push(...noteLook(draft, meeting, position));
   }
-  draft.meetings = meetings;
+  return [...events, ...faceEachOther(draft, met)];
+}
+
+/** Which of two people notice the other. `shows` is what the first looks like. */
+export function whoNotices(draft: DraftState, me: Contestant, other: Contestant, shows: Showing): ContestantId[] {
+  return [
+    ...(notices(draft, me, other, showing(other)) ? [me.id] : []),
+    ...(notices(draft, other, me, shows) ? [other.id] : []),
+  ].sort((a, b) => a - b);
+}
+
+/** Remember how two people came close. */
+export function noteLook(draft: DraftState, meeting: Meeting, position: Position): GameEvent[] {
+  const { between, aware: noticedBy } = meeting;
+  const isSame = (one: Pick<Meeting, 'between'>) => one.between[0] === between[0] && one.between[1] === between[1];
+  if (draft.meetings.some(isSame)) {
+    draft.meetings = draft.meetings.map((one) => (isSame(one) ? meeting : one));
+    // The same approach, so what was a near miss through a wall no longer counts as one.
+    draft.contacts.splice(draft.contacts.findLastIndex(isSame), 1);
+  } else {
+    draft.meetings = [...draft.meetings, meeting];
+  }
+  draft.contacts.push({ between, noticedBy, position, time: draft.time });
+
+  const { playerId } = draft;
+  if (!noticedBy.includes(playerId)) return [];
+  const otherId = between[0] === playerId ? between[1] : between[0];
+  return [{ type: 'contact', contestantId: playerId, otherId, position }];
+}
+
+/** What comes of it when people have just noticed each other. */
+export function faceEachOther(draft: DraftState, met: readonly Meeting[]): GameEvent[] {
+  const events: GameEvent[] = [];
   for (const { between, aware } of met) {
     const [a, b] = between;
     // An earlier one may have ended in a fight.

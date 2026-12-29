@@ -1,7 +1,34 @@
-import type { Direction } from '../../sim/index.ts';
-import type { Furniture, Link, Plan, Spot } from './grid.ts';
+import type { BuildingPlan, Direction, GridSpot, HospitalRoomKind, PlanFurniture, PlanLink, ThingKind } from './types.ts';
 
 /** The hospital, laid out by hand. Plain data. */
+
+/** What each piece of furniture is to someone who searches it, or null if there is nothing to look through. */
+export const HOSPITAL_FURNITURE = {
+  barricade: null,
+  boiler: null,
+  cabinet: 'cabinet',
+  chairs: null,
+  counter: 'counter',
+  crate: 'crate',
+  curtain: 'curtain',
+  desk: 'desk',
+  drip: null,
+  'fallen-bed': 'bed',
+  files: 'drawers',
+  'hospital-bed': 'bed',
+  'operating-table': 'table',
+  sacks: 'sacks',
+  shelf: 'shelf',
+  sink: 'sink',
+  slab: 'table',
+  sofa: 'sofa',
+  table: 'table',
+  trolley: 'table',
+  wheelchair: null,
+  'x-ray-machine': null,
+} as const satisfies Record<string, ThingKind | null>;
+
+export type HospitalFurniture = keyof typeof HOSPITAL_FURNITURE;
 
 const GROUND = [
   'OOOOXXX.RRRR.',
@@ -28,12 +55,13 @@ const BASEMENT = [
   '......MMMMM',
 ];
 
-const at = (level: number, x: number, y: number): Spot => ({ level, x, y });
-const link = (spot: Spot, side: Direction, kind: Link['kind'], look: string): Link => ({ ...spot, side, kind, look });
-const things = (level: number, list: readonly (readonly [kind: string, ...spots: (readonly [x: number, y: number])[]])[]): Furniture[] =>
+const at = (level: number, x: number, y: number): GridSpot => ({ level, x, y });
+const link = (spot: GridSpot, side: Direction, kind: PlanLink['kind'], look: string): PlanLink => ({ ...spot, side, kind, look });
+const things = (level: number, list: readonly (readonly [kind: HospitalFurniture, ...spots: (readonly [x: number, y: number])[]])[]): PlanFurniture[] =>
   list.flatMap(([kind, ...spots]) => spots.map(([x, y]) => ({ kind, ...at(level, x, y) })));
 
-export const HOSPITAL: Plan = {
+/** With the back door, which only some islands have. */
+export const HOSPITAL = {
   legend: {
     H: 'entrance-hall',
     F: 'front-corridor',
@@ -48,7 +76,7 @@ export const HOSPITAL: Plan = {
     T: 'stairs',
     C: 'basement-corridor',
     M: 'mortuary',
-  },
+  } as const satisfies Record<string, HospitalRoomKind>,
   levels: [GROUND, BASEMENT],
   links: [
     link(at(0, 6, 12), 'south', 'outside', 'entrance'),
@@ -101,4 +129,4 @@ export const HOSPITAL: Plan = {
     ]),
   ],
   start: { ...at(0, 6, 12), facing: 'north' },
-};
+} satisfies BuildingPlan;

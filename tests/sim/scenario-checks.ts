@@ -22,6 +22,7 @@ import {
   step,
   terrainAt,
   visibleScene,
+  walkView,
   warningsView,
   type Action,
   type Contestant,
@@ -34,6 +35,7 @@ import { insistenceWith, mannerOf } from '../../src/sim/facts.ts';
 import { weighTalking } from '../../src/sim/encounters.ts';
 import { ROOMS } from '../../src/sim/furniture.ts';
 import { HOSPITAL_ROOMS } from '../../src/sim/hospital.ts';
+import { walkFor } from '../../src/sim/ways.ts';
 import { distance } from '../../src/sim/map.ts';
 import { weighJoining } from '../../src/sim/social.ts';
 import { weighAttacking } from '../../src/sim/violence.ts';
@@ -319,7 +321,7 @@ export const checks: Partial<Record<ScenarioId, (state: GameState) => void>> = {
     expectFight('unhurt')(state);
     expect(visibleScene(state, 0)?.roomKind).toBe('basement-corridor');
     expect(otherIn(state).location?.room).toBe(playerOf(state).location?.room);
-    expect(encounterChoices(state).filter(({ type }) => type === 'flee')).toHaveLength(2);
+    expect(encounterChoices(state).filter(({ type }) => type === 'flee')).toHaveLength(1);
   },
   'hospital-chased': (state) => {
     expect(state.encounter).toBeNull();
@@ -339,7 +341,9 @@ export const checks: Partial<Record<ScenarioId, (state: GameState) => void>> = {
 function anyAction(state: GameState, turn: number): Action {
   const choices = encounterChoices(state);
   const scene = visibleScene(state, 0);
-  const wayOut: Action = scene?.canLeave === false ? { type: 'go', room: scene.doors[0] as number } : { type: 'leave' };
+  const walk = walkView(state);
+  const onward: Action = scene?.canLeave === false ? { type: 'go', room: scene.doors[0] as number } : { type: 'leave' };
+  const wayOut = walk ? (walkFor(state, onward)[0] as Action) : onward;
   const others: Action[] = scene ? [wayOut] : [{ type: 'rest' }, { type: 'enter' }];
   const actions = choices.length > 0 ? choices : others;
   return actions[turn % actions.length] as Action;

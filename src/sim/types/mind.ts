@@ -90,6 +90,7 @@ export interface Flight {
   runner: ContestantId;
   /** Whom they ran from. */
   from: ContestantId;
+  since: Ticks;
   /**
    * Who is after them, always one room behind while the runner is in a room. Null if nobody is. The
    * player must not be told.

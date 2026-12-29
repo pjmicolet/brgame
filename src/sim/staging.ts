@@ -11,6 +11,7 @@ import { groupOf, record, separate, unite, updateMind } from './groups.ts';
 import { undergo } from './lives.ts';
 import { followGoals, meetSought, takeOn } from './goals.ts';
 import { stock } from './island.ts';
+import { takeLooks } from './looks.ts';
 import { because } from './judge.ts';
 import { createItem } from './items.ts';
 import { distance, isWalkable, siteAt, terrainAt } from './map.ts';
@@ -39,6 +40,7 @@ import type {
   Site,
   TieKind,
 } from './types.ts';
+import { playerInRoom } from './walking.ts';
 import { isInAnnouncedZone } from './zones.ts';
 import { isAtBase } from './violence.ts';
 
@@ -132,7 +134,7 @@ export function standAtHospital(draft: DraftState, rng: Rng, kind: HospitalRoomK
   const site = draft.sites.find((one) => one.kind === 'hospital') as Site;
   const place = placeOfSite(site);
   const room = describePlace(draft, place).rooms.findIndex((one) => one.kind === kind);
-  standAlone(draft, rng, site.position, kind && { place, room });
+  standAlone(draft, rng, site.position, kind && playerInRoom(describePlace(draft, place), room));
 }
 
 /** Put the player somewhere, and whoever is in the way somewhere else. */
@@ -214,10 +216,17 @@ export function meetStranger(draft: DraftState, rng: Rng, meeting: Meeting): Dra
     const attempt = copyState(staged);
     attempt.rng = deriveRng(draft.seed, RNG_STREAM.scenarios, 1, i);
     updateContacts(attempt, arriving);
+    lookNow(attempt);
     const { encounter, sightings } = attempt;
     if (encounter?.other === id && sightings.length === 0 && meeting.isRight(attempt)) return attempt;
   }
   throw new Error(`Seed ${draft.seed}: the player and contestant ${id} never met as they should`);
+}
+
+/** In a large place, people would otherwise take a while to look up. */
+function lookNow(draft: DraftState): void {
+  draft.meetings = draft.meetings.map((one) => (one.hasLooked ? one : { ...one, looksAt: draft.time }));
+  takeLooks(draft, 'walking');
 }
 
 /** Find someone who suits, or else make someone suit. */
@@ -244,7 +253,7 @@ function castStranger(draft: DraftState, rng: Rng, meeting: Meeting): { staged: 
       const staged = copyState(draft);
       if (character) giveCharacter(staged, id, character);
       placeStranger(staged, id, position, meeting);
-      if (location) change(staged, id, { location });
+      if (location) change(staged, id, { location: { place: location.place, room: location.room } });
       if (meeting.hasGrudge && !holdGrudge(staged, id, position)) continue;
       if (meeting.isAfterOther && !hunt(staged, id, people, rng)) continue;
       if (meeting.wasAsked && !beAsked(staged, id, people, rng)) continue;

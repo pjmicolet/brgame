@@ -2,6 +2,9 @@ import type { ContestantId, ItemType, Position, Ticks } from './world.ts';
 
 export type Direction = 'north' | 'east' | 'south' | 'west';
 
+/** From where someone is facing. */
+export type StepWay = 'forward' | 'right' | 'back' | 'left';
+
 export type Action =
   /** Walk one tile. */
   | { type: 'move'; direction: Direction }
@@ -9,9 +12,13 @@ export type Action =
   | { type: 'enter' }
   /** Look through one thing in this room. See `visibleScene`. */
   | { type: 'inspect'; thing: number }
-  /** Go through a door to another room. */
+  /** Go through a door to another room. Not for the player in a large place, who takes steps. */
   | { type: 'go'; room: number }
-  /** Back out onto the map. In a large place, only from a room with a way out: see `Scene.canLeave`. */
+  /** For the player in a large place: walk one tile, through a door or out of the building if there is one. See `walkView`. */
+  | { type: 'step'; way: StepWay }
+  /** For the player in a large place: look another way. Takes no time. */
+  | { type: 'turn'; facing: Direction }
+  /** Back out onto the map. In a large place, only from a room with a way out, and not for the player. */
   | { type: 'leave' }
   /** Look for hidden sites from a distance. */
   | { type: 'scan' }
@@ -40,13 +47,13 @@ export type EncounterAction =
   | { type: 'watch' }
   /** Stay out of sight until they are gone. */
   | { type: 'hide' }
-  /** Get away before they notice. `room` as for `flee`. */
+  /** Get away before they notice. As for `flee`, the player in a large place then has to walk. */
   | { type: 'slip-away'; room?: Door }
   /** Walk up to them openly. */
   | { type: 'approach' }
   /**
-   * Turn and go, although they have seen you. Out of a fight, this can fail. In a large place there
-   * is one choice for each door, with `room`, and it is not there anywhere else.
+   * Turn and go, although they have seen you. Out of a fight, this can fail. In a large place NPCs
+   * run through a door, which is `room`. The player is free to walk, and that is up to them.
    */
   | { type: 'flee'; room?: Door }
   /** Someone is running from the player in a large place: go after them, or do not. */

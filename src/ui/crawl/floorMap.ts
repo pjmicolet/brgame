@@ -1,7 +1,6 @@
-import type { Direction } from '../../sim/index.ts';
+import { spotKey, type Building, type Direction, type GridStance as Stance } from '../../sim/index.ts';
 import { DIRECTIONS } from '../directions.ts';
 import type { Box } from '../screen.ts';
-import { spotKey, type Building, type Stance } from './grid.ts';
 
 /** A plan of the building that fills in, in the green of the island map. */
 

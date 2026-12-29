@@ -3,7 +3,6 @@ import { CONFIG } from './config.ts';
 import { companionsOf } from './groups.ts';
 import { accusationOf, calledBy } from './facts.ts';
 import { distance } from './map.ts';
-import { doorsFrom } from './places.ts';
 import { canSee } from './noticing.ts';
 import { fighterIn, foesOf, handOf, matesOf, sideOf } from './sides.ts';
 import { bestWeapon, itemInHand } from './violence.ts';
@@ -176,19 +175,17 @@ export function encounterChoices(state: GameState): EncounterAction[] {
   const me = state.contestants[playerId] as Contestant;
   const { stage, isWatched, asked, fight } = encounter;
   const hasFood = me.items.some(({ kind }) => kind === 'food');
-  const doors = doorsFrom(state, me);
-  const away = (type: 'slip-away' | 'flee'): EncounterAction[] => doors?.map((room) => ({ type, room })) ?? [{ type }];
   switch (stage) {
     case 'spotted':
       return [
         ...(isWatched ? [] : [{ type: 'watch' } as const]),
         { type: 'hide' },
-        ...away('slip-away'),
+        { type: 'slip-away' },
         { type: 'approach' },
         { type: 'attack' },
       ];
     case 'face-off':
-      return [{ type: 'talk' }, { type: 'attack' }, ...away('flee')];
+      return [{ type: 'talk' }, { type: 'attack' }, { type: 'flee' }];
     case 'chase':
       return [{ type: 'chase' }, { type: 'let-go' }];
     case 'talk':
@@ -208,7 +205,7 @@ export function encounterChoices(state: GameState): EncounterAction[] {
           .map((weapon) => ({ type: 'use-weapon', weapon }) as const),
         ...(hasFood ? [{ type: 'give-food' } as const] : []),
         { type: 'talk' },
-        ...away('flee'),
+        { type: 'flee' },
         ...(fight?.offer ? [{ type: 'accept-truce' } as const] : []),
         ...(fight?.melee ? [{ type: 'hold-back' } as const] : []),
       ];

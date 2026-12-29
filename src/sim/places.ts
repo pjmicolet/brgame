@@ -1,3 +1,4 @@
+import type { Building } from './building.ts';
 import { hoursToTicks } from './clock.ts';
 import { CONFIG } from './config.ts';
 import {
@@ -15,6 +16,7 @@ import { createItem } from './items.ts';
 import { isPickedClean, isVisibleTo } from './knowledge.ts';
 import { siteAt, terrainAt } from './map.ts';
 import { between, deriveRng, nextInt, RNG_STREAM, shuffle, type Rng } from './rng.ts';
+import { spotsOn, takeSpots } from './spots.ts';
 import type {
   BuildingRoomKind,
   Contestant,
@@ -22,10 +24,10 @@ import type {
   Door,
   DraftState,
   GameState,
+  GridSpot,
   Item,
   PlaceId,
   PlaceKind,
-  PlanRoom,
   RoomKind,
   Scene,
   Site,
@@ -48,8 +50,6 @@ export interface Room {
   secondExit: SecondExit;
   /** Whether people can go straight outside from here. */
   canLeave: boolean;
-  /** Only in large places. */
-  floorPlan: PlanRoom | null;
 }
 
 /** Something to inspect. Its id is its index in `Place.things`. */
@@ -57,6 +57,8 @@ export interface Thing {
   kind: ThingKind;
   room: number;
   spot: Spot;
+  /** The tile it stands on, in a place with a `building`. */
+  at?: GridSpot;
 }
 
 export interface Place {
@@ -64,6 +66,8 @@ export interface Place {
   kind: PlaceKind;
   /** Null for open ground, which has no fixed contents. */
   site: Site | null;
+  /** Only in a large place: what the player walks through tile by tile. */
+  building?: Building;
   rooms: readonly Room[];
   things: readonly Thing[];
 }
@@ -113,7 +117,7 @@ export function describePlace(state: GameState, id: PlaceId): Place {
   return { id, site: null, ...layOutScenery(rng, terrain) };
 }
 
-export type Layout = Pick<Place, 'kind' | 'rooms' | 'things'>;
+export type Layout = Pick<Place, 'kind' | 'building' | 'rooms' | 'things'>;
 
 function layOutBuilding(rng: Rng): Layout {
   const { rooms: range, secondExitPercent, thingsPerRoom } = CONFIG.locations;
@@ -130,14 +134,14 @@ function layOutBuilding(rng: Rng): Layout {
     const hasExit = nextInt(rng, 100) < secondExitPercent;
     const secondExit = hasExit ? (nextInt(rng, 2) === 0 ? 'window' : 'back-door') : null;
     things.push(...furnish(rng, ROOMS[roomKind], thingsPerRoom, room, secondExit));
-    return { kind: roomKind, doors: room === 0 ? inner : [0], secondExit, canLeave: true, floorPlan: null };
+    return { kind: roomKind, doors: room === 0 ? inner : [0], secondExit, canLeave: true };
   });
   return { kind, rooms, things };
 }
 
 function layOutScenery(rng: Rng, kind: OutdoorKind): Layout {
   const things = furnish(rng, SCENERY[kind], CONFIG.locations.thingsOutdoors, 0, null);
-  const room: Room = { kind: 'outdoors', doors: [], secondExit: null, canLeave: true, floorPlan: null };
+  const room: Room = { kind: 'outdoors', doors: [], secondExit: null, canLeave: true };
   return { kind, rooms: [room], things };
 }
 
@@ -158,26 +162,16 @@ function furnish(
   const floor = spotsOn('floor');
   shuffle(rng, wall);
   shuffle(rng, floor);
-  return kinds.map((kind) => {
-    // A crowded wall overflows onto the floor, and the other way round.
-    const [first, second] = THINGS[kind].isOnWall ? [wall, floor] : [floor, wall];
-    return { kind, room, spot: (first.pop() ?? second.pop()) as Spot };
-  });
-}
-
-function spotsOn(surface: Spot['surface']): Spot[] {
-  const spots = (['left', 'middle', 'right'] as const).flatMap((side) =>
-    (['near', 'far'] as const).map((depth): Spot => ({ side, depth, surface })),
-  );
-  // There is no wall between the viewer and the room.
-  return spots.filter(({ side, depth }) => surface === 'floor' || side !== 'middle' || depth === 'far');
+  const spots = takeSpots(kinds, wall, floor);
+  return kinds.map((kind, i) => ({ kind, room, spot: spots[i] as Spot }));
 }
 
 /** Every way out of the room of a large place that someone is in, or null if they are anywhere else. */
 export function doorsFrom(state: GameState, { location }: Contestant): Door[] | null {
   if (!location || isOpenGround(location.place)) return null;
-  const room = describePlace(state, location.place).rooms[location.room];
-  return room?.floorPlan ? [...(room.canLeave ? ['outside' as const] : []), ...room.doors] : null;
+  const { building, rooms } = describePlace(state, location.place);
+  const room = rooms[location.room];
+  return building && room ? [...(room.canLeave ? ['outside' as const] : []), ...room.doors] : null;
 }
 
 /** Whether the walls of a large place are between two people. Its rooms all share a tile. */
@@ -254,7 +248,7 @@ export function visibleScene(state: GameState, id: ContestantId): Scene | null {
   if (!location) return null;
   const { place, room } = location;
   const { kind: placeKind, rooms, things } = describePlace(state, place);
-  const { kind: roomKind, doors, secondExit, canLeave, floorPlan } = rooms[room] as Room;
+  const { kind: roomKind, doors, secondExit, canLeave } = rooms[room] as Room;
   const opened = traceOf(state, place)?.opened ?? [];
   const inRoom = things
     .map(({ kind, spot, room }, id) => ({
@@ -263,5 +257,5 @@ export function visibleScene(state: GameState, id: ContestantId): Scene | null {
     }))
     .filter((entry) => entry.room === room)
     .map(({ thing }) => thing);
-  return { place, placeKind, room, roomKind, doors, secondExit, canLeave, floorPlan, things: inRoom };
+  return { place, placeKind, room, roomKind, doors, secondExit, canLeave, things: inRoom };
 }

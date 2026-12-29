@@ -1,5 +1,7 @@
 /** Ids, time and positions, terrain, items, sites, and places with their rooms and things. */
 export type * from './types/world.ts';
+/** Buildings on a grid of tiles: where someone stands, walls, doors and furniture. */
+export type * from './types/building.ts';
 /** Every action, for the player and NPCs, and what someone is busy with. */
 export type * from './types/actions.ts';
 /** Stats, death, names, ties, traits, values, goals, feelings and pasts. */

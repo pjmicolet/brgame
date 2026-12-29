@@ -5,7 +5,7 @@ import { canSee, notices, type Showing } from '../noticing.ts';
 import { doorsFrom } from '../places.ts';
 import { personIn } from '../player-goals.ts';
 import { confront, goOnHunting, wantsWords } from '../revenge.ts';
-import type { Door, DraftState, EncounterAction, EncounterStart, GameEvent } from '../types.ts';
+import type { DraftState, EncounterAction, EncounterStart, GameEvent } from '../types.ts';
 import { change, encounterIn, npcIn, playerIn, tell } from './basics.ts';
 import { face, greet } from './beginning.ts';
 import { considerAttack, end } from './course.ts';
@@ -25,10 +25,10 @@ export function hide(draft: DraftState, action: Extract<EncounterAction, { type:
   return end(draft, 'hidden');
 }
 
-export function slipAway(draft: DraftState, room: Door | undefined): GameEvent[] {
+export function slipAway(draft: DraftState): GameEvent[] {
   const { playerId } = draft;
   if (isFoundOut(draft, 'slippingAway')) return comeFaceToFace(draft, 'they-noticed-you');
-  getAway(draft, playerId, encounterIn(draft).other, 'slip-away', room);
+  getAway(draft, playerId, encounterIn(draft).other, 'slip-away');
   takeMatesAlong(draft, playerId);
   return end(draft, 'slipped-away');
 }
@@ -55,11 +55,11 @@ export function comeFaceToFace(draft: DraftState, how: EncounterStart): GameEven
   return [tell(draft, other, { type: 'encounter', how, asksForFood: false, ...greet(draft, other) })];
 }
 
-export function flee(draft: DraftState, room: Door | undefined): GameEvent[] {
+export function flee(draft: DraftState): GameEvent[] {
   const { playerId } = draft;
   const { other } = encounterIn(draft);
   goOnHunting(draft, other);
-  getAway(draft, playerId, other, 'flee', room);
+  getAway(draft, playerId, other, 'flee');
   takeMatesAlong(draft, playerId);
   answerFlight(draft, playerId, other, false);
   return end(draft, 'left');

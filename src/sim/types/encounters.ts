@@ -20,8 +20,10 @@ export interface Meeting {
   between: readonly [ContestantId, ContestantId];
   /** Who knows that the other is there. */
   aware: readonly ContestantId[];
-  /** False while there have only been walls between them. */
+  /** False while there have only been walls between them, or they are about to see each other. */
   hasLooked: boolean;
+  /** When someone in the same room as the player in a large place looks up, unless one of them is gone by then. */
+  looksAt?: Ticks;
 }
 
 /**

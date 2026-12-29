@@ -10,12 +10,15 @@ import { takeMatesAlong } from './getaway.ts';
 import { decide, viewOf } from './npc.ts';
 import { recordHiding } from './lives.ts';
 import { breakDawn, endIfDecided, killIfInZone, starve, wakeEndangered } from './run.ts';
+import { nextLook, planLooks, takeLooks } from './looks.ts';
+import { showing } from './noticing.ts';
 import { isFacingPlayer } from './sides.ts';
 import { considerOthers } from './social.ts';
 import type {
   Action,
   Contestant,
   ContestantId,
+  Direction,
   DraftState,
   GameEvent,
   GameState,
@@ -24,7 +27,7 @@ import type {
 } from './types.ts';
 
 const CHANGES_PLACE: ReadonlySet<Action['type']> = new Set([
-  'move', 'enter', 'go', 'leave', 'slip-away', 'flee',
+  'move', 'enter', 'go', 'leave', 'step', 'slip-away', 'flee',
 ]);
 
 /** Who acts next. Ties go to the lowest id. Null once the run is over or nobody can act. */
@@ -119,6 +122,10 @@ function act(
     advanceClock(draft, events);
     return null;
   }
+  if (action.type === 'turn') {
+    turnTo(draft, actor, action.facing);
+    return null;
+  }
   const endsAt = draft.time + actionCost(actor, action);
   draft.contestants[id] = {
     ...actor,
@@ -127,6 +134,12 @@ function act(
   takeMatesAlong(draft, id);
   advanceClock(draft, events);
   return null;
+}
+
+function turnTo(draft: DraftState, actor: Contestant, facing: Direction): void {
+  const { location } = actor;
+  if (!location?.stance) return;
+  draft.contestants[actor.id] = { ...actor, location: { ...location, stance: { ...location.stance, facing } } };
 }
 
 function checkTurn(
@@ -157,16 +170,19 @@ function advanceClock(draft: DraftState, events: GameEvent[]): void {
       events.push(...keepUp(draft));
       if (nextActor(draft) !== null) return;
     }
+    planLooks(draft);
     const nextDawn = startOfDay(clockAt(draft.time).day + 1);
     const next = draft.contestants
       .filter(isAlive)
       .flatMap((c) => [nextHungerLoss(c, draft.time), c.activity?.endsAt ?? c.departsAt]);
-    draft.time = Math.min(nextDawn, ...next);
+    const shows = showing(draft.contestants[draft.playerId] as Contestant);
+    draft.time = Math.min(nextDawn, nextLook(draft), ...next);
     if (draft.time === nextDawn) events.push(...breakDawn(draft));
     if (draft.outcome === null) events.push(...starve(draft));
     if (draft.time === nextDawn && draft.outcome === null) events.push(...wakeEndangered(draft));
     if (draft.outcome === null) events.push(...departures(draft));
     if (draft.outcome === null) events.push(...finishActivities(draft));
+    if (draft.outcome === null) events.push(...takeLooks(draft, shows));
   }
 }
 

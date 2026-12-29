@@ -1,6 +1,5 @@
-import type { Direction } from '../../sim/index.ts';
+import { beside, isSameSpot, type Building, type Direction, type GridSpot as Spot } from '../../sim/index.ts';
 import { turned } from '../directions.ts';
-import { beside, isSameSpot, type Building, type Spot } from './grid.ts';
 
 const STEP_MS = 620;
 const REST_MS = 900;

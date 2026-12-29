@@ -1,11 +1,15 @@
 import {
   createGame,
+  step,
+  type Action,
   type Contestant,
+  type GameEvent,
   type GameState,
   type Item,
   type Past,
   type StepResult,
 } from '../../src/sim/index.ts';
+import { walkFor } from '../../src/sim/ways.ts';
 
 /** Freeze a state all the way down, so any attempt to mutate it throws. */
 export function deepFreeze<T>(value: T): T {
@@ -55,3 +59,30 @@ export function playerOf(state: GameState): Contestant {
 
 /** For minds in tests where it makes no difference. */
 export const NO_PAST: Past = { job: 'baker', home: 'lives here', reason: 'wants to', belief: 'does' };
+
+/**
+ * Do something as the player, on foot where they are in a large place: going to a room, leaving and
+ * searching then take turns and steps, until someone or something gets in the way.
+ */
+export function perform(start: GameState, action: Action): { state: GameState; events: GameEvent[] } {
+  const isOnFoot = playerOf(start).location?.stance !== undefined;
+  const isFlight = action.type === 'flee' || action.type === 'slip-away';
+  if (isOnFoot && isFlight && action.room !== undefined) {
+    const fled = perform(start, { type: action.type });
+    if (fled.state.encounter || fled.state.outcome) return fled;
+    const onward = perform(fled.state, action.room === 'outside' ? { type: 'leave' } : { type: 'go', room: action.room });
+    return { state: onward.state, events: [...fled.events, ...onward.events] };
+  }
+  const isWalk = action.type === 'go' || action.type === 'leave' || action.type === 'inspect';
+  const actions = isOnFoot && isWalk && !start.encounter ? walkFor(start, action) : [action];
+  let state = start;
+  const events: GameEvent[] = [];
+  for (const one of actions) {
+    const result = step(state, one);
+    if (!result.ok) throw new Error(`${JSON.stringify(one)}: ${result.reason}`);
+    state = result.state;
+    events.push(...result.events);
+    if (state.encounter || state.outcome || events.some(({ type }) => type === 'collapsed')) break;
+  }
+  return { state, events };
+}

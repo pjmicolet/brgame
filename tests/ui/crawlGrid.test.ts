@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { beside, Building, isSameSpot, spotKey, type Plan } from '../../src/ui/crawl/grid.ts';
-import { HOSPITAL } from '../../src/ui/crawl/hospitalPlan.ts';
+import { beside, Building, HOSPITAL, isSameSpot, spotKey, type BuildingPlan as Plan } from '../../src/sim/index.ts';
 import { DIRECTIONS, turned } from '../../src/ui/directions.ts';
 
 const hospital = new Building(HOSPITAL);

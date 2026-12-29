@@ -33,6 +33,7 @@ const SHOWS: Partial<Record<Action['type'], Showing>> = {
   enter: 'searching',
   inspect: 'searching',
   go: 'searching',
+  step: 'walking',
   leave: 'searching',
   scan: 'resting',
   rest: 'resting',

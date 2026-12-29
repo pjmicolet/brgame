@@ -17,6 +17,7 @@ import {
   type ScenarioId,
 } from '../src/sim/index.ts';
 import { createMind, decide, viewOf } from '../src/sim/npc.ts';
+import { walkFor } from '../src/sim/ways.ts';
 import { createRng, nextInt, type Rng } from '../src/sim/rng.ts';
 
 /**
@@ -110,14 +111,24 @@ export function* playRun(seed: number, { contestants, scenario, policy = randomP
   const past = { job: '', home: '', reason: '', belief: '' };
   let mind: Mind = createMind(createCharacter(rng, []), past, 0);
   let before = createGame(seed, { ...(contestants !== undefined && { contestants }), ...(scenario !== undefined && { scenario }) });
+  // What is left of the way through a large place that they have decided to walk.
+  let walk: Action[] = [];
   while (before.outcome === null) {
     let action: Action;
+    const [next, ...rest] = walk;
+    walk = [];
     if (before.encounter) {
       action = policy(before, encounterChoices(before), rng);
       // They may end up somewhere else.
       mind = { ...mind, route: '' };
+    } else if (next) {
+      action = next;
+      walk = rest;
     } else {
       ({ action, mind } = decide(viewOf(before, before.playerId), mind, rng));
+      if (before.contestants[before.playerId]?.location?.stance && (action.type === 'go' || action.type === 'leave' || action.type === 'inspect')) {
+        [action, ...walk] = walkFor(before, action) as [Action, ...Action[]];
+      }
     }
     const result = step(before, action);
     if (!result.ok) throw new Error(`Seed ${seed}: ${JSON.stringify(action)} was rejected: ${result.reason}`);

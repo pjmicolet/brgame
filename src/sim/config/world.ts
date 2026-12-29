@@ -72,6 +72,8 @@ export const zones = {
 export const locations = {
   /** Placeholder: to go in or out, or from one room to another. */
   moveMinutes: 1,
+  /** To walk one tile inside a large place. */
+  stepSeconds: 10,
   /** Placeholder: to open one thing and look through it. */
   inspectMinutes: 10,
   /** Placeholder: rooms in a building, inclusive. */
@@ -99,6 +101,11 @@ export const hospital = {
    * With this, someone awake and rested by day, with average Survival, notices it half the time.
    */
   slipAwayOpenPercent: 143,
+  /**
+   * Placeholder: chance for each step's time that the player shares a room with someone they have yet
+   * to meet, that the two of them look up.
+   */
+  lookPercent: 25,
   /** Placeholder: running away from room to room. */
   chase: {
     /** Chance to be caught in each room, and what it changes if one is slowed down more than the other. */
@@ -107,6 +114,8 @@ export const hospital = {
     lostPercent: 7,
     /** Nobody runs after someone for longer than this. */
     mostRooms: 8,
+    /** Whoever takes longer than this to cross a room is caught, in steps of their own pace. */
+    stepsPerRoom: 20,
     /** Chance to hear someone who is after them in each room, for ordinary perception. */
     hearPercent: 55,
     /** Someone who lets go of it stays where they are for so long, rather than walk into the other after all. */

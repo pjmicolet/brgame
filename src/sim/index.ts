@@ -1,12 +1,15 @@
 export { actionCost, previewRest, previewSleep } from './actions.ts';
+export { beside, Building, isSameSpot, spotKey } from './building.ts';
 export { clockAt, type ClockTime } from './clock.ts';
 export { hasDeparted, hunger, isAlive, isExhausted, isStarving, perception, tiredness } from './condition.ts';
 export { companionsView } from './companions.ts';
 export { CONFIG } from './config.ts';
 export { conversationView } from './conversation.ts';
+export { DIRECTIONS, nextTile, turned } from './directions.ts';
 export { encounterChoices, encounterView, fightChoices } from './encounter-view.ts';
 export { createContestant, createGame, departureOrder, simulateGame, type GameOptions } from './game.ts';
 export { goalsView } from './goals.ts';
+export { HOSPITAL } from './hospital-plan.ts';
 export { isWalkable, quadrantAt, siteAt, terrainAt, TERRAIN_CODES } from './map.ts';
 export {
   parseReplay,
@@ -29,4 +32,5 @@ export { visibleSites } from './knowledge.ts';
 export { visibleScene } from './places.ts';
 export { nextActor, step, takeTurn } from './step.ts';
 export type * from './types.ts';
+export { walkView } from './walking.ts';
 export { isInActiveZone, isInAnnouncedZone, landQuadrants, targetZoneCount, wouldDieInZone } from './zones.ts';

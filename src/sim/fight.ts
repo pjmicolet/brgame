@@ -97,7 +97,7 @@ export function takeFightTurn(
       return after(null, { inHand: replaceAt(fight.inHand, side, move.weapon) });
     case 'flee': {
       if (nextInt(draft.rng, 100) < escapeOdds(someone(draft, by), someone(draft, foe))) {
-        getAway(draft, by, foe, 'flee', move.room);
+        getAway(draft, by, foe, 'flee');
         return after({ end: 'flight', by });
       }
       tell({ type: 'flee-failed' });

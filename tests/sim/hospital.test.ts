@@ -17,7 +17,6 @@ import {
   type Contestant,
   type GameState,
   type HospitalRoomKind,
-  type PlanRoom,
   type Position,
   type Scene,
   type Site,
@@ -37,7 +36,8 @@ import { describePlace, hoardsIn, placeOfSite, wayBack, type Place, type Room } 
 import { createRng, RNG_STREAM } from '../../src/sim/rng.ts';
 import { playNpcs } from '../../src/sim/step.ts';
 import { drawZones, permanentZones, sparedZones } from '../../src/sim/zones.ts';
-import { accept, NO_PAST, patchContestant, playerOf, soloGame, WELL_FED } from './helpers.ts';
+import { playerInRoom } from '../../src/sim/walking.ts';
+import { accept, NO_PAST, patchContestant, perform, playerOf, soloGame, WELL_FED } from './helpers.ts';
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -56,7 +56,6 @@ const placeOn = ({ map, sites }: Island, seed: number): Place =>
   describePlace({ ...game, seed, map, sites }, placeOfSite(hospitalOf({ sites })));
 const PLACES = ISLANDS.map(placeOn);
 const numberOf = (kind: HospitalRoomKind) => HOSPITAL_ROOMS.indexOf(kind);
-const planOf = ({ floorPlan }: Room) => floorPlan as PlanRoom;
 
 describe('the rest of the island', () => {
   it('is what it was before there was a hospital', () => {
@@ -73,7 +72,7 @@ describe('the rest of the island', () => {
         .map((site) => {
           const place = describePlace(state, placeOfSite(site));
           const rooms = place.rooms.map(({ kind, doors, secondExit }) => ({ kind, doors, secondExit }));
-          expect(place.rooms.every(({ canLeave, floorPlan }) => canLeave && floorPlan === null)).toBe(true);
+          expect(place.rooms.every(({ canLeave }) => canLeave) && place.building === undefined).toBe(true);
           return { kind: place.kind, rooms, things: place.things, hoards: hoardsIn(state, place) };
         });
       return { map, start, sites: others, places };
@@ -207,82 +206,32 @@ describe('the layout of the hospital', () => {
     expect(doorsOf('basement-corridor')).toEqual(['mortuary', 'stairs']);
   });
 
-  it('has a floor plan where rooms never overlap and doors are where rooms meet', () => {
-    PLACES.forEach(({ rooms }, seed) => {
-      const problems: string[] = [];
-      const isIn = ({ x, y, width, height }: PlanRoom, at: Position) =>
-        at.x >= x && at.x <= x + width && at.y >= y && at.y <= y + height;
-      const isOnEdge = ({ x, y, width, height }: PlanRoom, at: Position) =>
-        at.x === x || at.x === x + width || at.y === y || at.y === y + height;
-      rooms.forEach((room, a) => {
-        const plan = planOf(room);
-        rooms.slice(a + 1).forEach((other) => {
-          const { floor, x, y, width, height } = planOf(other);
-          const isApart =
-            floor !== plan.floor || x >= plan.x + plan.width || plan.x >= x + width || y >= plan.y + plan.height || plan.y >= y + height;
-          if (!isApart) problems.push(`${room.kind} overlaps ${other.kind}`);
-        });
-        if (plan.doors.map((door) => door.room).join() !== room.doors.join()) problems.push(`${room.kind}: doors differ`);
-        for (const { room: next, position, stairs } of plan.doors) {
-          const there = planOf(rooms[next] as Room);
-          const back = there.doors.find((door) => door.room === a);
-          if (key(back?.position as Position) !== key(position)) problems.push(`${room.kind}: door moves`);
-          if (!isIn(plan, position) || !isIn(there, position)) problems.push(`${room.kind}: rooms do not touch`);
-          const climb = there.floor - plan.floor;
-          if (stairs !== (climb === 0 ? null : climb > 0 ? 'up' : 'down')) problems.push(`${room.kind}: stairs`);
-          if (climb === 0 && !(isOnEdge(plan, position) && isOnEdge(there, position))) problems.push(`${room.kind}: door not in a wall`);
-          // Not in a corner, where the rooms would only meet at a point.
-          const isInCorner = [plan, there].some(
-            (one) => (position.x === one.x || position.x === one.x + one.width) && (position.y === one.y || position.y === one.y + one.height),
-          );
-          if (climb === 0 && isInCorner) problems.push(`${room.kind}: door in a corner`);
-        }
-        if ((plan.exit !== null) !== room.canLeave) problems.push(`${room.kind}: exit differs`);
-        if (plan.exit && !(isIn(plan, plan.exit) && isOnEdge(plan, plan.exit))) problems.push(`${room.kind}: exit not in a wall`);
-      });
-      expect(problems, `seed ${seed}`).toEqual([]);
-      expect(new Set(rooms.map((room) => planOf(room).floor))).toEqual(new Set([0, -1]));
-    });
-  });
-
   it('can be left by the entrance, and on some islands by a back door in the back corridor', () => {
-    const withBackDoor = PLACES.filter(({ rooms, things }) => {
+    const withBackDoor = PLACES.filter(({ rooms }) => {
       const back = rooms[numberOf('back-corridor')] as Room;
       const exits = rooms.filter(({ canLeave }) => canLeave).map(({ kind }) => kind);
       expect(exits).toEqual(back.canLeave ? ['entrance-hall', 'back-corridor'] : ['entrance-hall']);
       expect(back.secondExit).toBe(back.canLeave ? 'back-door' : null);
-      const doors = things.filter(({ kind }) => kind === 'back-door' || kind === 'window');
-      expect(doors.map(({ room }) => room)).toEqual(back.canLeave ? [numberOf('back-corridor')] : []);
       return back.canLeave;
     });
     const share = (100 * withBackDoor.length) / PLACES.length;
     expect(Math.abs(share - CONFIG.hospital.backDoorPercent)).toBeLessThan(10);
   });
 
-  it('is the same on every visit and differs between islands', () => {
+  it('is the same on every visit and every island, but for the back door', () => {
     ISLANDS.slice(0, 50).forEach((island, seed) => expect(placeOn(island, seed)).toEqual(PLACES[seed]));
-
-    const spots = (kind: HospitalRoomKind) =>
-      new Set(PLACES.map(({ rooms }) => key(planOf(rooms[numberOf(kind)] as Room))));
-    // One of two places, depending on whether the plan is mirrored.
-    expect(spots('mortuary')).toEqual(new Set(['1,3', '5,3']));
-    for (const kind of ['waiting-room', 'ward', 'pharmacy'] as const) expect(spots(kind).size).toBe(6);
-    for (const kind of ['x-ray-room', 'operating-theatre', 'records', 'stairs'] as const) expect(spots(kind).size).toBe(4);
-    HOSPITAL_ROOMS.forEach((_, room) => {
-      const furniture = PLACES.map(({ things }) => things.filter((thing) => thing.room === room).map(({ kind }) => kind).join());
-      expect(new Set(furniture).size, HOSPITAL_ROOMS[room]).toBeGreaterThan(1);
-    });
+    expect(new Set(PLACES.map(({ building }) => building)).size).toBe(2);
+    expect(new Set(PLACES.map(({ things }) => JSON.stringify(things))).size).toBe(1);
   });
 
-  it('has something in each room, each in a spot of its own, and holds nothing for now', () => {
-    PLACES.forEach((place) => {
-      HOSPITAL_ROOMS.forEach((kind, room) => {
-        const spots = place.things.filter((thing) => thing.room === room).map(({ spot }) => Object.values(spot).join());
-        expect(spots.length, kind).toBeGreaterThan(0);
-        expect(new Set(spots).size, kind).toBe(spots.length);
-      });
-      expect(hoardsIn(game, place)).toEqual([]);
+  it('has a spot of its own for each thing to search, and holds nothing for now', () => {
+    const [place] = PLACES as [Place];
+    HOSPITAL_ROOMS.forEach((kind, room) => {
+      const things = place.things.filter((thing) => thing.room === room);
+      expect(things.length > 0, kind).toBe(kind !== 'back-corridor' && kind !== 'basement-corridor');
+      expect(new Set(things.map(({ spot }) => Object.values(spot).join())).size, kind).toBe(things.length);
     });
+    for (const [seed, one] of PLACES.entries()) expect(hoardsIn({ ...game, seed }, one)).toEqual([]);
   });
 });
 
@@ -290,7 +239,7 @@ describe('the layout of the hospital', () => {
 function at(seed: number, room: number | null, changes: Partial<Contestant> = {}): GameState {
   const state = soloGame(seed);
   const hospital = hospitalOf(state);
-  const location = room === null ? null : { place: placeOfSite(hospital), room };
+  const location = room === null ? null : playerInRoom(describePlace(state, placeOfSite(hospital)), room);
   return patchContestant(state, 0, { position: hospital.position, location, ...WELL_FED, ...changes });
 }
 const sceneOf = (state: GameState, id = 0) => visibleScene(state, id) as Scene;
@@ -310,14 +259,14 @@ describe('walking through the hospital', () => {
         seen.add(roomKind);
         for (const door of doors) {
           if (door === from) continue;
-          state = accept(step(state, go(door)));
+          state = perform(state, go(door)).state;
           visit(room);
-          state = accept(step(state, go(room)));
+          state = perform(state, go(room)).state;
         }
       };
       visit(null);
       expect(seen).toEqual(new Set(HOSPITAL_ROOMS));
-      state = accept(step(state, LEAVE));
+      state = perform(state, LEAVE).state;
       expect(playerOf(state)).toMatchObject({ location: null, position: hospitalOf(state).position });
     }
   });
@@ -328,19 +277,15 @@ describe('walking through the hospital', () => {
         const state = at(seed, room);
         const canLeave = (exits as readonly string[]).includes(kind);
         expect(sceneOf(state).canLeave, kind).toBe(canLeave);
-        const result = step(state, LEAVE);
-        if (canLeave) expect(playerOf(accept(result)).location).toBeNull();
-        else expect(result).toEqual({ ok: false, state, reason: 'no-way-out' });
+        // The room-level actions are for NPCs.
+        expect(step(state, LEAVE)).toEqual({ ok: false, state, reason: 'no-way-out' });
+        expect(playerOf(perform(state, LEAVE).state).location).toBeNull();
       });
     }
   });
 
   it('shows one room at a time, and of the others only that a door leads there', () => {
-    const scene = sceneOf(at(WITH, numberOf('stairs')));
-    expect(Object.keys(scene.floorPlan as PlanRoom).sort()).toEqual(['doors', 'exit', 'floor', 'height', 'width', 'x', 'y']);
-    for (const door of scene.floorPlan?.doors ?? []) expect(Object.keys(door).sort()).toEqual(['position', 'room', 'stairs']);
-    expect(scene.floorPlan?.doors.map(({ stairs }) => stairs).sort()).toEqual(['down', null]);
-    const text = JSON.stringify(scene);
+    const text = JSON.stringify(sceneOf(at(WITH, numberOf('stairs'))));
     for (const kind of HOSPITAL_ROOMS) expect(text.includes(`"${kind}"`), kind).toBe(kind === 'stairs');
   });
 
@@ -479,10 +424,12 @@ describe('companions at the hospital', () => {
   });
 
   it('go through the room that the player is in, and then stay there', () => {
-    let state = { ...together(0, {}), time: 0 };
+    const room = numberOf('pharmacy');
+    const location = { place: placeOfSite(hospitalOf(soloGame(5))), room };
+    let state: GameState = { ...together(room, { location }), time: 0 };
     for (let quarter = 0; quarter < 44; quarter++) {
-      state = accept(step(state, inspectAgain(state)));
-      expect(state.contestants[1]?.location?.room).toBe(0);
+      ({ state } = perform(state, inspectAgain(state)));
+      expect(state.contestants[1]?.location?.room).toBe(room);
     }
     const isSearched = ({ isOpened, canHide }: Scene['things'][number]) => isOpened || !canHide;
     expect(sceneOf(state).things.filter(isSearched).length).toBeGreaterThan(1);

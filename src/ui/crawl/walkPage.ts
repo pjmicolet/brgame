@@ -1,4 +1,14 @@
-import type { Direction, RoomKind } from '../../sim/index.ts';
+import {
+  beside,
+  Building,
+  HOSPITAL,
+  isSameSpot,
+  spotKey,
+  type Direction,
+  type GridSpot as Spot,
+  type PlanLink as Link,
+  type RoomKind,
+} from '../../sim/index.ts';
 import { DIRECTIONS } from '../directions.ts';
 import { isConfirmKey } from '../controls.ts';
 import { figureSprite, type Figure } from '../figureArt.ts';
@@ -13,9 +23,7 @@ import { LEFT, LINE, RIGHT, UI } from '../style.ts';
 import { drawCrawl, type Standing, type Tile } from './crawlView.ts';
 import { drawFloorMap } from './floorMap.ts';
 import { furnitureView } from './furnitureArt.ts';
-import { beside, Building, isSameSpot, spotKey, type Link, type Spot } from './grid.ts';
 import { buildHospitalLook } from './hospitalLook.ts';
-import { HOSPITAL } from './hospitalPlan.ts';
 import { pictureOf, type Picture } from './picture.ts';
 import { Stroller } from './stroller.ts';
 import { Walker, type Move } from './walker.ts';

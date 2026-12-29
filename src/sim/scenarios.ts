@@ -2,7 +2,6 @@ import { CONFIG } from './config.ts';
 import { canSay, newTalk, weighAsking } from './conversation.ts';
 import { STRANGER } from './dialogue/stranger.ts';
 import type { Line, Manner, Node } from './dialogue/types.ts';
-import { encounterChoices } from './encounter-view.ts';
 import { weighAnswering, weighTalking } from './encounters.ts';
 import type { Npc } from './factors.ts';
 import { ROOMS } from './furniture.ts';
@@ -27,6 +26,7 @@ import { insistenceWith, mannerOf } from './facts.ts';
 import { copyState, step, takeTurn } from './step.ts';
 import type { Action, BuildingRoomKind, Contestant, DraftState, GameState, HospitalRoomKind, Traits } from './types.ts';
 import { bestWeapon, weighAttacking } from './violence.ts';
+import { walkFor } from './ways.ts';
 
 /**
  * Situations to start in, for trying things out without playing towards them. To add one, add an
@@ -146,13 +146,23 @@ const attackedInHospital = (label: string): Scenario =>
 
 /** The player runs for the stairs, and whoever attacked them comes after them. */
 function runAndBeChased(state: GameState): GameState {
-  const flee = encounterChoices(state).find(({ type, ...rest }) => type === 'flee' && 'room' in rest && rest.room === HOSPITAL_ROOMS.indexOf('stairs')) as Action;
   for (let i = 0; i < RULES.attempts; i++) {
-    const attempt = step({ ...state, rng: deriveRng(state.seed, RNG_STREAM.scenarios, 3, i) }, flee);
-    const isChased = attempt.state.flights?.some(({ runner, pursuer }) => runner === state.playerId && pursuer !== null) ?? false;
-    if (attempt.ok && isChased && attempt.state.encounter === null) return attempt.state;
+    let attempt = play({ ...state, rng: deriveRng(state.seed, RNG_STREAM.scenarios, 3, i) }, { type: 'flee' });
+    if (attempt.encounter) continue;
+    for (const action of walkFor(attempt, { type: 'go', room: HOSPITAL_ROOMS.indexOf('stairs') })) {
+      if (attempt.encounter === null) attempt = play(attempt, action);
+    }
+    const isChased = attempt.flights?.some(({ runner, pursuer }) => runner === state.playerId && pursuer !== null) ?? false;
+    if (isChased && attempt.encounter === null) return attempt;
   }
   throw new Error(`Seed ${state.seed}: nobody came after the player`);
+}
+
+/** The player does something, and then everyone else has their turn. */
+function play(state: GameState, action: Action): GameState {
+  const result = step(state, action);
+  if (!result.ok) throw new Error(`Seed ${state.seed}: ${JSON.stringify(action)} was rejected: ${result.reason}`);
+  return result.state;
 }
 
 /** The same with companions. Nobody has done anything yet. */

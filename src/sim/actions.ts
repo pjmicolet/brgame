@@ -1,12 +1,16 @@
+import { required } from './assert.ts';
 import { hoursToTicks } from './clock.ts';
 import { hungerLosses, injurySlowdown, isStarving, slowdown } from './condition.ts';
 import { CONFIG } from './config.ts';
+import { isDirection, nextTile } from './directions.ts';
 import { isWalkable, siteAt, terrainAt } from './map.ts';
 import { canTalkTo } from './companions.ts';
 import { canSay } from './conversation.ts';
 import { encounterChoices, fightChoices } from './encounter-view.ts';
 import { describePlace, placeHere } from './places.ts';
+import { roomNumberAt } from './hospital.ts';
 import { inspect, scan, type SearchResult } from './search.ts';
+import { isOnGrid, isStepWay, justInside, playerInRoom, stepOf, thingAhead } from './walking.ts';
 import type {
   Action,
   Activity,
@@ -17,26 +21,19 @@ import type {
   GameEvent,
   GameState,
   Item,
+  Location,
   Position,
   RejectionReason,
   RestEffect,
   SleepEffect,
   SleepForecast,
+  StepWay,
   Ticks,
 } from './types.ts';
 
-const OFFSETS: ReadonlyMap<Direction, Position> = new Map([
-  ['north', { x: 0, y: -1 }],
-  ['east', { x: 1, y: 0 }],
-  ['south', { x: 0, y: 1 }],
-  ['west', { x: -1, y: 0 }],
-]);
-
 /** Null if `direction` is not a direction. */
-export function neighbour({ x, y }: Position, direction: Direction): Position | null {
-  const offset = OFFSETS.get(direction);
-  return offset ? { x: x + offset.x, y: y + offset.y } : null;
-}
+export const neighbour = (from: Position, direction: Direction): Position | null =>
+  isDirection(direction) ? nextTile(from, direction) : null;
 
 /** Why a contestant who is free to act cannot do this, or null if they can. */
 export function checkAction(
@@ -69,19 +66,28 @@ export function checkAction(
       const { thing } = action;
       if (!Number.isInteger(thing)) return 'invalid-action';
       if (!location) return 'not-in-location';
-      const room = describePlace(state, location.place).things[thing]?.room;
-      return room === location.room ? null : 'out-of-reach';
+      const place = describePlace(state, location.place);
+      const isInReach = location.stance ? thingAhead(place, location.stance) === thing : place.things[thing]?.room === location.room;
+      return isInReach ? null : 'out-of-reach';
     }
     case 'go': {
       const { room } = action;
       if (!Number.isInteger(room)) return 'invalid-action';
       if (!location) return 'not-in-location';
+      if (location.stance) return 'out-of-reach';
       const here = describePlace(state, location.place).rooms[location.room];
       return here?.doors.includes(room) ? null : 'out-of-reach';
     }
     case 'leave':
       if (!location) return 'not-in-location';
-      return describePlace(state, location.place).rooms[location.room]?.canLeave ? null : 'no-way-out';
+      return !location.stance && describePlace(state, location.place).rooms[location.room]?.canLeave ? null : 'no-way-out';
+    case 'step':
+      if (!isStepWay(action.way)) return 'invalid-action';
+      if (!isOnGrid(contestant)) return 'not-in-location';
+      return stepOf(state, contestant, action.way) === null ? 'blocked' : null;
+    case 'turn':
+      if (!isDirection(action.facing)) return 'invalid-action';
+      return isOnGrid(contestant) ? null : 'not-in-location';
     case 'scan':
       return location ? 'in-location' : null;
     case 'rest':
@@ -106,7 +112,7 @@ export function checkAction(
 }
 
 const MAP_ACTIONS: ReadonlySet<unknown> = new Set<Action['type']>([
-  'move', 'enter', 'inspect', 'go', 'leave', 'scan', 'rest', 'eat', 'sleep', 'talk-to', 'drop-goal',
+  'move', 'enter', 'inspect', 'go', 'leave', 'step', 'turn', 'scan', 'rest', 'eat', 'sleep', 'talk-to', 'drop-goal',
 ]);
 const ENCOUNTER_ACTIONS: Readonly<Record<EncounterAction['type'], true>> = {
   watch: true,
@@ -154,15 +160,17 @@ export function slowestCost(action: Action): Ticks {
   return 2 * baseCost(action);
 }
 
-function baseCost(action: Action): Ticks {
+export function baseCost(action: Action): Ticks {
   const { walkTilesPerHour, scanHours, restHours, eatHours } = CONFIG.actions;
-  const { moveMinutes, inspectMinutes } = CONFIG.locations;
+  const { moveMinutes, stepSeconds, inspectMinutes } = CONFIG.locations;
   const { watchMinutes, hideMinutes, getAwaySteps } = CONFIG.encounters;
   switch (action.type) {
     case 'enter':
     case 'go':
     case 'leave':
       return hoursToTicks(moveMinutes / 60);
+    case 'step':
+      return hoursToTicks(stepSeconds / 3600);
     case 'inspect':
       return hoursToTicks(inspectMinutes / 60);
     case 'move':
@@ -211,10 +219,10 @@ export function completeAction(
       return [{ type: 'moved', contestantId, from, to }];
     }
     case 'enter': {
-      const place = placeHere(draft, contestant);
-      update({ location: { place, room: 0 }, fatigue });
-      const placeKind = describePlace(draft, place).kind;
-      return [{ type: 'entered', contestantId, place, placeKind }];
+      const place = describePlace(draft, placeHere(draft, contestant));
+      const isWalking = place.building !== undefined && contestant.mind === null;
+      update({ location: isWalking ? playerInRoom(place, 0) : { place: place.id, room: 0 }, fatigue });
+      return [{ type: 'entered', contestantId, place: place.id, placeKind: place.kind }];
     }
     case 'go': {
       const { room } = action;
@@ -224,6 +232,13 @@ export function completeAction(
     case 'leave':
       update({ location: null, fatigue });
       return [{ type: 'left', contestantId }];
+    case 'step': {
+      const location = afterStep(draft, contestant, action.way);
+      update({ location, fatigue });
+      if (location === null) return [{ type: 'left', contestantId }];
+      const { room } = location;
+      return room === contestant.location?.room ? [] : [{ type: 'changed-room', contestantId, room }];
+    }
     case 'inspect': {
       const { thing } = action;
       const place = contestant.location?.place;
@@ -284,10 +299,25 @@ export function completeAction(
 /** Where someone is after going through a door. */
 export function intoRoom(state: GameState, { location }: Contestant, room: number): Contestant['location'] {
   if (!location) return null;
-  const { place, room: from } = location;
+  const { place: id, room: from, stance } = location;
   if (room === from) return location;
-  const isLarge = describePlace(state, place).rooms[from]?.floorPlan !== null;
-  return { place, room, ...(isLarge && { cameFrom: { room: from, at: state.time } }) };
+  const place = describePlace(state, id);
+  return {
+    place: id,
+    room,
+    ...(place.building && { cameFrom: { room: from, at: state.time } }),
+    ...(stance && { stance: justInside(place, room, from) }),
+  };
+}
+
+/** Where the player is after a step, or null for outside. */
+function afterStep(state: GameState, player: Contestant, way: StepWay): Location | null {
+  const location = required(player.location, `Contestant ${player.id} takes a step in no place`);
+  const to = required(stepOf(state, player, way), `Contestant ${player.id} walks into something`);
+  if (to === 'outside') return null;
+  const { building } = describePlace(state, location.place);
+  const room = building ? roomNumberAt(building, to) : location.room;
+  return { ...(intoRoom(state, player, room) as Location), stance: to };
 }
 
 /** What a rest that ends at `endsAt` does. */

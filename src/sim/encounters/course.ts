@@ -4,7 +4,7 @@ import { moveItem } from '../blows.ts';
 import { isAlive } from '../condition.ts';
 import { isAsleep, npcOf } from '../factors.ts';
 import { carryOn, concludeFight, fightItOut, startFight, takeFightTurn } from '../fight.ts';
-import { flightOf } from '../getaway.ts';
+import { flightOf, hasJustFled } from '../getaway.ts';
 import { areCompanions, companionsInSight, record } from '../groups.ts';
 import type { Ending, Turn } from '../moves.ts';
 import { canSee } from '../noticing.ts';
@@ -231,7 +231,7 @@ export function end(draft: DraftState, how: EncounterEnd): GameEvent[] {
     return events;
   }
   // Someone on their way out does not stop for others.
-  if (playerIn(draft).activity) return events;
+  if (playerIn(draft).activity || hasJustFled(draft, draft.playerId)) return events;
   const next = waiting.filter((id) => isStillThere(draft, id, other));
   for (const id of next) events.push(...meetPlayer(draft, id));
   return events;

@@ -1,3 +1,5 @@
+import type { GridStance } from './building.ts';
+
 /** Index into `GameState.contestants`. */
 export type ContestantId = number;
 
@@ -161,6 +163,8 @@ export interface Location {
   room: number;
   /** In a large place: the room they came from, and when. Not there for whoever has only just come in. */
   cameFrom?: { room: number; at: Ticks };
+  /** In a large place, only for the player: NPCs are in a room, but nowhere in particular. */
+  stance?: GridStance;
 }
 
 /** What people have done to a place. Not for the UI, which has `visibleScene`. */
@@ -197,35 +201,7 @@ export interface Scene {
   secondExit: 'window' | 'back-door' | null;
   /** Whether the `leave` action works from this room. */
   canLeave: boolean;
-  /** Where this room is on the floor plan. Null for places too small to have one. */
-  floorPlan: PlanRoom | null;
   things: readonly VisibleThing[];
-}
-
-/**
- * One room on the floor plan of a large place. Lengths are in units of the plan, and positions can
- * be halves. `y` grows towards the front of the building. All floors use the same coordinates.
- */
-export interface PlanRoom {
-  /** 0 is the ground floor and -1 the basement. */
-  floor: number;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  /** In the same order as `Scene.doors`. */
-  doors: readonly PlanDoor[];
-  /** The door to the outside, if this room has one. */
-  exit: Position | null;
-}
-
-export interface PlanDoor {
-  /** For the `go` action. */
-  room: number;
-  /** In the middle of the wall the rooms share, or on the stairs. */
-  position: Position;
-  /** Whether it leads to another floor. */
-  stairs: 'up' | 'down' | null;
 }
 
 /** What a contestant can know about a site from the outside. */

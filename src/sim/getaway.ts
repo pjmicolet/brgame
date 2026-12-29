@@ -2,14 +2,16 @@ import { actionCost, interrupt, intoRoom } from './actions.ts';
 import { clockAt, hoursToTicks, startOfDay } from './clock.ts';
 import { isAlive, slowdown } from './condition.ts';
 import { CONFIG } from './config.ts';
+import { doorTaken, goThrough, nextDoor, wayDeeper, wayOut } from './doors.ts';
 import { fromFeelings, isAsleep, npcOf, type Npc } from './factors.ts';
 import { companionsOf, groupOf, record } from './groups.ts';
 import { because, judge, type Factor, type Verdict } from './judge.ts';
 import { distance, siteAt } from './map.ts';
 import { explore } from './paths.ts';
-import { describePlace, doorsFrom, type Room } from './places.ts';
+import { doorsFrom } from './places.ts';
 import { nextInt } from './rng.ts';
 import { isFacingPlayer } from './sides.ts';
+import { isOnGrid } from './walking.ts';
 import type { Action, Activity, Contestant, ContestantId, Door, DraftState, EncounterAction, Flight, GameState, Position } from './types.ts';
 import { attackFactors, lossOf, refusal, situation, weighAttacking } from './violence.ts';
 import { isInAnnouncedZone } from './zones.ts';
@@ -34,16 +36,16 @@ export function startActivity(draft: DraftState, id: ContestantId, action: Actio
 
 /**
  * Start off for a place out of the way of someone, and out of danger if possible. In a large place
- * that is by one of the doors, which NPCs choose for themselves.
+ * NPCs take one of the doors. The player is on the run from here on, but has to do the walking.
  */
 export function getAway(
   draft: DraftState,
   id: ContestantId,
   from: ContestantId,
   type: 'slip-away' | 'flee',
-  door?: Door,
 ): void {
-  const room = doorsFrom(draft, someone(draft, id)) ? (door ?? firstDoor(draft, id, from)) : undefined;
+  const isWalking = isOnGrid(someone(draft, id));
+  const room = !isWalking && isInLargePlace(draft, someone(draft, id)) ? firstDoor(draft, id, from) : undefined;
   const before = flightOf(draft, id);
   if (before?.pursuer != null) {
     if (room === 'outside') record(draft, id, 'got-out', [before.pursuer]);
@@ -51,9 +53,9 @@ export function getAway(
     stopChase(draft, id);
   }
   dropFlight(draft, id);
-  if (typeof room === 'number') {
-    startActivity(draft, id, { type, room });
-    draft.flights = [...(draft.flights ?? []), { runner: id, from, pursuer: null, rooms: 0, reasons: [] }];
+  if (isWalking || typeof room === 'number') {
+    if (room !== undefined) startActivity(draft, id, { type, room });
+    draft.flights = [...(draft.flights ?? []), { runner: id, from, since: draft.time, pursuer: null, rooms: 0, reasons: [] }];
     return;
   }
 
@@ -71,11 +73,14 @@ export function getAway(
 
 // Flights
 
-const RUNNING: ReadonlySet<Action['type'] | undefined> = new Set(['go', 'leave', 'flee', 'slip-away']);
+const RUNNING: ReadonlySet<Action['type'] | undefined> = new Set(['go', 'leave', 'step', 'flee', 'slip-away']);
 export const isRunning = ({ activity }: Contestant): boolean => RUNNING.has(activity?.action.type);
 
 export const flightOf = ({ flights }: GameState, runner: ContestantId): Flight | undefined =>
   flights?.find((flight) => flight.runner === runner);
+
+/** Whether someone has got away from somebody at this very moment, whether or not they have taken a step since. */
+export const hasJustFled = (state: GameState, id: ContestantId): boolean => flightOf(state, id)?.since === state.time;
 
 export function patchFlight(draft: DraftState, runner: ContestantId, changes: Partial<Flight>): void {
   if (!draft.flights) return;
@@ -113,9 +118,6 @@ export function forgetMeeting(draft: DraftState, a: ContestantId, b: ContestantI
 
 // Doors
 
-export const roomsAround = (state: GameState, { location }: Contestant): readonly Room[] =>
-  location ? describePlace(state, location.place).rooms : [];
-
 /** Whether the area someone is in closes so soon that there is no time for anything but getting out. */
 const isClosingSoon = (state: GameState, { position }: Contestant): boolean =>
   isInAnnouncedZone(state, position) &&
@@ -131,7 +133,7 @@ function firstDoor(draft: DraftState, id: ContestantId, from: ContestantId): Doo
   const leaderId = groupOf(draft, id)?.leader;
   const leader = leaderId !== undefined && leaderId !== id ? someone(draft, leaderId) : null;
   const isBeside = leader?.location?.place === me.location?.place && leader?.location?.room === me.location?.room;
-  const behind = leader?.activity && isBeside ? doorOf(leader.activity.action) : null;
+  const behind = leader && isBeside ? doorTaken(draft, leader) : null;
   if (behind !== null) return behind;
   const theirs = someone(draft, from).location;
   const isThere = theirs?.place === me.location?.place && theirs?.room === me.location?.room;
@@ -139,37 +141,6 @@ function firstDoor(draft: DraftState, id: ContestantId, from: ContestantId): Doo
   const hasSeen = cameFrom !== undefined && (me.location?.cameFrom?.at ?? 0) < cameFrom.at && !isClosingSoon(draft, me);
   const wary = hasSeen ? (wayOut(draft, me, cameFrom.room) ?? wayDeeper(draft, me, cameFrom.room)) : null;
   return (wary ?? wayOut(draft, me, null) ?? wayDeeper(draft, me, null)) as Door;
-}
-
-/** The next door on the shortest way out that does not go through `avoid`, or null if there is none. */
-export function wayOut(state: GameState, me: Contestant, avoid: number | null): Door | null {
-  const rooms = roomsAround(state, me);
-  if (rooms[me.location?.room as number]?.canLeave) return 'outside';
-  return nextDoor(state, me, avoid, (room) => rooms[room]?.canLeave ?? false);
-}
-
-/** The next door on the shortest way to such a room that does not go through `avoid`, or null if there is none. */
-function nextDoor(state: GameState, me: Contestant, avoid: number | null, isGoal: (room: number) => boolean): number | null {
-  const rooms = roomsAround(state, me);
-  const here = me.location?.room as number;
-  const first = new Map<number, number>((rooms[here]?.doors ?? []).filter((door) => door !== avoid).map((door) => [door, door]));
-  // Maps iterate over entries added during the loop, so this visits every room, nearest first.
-  for (const [room, door] of first) {
-    if (isGoal(room)) return door;
-    for (const next of rooms[room]?.doors ?? []) {
-      if (next !== avoid && next !== here && !first.has(next)) first.set(next, door);
-    }
-  }
-  return null;
-}
-
-/** Some other door, if possible to a room that has more of them. Null if there is none. */
-export function wayDeeper(draft: DraftState, me: Contestant, avoid: number | null): number | null {
-  const rooms = roomsAround(draft, me);
-  const doors = (rooms[me.location?.room as number]?.doors ?? []).filter((door) => door !== avoid);
-  const onward = doors.filter((door) => (rooms[door]?.doors.length ?? 0) > 1);
-  const best = onward.length > 0 ? onward : doors;
-  return best.length > 0 ? (best[nextInt(draft.rng, best.length)] as number) : null;
 }
 
 // Going after someone
@@ -224,12 +195,24 @@ export function weighChasing(state: GameState, me: Npc, other: Contestant, rooms
  */
 export function follow(draft: DraftState, runner: ContestantId): void {
   const pursuer = flightOf(draft, runner)?.pursuer;
-  const { location, activity } = someone(draft, runner);
-  if (pursuer == null || !location || !activity) return;
+  const me = someone(draft, runner);
+  const { location, activity } = me;
+  if (pursuer == null || !location) return;
+  if (isOnGrid(me)) return comeAfter(draft, me, pursuer, location.room);
+  if (!activity) return;
   const { action, endsAt } = activity;
   const there = someone(draft, pursuer).location?.room;
   const isComingBack = 'room' in action && action.room === there;
-  const room = isComingBack ? (there as number) : location.room;
+  bring(draft, pursuer, isComingBack ? (there as number) : location.room, endsAt);
+}
+
+/** Someone after the player comes into a room, and loses patience with them if they do not get to the next one. */
+export function comeAfter(draft: DraftState, player: Contestant, pursuer: ContestantId, room: number): void {
+  bring(draft, pursuer, room, draft.time + RULES.stepsPerRoom * actionCost(player, { type: 'step', way: 'forward' }));
+}
+
+/** A pursuer is in this room with any companions, and busy with the chase until `endsAt`. */
+function bring(draft: DraftState, pursuer: ContestantId, room: number, endsAt: number): void {
   const leader = someone(draft, pursuer);
   for (const mate of matesWith(draft, pursuer)) {
     if (keepsPace(mate, leader)) enterRoom(draft, mate.id, room);
@@ -287,11 +270,11 @@ function goAlong(draft: DraftState, mate: Contestant, leader: Contestant, activi
 export function takeMatesAlong(draft: DraftState, id: ContestantId): void {
   const leader = someone(draft, id);
   const { activity } = leader;
-  const door = activity && doorOf(activity.action);
+  const door = doorTaken(draft, leader);
   if (!activity || (door === null && activity.action.type !== 'enter')) return;
   const isEntering = activity.action.type === 'enter' && siteAt(draft.sites, leader.position)?.kind === 'hospital';
   if (!isEntering && !isInLargePlace(draft, leader)) return;
-  const action: Action = typeof door === 'number' ? { type: 'go', room: door } : activity.action;
+  const action = typeof door === 'number' ? goThrough(door) : activity.action.type === 'step' ? goThrough('outside') : activity.action;
   for (const mate of matesWith(draft, id)) {
     // They see to themselves in time.
     if (door !== 'outside' && isLeavingAlone(draft, mate)) continue;
@@ -303,13 +286,6 @@ export function takeMatesAlong(draft: DraftState, id: ContestantId): void {
 const isLeavingAlone = (state: GameState, me: Contestant): boolean =>
   me.collar === 'live' && isInAnnouncedZone(state, me.position) && timeLeft(state) <= hoursToTicks(CONFIG.npc.ownWayOutHours) * (1 + slowdown(me));
 
-/** The door that an action leads through, or null for anything else. */
-export function doorOf(action: Action): Door | null {
-  if (action.type === 'go') return action.room;
-  if (action.type === 'leave') return 'outside';
-  return (action.type === 'flee' || action.type === 'slip-away') && action.room !== undefined ? action.room : null;
-}
-
 /**
  * What a companion has to do to be in the same room as whoever leads them: take a door, go in, or
  * wait for them, if they are in the same room or about to come out. Null if neither is in a large place.
@@ -319,7 +295,7 @@ export function wayToLeader(state: GameState, id: ContestantId): Door | 'enter' 
   if (leaderId === undefined || leaderId === id) return null;
   const [me, leader] = [someone(state, id), someone(state, leaderId)];
   const isThere = isInLargePlace(state, leader);
-  const door = isThere && leader.activity ? doorOf(leader.activity.action) : null;
+  const door = isThere ? doorTaken(state, leader) : null;
   if (!isInLargePlace(state, me)) {
     if (!isThere || me.location !== null || distance(me.position, leader.position) > 0) return null;
     return door === 'outside' ? 'stay' : 'enter';
