@@ -3,6 +3,17 @@
 **Done when:** the player can see the hospital from afar, explore it room by room with a floor plan, take a risk for good loot,
 run into people, and find the first part of the trail, which leads on to the mine.
 
+**Changed on 29 December 2026, after the user played H1:** picking doors in a picture is hard to find your way in (34 trips
+through doors, 24 empty searches). The hospital becomes a place to walk through, like a dungeon crawler. It is no longer marked on
+the map from the start, and gets a look of its own. C1 to C4 come before H2, and replace the floor plan and corridors of H6.
+
+| # | Owner | Task | Depends on | Acceptance |
+|---|---|---|---|---|
+| C1 | ui | A rough walkable hospital, without rules, on a page of its own, for the user to try. In the worktree `.claude/worktrees/crawler`, branch `crawler` | - | The user can walk through it and says whether it feels right |
+| C2 | sim | The hospital as a grid: steps, sight lines, searching, meeting and chasing by position rather than by room | C1 approved | Everything H1 and H1b promised still holds; ordinary houses are unchanged |
+| C3 | ui | The real screens on top of C2, with people seen in the corridors and a map that fills in | C2 | The player always knows where they are and how to get out |
+| C4 | sim, then ui | Not on the map until found, the radar, and a look of its own in the landscape | - | Recognised by sight; nobody knows of it who hasn't seen it, been told or used a radar |
+
 Agreed with the user on 28 December 2026. See "The trail and the large places" in the design. Rough first, as always.
 Disarming collars, the guards who come after it, and the other places are not part of this.
 

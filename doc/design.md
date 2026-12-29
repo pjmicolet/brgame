@@ -222,7 +222,10 @@ Agreed with the user on 28 December 2026. It gives a playthrough something to st
   the island. Following them is following the way out, but the game never says so. Who runs it all, and what became of the
   islanders, is background.
 - The trail differs every run. Each important fact can be found in a place, worked out by skill, or learned from someone.
-- Five large places, seen from far away. Each is worth going to for its own sake, adds to the trail, and leads to another.
+- Five large places. Each is worth going to for its own sake, adds to the trail, and leads to another.
+- **Finding them** (agreed on 29 December 2026): they are not marked on the map from the start. A radar, found on the island,
+  shows where they are. Proposed: one also goes on the map once the player has seen it from nearby or been told about it.
+- **Each has a look of its own** in the landscape, so that the player knows it by sight and not from the map.
 
 | Place | Why anyone goes | What it adds to the trail |
 |---|---|---|
@@ -234,7 +237,10 @@ Agreed with the user on 28 December 2026. It gives a playthrough something to st
 
 - The organisers' base stays apart, as the hardest place of all.
 - Other contestants are drawn to these places for the same reasons.
-- They are explored room by room in first person. The rooms of each are designed with the user before they are built.
+- **They are explored as a dungeon crawler** (agreed): the player walks through real corridors and rooms in first person, as in
+  Shin Megami Tensei, rather than picking doors in a picture. Walls differ enough to know where one is. This replaces the
+  room-by-room version of H1. Proposed: step by step on a grid with quarter turns. Ordinary houses stay as they are.
+- They are explored in first person. The rooms of each are designed with the user before they are built.
 
 ### The harbour
 
@@ -246,7 +252,7 @@ Agreed with the user on 28 December 2026. It gives a playthrough something to st
 
 ### The hospital (first to be built)
 
-- One on each island, large, seen from afar. Corridors join the rooms, on a ground floor and in a basement.
+- One on each island, large. Corridors join the rooms, on a ground floor and in a basement.
 - A gamble: really good loot, or nothing at all. The signs are honest for whoever looks closely.
 - People are more likely to be met here than elsewhere, above all those who are hurt.
 - Its rooms are laid out by hand, with small differences between runs, so that they look right.

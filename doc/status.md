@@ -21,9 +21,15 @@ same room as their leader. Part of H1b. In ordinary buildings they still mostly 
 
 Agreed: revenge, right after H1b and before H2. Tasks in `doc/milestones/revenge.md`, rules in the design.
 
+## From the user's sixth game (29 December, `1cd65be`, seed 2976653153)
+
+- Explored the hospital. Doors in a picture are confusing: make it a dungeon crawler to walk through, with recognisable walls.
+- Special buildings must not be obvious on the map at once. Finding a radar reveals them. They need a look of their own.
+- Tasks C1 to C4 in `doc/milestones/hospital.md`. C1, a rough one to try, is under way in `.claude/worktrees/crawler`.
+
 ## Playable now
 
-`play/` holds `239fc70`: conversations, companions, goals, group fights, debug rooms (`?debug`). To refresh it, the user stops
+`play/` holds `1cd65be`: conversations, companions, goals, group fights, debug rooms (`?debug`). To refresh it, the user stops
 `npm run play`, then runs `npm run play:update -- <commit> && npm run play`, at `http://127.0.0.1:4188/`. Only the user stops
 their game. Runs are saved to `replays/`; P flags a moment, V mutes. Rule changes stop unfinished runs from resuming: say so.
 
