@@ -85,8 +85,14 @@ function weaponInk(type: ItemType, x: number, y: number): ColourName | null {
       if (from < 3) return 'brass';
       return from < 13 ? (from > 11 ? 'metalDark' : x + y < -4 ? 'metalLight' : 'metal') : null;
     }
+    case 'automatic': {
+      // Longer than the pistol, with a long magazine in front of the grip and a stock behind it.
+      if (y <= -2 && y > -8 && x >= -13 && x <= 6) return y === -7 ? 'metal' : 'steel';
+      if (x > 6 && x <= 13 && y >= -5 && y < 3 && (x === 13 || y === -5 || y === 2)) return 'metalDark';
+      if (x >= -11 && x <= -7 && y > -2 && y < 14) return x === -11 ? 'metal' : 'metalDark';
+      return y > -2 && y < 6 && x >= -2 && x <= 2 ? 'hole' : null;
+    }
     case 'pistol':
-    case 'automatic':
       if (y <= -2 && y > -8 && x >= -12 && x <= 2) return y === -7 ? 'metal' : 'steel';
       return y > -2 && y < 6 && x >= -2 && x <= 2 ? 'hole' : null;
     case 'crossbow': {

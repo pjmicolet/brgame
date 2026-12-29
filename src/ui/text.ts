@@ -76,8 +76,23 @@ export const itemName = (type: ItemType): string => ITEMS[type]?.[1] ?? 'somethi
 export const itemLabel = (type: ItemType | null): string => (type && ITEMS[type]?.[0]) ?? 'Something';
 
 /** One line for each type of item carried, such as "Bread x2", in the order first picked up. */
-export const listItems = (items: readonly Item[]): string[] =>
-  countTypes(items.map(({ type }) => type));
+export function listItems(items: readonly Item[]): string[] {
+  const rounds = items.reduce((sum, item) => sum + (item.rounds ?? 0), 0);
+  // A gun is listed by itself, with what is in it.
+  const lines = countTypes(items.filter((item) => item.shots === undefined && item.rounds === undefined).map(({ type }) => type));
+  const loaded = items.flatMap(({ type, shots }) =>
+    shots === undefined ? [] : [`${itemLabel(type)}: ${shots === 0 ? 'empty' : countOf(shots, 'shot')}`]);
+  return [...lines, ...loaded, ...(rounds > 0 ? [`Ammunition: ${countOf(rounds, 'round')}`] : [])];
+}
+
+export const countOf = (amount: number, unit: string): string => `${amount} ${unit}${amount === 1 ? '' : 's'}`;
+
+/** Something just found, in a sentence, with what is in it. */
+export function foundName({ type, rounds, shots }: Item): string {
+  if (rounds !== undefined) return `${countOf(rounds, 'round')} of ammunition`;
+  if (shots === undefined) return itemName(type);
+  return shots === 0 ? `${itemName(type)} with nothing in it` : `${itemName(type)} with ${countOf(shots, 'shot')}`;
+}
 
 function countTypes(types: readonly ItemType[]): string[] {
   const counts = new Map<ItemType, number>();

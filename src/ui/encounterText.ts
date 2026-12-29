@@ -21,7 +21,7 @@ import {
 import { describeStandoff } from './fightText.ts';
 import { bearing } from './messages.ts';
 import { UI } from './style.ts';
-import { formatTime, itemLabel, itemName, quadrantName } from './text.ts';
+import { countOf, formatTime, itemLabel, itemName, quadrantName } from './text.ts';
 
 /**
  * Words for encounters and fights. Everything about the other person comes from `EncounterView` or
@@ -155,7 +155,8 @@ export const nameWeapon = (weapon: ItemType | null, shots: number | null): strin
 export const nameInHand = (weapon: ItemType | null, shots: number | null): string =>
   shots === null ? nameWeapon(weapon, null) : `${nameWeapon(weapon, null)} (${shots})`;
 
-export const nameSpoil = ({ type, shots }: Item): string => nameWeapon(type, shots ?? null);
+export const nameSpoil = ({ type, shots, rounds }: Item): string =>
+  rounds === undefined ? nameWeapon(type, shots ?? null) : `${itemLabel(type)}, ${countOf(rounds, 'round')}`;
 
 // Someone who is after the player
 
@@ -213,6 +214,10 @@ export interface Telling {
   after: GameState;
   /** The player was asleep when it happened. */
   wasAsleep: boolean;
+  /** The player struck a companion who was asleep. */
+  isSleeper?: boolean;
+  /** A companion turns on the player. */
+  isTurnedOn?: boolean;
   /** They were on the run, and got no further than this room. `isSame` if it is someone they ran from. */
   caught?: { where: string; isSame: boolean };
 }
@@ -287,6 +292,8 @@ export function describeEncounterEvent(event: EncounterEvent, telling: Telling, 
     case 'fight-started': {
       // The blow is still to come.
       if (event.by === 'you' && action.type === 'chase') return alert(`You catch up with ${him}. The first move is yours.`);
+      if (event.by === 'you' && telling.isSleeper) return alert(`${Who} is asleep. You strike.`);
+      if (telling.isTurnedOn) return alert(telling.wasAsleep ? `You wake to ${who} attacking you!` : `${Who} turns on you!`);
       if (event.by === 'you') return plain(event.isSurprise ? `You attack before ${he} sees you.` : `You attack ${him}.`);
       // Whoever has said why they are here has been introduced, and so has anyone the player was dealing with.
       const isNew = event.text === undefined && encounterView(before)?.otherId !== event.otherId;
@@ -448,7 +455,7 @@ const HITS_ON_YOU = { light: 'grazes you', solid: 'hits you', heavy: 'hits you h
 const HITS = { light: 'a light hit', solid: 'a solid hit', heavy: 'a heavy hit' } as const;
 type Blow = Extract<EncounterEvent, { type: 'struck' }>;
 
-function describeOwnBlow({ weapon, result, isEmpty, isCritical }: Blow, before: GameState, after: GameState): Said[] {
+function describeOwnBlow({ weapon, result, isEmpty, isCritical, hits }: Blow, before: GameState, after: GameState): Said[] {
   const [had, left] = [before, after].map((state) => shotsFor(state.contestants[state.playerId] as Contestant, weapon));
   const isShot = isEmpty || (had ?? 0) > (left ?? 0);
   const isSpent = !isShot && isShooter(weapon);
@@ -459,17 +466,23 @@ function describeOwnBlow({ weapon, result, isEmpty, isCritical }: Blow, before: 
       : `You attack with ${withWeapon(weapon)}`;
   const last = isEmpty ? 'That was the last shot!' : '';
   if (result === 'missed') return plain(`${what} and miss.`, last);
-  if (isCritical) return alert(`${isShot ? '' : 'Caught unready! '}${what}: a critical hit!`, last);
-  return plain(`${what}: ${HITS[result]}.`, last);
+  const burst = describeBurst(hits);
+  if (isCritical) return alert(`${isShot ? '' : 'Caught unready! '}${what}: a critical hit!`, burst, last);
+  return plain(`${what}: ${HITS[result]}.`, burst, last);
 }
 
+/** Only an automatic fires several bullets at once. Empty for anything else. */
+export const describeBurst = (hits: number | undefined): string =>
+  hits === undefined || hits === 0 ? '' : `${hits} ${hits === 1 ? 'bullet hits' : 'bullets hit'}.`;
+
 /** The sim does not say whether they fired a gun or struck with it, so neither does this. */
-function describeTheirBlow({ weapon, result, damage, isEmpty, isCritical }: Blow, Who: string, his: string): Said[] {
+function describeTheirBlow({ weapon, result, damage, isEmpty, isCritical, hits }: Blow, Who: string, his: string): Said[] {
   const last = isEmpty ? `That was ${his} last shot.` : '';
   if (result === 'missed') return plain(`${Who} attacks with ${withWeapon(weapon)} and misses.`, last);
   const cost = `${damage ?? 0} health lost.`;
   const blow = isCritical ? 'A critical blow! ' : '';
-  return [{ text: `${blow}${Who} ${HITS_ON_YOU[result]} with ${withWeapon(weapon)}: ${cost} ${last}`.trim(), tone: 'hurt' }];
+  const text = [`${blow}${Who} ${HITS_ON_YOU[result]} with ${withWeapon(weapon)}: ${cost}`, describeBurst(hits), last];
+  return [{ text: text.filter(Boolean).join(' '), tone: 'hurt' }];
 }
 
 function describeEnd(how: EncounterEnd, Who: string, he: string, after: GameState): string {

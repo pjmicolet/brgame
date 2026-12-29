@@ -19,13 +19,14 @@ import {
   visibleScene,
   warningsView,
 } from '../sim/index.ts';
+import { describeTurning } from './betrayal.ts';
 import type { KeyPress } from './clicks.ts';
 import { directionOf, isConfirmKey } from './controls.ts';
 import { orderOf } from './crowdLayout.ts';
 import { describeEncounterEvent, describeGuess, describeOutcome, describeScene, describeSpeaker, describeStartled, describeTestimony, lookAt, nameSpoil, personOf, nameWeapon, viewWith, type Said, type Telling, type Tone } from './encounterText.ts';
 import { describeFightEvent, describeOwnMove, fightersIn, FightTracker, foesIn, gatherFighters, isOut, nameAll, type Fighters, type Told } from './fightText.ts';
 import { textWidth, wrapText } from './glyphs.ts';
-import { describeEvent, describeNeeds, playerEvents, TREATMENT_CUT_SHORT } from './messages.ts';
+import { describeEvent, describeNeeds, LOADING_CUT_SHORT, playerEvents, TREATMENT_CUT_SHORT } from './messages.ts';
 import { describeSighting } from './sighting.ts';
 import { describeCutShort } from './sleepText.ts';
 import { formatDuration } from './text.ts';
@@ -642,6 +643,7 @@ const INTERRUPTED: Readonly<Partial<Record<Action['type'], string>>> = {
   'slip-away': 'You do not get far.',
   'sneak-past': 'You do not get far.',
   'use-medicine': TREATMENT_CUT_SHORT,
+  'load-gun': LOADING_CUT_SHORT,
   flee: 'You do not get far.',
 };
 
@@ -689,7 +691,7 @@ export type StepScreen =
   /** Nobody to deal with: only a notice. */
   | { type: 'sighting'; lines: readonly string[] }
   /** Something about a companion or a goal, which should not be missed while walking on. */
-  | { type: 'news'; title: string; lines: readonly string[] }
+  | { type: 'news'; title: string; lines: readonly string[]; isAlarm?: boolean }
   /** Placeholders, as these need more than the events. */
   | { type: 'dawn'; event: Extract<GameEvent, { type: 'dawn' }> }
   | { type: 'scanned'; event: Extract<ContestantEvent, { type: 'scanned' }> };
@@ -718,6 +720,12 @@ export function writeStep(
   const started = own.find((event) => event.type === 'fight-started');
   const isCaught = isOnTheRun && started?.by === 'them' && started.isSurprise;
   const telling: Telling = { action, before, after, wasAsleep: own.some((event) => event.type === 'interrupted' && event.action === 'sleep') };
+  /** Whom the player turned on. */
+  const victim = action.type === 'attack-companion' ? action.companion : null;
+  const group = companionsView(before);
+  if (victim !== null) telling.isSleeper = group.some(({ id, doing }) => id === victim && doing === 'sleeping');
+  else if (started?.by === 'them') telling.isTurnedOn = group.some(({ id }) => id === started.otherId);
+  const hasKilled = own.some((event) => event.type === 'you-killed');
   if (isCaught) {
     const from = run?.from ?? facing(before);
     telling.caught = { where: hereIn(after), isSame: from.includes(started.otherId) };
@@ -767,6 +775,12 @@ export function writeStep(
       // Leaving without a word has been told by then.
       const isTold = event.type === 'encounter-over' && own.some((one) => one.type === 'would-not-talk' && one.text === undefined);
       writer.add(event, isTold ? [] : describeEncounterEvent(event, telling));
+      // Who woke and who takes sides, once the first blow has been told.
+      const isFirstBlowDone = event.type === 'you-killed' || (event.type === 'struck' && event.by === 'you' && !hasKilled);
+      if (victim !== null && isFirstBlowDone) {
+        const turning = describeTurning(before, after, victim);
+        if (turning) writer.remind(turning);
+      }
     } else if (event.type === 'said') {
       writer.add(event, wrapText(`You: ${event.text}`, TEXT_WIDTH).map((text) => ({ text, tone: 'own' })));
     } else if (event.type === 'talk-over') {
@@ -774,8 +788,10 @@ export function writeStep(
     } else if (event.type === 'companion') {
       if (event.what === 'died' && fallen.has(event.otherId)) continue;
       const text = event.what === 'warned' ? `${event.text} ${READ_AGAIN}` : event.text;
+      // A hint or a killing may be the only warning there is, so it looks like one.
+      const title = ALARMS[event.what];
       if (hasEncounter) writer.addNews(text);
-      else written.screens.push({ type: 'news', title: 'Your companion', lines: wrapText(text, NEWS_WIDTH) });
+      else written.screens.push({ type: 'news', title: title ?? 'Your companion', lines: wrapText(text, NEWS_WIDTH), ...(title && { isAlarm: true }) });
     } else if (event.type === 'goal') {
       const text = event.what === 'taken' ? `${event.text} ${READ_AGAIN}` : event.text;
       if (hasEncounter) writer.add(event, [{ text, tone: 'alert' }]);
@@ -832,6 +848,15 @@ export function writeStep(
   }
   return { screens: written.screens, message: [...(isFree ? [arrival, company] : []), ...looked, describeNeeds(before, after, events)].filter(Boolean).join(' ') };
 }
+
+/** News that must not pass for small talk, by what it is headed with. */
+const ALARMS: Readonly<Partial<Record<Extract<ContestantEvent, { type: 'companion' }>['what'], string>>> = {
+  wary: 'Something has changed',
+  'spoke-darkly': 'Something you notice',
+  'sized-up': 'Something you notice',
+  watched: 'Something you notice',
+  'killed-sleeper': 'In your group',
+};
 
 /** Goals and warnings are kept. */
 const READ_AGAIN = 'Press J to read it again.';

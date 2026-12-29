@@ -266,7 +266,9 @@ describe('companions', () => {
     for (const what of ['parted', 'gone', 'stole-food', 'lost', 'died', 'argued', 'fought', 'hungry', 'wary', 'brought'] as const) {
       const slept: GameEvent = { type: 'slept', contestantId: base.playerId, healed: 0, blockedBy: 'full-health', endsStarving: false };
       const { screens, message } = writeStep(base, { type: 'sleep', hours: 8 }, base, [slept, news(what)], NO_VISITS);
-      expect(screens).toEqual([{ type: 'news', title: 'Your companion', lines: [`News: ${what}.`] }]);
+      // Wariness is a warning, and headed as one.
+      const head = what === 'wary' ? { title: 'Something has changed', isAlarm: true } : { title: 'Your companion' };
+      expect(screens).toEqual([{ type: 'news', ...head, lines: [`News: ${what}.`] }]);
       expect(message).toBeNull();
       const about = { ...news(what), contestantId: meeting.playerId };
       const met = writeStep(meeting, { type: 'ask-food' }, meeting, [about], NO_VISITS).screens;

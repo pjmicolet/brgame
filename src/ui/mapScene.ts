@@ -41,7 +41,9 @@ import { listEntries, steerGoals, type GoalMenu } from './goalMenu.ts';
 import { paintGround } from './ground.ts';
 import { wrapText } from './glyphs.ts';
 import { LONGEST_COMMENT } from './flagBox.ts';
-import { companionsToTalkTo, drawHud, linesShown, medicinesIn, MESSAGE_WIDTH, type MapMenu, type Menu, type QuestionMenu } from './hud.ts';
+import { bagEntries } from './bag.ts';
+import { answerAttack, attackQuestion, companyEntries, type AttackAnswer } from './betrayal.ts';
+import { drawHud, linesShown, MESSAGE_WIDTH, type AttackMenu, type MapMenu, type Menu, type QuestionMenu } from './hud.ts';
 import { tileAt } from './islandMap.ts';
 import { describeRunning } from './onTheRun.ts';
 import { readGrave } from './graves.ts';
@@ -153,6 +155,7 @@ const MENU_KEYS: Readonly<Record<Menu['type'], string | null>> = {
   sighting: null,
   news: null,
   company: 'G',
+  attack: null,
   'goal-list': 'J',
   encounter: null,
   note: null,
@@ -402,7 +405,10 @@ export class MapScene extends Phaser.Scene implements Witness {
       const signs = id.startsWith('hospital-') ? describeSigns(state) : '';
       this.say([arrival, signs].filter(Boolean).join(' '));
     }
-    else if (companionsView(state).length > 0) this.say('You are not alone. Press G to talk to whoever is with you.');
+    else if (companionsView(state).length > 0) {
+      const canTalk = companionsView(state).some((one) => one.canTalk);
+      this.say(`You are not alone. Press G ${canTalk ? 'to talk to whoever is with you' : 'to turn to your group'}.`);
+    }
   }
 
   private onScenarioKey(id: ScenarioId, key: ScenarioKey): void {
@@ -1091,6 +1097,8 @@ export class MapScene extends Phaser.Scene implements Witness {
       this.onKeyPress(pressOf('Enter'));
     } else if (menu?.type === 'danger' || menu?.type === 'waste') {
       this.settle(menu, answerClick(click.choice, this.newScreenFor));
+    } else if (menu?.type === 'attack') {
+      this.settleAttack({ ...menu, choice: click.choice }, { type: click.choice === 0 ? 'back' : 'go-on' });
     } else if (menu?.type === 'end') {
       this.menu = { ...menu, choice: click.choice };
       this.onKeyPress(pressOf('Enter'));
@@ -1162,12 +1170,12 @@ export class MapScene extends Phaser.Scene implements Witness {
     else this.say(describeRejection(result.reason));
   }
 
-  /** Talk to whoever is with the player, asking which of them if there are two. */
+  /** Turn to whoever is with the player, asking what for unless all there is to do is talk to one of them. */
   private turnToCompany(): void {
-    const near = companionsToTalkTo(this.state);
-    const [first] = near;
-    if (near.length > 1) this.openMenu({ type: 'company', choice: 0 });
-    else if (first) this.talkTo(first.id);
+    const entries = companyEntries(this.state);
+    const [first] = entries;
+    if (entries.length === 1 && first?.type === 'talk') this.talkTo(first.companion);
+    else if (first) this.openMenu({ type: 'company', choice: 0 });
     else if (companionsView(this.state).length > 0) this.say('Nobody is awake and close enough to talk to.');
     else this.say('You are on your own.');
   }
@@ -1208,6 +1216,11 @@ export class MapScene extends Phaser.Scene implements Witness {
       this.onQuestionKey(menu, event);
       return;
     }
+    if (menu.type === 'attack') {
+      const count = attackQuestion(this.state, menu.companion)?.options.length ?? 1;
+      this.settleAttack(menu, answerAttack(menu.choice, count, event, this.newScreenFor));
+      return;
+    }
     const direction = directionOf(code);
     const isConfirm = isConfirmKey(code);
     if (menu.type === 'map' && direction) {
@@ -1239,22 +1252,26 @@ export class MapScene extends Phaser.Scene implements Witness {
       if (direction) this.openMenu({ type: 'end', choice: (menu.choice + 1) % END_CHOICES.length });
       else if (isConfirm) this.playOn(menu.choice === 0);
     } else if (menu.type === 'bag' && (direction || isConfirm)) {
-      const medicines = medicinesIn(this.player);
-      const medicine = medicines[menu.choice];
-      if (!medicine) return;
+      const entries = bagEntries(this.state);
+      const entry = entries[menu.choice];
+      if (!entry) return;
       if (direction) {
-        const by = direction === 'north' || direction === 'west' ? medicines.length - 1 : 1;
-        this.openMenu({ type: 'bag', choice: (menu.choice + by) % medicines.length });
-      } else if (this.player.health < this.player.maxHealth) {
+        const by = direction === 'north' || direction === 'west' ? entries.length - 1 : 1;
+        this.openMenu({ type: 'bag', choice: (menu.choice + by) % entries.length });
+      } else if (entry.isUsable) {
         this.openMenu(null);
-        this.attempt({ type: 'use-medicine', medicine });
+        this.attempt(entry.action);
       }
     } else if (menu.type === 'company' && direction) {
-      const { length } = companionsToTalkTo(this.state);
+      const { length } = companyEntries(this.state);
       this.openMenu({ type: 'company', choice: (menu.choice + (direction === 'north' || direction === 'west' ? length - 1 : 1)) % length });
     } else if (menu.type === 'company' && isConfirm) {
-      const companion = companionsToTalkTo(this.state)[menu.choice];
-      if (companion) this.talkTo(companion.id);
+      const entry = companyEntries(this.state)[menu.choice];
+      if (entry?.type === 'talk') this.talkTo(entry.companion);
+      else if (entry) {
+        this.openMenu({ type: 'attack', companion: entry.companion, choice: BACK });
+        this.newScreenFor = QUESTION_MS;
+      }
     } else if (menu.type === 'sleep' && isConfirm) {
       this.openMenu(null);
       this.attempt({ type: 'sleep', hours: menu.hours });
@@ -1289,6 +1306,21 @@ export class MapScene extends Phaser.Scene implements Witness {
     } else {
       this.openMenu(menu.type === 'danger' ? menu.back : null);
       if (answer.type === 'go-on') this.perform(menu.action);
+    }
+  }
+
+  private settleAttack(menu: AttackMenu, answer: AttackAnswer | null): void {
+    if (!answer) return;
+    if (answer.type === 'wait') {
+      this.newScreenFor = QUESTION_MS;
+    } else if (answer.type === 'choose') {
+      this.openMenu({ ...menu, choice: answer.choice });
+    } else {
+      const weapon = attackQuestion(this.state, menu.companion)?.options[menu.choice]?.weapon;
+      this.openMenu(null);
+      if (answer.type === 'go-on' && weapon !== undefined && weapon !== 'back') {
+        this.respond({ type: 'attack-companion', companion: menu.companion, weapon });
+      }
     }
   }
 

@@ -13,7 +13,7 @@ Asked for by the user on 29 December 2026. See "Guns", "Turning on companions" a
 | G2 (done) | sim | Ammunition: found in caches, a few houses and on the dead; loading a gun | G1 | It is scarce; an empty gun can be fired again; NPCs load theirs too |
 | T1 (done) | sim | Demanding food or a weapon, the hint beforehand, the four reactions, calling the bluff, what is remembered; debug scenarios | B1 | The same person gives in to a gun and not to a pot lid, more often to three people than to one; an empty gun works until someone calls the bluff; firing a round uses it up and convinces most; they never hand over what they don't have |
 | K1 (done) | sim | One to three killers per run, known to everyone; debug scenario | G1 | They seek people out and kill several per run between them; they never join and never accept a truce; the player can tell who they are; they can be killed |
-| U1a | ui | Attacking a companion with a question first and a choice of weapon, loading guns, bursts, the automatic's drawing, being killed asleep, the full story of all that | the rest | Each can be done with keyboard and mouse, and what happened is told in words |
+| U1a (done) | ui | Attacking a companion with a question first and a choice of weapon, loading guns, bursts, the automatic's drawing, being killed asleep, the full story of all that | the rest | Each can be done with keyboard and mouse, and what happened is told in words |
 | U1b | ui | Threatening and the bluff with the hint beforehand; the killers pointed out at the start, their look, and what is known of them | U1a | The same |
 | X1 | tuner | Number alive by day, causes of death, kills by the killers, betrayals, runs won | the rest | Figures reported to the Game Designer |
 

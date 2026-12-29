@@ -1,5 +1,7 @@
-import { CONFIG, departureOrder, isAlive, type Death, type DeathCause, type GameState } from '../sim/index.ts';
-import { describeLooks, viewOfKiller } from './encounterText.ts';
+import { CONFIG, departureOrder, isAlive, type Death, type DeathCause, type GameState, type Reason } from '../sim/index.ts';
+import { describeLooks, personOf, viewOfKiller, type Person } from './encounterText.ts';
+import { wrapText } from './glyphs.ts';
+import { TEXT_WIDTH } from './style.ts';
 import { formatTime, itemName } from './text.ts';
 
 /** Words for the beginning and the end of a run. */
@@ -52,14 +54,68 @@ const DEATHS: Readonly<Record<Exclude<DeathCause, 'killed'>, string>> = {
   detonation: 'The last day ended with more than one of you alive. Every collar went off.',
 };
 
-/** By whom, as far as the player knew them, and with what. */
-function describeKilling(state: GameState, { weapon }: Death): string {
+/** Lines that the end screen has room for. */
+export const ENDING_LINES = 3;
+
+/** By whom, as far as the player knew them, with what, and for someone killed in their sleep, why. */
+function describeKilling(state: GameState, death: Death): string {
+  const { weapon, inSleep } = death;
   const view = viewOfKiller(state);
   const name = view?.name;
   const who = name ? `${name.given} ${name.family}` : view ? describeLooks(view) : 'someone';
   const how = weapon === undefined ? '' : ` with ${weapon ? itemName(weapon) : 'bare hands'}`;
-  const text = `${who} killed you${how}.${name ? '' : ' You never learned their name.'}`;
-  return text.charAt(0).toUpperCase() + text.slice(1);
+  const text = `${who} killed you${inSleep ? ' in your sleep' : ''}${how}.${name ? '' : ' You never learned their name.'}`;
+  const told = text.charAt(0).toUpperCase() + text.slice(1);
+  if (!inSleep) return told;
+  // As many reasons as there is room for, the weightiest first.
+  let all = told;
+  for (const sentence of describeMotives(state, death, personOf(view))) {
+    if (wrapText(`${all} ${sentence}`, TEXT_WIDTH).length <= ENDING_LINES) all = `${all} ${sentence}`;
+  }
+  return all;
+}
+
+/** Why the killer had made up their mind to, as the sim noted it at the time. */
+function describeMotives(state: GameState, { by }: Death, person: Person): string[] {
+  const plan = state.history.findLast(
+    (entry) => entry.who === by && entry.type === 'planned-to-kill' && entry.with[0] === state.playerId,
+  );
+  const sentences = (plan?.reasons ?? []).map((reason) => describeMotive(reason, state.playerId, person));
+  return [...new Set(sentences.filter((sentence) => sentence !== ''))];
+}
+
+/** Empty for anything that does not speak for a killing. */
+export function describeMotive(reason: Reason, playerId: number, { he, his, him }: Person): string {
+  const He = he.charAt(0).toUpperCase() + he.slice(1);
+  const His = his.charAt(0).toUpperCase() + his.slice(1);
+  switch (reason.type) {
+    case 'trait':
+      if (reason.trait === 'bold') return `${He} had the nerve for it.`;
+      if (reason.trait === 'loyal') return `Loyalty meant little to ${him}.`;
+      if (reason.trait === 'generous') return `${He} looked after ${him}self first.`;
+      return reason.trait === 'honest' ? `Lying came easily to ${him}.` : '';
+    case 'value':
+      return reason.value === 'own-life' ? `${His} own life came first.` : '';
+    case 'goal':
+      if (reason.target === playerId) return `${He} was out to get you.`;
+      if (reason.goal === 'home') return `${He} meant to get home.`;
+      return reason.goal === 'survive' ? `${He} meant to live, whatever it cost.` : '';
+    case 'feeling':
+      if (reason.toward !== playerId) return '';
+      if (reason.feeling === 'trust') return `${He} did not trust you.`;
+      return reason.feeling === 'affection' ? `${He} had no love for you.` : '';
+    case 'memory':
+      return `${He} had not forgotten what passed between you.`;
+    case 'need':
+      if (reason.need === 'no-food') return `${He} had nothing left to eat.`;
+      return reason.need === 'hungry' ? `${He} was hungry.` : '';
+    case 'situation':
+      if (reason.situation === 'days-running-out') return 'Days were short, and only one goes home.';
+      if (reason.situation === 'few-left') return 'Few were left alive.';
+      return reason.situation === 'bad-blood' ? 'There was bad blood between you.' : '';
+    case 'outlook':
+      return '';
+  }
 }
 
 /** Null while the run is still going. */

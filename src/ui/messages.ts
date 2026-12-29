@@ -18,7 +18,7 @@ import {
 } from '../sim/index.ts';
 import { describeCompany } from './onTheRun.ts';
 import { describeArrival, describeSearching } from './placeText.ts';
-import { formatTime, isSamePlace, itemName, quadrantName } from './text.ts';
+import { countOf, formatTime, foundName, isSamePlace, itemName, quadrantName } from './text.ts';
 import { describeSlept } from './sleepText.ts';
 import { hasFood, isFull, isRested } from './waste.ts';
 import { tracesIn, visitTo, type Traces, type Visits } from './visits.ts';
@@ -120,7 +120,11 @@ export function describeEvent(
     case 'used-medicine':
       return describeTreatment(event, after.contestants[event.contestantId] as Contestant);
     case 'interrupted':
-      return event.action === 'use-medicine' ? TREATMENT_CUT_SHORT : '';
+      return event.action === 'use-medicine' ? TREATMENT_CUT_SHORT : event.action === 'load-gun' ? LOADING_CUT_SHORT : '';
+    case 'loaded-gun': {
+      const gun = event.gun;
+      return `You load ${countOf(event.rounds, 'round')} into the ${gun}. It holds ${countOf(event.shots, 'shot')} now.`;
+    }
     case 'collapsed':
       return 'You collapse from exhaustion.';
     case 'slept':
@@ -168,6 +172,7 @@ function describeTreatment(
   return `${how} and get ${healed} health back. ${now}`;
 }
 
+export const LOADING_CUT_SHORT = 'You stop loading. The gun is not loaded.';
 export const TREATMENT_CUT_SHORT = 'You stop treating your wounds. The medicine is not used up.';
 
 /** What the entrance of a place shows of what is left in it. Something seen, so never a label. */
@@ -202,7 +207,7 @@ function describeInspection(
     describeSearching(thingKind),
     wasOpened && !isOwn ? 'Someone else got to it first.' : '',
     describeDiscoveries(discovered, after),
-    found ? `You find ${itemName(found.type)}.` : '',
+    found ? `You find ${foundName(found)}.` : '',
     pickedClean ? 'The ground around here has been picked clean.' : '',
     found || pickedClean || discovered.length > 0 ? '' : 'You find nothing you can use.',
   ]
@@ -278,6 +283,12 @@ export function describeRejection(reason: RejectionReason): string {
       return 'You have nothing of that kind to treat yourself with.';
     case 'full-health':
       return 'You are not hurt. Keep it for when you are.';
+    case 'no-gun':
+      return 'You have no gun to load.';
+    case 'gun-full':
+      return 'Your gun is full already.';
+    case 'no-ammunition':
+      return 'You have no ammunition.';
     case 'inside':
       return 'You are still inside. Wait for your turn to leave.';
     case 'dead':
