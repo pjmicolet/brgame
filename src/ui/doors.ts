@@ -1,4 +1,4 @@
-import { visibleScene, type Contestant, type Door, type GameState, type Scene } from '../sim/index.ts';
+import { type Contestant, type Door, type GameState, type Scene } from '../sim/index.ts';
 import { doorsAcross } from './placeLayout.ts';
 import { roomName, theRoom } from './placeText.ts';
 import { visitTo, type Visits } from './visits.ts';
@@ -53,12 +53,4 @@ export function nameDoors(scene: Scene, from: number | null, visits: Visits): (W
       isBack,
     };
   });
-}
-
-/** Every way the player can run, the doors from left to right and then the way outside. */
-export function waysFrom(state: GameState, visits: Visits): Way[] {
-  const scene = visibleScene(state, state.playerId);
-  if (!scene) return [];
-  const outside: Way = { to: 'outside', name: WAY_OUT, phrase: 'outside', isBack: false };
-  return [...nameDoors(scene, cameFrom(state), visits), ...(scene.canLeave ? [outside] : [])];
 }

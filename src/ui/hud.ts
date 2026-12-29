@@ -45,6 +45,7 @@ import { HINT_Y, mapLayout, SCREEN } from './screen.ts';
 import type { ScenarioTag } from './scenarioMenu.ts';
 import { drawScenarioTag } from './scenarioScreen.ts';
 import { drawPlaceScreen, type PlaceModel } from './placeScreen.ts';
+import { drawWalkScreen, type WalkModel } from './walkScreen.ts';
 import { drawStrip } from './strip.ts';
 import { LEFT, LINE, TEXT_WIDTH, textLines, UI } from './style.ts';
 import { formatDuration, formatTime, listItems, quadrantName } from './text.ts';
@@ -101,6 +102,8 @@ export interface HudModel {
   message: readonly string[];
   /** The place the player is in, or null out on the map. */
   place: PlaceModel | null;
+  /** The large place the player is walking through, or null. */
+  walk: WalkModel | null;
   menu: Menu | null;
   ground: Ground;
   notes: MapNotes;
@@ -129,7 +132,7 @@ export function drawHud(context: Context, clicks: Clicks, model: HudModel): void
 }
 
 function drawScreen(context: Context, clicks: Clicks, model: HudModel): void {
-  const { state, player, message, menu, place, blink } = model;
+  const { state, player, message, menu, place, walk, blink } = model;
   switch (menu?.type) {
     case 'look':
       return drawLook(context, clicks, state, player, menu, message, blink);
@@ -140,7 +143,7 @@ function drawScreen(context: Context, clicks: Clicks, model: HudModel): void {
     case 'end':
       return drawEnd(context, clicks, state, player, menu);
     case 'encounter':
-      return drawEncounter(context, clicks, state, player, menu, blink, place?.ways);
+      return drawEncounter(context, clicks, state, player, menu, blink);
     case 'goal-list':
       return drawGoals(context, clicks, state, menu);
     case 'resume':
@@ -148,11 +151,13 @@ function drawScreen(context: Context, clicks: Clicks, model: HudModel): void {
   }
   const map = menu?.type === 'note' ? menu.back : menu?.type === 'map' ? menu : null;
   if (menu?.type === 'danger' && menu.back) {
-    drawEncounter(context, clicks, state, player, menu.back, blink, place?.ways);
+    drawEncounter(context, clicks, state, player, menu.back, blink);
   } else if (map) {
     drawIslandMap(context, clicks, { ...model, cursor: map.cursor });
   } else if (place) {
     drawPlaceScreen(context, clicks, state, player, place, message, blink);
+  } else if (walk) {
+    drawWalkScreen(context, clicks, state, player, walk, message, blink);
   } else {
     drawMap(context, clicks, model);
   }
@@ -208,7 +213,7 @@ function drawKeys(context: Context, clicks: Clicks, y: number, isMuted: boolean,
   });
 }
 
-function drawHelp(context: Context, clicks: Clicks, { state, player, place, writesFiles, isMuted }: HudModel): void {
+function drawHelp(context: Context, clicks: Clicks, { state, player, place, walk, writesFiles, isMuted }: HudModel): void {
   const cost = (action: Action) => formatDuration(actionCost(player, action));
   type Line = readonly [keys: string, use: string, time: string];
   const outside: readonly Line[] = [
@@ -222,8 +227,17 @@ function drawHelp(context: Context, clicks: Clicks, { state, player, place, writ
     ['Click, Enter', 'Search it', cost({ type: 'inspect', thing: 0 })],
     ['Esc', 'Way out', cost({ type: 'leave' })],
   ];
+  // Too short to say in minutes.
+  const stepTime = `${actionCost(player, { type: 'step', way: 'forward' })} s`;
+  const walking: readonly Line[] = [
+    ['Up, down', 'Step on or back', stepTime],
+    ['Left, right', 'Turn', 'no time'],
+    ['Q, E', 'Step aside', stepTime],
+    ['Enter', 'Search', cost({ type: 'inspect', thing: 0 })],
+    ['Tab', 'Show the plan', 'no time'],
+  ];
   const lines: readonly Line[] = [
-    ...(place ? inside : outside),
+    ...(walk ? walking : place ? inside : outside),
     ['R', 'Rest', cost({ type: 'rest' })],
     ['T', 'Sleep', 'you choose'],
     ['C', 'Eat', cost({ type: 'eat' })],

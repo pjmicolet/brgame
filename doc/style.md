@@ -45,19 +45,20 @@ A steel edge, lit from the top left, around openings for a picture or a navy pan
 - **Sleep** (`sleepText.ts`): the box for the hours says what the sleep could do for their health: in grey, in amber if
   hunger sets in meanwhile or they are too hungry to heal at all, in red if they would starve to death before they wake.
   The last two ask a question of their own, in the same colours, and only the red one speaks of death. Nothing is promised, as anyone may turn up. Afterwards what hunger cost is told along with what sleep gave.
-- **Doors of a room** (`doors.ts`): the same name in lists, in what is told and in the picture. Before the player has
+- **Doors of a room** in a house (`doors.ts`): the same name in what is told and in the picture. Before the player has
   been through one, it goes by its place among all doors of the room, from left to right: "Door" if it is the only one,
   then "Left", "Middle" and "Right door", and from four on "First door", "Second door" and so on. After that it goes by
   its room ("Ward"). The one they came in by is "Back to the ward", with a turning arrow in amber on the door itself.
   The way outside is always "Way out".
-- **Running through a large place**: "Run", "Slip away" or "Leave" asks for a door. The room takes the place of the
-  opponent, the doors are listed in the panel from left to right, and the selected one is outlined with its name over it.
-  If the list is too long for the panel, it covers the table. Nothing is selected at first, but there is no wait. In the
-  next room "Running" is on amber in the bottom left corner of the picture until the player stops for something. The
-  panel always says which room it is, whether they hear footsteps (all in amber if so), and that stopping costs time.
-  Nothing is pointed at yet, and Tab only goes through the doors. The screen never shows whether someone is following
-  unheard: `state.flights` must not be read.
-- **Someone runs from the player**: the edge stays red, but the picture is the room, with them in the door that they take.
+- **Walking through a large place** (`walkScreen.ts`, `crawl/`): first person, step by step. Arrows or WASD walk and turn,
+  Q and E step aside, Enter searches what is faced, Tab hides the plan. The strip has the room and the compass direction,
+  the bottom left of the picture what is ahead, and the plan of what has been seen is in the top right. A held key never
+  takes the player out of the building, and stops at any question or screen. Whoever turns up is first seen in the corridor.
+  Walls, doors and furniture are all loaded through `crawl/art.ts`.
+- **On the run through a large place**: "Running" is on amber in the bottom right of the picture until the player stops for
+  something. The panel says which room it is, whether they hear footsteps (all in amber if so), and that stopping costs
+  time. The screen never shows whether someone is following unheard: `state.flights` must not be read.
+- **Someone runs from the player**: the edge stays red, but the picture is the corridor, with them seen from behind.
   How they look is at the end of the strip. Nothing is selected at first, as catching them starts a fight. After that,
   Enter goes on.
 - **Peace is offered**: nothing is selected and all choices are white, until the player picks one. The keys blink in amber

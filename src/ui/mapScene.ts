@@ -11,7 +11,9 @@ import {
   isWalkable,
   SCENARIOS,
   terrainAt,
+  visibleScene,
   visibleSites,
+  walkView,
   type Action,
   type Contestant,
   type ContestantEvent,
@@ -20,9 +22,14 @@ import {
   type GameState,
   type Position,
   type Replay,
+  type Scene,
   type ScenarioId,
+  type WalkView,
 } from '../sim/index.ts';
 import { writeAnnouncement } from './announcement.ts';
+import { buildingFor } from './crawl/art.ts';
+import { Corridor } from './crawl/corridor.ts';
+import { sideOf, Walker as Feet, type Move } from './crawl/walker.ts';
 import { Clicks, pressOf, type Click, type KeyPress } from './clicks.ts';
 import { directionOf, isConfirmKey, letterOf, WalkKeys } from './controls.ts';
 import { activeQuadrants, riskOf } from './danger.ts';
@@ -36,7 +43,7 @@ import { wrapText } from './glyphs.ts';
 import { LONGEST_COMMENT } from './flagBox.ts';
 import { companionsToTalkTo, drawHud, linesShown, MESSAGE_WIDTH, type MapMenu, type Menu, type QuestionMenu } from './hud.ts';
 import { tileAt } from './islandMap.ts';
-import { describeRunning, isThroughDoor } from './onTheRun.ts';
+import { describeRunning } from './onTheRun.ts';
 import { NO_MEMORY, rememberAction, rememberStart, type Memory } from './memory.ts';
 import { describeRejection, describeStep } from './messages.ts';
 import { draftFor, editDraft, saveDraft, typeKey } from './noteEditor.ts';
@@ -67,6 +74,7 @@ import { Session, type PlayedStep, type Resumed, type Stepped } from './session.
 import { claim, download, type Startup } from './startup.ts';
 import { writeOpening } from './story.ts';
 import { ANNOUNCEMENT_WIDTH, END_CHOICES } from './storyScreens.ts';
+import { describeAhead } from './walkScreen.ts';
 import { wasteOf } from './waste.ts';
 import type { Aftermath, Witness } from './watch.ts';
 import { drawWorld, type Walker, type World } from './worldView.ts';
@@ -102,6 +110,21 @@ const MUSIC_OFF = 'Music off';
 const NEW_SCREEN_MS = 250;
 /** Real time in each frame for playing a recording back, leaving some to draw how far it is. */
 const PLAYBACK_MS = 12;
+
+/** Time to see someone turn up before the screen for dealing with them opens. */
+const APPEAR_MS = 700;
+/** After a pause, such as in another tab, walking goes on from where it was. */
+const LONGEST_STRIDE = 100;
+/** Keys for walking through a large place. */
+const WALK_MOVES: Readonly<Record<string, Move>> = {
+  ArrowUp: 'forward', KeyW: 'forward',
+  ArrowDown: 'back', KeyS: 'back',
+  ArrowLeft: 'turn-left', KeyA: 'turn-left',
+  ArrowRight: 'turn-right', KeyD: 'turn-right',
+  KeyQ: 'left', KeyE: 'right',
+};
+/** Where someone running from the player is in the picture, in pixels of the window, and how tall. */
+const RUNNER = { middle: 120, feet: 108, height: 70 } as const;
 
 /** Where on a tile someone stands, in ground pixels from its north-west corner. */
 const FOOTING = { x: TILE / 2, y: 12 };
@@ -190,6 +213,17 @@ export class MapScene extends Phaser.Scene implements Witness {
   private readonly place = new PlaceMode();
   private world!: World;
 
+  /** What the player sees of the tiles around them, in a large place that is walked through. Null anywhere else. */
+  private walked: WalkView | null = null;
+  /** The glide from tile to tile. Null outside such a place. */
+  private feet: Feet | null = null;
+  private readonly corridor = new Corridor();
+  private showsPlan = true;
+  /** Someone who has just turned up, shown in the corridor before their screen opens. */
+  private ahead: EncounterPage | null = null;
+  /** Whether the message is about what was right in front, which is gone after a step. */
+  private isAboutAhead = false;
+
   private view!: Phaser.Textures.CanvasTexture;
   private viewImage!: ImageData;
   private viewPixels!: Uint32Array;
@@ -265,11 +299,11 @@ export class MapScene extends Phaser.Scene implements Witness {
 
     const keyboard = this.input.keyboard;
     keyboard?.on('keydown', (event: KeyboardEvent) => this.onKeyDown(event));
-    keyboard?.on('keyup', (event: KeyboardEvent) => this.walkKeys.release(event.code));
+    keyboard?.on('keyup', (event: KeyboardEvent) => this.onKeyUp(event));
     const { canvas } = this.game;
     canvas.addEventListener('pointermove', (event) => this.onPointerMove(event));
     canvas.addEventListener('pointerdown', (event) => this.onPointerDown(event));
-    this.game.events.on(Phaser.Core.Events.BLUR, () => this.walkKeys.clear());
+    this.game.events.on(Phaser.Core.Events.BLUR, () => this.letGo());
 
     const asked = readAsked(window.location.search);
     if (asked.type === 'menu') {
@@ -325,7 +359,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     window.history.replaceState(null, '', withScenario(window.location.search, null, given));
     this.scenarios = openScenarios(at, given, notice);
     this.newScreenFor = NEW_SCREEN_MS;
-    this.walkKeys.clear();
+    this.letGo();
     this.pointerImage.setVisible(false);
     this.hudIsStale = true;
   }
@@ -344,8 +378,9 @@ export class MapScene extends Phaser.Scene implements Witness {
     this.openMenu(openScene(state, id === 'attacked-asleep' || id === 'attacked-guarded', this.memory.visits));
     this.newScreenFor = NEW_SCREEN_MS;
     const { run } = this.memory;
-    if (run) this.say(describeRunning(state, run.isHeard));
+    if (run) this.say(describeRunning(state, run));
     else if (this.place.scene) this.say(describeArrival(this.place.scene));
+    else if (this.walked) this.say(describeArrival(visibleScene(state, state.playerId) as Scene));
     else if (companionsView(state).length > 0) this.say('You are not alone. Press G to talk to whoever is with you.');
   }
 
@@ -381,7 +416,10 @@ export class MapScene extends Phaser.Scene implements Witness {
   private show(state: GameState, memory: Memory): void {
     this.state = state;
     this.memory = memory;
-    this.place.update(state, memory.run !== null);
+    this.walked = walkView(state);
+    this.feet = null;
+    this.ahead = null;
+    this.place.update(state);
     const { map } = state;
     this.world = {
       ground: paintGround(map),
@@ -420,6 +458,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     this.updateToast(delta);
     this.updateMessage(delta);
     this.updateWalk(delta);
+    this.updateFeet(delta);
     this.updatePointer(delta);
     this.updateQueue(delta);
     this.updatePalette(time, delta);
@@ -431,9 +470,9 @@ export class MapScene extends Phaser.Scene implements Witness {
     if (this.hudIsStale || (this.isFlashing() && blink !== this.blink)) {
       this.blink = blink;
       const { state, player, menu } = this;
-      const { run, visits } = this.memory;
+      const { run } = this.memory;
       // They are still running, whatever else was said and is gone again.
-      const message = this.message.length === 0 && run && this.place.scene ? wrapText(describeRunning(state, run.isHeard), MESSAGE_WIDTH) : this.message;
+      const message = this.message.length === 0 && run && this.walked ? wrapText(describeRunning(state, run), MESSAGE_WIDTH) : this.message;
       const { notes } = this.memory;
       const { ground } = this.world;
       const { scenario } = this;
@@ -442,7 +481,8 @@ export class MapScene extends Phaser.Scene implements Witness {
         player,
         message: message.slice(0, this.linesShown()),
         menu,
-        place: this.place.scene && { scene: this.place.scene, choice: this.choice(), ways: this.place.ways(state, visits), run },
+        place: this.place.scene && { scene: this.place.scene, choice: this.choice(), back: this.place.backMark() },
+        walk: this.walked && { view: this.walked, seen: this.memory.seen, showsPlan: this.showsPlan, run, healthBefore: this.ahead && this.ahead.health + this.ahead.damage },
         ground,
         notes,
         blink,
@@ -465,6 +505,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     }
     const sight = this.sight();
     if (!this.place.scene || sight) this.place.forgetDrawing();
+    if (!this.walked || sight) this.corridor.forgetDrawing();
     if (sight) {
       const { world, tile, facing } = sight;
       // Nothing moves in this view but the water, so it only needs drawing now and then.
@@ -472,6 +513,15 @@ export class MapScene extends Phaser.Scene implements Witness {
       if (key === this.sightKey) return;
       this.sightKey = key;
       drawFirstPerson(this.viewPixels, world, tile, facing, this.palette);
+    } else if (this.walked) {
+      this.sightKey = '';
+      const { ahead } = this;
+      if (ahead) this.corridor.forgetDrawing();
+      if (!this.drawCorridor()) return;
+      if (ahead) {
+        drawPeople(this.viewPixels, ahead, this.palette);
+        this.corridor.forgetDrawing();
+      }
     } else if (this.place.scene) {
       this.sightKey = '';
       if (!this.place.draw(this.viewPixels, this.nightShown(), this.isPointing())) return;
@@ -487,27 +537,33 @@ export class MapScene extends Phaser.Scene implements Witness {
   private drawEncounterView(page: EncounterPage): void {
     const { palette, paletteKey, player } = this;
     const facing = facingOf(page, this.facing);
-    const encounter = encounterIn(this.menu);
-    const isPicking = encounter?.isPickingDoor === true;
+    const { walked } = this;
     const chased = page.view?.stage === 'chase' ? page.view : null;
-    const ways = this.place.scene && (isPicking || chased) ? this.place.ways(this.state, this.memory.visits) : null;
-    const way = isPicking ? ways?.[encounter?.choice ?? -1] : page.figure === 'there' ? ways?.find(({ to }) => to === chased?.runsTo) : undefined;
-    const key = `${pictureKey(page)}/${isPicking}/${way?.to}/${this.player.location?.room}/${paletteKey}/${facing}/${player.position.x}/${player.position.y}`;
+    const spot = walked ? JSON.stringify(walked.stance) : `${player.location?.room}/${player.position.x}/${player.position.y}`;
+    const key = `${pictureKey(page)}/${spot}/${paletteKey}/${facing}`;
     if (key === this.sightKey) return;
     this.sightKey = key;
     this.place.forgetDrawing();
-    if (ways) this.place.drawWay(this.viewPixels, this.nightShown(), way?.to ?? null);
-    else if (page.screen === 'fight') drawFightBackdrop(this.viewPixels, this.place.scene ? 'inside' : 'outside');
+    this.corridor.forgetDrawing();
+    // Whoever runs off is seen going, so that is not in the dark of a fight.
+    if (page.screen === 'fight' && !(walked && chased)) drawFightBackdrop(this.viewPixels, walked || this.place.scene ? 'inside' : 'outside');
+    else if (walked) this.drawCorridor();
     else if (this.place.scene) this.place.draw(this.viewPixels, this.nightShown(), false);
     else drawFirstPerson(this.viewPixels, this.world, player.position, facing, palette);
-    if (!ways) drawPeople(this.viewPixels, page, palette);
-    else if (!isPicking && chased && way) {
-      this.place.drawInDoorway(this.viewPixels, way.to, (...place) => drawRunner(this.viewPixels, chased, ...place, palette));
-    }
+    if (walked && chased && page.figure === 'there') {
+      drawRunner(this.viewPixels, chased, WINDOW.left + RUNNER.middle, WINDOW.top + RUNNER.feet, RUNNER.height, palette);
+    } else drawPeople(this.viewPixels, page, palette);
     // The place by itself looks different.
     this.place.forgetDrawing();
+    this.corridor.forgetDrawing();
     this.view.context.putImageData(this.viewImage, 0, 0);
     this.view.refresh();
+  }
+
+  /** The large place from where the player is. Returns whether it was drawn anew. */
+  private drawCorridor(): boolean {
+    const feet = this.syncFeet();
+    return this.walked !== null && feet !== null && this.corridor.draw(this.viewPixels, this.walked.floorPlan, feet, this.nightShown());
   }
 
   /** What the open menu shows through the player's eyes, if anything. */
@@ -515,7 +571,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     const { menu, world, facing } = this;
     const tile = this.player.position;
     if (menu?.type === 'look') return { world, tile, facing: menu.facing };
-    if (menu?.type === 'end') return this.place.scene ? null : { world, tile, facing };
+    if (menu?.type === 'end') return this.place.scene || this.walked ? null : { world, tile, facing };
     if (menu?.type !== 'opening' && menu?.type !== 'resume') return null;
     const isElsewhere = menu.type === 'opening' && menu.pages[menu.page]?.view !== 'base';
     if (isElsewhere) return { world, tile, facing: 'south' };
@@ -529,7 +585,7 @@ export class MapScene extends Phaser.Scene implements Witness {
   private loudness(): Loudness {
     const { state, menu } = this;
     if (state.outcome !== null || encounterPage(menu) || isOngoing(state)) return 'silent';
-    return this.place.scene ? 'quiet' : 'full';
+    return this.place.scene || this.walked ? 'quiet' : 'full';
   }
 
   private isFlashing(): boolean {
@@ -559,7 +615,7 @@ export class MapScene extends Phaser.Scene implements Witness {
   private onKeyDown(event: KeyboardEvent): void {
     const { code } = event;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    const isOwnKey = directionOf(code) || code === 'Space' || (code === 'Tab' && (this.scenarios || this.place.scene || this.menu?.type === 'encounter'));
+    const isOwnKey = directionOf(code) || code === 'Space' || (code === 'Tab' && (this.scenarios || this.place.scene || this.walked || this.menu?.type === 'encounter'));
     const isTyping = this.menu?.type === 'note' || this.flagging !== null;
     if (isTyping || isOwnKey || code === 'F2') event.preventDefault();
     this.onKeyPress(event);
@@ -587,6 +643,8 @@ export class MapScene extends Phaser.Scene implements Witness {
       this.onMenuKey(this.menu, event);
     } else if (this.place.scene && this.onPlaceKey(event)) {
       return;
+    } else if (this.walked && this.onWalkKey(event)) {
+      return;
     } else if (!event.repeat) {
       if (directionOf(code)) this.walkKeys.press(code);
       else if (this.walk) this.waitingKey = letterOf(event);
@@ -611,24 +669,25 @@ export class MapScene extends Phaser.Scene implements Witness {
     this.flagging = { comment: '', shown: this.state, view: this.describeView() };
     this.newScreenFor = NEW_SCREEN_MS;
     this.waitingKey = null;
-    this.walkKeys.clear();
+    this.letGo();
     this.hudIsStale = true;
   }
 
   /** What is on screen, for whoever reads the recording later. */
   private describeView(): Omit<FlagView, 'name'> {
     const { menu } = this;
-    const { type: screen, ...rest } = menu ?? { type: this.place.scene ? 'inside' : 'map' };
+    const { walked } = this;
+    const { type: screen, ...rest } = menu ?? { type: this.place.scene || walked ? 'inside' : 'map' };
     // Pages of text follow from the state, so only which one was open matters.
     const details = Object.entries(rest).filter(([name]) => name !== 'pages' && name !== 'back');
     const page = encounterPage(menu);
     const entry = menu?.type === 'encounter' && isDeciding(menu, this.state) ? entriesOf(this.state, menu.isArming, menu.aim)[menu.choice ?? -1] : null;
-    const door = menu?.type === 'encounter' && menu.isPickingDoor ? (this.place.ways(this.state, this.memory.visits)[menu.choice ?? -1]?.name ?? null) : null;
+    const faced = walked && !menu ? (describeAhead(walked, this.player)?.text ?? null) : null;
     return {
       screen: menu?.type === 'map' ? 'island-map' : page && page.screen !== 'sight' ? page.screen : screen,
       menu: menu ? Object.fromEntries(details) : null,
-      facing: this.facing,
-      pointedAt: menu?.type === 'encounter' && menu.isPickingDoor ? door : entry?.label ?? this.choice()?.label ?? null,
+      facing: walked?.stance.facing ?? this.facing,
+      pointedAt: entry?.label ?? this.choice()?.label ?? faced,
       message: (page ? [...(page.speech ? [page.speech.says] : []), ...page.lines.map(({ text }) => text)] : this.message).join(' '),
       isBusy: this.busy || this.walk !== null,
     };
@@ -797,7 +856,7 @@ export class MapScene extends Phaser.Scene implements Witness {
   private onPlaceKey(event: KeyPress): boolean {
     const { code } = event;
     if (code === 'Tab') {
-      if (this.isPointing() && this.place.jump(event.shiftKey ? -1 : 1, this.memory.run !== null)) this.hudIsStale = true;
+      if (this.isPointing() && this.place.jump(event.shiftKey ? -1 : 1)) this.hudIsStale = true;
       return true;
     }
     const isUse = isConfirmKey(code);
@@ -806,6 +865,122 @@ export class MapScene extends Phaser.Scene implements Witness {
     if (code === 'Escape') this.attempt({ type: 'leave' });
     else this.use();
     return true;
+  }
+
+  // Walking through a large place
+
+  /** Keys that mean something else there. Returns whether this was one. */
+  private onWalkKey({ code, repeat }: KeyPress): boolean {
+    const move = WALK_MOVES[code];
+    // What is pressed while something is about to come up is not meant for what comes after.
+    const isFree = !repeat && !this.busy && this.queue.length === 0;
+    if (move) {
+      if (isFree) this.syncFeet()?.press(move);
+    } else if (code === 'Tab') {
+      if (!repeat) this.showsPlan = !this.showsPlan;
+      this.hudIsStale = true;
+    } else if (isConfirmKey(code)) {
+      if (isFree && this.newScreenFor === 0 && !this.feet?.isMoving) this.search();
+    } else {
+      return code === 'Escape';
+    }
+    return true;
+  }
+
+  private onKeyUp({ code }: KeyboardEvent): void {
+    this.walkKeys.release(code);
+    const move = WALK_MOVES[code];
+    if (move) this.feet?.release(move);
+  }
+
+  /** Forget the keys that are held, so that only a new press walks on. */
+  private letGo(): void {
+    this.walkKeys.clear();
+    this.feet?.letGo();
+  }
+
+  /** Go through what is right in front. */
+  private search(): void {
+    const view = this.walked;
+    if (!view) return;
+    if (view.facedThing !== null) this.attempt({ type: 'inspect', thing: view.facedThing });
+    // What they hear behind them matters more.
+    else if (!view.isFacingExit && !this.memory.run) {
+      this.say('There is nothing to search there.');
+      this.isAboutAhead = true;
+    }
+  }
+
+  /** Keep the glide where the player is. */
+  private syncFeet(): Feet | null {
+    const view = this.walked;
+    if (!view) {
+      this.feet = null;
+      return null;
+    }
+    const { stance } = view;
+    this.feet ??= new Feet(stance, (move, isPressed) => this.onMove(move, isPressed));
+    const at = this.feet.stance;
+    const isThere = at.level === stance.level && at.x === stance.x && at.y === stance.y && at.facing === stance.facing;
+    // Moved without walking, such as after someone.
+    if (!this.feet.isMoving && !isThere) this.feet.snap(stance);
+    return this.feet;
+  }
+
+  private updateFeet(delta: number): void {
+    const feet = this.syncFeet();
+    if (feet && !this.flagging) feet.update(Math.min(delta, LONGEST_STRIDE));
+  }
+
+  /** A walking key asks for its move. */
+  private onMove(move: Move, isPressed: boolean): void {
+    const view = this.walked;
+    if (!view || this.busy || this.menu || this.flagging || this.queue.length > 0) return;
+    if (move === 'turn-left' || move === 'turn-right') {
+      this.takeStep({ type: 'turn', facing: turned(view.stance.facing, move === 'turn-left' ? -1 : 1) });
+    } else if (isPressed || move !== 'forward' || !view.isFacingExit) {
+      // Nobody leaves the building just by holding a key down.
+      this.attempt({ type: 'step', way: move });
+    }
+  }
+
+  /** A step or a quarter turn. The sim decides where it ends, and the way there is only shown. */
+  private takeStep(action: Extract<Action, { type: 'step' | 'turn' }>): void {
+    const feet = this.syncFeet();
+    const view = this.walked;
+    if (!feet || !view) return;
+    const { stance, floorPlan } = view;
+    const move: Move = action.type === 'step' ? action.way : turned(stance.facing, 1) === action.facing ? 'turn-right' : 'turn-left';
+    const edge = action.type === 'step' ? buildingFor(floorPlan).edgeAt(stance, sideOf(stance.facing, action.way)) : 'none';
+    const result = this.session.act(action);
+    if (!result.ok) {
+      if (result.reason === 'blocked') feet.bump(move);
+      else {
+        feet.letGo();
+        this.say(describeRejection(isAlive(this.player) ? result.reason : 'dead'));
+      }
+      return;
+    }
+    const to = walkView(result.state)?.stance;
+    if (this.isAboutAhead) this.say('');
+    if (!to) {
+      // Out of the building.
+      feet.letGo();
+      this.setBusy(true);
+      this.closeDoors(
+        () => {
+          this.say('');
+          this.accept(action, result);
+          this.night = this.isNight() ? 1 : 0;
+        },
+        () => this.setBusy(false),
+      );
+      return;
+    }
+    this.accept(action, result);
+    feet.go(move, to, typeof edge === 'string' ? null : edge);
+    // Whatever turned up, a key that is still held goes no further.
+    if (this.queue.length > 0 || this.menu || this.state.outcome !== null) feet.letGo();
   }
 
   private onPointerMove(event: PointerEvent): void {
@@ -858,7 +1033,7 @@ export class MapScene extends Phaser.Scene implements Witness {
   private clickAt(mouse: Point): Click | null {
     const click = this.clicks.at(mouse);
     // Inside a place, the mouse left what it pointed at to get to the hint for using it.
-    const isUse = click?.type === 'press' && click.key === 'Enter' && !this.menu && !this.flagging;
+    const isUse = click?.type === 'press' && click.key === 'Enter' && this.place.scene && !this.menu && !this.flagging;
     return isUse ? null : click;
   }
 
@@ -1097,8 +1272,6 @@ export class MapScene extends Phaser.Scene implements Witness {
     const answer = answerEncounter(menu, this.state, event, this.newScreenFor);
     if (answer?.type === 'menu') {
       this.openMenu(answer.menu);
-      // A double click must not go through to a door. Keys have to select one first, and need not wait.
-      if (answer.menu.isPickingDoor && !menu.isPickingDoor) this.newScreenFor = NEW_SCREEN_MS;
     }
     else if (answer?.type === 'wait') this.newScreenFor = QUESTION_MS;
     else if (answer) this.attempt(answer.action);
@@ -1126,8 +1299,8 @@ export class MapScene extends Phaser.Scene implements Witness {
       this.openMenu(isSame ? (this.queue.shift() ?? null) : null);
       this.queuePause = 0;
     };
-    // Into another room, as when walking there, whoever is after whom.
-    if (isThroughDoor(action) || action.type === 'chase') {
+    // Into another room, as when walking there.
+    if (action.type === 'chase') {
       this.closeDoors(show, () => this.setBusy(false));
       return;
     }
@@ -1203,7 +1376,8 @@ export class MapScene extends Phaser.Scene implements Witness {
     const isSamePage = menu?.type === 'encounter' && last?.type === 'encounter' && menu.pages === last.pages && menu.page === last.page;
     if (menu?.type === 'encounter' && !isSamePage && needsPause(menu, this.state)) this.newScreenFor = QUESTION_MS;
     this.menu = menu;
-    this.walkKeys.clear();
+    if (menu) this.ahead = null;
+    this.letGo();
     this.hudIsStale = true;
   }
 
@@ -1229,6 +1403,7 @@ export class MapScene extends Phaser.Scene implements Witness {
   private perform(action: Action, progress = 0): void {
     if (isOngoing(this.state)) this.respond(action);
     else if (action.type === 'move') this.startWalk(action, progress);
+    else if (action.type === 'step' || action.type === 'turn') this.takeStep(action);
     else this.spendTime(action);
   }
 
@@ -1240,6 +1415,7 @@ export class MapScene extends Phaser.Scene implements Witness {
       return;
     }
     this.setBusy(true);
+    this.letGo();
     const show = () => {
       // Do not leave an old result on screen if there is nothing to say about this one.
       this.say('');
@@ -1251,6 +1427,7 @@ export class MapScene extends Phaser.Scene implements Witness {
       this.time.delayedCall(INSPECT_MS, () => {
         show();
         finish();
+        if (this.walked) this.isAboutAhead = true;
       });
       return;
     }
@@ -1293,6 +1470,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     const known = this.player.discovered.length;
 
     this.state = state;
+    this.walked = walkView(state);
     this.world.closed = activeQuadrants(state);
     if (this.player.discovered.length !== known) {
       this.world.scenery = placeScenery(state.map, visibleSites(state, state.playerId));
@@ -1300,7 +1478,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     const { screens, message: left } = writeStep(before, action, state, events, this.memory.visits, this.memory.run);
     const message = left ?? describeStep(before, state, events, this.memory.visits);
     this.memory = rememberAction(this.memory, before, action, { state, events });
-    this.place.update(state, this.memory.run !== null);
+    this.place.update(state);
     this.hudIsStale = true;
     // Nothing from before an encounter is still news after it.
     if (message || left !== null) this.say(message);
@@ -1342,6 +1520,7 @@ export class MapScene extends Phaser.Scene implements Witness {
   }
 
   private say(message: string): void {
+    this.isAboutAhead = false;
     this.message = wrapText(message, MESSAGE_WIDTH);
     this.messageFor = MESSAGE_MS;
     this.hudIsStale = true;
@@ -1363,7 +1542,7 @@ export class MapScene extends Phaser.Scene implements Witness {
   }
 
   private linesShown(): number {
-    return linesShown(this.place.scene !== null, companionsView(this.state).length);
+    return linesShown(this.place.scene !== null || this.walked !== null, companionsView(this.state).length);
   }
 
   private updatePointer(delta: number): void {
@@ -1380,10 +1559,18 @@ export class MapScene extends Phaser.Scene implements Witness {
   }
 
   private updateQueue(delta: number): void {
-    if (this.menu || this.walk || this.busy) return;
+    if (this.menu || this.walk || this.busy || this.feet?.isMoving) return;
     // Whatever else goes wrong, the player always gets to deal with whoever is there.
     if (this.queue.length === 0 && isOngoing(this.state)) this.queue.push(reopen(this.state));
     if (this.queue.length === 0) return;
+    // In a large place they are first seen from where the player stands.
+    const next = encounterPage(this.queue[0] ?? null);
+    if (this.walked && next?.view && next.view.stage !== 'chase' && next !== this.ahead) {
+      this.ahead = next;
+      this.hudIsStale = true;
+      this.queuePause = APPEAR_MS;
+      this.letGo();
+    }
     this.queuePause -= delta;
     if (this.queuePause <= 0) this.openNext();
   }
@@ -1404,7 +1591,7 @@ export class MapScene extends Phaser.Scene implements Witness {
       this.onActionKey(code);
     }
     if (this.busy || this.menu || this.queue.length > 0 || this.blockedFor > 0) return;
-    if (this.place.scene || this.flagging) return;
+    if (this.place.scene || this.walked || this.flagging) return;
     const direction = this.walkKeys.next();
     if (direction) this.attempt({ type: 'move', direction }, spare);
   }

@@ -19,6 +19,7 @@ import { cameFrom } from './doors.ts';
 import { playerEvents } from './messages.ts';
 import { NO_NOTES, noteAt, putNote, removeNote, type MapNotes, type SeenNote } from './notes.ts';
 import { followRun, type OnTheRun } from './onTheRun.ts';
+import { lookAround } from './seen.ts';
 import { isAllSearched, NO_VISITS, rememberScene, visitTo, type Visits } from './visits.ts';
 
 /** What the player remembers, for the map and for finding their way around inside. */
@@ -27,8 +28,10 @@ export interface Memory {
   visits: Visits;
   /** Set while they are running from someone in a large place. */
   run: OnTheRun | null;
+  /** Tiles of a large place that the player has seen. */
+  seen: ReadonlySet<string>;
 }
-export const NO_MEMORY: Memory = { notes: NO_NOTES, visits: NO_VISITS, run: null };
+export const NO_MEMORY: Memory = { notes: NO_NOTES, visits: NO_VISITS, run: null, seen: new Set() };
 
 /** Where the player was when something happened, and what they can see afterwards. */
 export interface Moment {
@@ -46,7 +49,7 @@ export interface Moment {
  * anything that happened out of their sight.
  */
 export function remember(
-  { notes, visits, run }: Memory,
+  { notes, visits, run, seen }: Memory,
   events: readonly ContestantEvent[],
   moment: Moment,
 ): Memory {
@@ -65,7 +68,7 @@ export function remember(
     }
     if (event.type === 'inspected') notes = noteSearch(notes, visits, event, moment);
   }
-  return { notes, visits, run };
+  return { notes, visits, run, seen };
 }
 
 /** Add everything that came of one of the player's actions, taken in the state `before`. */
@@ -79,7 +82,7 @@ export function rememberAction(
   const player = before.contestants[playerId] as Contestant;
   const own = playerEvents(state, events);
   const run = followRun(memory.run, action, before, state, own);
-  return remember({ ...memory, run }, own, {
+  return remember({ ...memory, run, seen: lookAround(memory.seen, state) }, own, {
     place: player.position,
     // Anything after the action itself, such as a collapse, comes later than what was seen.
     time: before.time + actionCost(player, action),
@@ -100,8 +103,8 @@ export function rememberStart(state: GameState): Memory {
   const from = cameFrom(state);
   const past = from === null ? null : sceneIn(state, from);
   const visits = rememberScene(past ? rememberScene(NO_VISITS, past, null) : NO_VISITS, scene, null);
-  const run = past && encounterView(state) === null ? { isHeard: false, from: [] } : null;
-  return { visits, notes: noteVisit(NO_NOTES, visits, { place, time, sites: [], scene }), run };
+  const run = past && encounterView(state) === null ? { hasReached: true, isHeard: false, from: [] } : null;
+  return { visits, notes: noteVisit(NO_NOTES, visits, { place, time, sites: [], scene }), run, seen: lookAround(NO_MEMORY.seen, state) };
 }
 
 /** What the player saw in another room of the place they are in. */

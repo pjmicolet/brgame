@@ -1,31 +1,41 @@
-import { spotKey, type Building, type Direction, type GridStance as Stance } from '../../sim/index.ts';
+import { spotKey, type Building, type Direction, type GridSpot as Spot, type GridStance as Stance } from '../../sim/index.ts';
 import { DIRECTIONS } from '../directions.ts';
 import type { Box } from '../screen.ts';
 
-/** A plan of the building that fills in, in the green of the island map. */
+/** A small plan of the building that fills in, in the green of the island map. */
 
-const COLOURS = { black: '#020c06', grid: '#062010', floor: '#0c4420', corridor: '#146030', wall: '#48e070', door: '#78f8a0', gap: '#020c06', stairs: '#78f8a0', player: '#f8f8f8' } as const;
+const COLOURS = { black: '#020c06', grid: '#062010', floor: '#0c4420', corridor: '#146030', wall: '#48e070', door: '#78f8a0', gap: '#020c06', stairs: '#78f8a0', exit: '#f0b030', player: '#f8f8f8' } as const;
 /** Pixels from one tile to the next. Walls are shared, and one pixel thick. */
-const CELL = 6;
+const CELL = 4;
 
 /** Points north. */
-const ARROW = ['..#..', '.###.', '#####', '.....', '.....'];
+const ARROW = ['.#.', '###', '#.#'];
 const quarterTurned = (rows: readonly string[]): string[] =>
   rows.map((_, y) => rows.map((_, x) => rows[rows.length - 1 - x]?.[y]).join(''));
 const ARROWS = DIRECTIONS.reduce<string[][]>((all, _, i) => [...all, i === 0 ? ARROW : quarterTurned(all[i - 1] as string[])], []);
 
-export function drawFloorMap(context: CanvasRenderingContext2D, box: Box, building: Building, seen: ReadonlySet<string>, player: Stance): void {
+/** The size of the plan of a building, with every floor the same. */
+export function planSize(building: Building): { width: number; height: number } {
+  const rows = building.plan.levels.flat();
+  const tall = Math.max(...building.plan.levels.map((level) => level.length));
+  return { width: Math.max(...rows.map((row) => row.length)) * CELL + 3, height: tall * CELL + 3 };
+}
+
+/** `exits` are the tiles with a way out that the player knows of. */
+export function drawFloorMap(
+  context: CanvasRenderingContext2D,
+  box: Box,
+  building: Building,
+  seen: ReadonlySet<string>,
+  player: Stance,
+  exits: readonly (Spot & { side: Direction })[],
+): void {
   const fill = (x: number, y: number, width: number, height: number, colour: string) => {
     context.fillStyle = colour;
     context.fillRect(x, y, width, height);
   };
-  const rows = building.plan.levels[player.level] ?? [];
-  const [across, down] = [Math.max(...rows.map((row) => row.length)), rows.length];
-  const left = box.left + ((box.width - across * CELL - 1) >> 1);
-  const top = box.top + ((box.height - down * CELL - 1) >> 1);
+  const [left, top] = [box.left + 1, box.top + 1];
   fill(box.left, box.top, box.width, box.height, COLOURS.black);
-  for (let x = left % CELL; x < box.width; x += CELL) if (x > 0) fill(box.left + x, box.top, 1, box.height, COLOURS.grid);
-  for (let y = 5; y < box.height; y += CELL) fill(box.left, box.top + y, box.width, 1, COLOURS.grid);
 
   const known = building.spots().filter((spot) => spot.level === player.level && seen.has(spotKey(spot)));
   for (const spot of known) {
@@ -45,8 +55,19 @@ export function drawFloorMap(context: CanvasRenderingContext2D, box: Box, buildi
       line(0, CELL + 1, COLOURS.wall);
       if (edge === 'wall') continue;
       if (edge.kind === 'opening') line(1, CELL - 1, COLOURS.gap);
-      else markDoor(fill, ex, ey, side, edge.kind === 'stairs');
+      else if (edge.kind === 'door') line(1, CELL - 1, COLOURS.floor);
+      // A door has a block across the gap, and stairs have lines.
+      if (edge.kind === 'door') line(2, 1, COLOURS.door);
+      if (edge.kind === 'stairs') line(1, CELL - 1, COLOURS.gap), line(2, 1, COLOURS.stairs);
     }
+  }
+
+  for (const exit of exits) {
+    if (exit.level !== player.level) continue;
+    const [x, y] = [left + exit.x * CELL, top + exit.y * CELL];
+    const [ex, ey] = [exit.side === 'east' ? x + CELL - 1 : x, exit.side === 'south' ? y + CELL - 1 : y];
+    const isUpright = exit.side === 'east' || exit.side === 'west';
+    fill(ex, ey, isUpright ? 3 : CELL + 1, isUpright ? CELL + 1 : 3, COLOURS.exit);
   }
 
   const [x, y] = [left + player.x * CELL + 1, top + player.y * CELL + 1];
@@ -54,19 +75,4 @@ export function drawFloorMap(context: CanvasRenderingContext2D, box: Box, buildi
   ARROWS[DIRECTIONS.indexOf(player.facing)]?.forEach((row, dy) =>
     [...row].forEach((dot, dx) => dot === '#' && fill(x + dx, y + dy, 1, 1, COLOURS.player)),
   );
-}
-
-/** A door is a block across the wall, and stairs are lines in front of it. */
-function markDoor(fill: (x: number, y: number, w: number, h: number, colour: string) => void, x: number, y: number, side: Direction, isStairs: boolean): void {
-  const isUpright = side === 'east' || side === 'west';
-  if (isStairs) {
-    const into = side === 'east' || side === 'south' ? -1 : 1;
-    for (const step of [0, 2, 4]) {
-      if (isUpright) fill(x + step * into, y + 1, 1, CELL - 1, COLOURS.stairs);
-      else fill(x + 1, y + step * into, CELL - 1, 1, COLOURS.stairs);
-    }
-    return;
-  }
-  if (isUpright) fill(x - 1, y + 2, 3, 3, COLOURS.door);
-  else fill(x + 2, y - 1, 3, 3, COLOURS.door);
 }
