@@ -48,7 +48,7 @@ import { readGrave } from './graves.ts';
 import { NO_MEMORY, rememberAction, rememberStart, type Memory } from './memory.ts';
 import { describeRejection, describeSigns, describeStep } from './messages.ts';
 import { draftFor, editDraft, saveDraft, typeKey } from './noteEditor.ts';
-import type { Loudness, Music } from './music.ts';
+import type { Loudness, Music, Theme } from './music.ts';
 import { putNote, removeNote, type MapNotes } from './notes.ts';
 import { createPalette, CYCLE_FRAMES, type Palette } from './palette.ts';
 import { PlaceMode, type Choice } from './placeMode.ts';
@@ -485,7 +485,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     this.updatePointer(delta);
     this.updateQueue(delta);
     this.updatePalette(time, delta);
-    this.music.setLoudness(this.loudness(), this.isInHospital);
+    this.music.setLoudness(this.loudness(), this.musicTheme());
 
     this.drawView();
 
@@ -605,9 +605,15 @@ export class MapScene extends Phaser.Scene implements Witness {
     return { world: { ...world, scenery }, tile: viewpoint, facing: 'north' };
   }
 
-  /** The world theme goes with the island, and the hospital has its own. Encounters and fights have none yet. */
+  private musicTheme(): Theme {
+    if (this.menu?.type === 'opening') return 'opening';
+    return this.isInHospital ? 'hospital' : 'world';
+  }
+
+  /** The world theme goes with the island; the opening and the hospital have their own. Encounters and fights have none yet. */
   private loudness(): Loudness {
     const { state, menu } = this;
+    if (menu?.type === 'opening') return 'full';
     if (state.outcome !== null || encounterPage(menu) || isOngoing(state)) return 'silent';
     // The hospital's music is the place's own, not background.
     if (this.isInHospital) return 'full';

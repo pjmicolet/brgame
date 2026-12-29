@@ -3,6 +3,9 @@ import type { StorageLike } from './recorder.ts';
 /** `quiet` is for searching a place. `silent` keeps the place in the music, to go on from there. */
 export type Loudness = 'full' | 'quiet' | 'silent';
 
+/** Whose music it is: the island's, the hospital's, or that of the pages before a run. */
+export type Theme = 'world' | 'hospital' | 'opening';
+
 /** How much of the recording's own volume each comes out at. */
 const GAINS: Readonly<Record<Loudness, number>> = { full: 0.4, quiet: 0.16, silent: 0 };
 /** Time to go from one loudness to another. */
@@ -22,6 +25,8 @@ export interface MusicSource {
   load(): Promise<ArrayBuffer>;
   /** The hospital's own music: what is played once on the way in, and the loop that follows. */
   loadHospital?(): Promise<readonly [intro: ArrayBuffer, main: ArrayBuffer]>;
+  /** The loop for the pages before a run. */
+  loadOpening?(): Promise<ArrayBuffer>;
   /** Called on a key or click, because browsers allow no sound before that. */
   createContext(): SoundContext;
   storage: Pick<StorageLike, 'getItem' | 'setItem'> | null;
@@ -78,8 +83,8 @@ interface Voice {
 }
 
 /**
- * The world theme, and the hospital's music. There is one of these for each page. The world theme starts
- * once and is never started again, while the hospital's starts over on each visit. Each has a context of
+ * The world theme, the hospital's music and the opening's. There is one of these for each page. The world theme
+ * starts once and is never started again, while the others start over each time. Each has a context of
  * its own, which is suspended while it cannot be heard, so that it goes on from there.
  * Whatever goes wrong here, the game carries on without music.
  */
@@ -87,19 +92,22 @@ export class Music {
   private readonly source: MusicSource;
   private readonly world: Track;
   private readonly hospital: Track | null;
+  private readonly opening: Track | null;
   private loudness: Loudness = 'silent';
-  private isInHospital = false;
+  private theme: Theme = 'world';
   private isNewVisit = false;
   private muted = false;
 
   constructor(source: MusicSource) {
     this.source = source;
-    const createContext = () => source.createContext();
-    const world = source.load().then((file) => [file]);
-    this.world = new Track(world, createContext, () => (this.isInHospital ? 0 : this.volume()), false);
+    const track = (theme: Theme, files: Promise<readonly ArrayBuffer[]>, isSudden: boolean) =>
+      new Track(files, () => source.createContext(), () => (this.theme === theme ? this.volume() : 0), isSudden);
+    this.world = track('world', source.load().then((file) => [file]), false);
+    // The others are not faded in, which would take the edge off their first notes.
     const hospital = source.loadHospital?.();
-    // Its intro is not faded in, which would take the edge off its first notes.
-    this.hospital = hospital ? new Track(hospital, createContext, () => (this.isInHospital ? this.volume() : 0), true) : null;
+    this.hospital = hospital ? track('hospital', hospital, true) : null;
+    const opening = source.loadOpening?.().then((file) => [file]);
+    this.opening = opening ? track('opening', opening, true) : null;
     try {
       this.muted = source.storage?.getItem(MUTED_KEY) === 'yes';
     } catch {
@@ -111,18 +119,19 @@ export class Music {
     return this.muted;
   }
 
-  /** Can be called as often as is convenient. `loudness` is that of whichever music goes with where the player is. */
-  setLoudness(loudness: Loudness, isInHospital: boolean = this.isInHospital): void {
-    if (loudness === this.loudness && isInHospital === this.isInHospital && !this.isNewVisit) return;
+  /** Can be called as often as is convenient. `loudness` is that of the `theme` that goes with what is on screen. */
+  setLoudness(loudness: Loudness, theme: Theme = this.theme): void {
+    if (loudness === this.loudness && theme === this.theme && !this.isNewVisit) return;
     this.loudness = loudness;
-    this.isInHospital = isInHospital;
+    this.theme = theme;
     this.isNewVisit = false;
     this.update(MUSIC_FADE_MS);
   }
 
-  /** Another run is on screen, so being in the hospital now is not the same visit as before. */
+  /** Another run is on screen, so its hospital or opening is not the same visit as before. */
   newVisit(): void {
     this.hospital?.end(MUSIC_FADE_MS);
+    this.opening?.end(MUSIC_FADE_MS);
     this.isNewVisit = true;
   }
 
@@ -140,6 +149,7 @@ export class Music {
   onGesture(): void {
     this.world.onGesture();
     this.hospital?.onGesture();
+    this.opening?.onGesture();
   }
 
   private volume(): number {
@@ -147,9 +157,11 @@ export class Music {
   }
 
   private update(duration: number): void {
-    if (!this.isInHospital) this.hospital?.end(duration);
+    if (this.theme !== 'hospital') this.hospital?.end(duration);
+    if (this.theme !== 'opening') this.opening?.end(duration);
     this.world.head(duration);
     this.hospital?.head(duration);
+    this.opening?.head(duration);
   }
 }
 

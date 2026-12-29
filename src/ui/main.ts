@@ -3,6 +3,7 @@ import { fitToWindow } from './fitToWindow.ts';
 import { MapScene } from './mapScene.ts';
 import hospitalIntro from './music/hospital-intro.flac';
 import hospitalMain from './music/hospital-main.flac';
+import openingTheme from './music/opening.flac';
 import worldTheme from './music/world.flac';
 import { openMusic } from './openMusic.ts';
 import { SCREEN } from './screen.ts';
@@ -11,7 +12,7 @@ import { Watch } from './watch.ts';
 
 // First, so that nothing goes wrong unseen.
 const watch = new Watch();
-const music = openMusic(worldTheme, { intro: hospitalIntro, main: hospitalMain });
+const music = openMusic(worldTheme, { intro: hospitalIntro, main: hospitalMain }, openingTheme);
 const scene = new MapScene(await prepare(), music);
 watch.witness = scene;
 

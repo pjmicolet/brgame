@@ -14,6 +14,7 @@ export interface Track {
 }
 
 export const TRACKS: readonly Track[] = [
+  { source: 'music/starting_sequence', asset: 'src/ui/music/opening.flac', tempo: 120, beatsPerBar: 4, bars: 6 },
   { source: 'music/world_music', asset: 'src/ui/music/world.flac', tempo: 90, beatsPerBar: 4, bars: 16 },
   { source: 'music/hospital_intro', asset: 'src/ui/music/hospital-intro.flac', tempo: 90, beatsPerBar: 4, bars: 4, leadsInto: 'src/ui/music/hospital-main.flac' },
   { source: 'music/hospital_main', asset: 'src/ui/music/hospital-main.flac', tempo: 90, beatsPerBar: 4, bars: 16 },

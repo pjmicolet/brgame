@@ -469,6 +469,8 @@ Every contestant is a person with their own reasons, in the spirit of Dwarf Fort
 
 - The user composes it, in `music/`. SNES character: few voices, short samples, a little echo.
 - **World theme** (`world_music.mp3`, 90 BPM, 16 bars): plays on the local and global map, quieter while searching a place.
+- **Introduction** (`starting_sequence.wav`, 120 BPM, 6 bars): loops while the pages before a run are up, from its beginning each time.
+  It fades out as the player is let into the world, and the world theme begins.
 - **Hospital** (`hospital_intro.wav`, 4 bars, then `hospital_main.wav`, 16 bars, both 90 BPM): replaces the world theme from the moment the
   player walks in until they leave. The intro plays once on each entry, and the main part follows without a gap and loops.
   The world theme goes on from where it stopped once the player is outside.
