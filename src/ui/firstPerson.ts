@@ -200,7 +200,7 @@ export function drawInWindow(
 }
 
 /** Where to point at a place in the view, or which way to turn to see it. */
-export type Pointer = { x: number; y: number } | 'left' | 'right';
+export type Pointer = { x: number; y: number; foot: number } | 'left' | 'right';
 
 export function pointerTo(place: Position, sprite: Sprite, tile: Position, facing: Direction): Pointer {
   const centre = { x: place.x * TILE + TILE / 2, y: place.y * TILE + TILE / 2 };
@@ -208,5 +208,5 @@ export function pointerTo(place: Position, sprite: Sprite, tile: Position, facin
   if (depth <= 0 || Math.abs(across) > depth) return across < 0 ? 'left' : 'right';
   const { width, height } = closeUpOf(sprite);
   const box = boxOf({ depth, across, above: 0, width, height });
-  return { x: box.left + Math.round(box.width / 2), y: box.top };
+  return { x: box.left + Math.round(box.width / 2), y: box.top, foot: box.top + box.height };
 }

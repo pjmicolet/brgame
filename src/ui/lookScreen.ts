@@ -1,5 +1,5 @@
 import type { Contestant, Direction, GameState, VisibleSite } from '../sim/index.ts';
-import { visibleSites } from '../sim/index.ts';
+import { CONFIG, visibleSites } from '../sim/index.ts';
 import type { Clicks } from './clicks.ts';
 import { pointerTo } from './firstPerson.ts';
 import { drawText } from './font.ts';
@@ -53,11 +53,17 @@ export function drawLook(
 
   const beside = { left: 0, right: 0 };
   for (const site of sites) {
-    if (!found.includes(site.id) || site === under) continue;
+    // The hospital is named whenever it is near enough to be seen, and not only when it comes to light.
+    const steps = Math.abs(site.position.x - player.position.x) + Math.abs(site.position.y - player.position.y);
+    const isNearHospital = site.kind === 'hospital' && steps <= CONFIG.sites.largeSeenFrom;
+    if ((!found.includes(site.id) && !isNearHospital) || site === under) continue;
     const label = LABELS[site.kind];
     const pointer = pointerTo(site.position, SITE_SPRITES[site.kind], player.position, facing);
     if (pointer === 'left' || pointer === 'right') {
       drawTurnSign(context, label, pointer, beside[pointer]++, blink);
+    } else if (site.kind === 'hospital') {
+      // A sign above would hide the red cross.
+      drawSignBelow(context, label, pointer.x, pointer.foot, blink);
     } else {
       drawPointer(context, label, pointer.x, pointer.y, ceiling, blink);
     }
@@ -84,6 +90,17 @@ function drawPointer(context: Context, label: string, x: number, top: number, ce
   drawSign(context, label, left, tip - 6 - SIGN_HEIGHT);
   context.fillStyle = UI.amber;
   for (let i = 0; i < 5; i++) context.fillRect(x - 4 + i, tip - 5 + i, 9 - i * 2, 1);
+}
+
+/** A label and an arrow just under something in view, or on its lower edge if there is no room. */
+function drawSignBelow(context: Context, label: string, x: number, foot: number, blink: boolean): void {
+  const width = textWidth(label) + 6;
+  const right = WINDOW.left + WINDOW.width;
+  const left = Math.min(right - width - 1, Math.max(WINDOW.left + 1, Math.round(x - width / 2)));
+  const tip = Math.min(WINDOW.top + WINDOW.height - SIGN_HEIGHT - 7, foot + 2) + (blink ? 1 : 0);
+  drawSign(context, label, left, tip + 6);
+  context.fillStyle = UI.amber;
+  for (let i = 0; i < 5; i++) context.fillRect(x - i, tip + i, i * 2 + 1, 1);
 }
 
 /** A label at the edge of the view, on the side to turn to. */
