@@ -61,7 +61,7 @@ export interface PlacedChoice {
 function columnsOf(entries: readonly Entry[], isArming: boolean): number[][] {
   const columns: number[][] = [];
   entries.forEach(({ use }, index) => {
-    const at = isArming ? Math.floor(index / TEXT_LINES) : use === 'door' ? COLUMN_FOR.flee : typeof use === 'object' ? COLUMN_FOR[use.type] : 0;
+    const at = isArming ? Math.floor(index / TEXT_LINES) : typeof use === 'object' ? COLUMN_FOR[use.type] : 0;
     (columns[at ?? 0] ??= []).push(index);
   });
   return columns.filter(Boolean);

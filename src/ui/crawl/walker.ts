@@ -1,14 +1,10 @@
-import {
-  isSameSpot,
-  type Building,
-  type Direction,
-  type GridSpot as Spot,
-  type GridStance as Stance,
-  type PlanLink as Link,
-} from '../../sim/index.ts';
+import { isSameSpot, type Direction, type GridStance as Stance, type PlanLink as Link } from '../../sim/index.ts';
 import { DIRECTIONS, turned } from '../directions.ts';
 
-/** Walking a grid in steps and quarter turns, with smooth glides between them. */
+/**
+ * The glide between where the player was and where they are now, and the keys that ask for the next one.
+ * It knows nothing of walls: whoever listens decides what a move does, and says so with `go` or `bump`.
+ */
 
 export type Move = 'forward' | 'back' | 'left' | 'right' | 'turn-left' | 'turn-right';
 
@@ -54,11 +50,12 @@ export interface Pose {
   dark: number;
 }
 
+/** Asked to do what a key stands for. `isPressed` is false while a key is only held on. */
+export type Decide = (move: Move, isPressed: boolean) => void;
+
 export class Walker {
   stance: Stance;
-  private readonly building: Building;
-  /** Somebody in the way. */
-  private readonly isTaken: (spot: Spot) => boolean;
+  private readonly decide: Decide;
   private glide: Glide | null = null;
   private held: Move[] = [];
   /** The latest press that nothing has been done with yet. */
@@ -68,10 +65,9 @@ export class Walker {
   private pause = 0;
   private closing: { link: Link; left: number } | null = null;
 
-  constructor(building: Building, start: Stance, isTaken: (spot: Spot) => boolean = () => false) {
-    this.building = building;
+  constructor(start: Stance, decide: Decide) {
     this.stance = start;
-    this.isTaken = isTaken;
+    this.decide = decide;
   }
 
   press(move: Move): void {
@@ -85,7 +81,7 @@ export class Walker {
     this.held = this.held.filter((other) => other !== move);
   }
 
-  /** When the window loses the keyboard. */
+  /** Forget every key, so that only a new press walks on. */
   letGo(): void {
     this.held = [];
     this.waiting = null;
@@ -100,9 +96,30 @@ export class Walker {
     return this.glide && this.glide.age * 2 >= this.glide.lasts ? this.glide.to : this.stance;
   }
 
-  /** Tiles that nobody else can step on now. */
-  isOn(spot: Spot): boolean {
-    return isSameSpot(spot, this.stance) || (this.glide !== null && isSameSpot(spot, this.glide.to));
+  /** Where the glide ends, or where the player stands. */
+  get heading(): Stance {
+    return this.glide?.to ?? this.stance;
+  }
+
+  /** Show the player moving, from where they were to where they are now. */
+  go(move: Move, to: Stance, link: Link | null = null): void {
+    const from = this.heading;
+    const kind = isSameSpot(from, to) ? 'turn' : link?.kind === 'stairs' ? 'stairs' : 'step';
+    const lasts = kind === 'turn' ? PACE.turn : kind === 'stairs' ? PACE.stairs : link?.kind === 'door' ? PACE.door : PACE.step;
+    this.stance = from;
+    this.glide = { move, kind, from, to, link, lasts, age: 0 };
+  }
+
+  /** There is something in the way. */
+  bump(move: Move): void {
+    this.glide = { move, kind: 'bump', from: this.stance, to: this.stance, link: null, lasts: PACE.bump, age: 0 };
+  }
+
+  /** Be somewhere else at once, with nothing to show for it. */
+  snap(stance: Stance): void {
+    this.stance = stance;
+    this.glide = null;
+    this.closing = null;
   }
 
   /** Lets time pass. What is left of it after a step goes into the next, so that walking on is even. */
@@ -137,26 +154,8 @@ export class Walker {
     if (!move) return false;
     const isTurn = move === 'turn-left' || move === 'turn-right';
     if (!pressed && isTurn && this.pause > 0) return false;
-    this.glide = this.plan(move);
-    return true;
-  }
-
-  private plan(move: Move): Glide {
-    const from = this.stance;
-    const glide = { move, from, link: null, age: 0 };
-    if (move === 'turn-left' || move === 'turn-right') {
-      const facing = turned(from.facing, move === 'turn-left' ? -1 : 1);
-      return { ...glide, kind: 'turn', to: { ...from, facing }, lasts: PACE.turn };
-    }
-    const step = this.building.stepFrom(from, sideOf(from.facing, move));
-    const isStairs = step?.link?.kind === 'stairs';
-    // Nobody goes down stairs backwards.
-    if (!step || (isStairs && move !== 'forward') || this.building.furnitureAt(step.to) || this.isTaken(step.to)) {
-      return { ...glide, kind: 'bump', to: from, lasts: PACE.bump };
-    }
-    if (isStairs) return { ...glide, kind: 'stairs', to: step.link?.to as Stance, link: step.link, lasts: PACE.stairs };
-    const lasts = step.link?.kind === 'door' ? PACE.door : PACE.step;
-    return { ...glide, kind: 'step', to: { ...step.to, facing: from.facing }, link: step.link, lasts };
+    this.decide(move, pressed !== null);
+    return this.glide !== null;
   }
 
   pose(): Pose {

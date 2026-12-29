@@ -3,6 +3,7 @@ import {
   encounterView,
   isAlive,
   visibleScene,
+  walkView,
   type Action,
   type Contestant,
   type ContestantEvent,
@@ -11,11 +12,13 @@ import {
 import { theRoom } from './placeText.ts';
 
 /**
- * The player running from room to room in a large place. All of it follows from what they did and heard
+ * The player on the run through a large place: they got away from someone, and walk on. All of it follows from what they did and heard
  * themselves. Whether anyone is after them is in the state, but must never be told: not by other words,
  * and not by leaving something out.
  */
 export interface OnTheRun {
+  /** Whether they have come into another room since they got away. */
+  hasReached: boolean;
   /** They heard footsteps on the way into this room. */
   isHeard: boolean;
   /** Everyone they ran from. */
@@ -23,10 +26,6 @@ export interface OnTheRun {
 }
 
 const playerIn = (state: GameState): Contestant => state.contestants[state.playerId] as Contestant;
-
-/** Whether an action is to get away from someone by a door to another room. */
-export const isThroughDoor = (action: Action): boolean =>
-  (action.type === 'flee' || action.type === 'slip-away') && typeof action.room === 'number';
 
 /** Whoever the player has to do with, everyone on the other side of a fight included. */
 export function facing(state: GameState): number[] {
@@ -48,14 +47,13 @@ export function followRun(
   if (!isAlive(me) || me.location === null) return null;
   const now = encounterView(after);
   if (now?.stage === 'fight' || now?.stage === 'spoils' || now?.stage === 'chase') return null;
-  const isHeard = own.some(({ type }) => type === 'heard-footsteps');
-  const hasMoved = own.some(({ type }) => type === 'changed-room');
-  if (action.type === 'flee' && isThroughDoor(action) && hasMoved) {
-    return { isHeard, from: facing(before) };
-  }
+  if (action.type === 'flee' && !now && walkView(after)) return { hasReached: false, isHeard: false, from: facing(before) };
   if (!run) return null;
-  if (action.type === 'go' && hasMoved) return { ...run, isHeard };
-  return after.time === before.time ? run : null;
+  if (action.type === 'step' && own.some(({ type }) => type === 'changed-room')) {
+    return { ...run, hasReached: true, isHeard: own.some(({ type }) => type === 'heard-footsteps') };
+  }
+  // A step takes time and is running. Anything else that does is stopping.
+  return action.type === 'step' || after.time === before.time ? run : null;
 }
 
 /** Where the player is, such as "the ward". */
@@ -72,7 +70,8 @@ const HURRY = 'Stopping costs time.';
 /** What the player sees and hears as they run into a room. */
 export const describeRun = (state: GameState, isHeard: boolean): string =>
   `You reach ${hereIn(state)}. ${isHeard ? FOOTSTEPS : NO_FOOTSTEPS}`;
-export const describeRunning = (state: GameState, isHeard: boolean): string => `${describeRun(state, isHeard)} ${HURRY}`;
+export const describeRunning = (state: GameState, { hasReached, isHeard }: OnTheRun): string =>
+  `${hasReached ? describeRun(state, isHeard) : 'You are on the run.'} ${HURRY}`;
 
 /** Which companions came along into another room, as far as the player can see. Those who keep up are only worth a word on the run. */
 export function describeCompany(before: GameState, after: GameState, isRunning: boolean): string {

@@ -224,7 +224,7 @@ export function viewOfKiller(state: GameState): EncounterView | null {
 const plain = (...sentences: string[]): Said[] => [{ text: sentences.filter(Boolean).join(' '), tone: 'plain' }];
 const alert = (...sentences: string[]): Said[] => [{ text: sentences.filter(Boolean).join(' '), tone: 'alert' }];
 
-/** `runsTo` says where someone on the run is going, such as "through the left door". */
+/** `runsTo` says where someone on the run is going, such as "into the ward". */
 export function describeEncounterEvent(event: EncounterEvent, telling: Telling, runsTo = ''): Said[] {
   const { action, before, after } = telling;
   const view = viewWith(event.otherId, telling);
@@ -377,7 +377,7 @@ export function describeOutcome(outcome: TalkOutcome, otherId: number, telling: 
 export function describeScene(state: GameState, wasAsleep: boolean, runsTo = ''): Said[] {
   const view = encounterView(state);
   if (view?.stage === 'chase') {
-    return [...alert(`${capital(introduce(view))} runs from you, ${runsTo}.`), ...plain(view.companions.length > 0 ? `${capital(personOf(view).he)} is not alone.` : '', warnOfChase(personOf(view).him))];
+    return [...alert(`${capital(introduce(view))} runs from you${runsTo ? `, ${runsTo}` : ''}.`), ...plain(view.companions.length > 0 ? `${capital(personOf(view).he)} is not alone.` : '', warnOfChase(personOf(view).him))];
   }
   if (view?.stage === 'spotted') return describeStart({ how: 'you-noticed', asksForFood: false }, view, describeSuspicion(view, state));
   if (view?.stage === 'face-off') {
