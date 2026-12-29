@@ -286,6 +286,23 @@ Agreed with the user on 28 December 2026. It gives a playthrough something to st
   - It always ends: caught, lost, given up, or out of the building. The player can chase others by the same rules.
   - Hiding from someone who is chasing comes later.
 
+#### The last of the medical staff
+
+The user's idea, 29 December 2026. Agreed:
+- One person in the hospital helped to sedate everyone so that the collars could be put on. They are the last of the medical staff
+  left alive, and were given a collar too.
+- They are furious, and convinced that there is a way off the island, because they know how they got onto it. This is the clue to
+  what else can be done: a belief of theirs, not a promise by the game.
+- The player should be torn between pitying them and wanting to kill them, as they are part of the reason for the collar.
+
+Proposed by the Game Designer, not confirmed:
+- They are a 51st person, not a contestant: not in the count, and their name is never read out.
+- They came by boat, which points to the harbour. They know that the collars can be opened, but not how to do it alone.
+- They don't say at once what they did. The player can work it out from signs in the hospital, or get it out of them.
+- Killing them never closes the trail: what they know can also be found, with more effort, in the rooms.
+- Other contestants can find them, and judge them by character. They leave when the area closes, so later they may be elsewhere or dead.
+- The person who got out of the last game stays a separate, older trace.
+
 | Room | What is there |
 |---|---|
 | Entrance hall | A barricade, built from the inside |
