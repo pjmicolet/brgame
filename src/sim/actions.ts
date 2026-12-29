@@ -4,7 +4,7 @@ import { hungerLosses, injurySlowdown, isStarving, slowdown } from './condition.
 import { CONFIG } from './config.ts';
 import { isDirection, nextTile } from './directions.ts';
 import { isWalkable, siteAt, terrainAt } from './map.ts';
-import { canTalkTo } from './companions.ts';
+import { canAttackCompanion, canTalkTo } from './companions.ts';
 import { canSay } from './conversation.ts';
 import { encounterChoices, fightChoices } from './encounter-view.ts';
 import { describePlace, placeHere } from './places.ts';
@@ -12,6 +12,7 @@ import { roomNumberAt } from './hospital.ts';
 import { isMedicine } from './items.ts';
 import { inspect, scan, type SearchResult } from './search.ts';
 import { signsFor } from './hospital-loot.ts';
+import { weaponChoices } from './violence.ts';
 import { isOnGrid, isStepWay, justInside, playerInRoom, stepOf, thingAhead } from './walking.ts';
 import type {
   Action,
@@ -97,6 +98,10 @@ export function checkAction(
     case 'talk-to':
       if (contestant.id !== state.playerId || !Number.isInteger(action.companion)) return 'invalid-action';
       return canTalkTo(state, action.companion) ? null : 'out-of-reach';
+    case 'attack-companion':
+      if (contestant.id !== state.playerId || !Number.isInteger(action.companion)) return 'invalid-action';
+      if (action.weapon !== undefined && !weaponChoices(contestant).includes(action.weapon)) return 'not-a-choice';
+      return canAttackCompanion(state, action.companion) ? null : 'out-of-reach';
     case 'drop-goal': {
       if (contestant.id !== state.playerId || !Number.isInteger(action.goalId)) return 'invalid-action';
       return state.goals[action.goalId]?.ending === null ? null : 'out-of-reach';
@@ -118,7 +123,7 @@ export function checkAction(
 }
 
 const MAP_ACTIONS: ReadonlySet<unknown> = new Set<Action['type']>([
-  'move', 'enter', 'inspect', 'go', 'leave', 'step', 'turn', 'scan', 'rest', 'eat', 'use-medicine', 'sleep', 'talk-to', 'drop-goal',
+  'move', 'enter', 'inspect', 'go', 'leave', 'step', 'turn', 'scan', 'rest', 'eat', 'use-medicine', 'sleep', 'talk-to', 'attack-companion', 'drop-goal',
 ]);
 const ENCOUNTER_ACTIONS: Readonly<Record<EncounterAction['type'], true>> = {
   watch: true,

@@ -86,6 +86,8 @@ export type CompanionHappening =
   | 'hungry'
   /** Partner or family of a companion, who comes along from now on. */
   | 'brought'
+  /** Suspects the player, after someone was killed or went missing. */
+  | 'wary'
   /** Told the player that someone was asking about them. */
   | 'warned';
 

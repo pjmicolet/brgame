@@ -65,6 +65,12 @@ export function patchFighter(fight: Fight, id: ContestantId, changes: Partial<Fi
   return { ...fight, melee: { ...melee, people } };
 }
 
+export function takeInHand(fight: Fight, id: ContestantId, weapon: ItemType | null): Fight {
+  if (fight.melee) return patchFighter(fight, id, { inHand: weapon });
+  const [first, second] = fight.inHand;
+  return { ...fight, inHand: sideOf(fight, id) === 0 ? [weapon, second] : [first, weapon] };
+}
+
 /** Who has cost whom how much health, with another blow added. */
 export function addHarm({ harm = [] }: Fight, by: ContestantId, to: ContestantId, health: number): Pick<Fight, 'harm'> {
   if (health === 0) return harm.length > 0 ? { harm } : {};

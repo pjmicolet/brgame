@@ -6,7 +6,7 @@ import { isStarving } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { foodOf, fromFeelings, fromPressure, isAsleep, isHungry, npcOf, type Npc } from './factors.ts';
 import { fightItOut } from './fight.ts';
-import { feelingToward, getToKnow, isFondOf } from './feelings.ts';
+import { feelingToward, getToKnow, isFondOf, suspects } from './feelings.ts';
 import {
   areCompanions,
   companionsInSight,
@@ -24,6 +24,7 @@ import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts
 import { reflect, rethinkGoal, undergo } from './lives.ts';
 import { distance } from './map.ts';
 import { beSpokenTo, confront, exchangeNews, haveHadItOut, isAfter, noteFound, pursueRevenge, wantsToConfront } from './revenge.ts';
+import { noticeLosses } from './suspicion.ts';
 import { deriveRng, RNG_STREAM } from './rng.ts';
 import { weighAttacking } from './violence.ts';
 import { lookOutForPlayer } from './warnings.ts';
@@ -599,6 +600,7 @@ export function leave(
 /** What an NPC does about other people when they are free, before choosing their next action. */
 export function considerOthers(draft: DraftState, id: ContestantId): void {
   if (!npcOf(draft, id)) return;
+  noticeLosses(draft, id);
   reflect(draft, id);
   missFood(draft, id);
   pursueRevenge(draft, id);
@@ -745,6 +747,7 @@ function thinkAgain(draft: DraftState, id: ContestantId): void {
     'slowed-down': others.some(isSlow),
     clash: mind.clash !== null,
     death: recentDeath(mind, draft.time) !== undefined,
+    suspicion: others.some((other) => suspects(mind, other.id)),
   };
   const fresh = (Object.keys(concerns) as Concern[]).filter(
     (concern) => concerns[concern] && mind.weighed[concern] !== day,

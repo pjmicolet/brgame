@@ -346,17 +346,22 @@ function accompany(
       change(draft, id, { health: (draft.contestants[id] as Contestant).maxHealth });
       provide(draft, id, 'bat', ({ kind }) => kind === 'weapon');
     }
-    const members = [leaderId, ...ids];
-    for (const id of members) {
-      const feelings = members.filter((one) => one !== id).map((toward) => ({ toward, ...RULES.companionship }));
-      updateMind(draft, id, (mind) => ({
-        ...mind,
-        feelings: [...mind.feelings.filter(({ toward }) => !members.includes(toward)), ...feelings],
-      }));
-    }
-    if (ids.length > 0) joinUp(draft, [leaderId], ids, new Map(ids.map((id) => [id, [because('no-harm-in-it', leaderId)]])));
+    travelTogether(draft, leaderId, ids);
   }
   return true;
+}
+
+/** Make these people the companions of someone, as if they had been together for some time. */
+export function travelTogether(draft: DraftState, leaderId: ContestantId, ids: readonly ContestantId[]): void {
+  const members = [leaderId, ...ids];
+  for (const id of members) {
+    const feelings = members.filter((one) => one !== id).map((toward) => ({ toward, ...RULES.companionship }));
+    updateMind(draft, id, (mind) => ({
+      ...mind,
+      feelings: [...mind.feelings.filter(({ toward }) => !members.includes(toward)), ...feelings],
+    }));
+  }
+  if (ids.length > 0) joinUp(draft, [leaderId], ids, new Map(ids.map((id) => [id, [because('no-harm-in-it', leaderId)]])));
 }
 
 /** Ties to someone who would be mourned. */
@@ -609,13 +614,13 @@ function placeStranger(draft: DraftState, id: ContestantId, position: Position, 
 }
 
 /** Have someone be in the middle of something for a while already. */
-function begin(draft: DraftState, id: ContestantId, action: Action, since: number): void {
+export function begin(draft: DraftState, id: ContestantId, action: Action, since: number): void {
   const startedAt = draft.time - since;
   const endsAt = startedAt + actionCost(draft.contestants[id] as Contestant, action);
   change(draft, id, { activity: { action, startedAt, endsAt } });
 }
 
-function provide(draft: DraftState, id: ContestantId, type: ItemType, isEnough: (item: Item) => boolean): void {
+export function provide(draft: DraftState, id: ContestantId, type: ItemType, isEnough: (item: Item) => boolean): void {
   const { items } = draft.contestants[id] as Contestant;
   if (!items.some(isEnough)) change(draft, id, { items: [...items, createItem(type)] });
 }

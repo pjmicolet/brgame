@@ -1,3 +1,13 @@
+/** Placeholder: killing a companion in their sleep, and what the others make of it. */
+export const betrayal = {
+  /** Chance that someone asleep nearby is woken by it. A gunshot or a fight always wakes them. */
+  wakePercent: 25,
+  /** How close someone who wakes up has to be to find the body. */
+  bodyNearSteps: 3,
+  /** How many times over they suspect someone who was there, if that was the only one, one of two, or one of more. */
+  suspicionTimes: [3, 2, 1],
+} as const;
+
 /** Placeholder: everything about fighting. Two people take turns, one move each. */
 export const fighting = {
   /** What a gun or crossbow is loaded with. There is no way to get more. */
@@ -40,6 +50,8 @@ export const fighting = {
   gunMostDamagePercent: 85,
   /** A critical hit does this much of the usual damage. The limit is for all but guns. */
   critical: { damagePercent: 175, mostDamagePercent: 59 },
+  /** The first blow against a sleeping companion, or each bullet of it. Nothing limits it. */
+  asleep: { hit: 100, damagePercent: 450 },
   /** From how much of full health lost a blow looks solid or heavy. */
   solidFromPercent: 12,
   heavyFromPercent: 25,

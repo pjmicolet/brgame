@@ -93,6 +93,7 @@ export const memories = {
     attacked: { affection: -50, trust: -70, fear: 30, hope: -14, halfLifeHours: 120 },
     'attacked-companion': { affection: -30, trust: -40, fear: 20, hope: -6, halfLifeHours: 96 },
     'killed-companion': { affection: -80, trust: -90, fear: 40, hope: -16, halfLifeHours: 300 },
+    suspected: { affection: -14, trust: -22, fear: 14, hope: -4, halfLifeHours: 200 },
     'killed-dear': { affection: -80, trust: -90, fear: 25, hope: -10, halfLifeHours: 300 },
     helped: { affection: 28, trust: 32, fear: -8, hope: 14, halfLifeHours: 200 },
     'let-down': { affection: -16, trust: -26, fear: 0, hope: -8, halfLifeHours: 120 },

@@ -42,6 +42,10 @@ export function feelingToward(mind: Mind, id: ContestantId, now: Ticks): Feeling
   };
 }
 
+/** Whether they think that someone may have killed a companion of theirs. */
+export const suspects = (mind: Mind, id: ContestantId): boolean =>
+  mind.memories.some(({ kind, who }) => kind === 'suspected' && who === id);
+
 export const isFondOf = (mind: Mind, id: ContestantId, now: Ticks): boolean =>
   feelingToward(mind, id, now).affection >= CONFIG.social.fondFrom;
 

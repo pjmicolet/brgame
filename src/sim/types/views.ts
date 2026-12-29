@@ -65,6 +65,8 @@ export interface CompanionView extends Appearance {
   distance: number | null;
   /** Whether `talk-to` is possible. */
   canTalk: boolean;
+  /** Whether `attack-companion` is possible. `doing` says whether they are asleep. */
+  canAttack: boolean;
 }
 
 export type Compass =

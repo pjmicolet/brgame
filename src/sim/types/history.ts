@@ -132,6 +132,9 @@ export type Situation =
   | 'stayed-long-enough'
   /** Someone was there whom they did not want to be near. */
   | 'not-alone-there'
+  /** `about` was there when a companion was killed or went missing, along with others or as the only one. */
+  | 'was-there'
+  | 'only-one-there'
   /** `about` leads them, and went somewhere else. */
   | 'went-with-leader';
 
@@ -214,6 +217,10 @@ export type DecisionKind =
   /** Would not answer a question of `with`, the player or someone on a hunt. */
   | 'kept-quiet'
   | 'attacked'
+  /** Went along with a companion who turned on another. `with` is the companion, and whom they attacked. */
+  | 'sided-with'
+  /** Suspects a companion of having killed another. `with` is the suspect, and the victim. */
+  | 'suspected'
   /** What they did about a fight of a companion: strike at `with`, shield `with`, or stay out of it. */
   | 'joined-fight'
   | 'protected'
@@ -284,6 +291,9 @@ export type HappeningKind =
   /** How they behaved towards companions `with` in a fight, looking back. */
   | 'stood-up-for'
   | 'left-alone'
+  /** Woke up to find the body of `with`, a companion, or found that they were not there any more. */
+  | 'found-body'
+  | 'missed-someone'
   /** Heard at dawn that `with`, whom they knew, is dead. */
   | 'heard-death'
   /** Things the player did for a goal. `with` is who asked, and whom they seek. No reasons are known. */

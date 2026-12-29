@@ -524,7 +524,7 @@ describe('looking for food together', () => {
 
 describe('whole runs', () => {
   const HAPPENINGS = [
-    'killed', 'broke-off', 'stood-up-for', 'left-alone', 'lost', 'died', 'heard-death', 'starving', 'saved-by-food', 'close-call', 'already-searched', 'robbed',
+    'killed', 'broke-off', 'stood-up-for', 'left-alone', 'lost', 'died', 'found-body', 'missed-someone', 'heard-death', 'starving', 'saved-by-food', 'close-call', 'already-searched', 'robbed',
     'lonely', 'at-peace', 'found-weapon', 'stocked-up', 'holed-up', 'searched-for', 'scouted-coast', 'watched-base',
   ];
   /** Things that only concern whoever went through them. */
@@ -675,7 +675,7 @@ describe('what the UI can see', () => {
   it('says nothing of them in what the functions for the UI return', () => {
     // Whole states and contestants hold hidden fields, which src/ui must leave alone: see below.
     const RETURNS_STATE = ['createContestant', 'createGame', 'simulateGame', 'step', 'takeTurn', 'playReplay'];
-    const NOT_ABOUT_STATE = ['CONFIG', 'TERRAIN_CODES', 'REPLAY_FORMAT', 'parseReplay', 'startReplay', 'recordAction', 'SCENARIOS', 'isScenario', 'checkScenario', 'isShooter'];
+    const NOT_ABOUT_STATE = ['CONFIG', 'TERRAIN_CODES', 'REPLAY_FORMAT', 'parseReplay', 'startReplay', 'recordAction', 'SCENARIOS', 'isScenario', 'checkScenario', 'isShooter', 'weaponChoices'];
     const FLOOR_PLAN = ['beside', 'Building', 'isSameSpot', 'spotKey', 'DIRECTIONS', 'nextTile', 'turned', 'HOSPITAL'];
     const state = sim.createGame(4);
     const someone = state.contestants[7] as Contestant;

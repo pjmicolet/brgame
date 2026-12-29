@@ -20,7 +20,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `run.ts`: dawn, hunger, kill zones, death and the end of the run. `zones.ts`: which quadrants close, and when.
 - `condition.ts`: effects of being hurt, tired or hungry.
 - `replay.ts`: recording and playing back. For any new input of the player.
-- `scenarios.ts`: the debug scenarios. `staging.ts`: tools to set them up. `staging-visitors.ts`: others in the hospital. `staging-graves.ts`: graves around the player.
+- `scenarios.ts`: the debug scenarios. `staging.ts`: tools to set them up. `staging-visitors.ts`: others in the hospital. `staging-graves.ts`: graves around the player. `staging-companions.ts`: companions asleep beside the player.
 
 **Island and places**
 - `island.ts`: generating the island, radars included. `map.ts`: terrain, quadrants and distance. `grid.ts`: tiles as flat indexes. `paths.ts`: walking routes.
@@ -47,12 +47,13 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `groups.ts`: who travels with whom, and changes to minds and history.
 - `violence.ts`: whether to attack, stop or accept a truce. `talking.ts`: whether to talk and answer.
 - `revenge.ts`: taking up revenge, finding someone, and how it ends.
+- `suspicion.ts`: finding out that a companion was killed while they slept, and whom they suspect.
 
 **Encounters of the player**
 - `encounters.ts`: only `respond`, with one line for each choice, and what other files may use. The rest is in `encounters/`:
   - `basics`: what all of them share. `beginning`: putting someone in front of the player, and their first words.
   - `course`: meeting someone, being attacked, the fight going on, spoils and the end. These lead to one another, so they are together.
-  - `facing`: watching, hiding, getting away, sneaking past. `startling`: speaking to someone unaware. `fighting`: the player attacks or takes a turn. `pursuit`: chases in large places.
+  - `facing`: watching, hiding, getting away, sneaking past. `startling`: speaking to someone unaware. `fighting`: the player attacks or takes a turn. `pursuit`: chases in large places. `betrayal`: turning on a companion, awake or asleep, and striking first out of suspicion.
   - `talk`: how a conversation starts and ends. `lines`: what a line does and where it leads. `answers`: names and what they have seen. `sharing`: food and weapons.
 - `encounter-view.ts`: what the player sees of an encounter and can choose.
 - `contacts.ts`: who is near and noticed. `looks.ts`: when people in a large place look up and may notice the player. `noticing.ts`: who can see whom. `sightings.ts`: when someone was last seen.

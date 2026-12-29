@@ -7,6 +7,9 @@ export const COMPANION: Tree = {
   nodes: {
     opening: {
       says: [
+        { if: { wary: true, manner: 'frightened' }, text: "Don't come so close. Please. Say it from there." },
+        { if: { wary: true, manner: 'hard' }, text: 'Hands where I can see them. What?' },
+        { if: { wary: true }, text: '...What do you want?' },
         { if: { leaving: true }, text: '...What? No. Nothing. I was just thinking.' },
         { if: { hungry: true }, text: "I'm so hungry. Is there anything left?" },
         { if: { health: ['badly-hurt', 'barely-standing'] }, text: "I'm all right. ...Give me a minute." },
@@ -30,6 +33,8 @@ export const COMPANION: Tree = {
     },
     holding: {
       says: [
+        { if: { wary: true, manner: 'hard' }, text: "You were there. I sleep with one eye open now." },
+        { if: { wary: true }, text: "I can't sleep. You were there. I keep thinking about that." },
         { if: { leaving: true }, text: "Fine. I'm fine. You should get some sleep soon." },
         { if: { content: false, day: { from: 5 } }, text: 'You know how this ends. One of us. I think about it every hour.' },
         { if: { content: false }, text: "Badly, if you want to know. I'm not sure about this. About us." },

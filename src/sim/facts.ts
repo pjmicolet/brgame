@@ -7,7 +7,7 @@ import type { Facts, Level, Manner, Says, When } from './dialogue/types.ts';
 import { CALLS_OUT, WARNINGS } from './dialogue/warnings.ts';
 import { appearanceOf, conditionOf } from './encounter-view.ts';
 import { foodOf, isHungry, npcOf, type Npc } from './factors.ts';
-import { feelingToward } from './feelings.ts';
+import { feelingToward, suspects } from './feelings.ts';
 import { areCompanions, companionsInSight, companionsOf, partyOf } from './groups.ts';
 import { distance, quadrantAt } from './map.ts';
 import { goalAbout, goalFrom, goalToAskAbout, answerOf, isKnown, isReadOut, lastSeenBy, newsOf } from './player-goals.ts';
@@ -305,6 +305,7 @@ export function factsOf(state: GameState, id: ContestantId, talk: Talk | null, r
     youKilled: killsOf(state),
     content: !isCompanion || weighStaying(me, companionsOf(state, id), time).isYes,
     leaving: mind.plan !== null,
+    wary: suspects(mind, playerId),
     about: aboutOf(reason),
   };
 }

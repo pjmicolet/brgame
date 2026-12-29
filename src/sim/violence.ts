@@ -47,10 +47,16 @@ export function worth(items: readonly Item[], weapon: ItemType | null): number {
   return (tries * hit * damage * (100 + extraPercent)) / 100;
 }
 
-/** What someone reaches for first, which is also what others see them carry. */
-export function bestWeapon({ items }: Contestant): ItemType | null {
+/** Every type of weapon they carry, and null for bare hands. */
+export function weaponChoices({ items }: Contestant): (ItemType | null)[] {
   const types = items.filter(({ kind }) => kind === 'weapon').map(({ type }) => type);
-  return types.reduce<ItemType | null>((best, type) => (worth(items, type) > worth(items, best) ? type : best), null);
+  return [...new Set([...types, null])];
+}
+
+/** What someone reaches for first, which is also what others see them carry. */
+export function bestWeapon(contestant: Contestant): ItemType | null {
+  const { items } = contestant;
+  return weaponChoices(contestant).reduce((best, type) => (worth(items, type) > worth(items, best) ? type : best), null);
 }
 
 /** How long someone would last and how much they would deal out, by the look of them. */

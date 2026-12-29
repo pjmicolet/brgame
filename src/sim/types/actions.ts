@@ -31,6 +31,11 @@ export type Action =
   | { type: 'sleep'; hours: number }
   /** Speak to someone who travels with the player and is close by. See `companionsView`. */
   | { type: 'talk-to'; companion: ContestantId }
+  /**
+   * Turn on them, awake or asleep, when they are as near as for `talk-to`. The player leaves the group if anyone sees it.
+   * `weapon` is one of `weaponChoices`, and their best weapon if it is left out.
+   */
+  | { type: 'attack-companion'; companion: ContestantId; weapon?: ItemType | null }
   /** Stop pursuing one of the player's goals, by its id in `goalsView`. Takes no time. */
   | { type: 'drop-goal'; goalId: number }
   | EncounterAction

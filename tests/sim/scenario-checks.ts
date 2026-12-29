@@ -290,6 +290,14 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
     expect(state.encounter?.fight).toMatchObject({ between: [otherIn(state).id, 0], turns: 0, isSurprise: false });
     expect(state.history.at(-1)).toMatchObject({ who: otherIn(state).id, type: 'attacked', with: [0] });
   },
+  'companions-asleep': (state) => {
+    expect(companionsView(state)).toMatchObject([{ canAttack: true, canTalk: false }, { canAttack: true, canTalk: false }]);
+    expect(playerOf(state).items.map(({ type }) => type)).toContain('knife');
+  },
+  'companion-last': (state) => {
+    expect(companionsView(state)).toMatchObject([{ canAttack: true, canTalk: false }]);
+    expect(state.contestants.filter(({ health }) => health > 0)).toHaveLength(2);
+  },
   night: (state) => {
     expectOutdoorsAlone(state);
     expect(clockAt(state.time)).toMatchObject({ day: 1, isNight: true });

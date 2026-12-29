@@ -29,6 +29,7 @@ export {
 } from './replay.ts';
 export { isValidSeed } from './rng.ts';
 export { checkScenario, isScenario, SCENARIOS, type ScenarioId } from './scenarios.ts';
+export { weaponChoices } from './violence.ts';
 export { accusersView, warningsView } from './warnings.ts';
 export { visibleSites } from './knowledge.ts';
 export { visibleScene } from './places.ts';

@@ -24,10 +24,13 @@ export interface Blow {
   hits?: number;
 }
 
-/** A first blow that the other cannot answer: `critical` if they were unaware, `free` if they were run down. */
-export type FirstBlow = 'free' | 'critical';
+/**
+ * A first blow that the other cannot answer: `critical` if they were unaware, `free` if they
+ * were run down, `asleep` if it comes from a companion they slept beside.
+ */
+export type FirstBlow = 'free' | 'critical' | 'asleep';
 
-export function firstBlowOf({ turns, isSurprise, isRunDown }: Fight): FirstBlow | null {
+export function firstBlowOf({ turns, isSurprise, isRunDown }: Fight): Exclude<FirstBlow, 'asleep'> | null {
   if (turns > 0 || !isSurprise) return null;
   return isRunDown ? 'free' : 'critical';
 }
@@ -39,8 +42,9 @@ export function strike(draft: DraftState, by: ContestantId, foe: ContestantId, w
   const { tries, criticalPercent, ...usual } = profileOf(me.items, weapon);
   const shotsLeft = fire(draft, by, weapon, tries);
   const odds = hitOddsOf(me, victim, usual.hit, firstBlow);
-  const chance = firstBlow === 'critical' ? 100 : criticalPercent;
-  const hits = Array.from({ length: tries }, () => rollHit(draft.rng, odds, usual.damage * skillPercent(me), chance)).filter((hit) => hit !== null);
+  const chance = firstBlow === 'critical' || firstBlow === 'asleep' ? 100 : criticalPercent;
+  const criticalDamage = firstBlow === 'asleep' ? RULES.asleep.damagePercent : RULES.critical.damagePercent;
+  const hits = Array.from({ length: tries }, () => rollHit(draft.rng, odds, usual.damage * skillPercent(me), chance, criticalDamage)).filter((hit) => hit !== null);
 
   const isEmpty = shotsLeft === 0;
   const burst = tries > 1 ? { hits: hits.length } : {};
@@ -48,7 +52,7 @@ export function strike(draft: DraftState, by: ContestantId, foe: ContestantId, w
 
   const isCritical = hits.some((hit) => hit.isCritical);
   const isShotFromGun = isGun(weapon) && shotsLeft !== null;
-  const most = Math.floor((victim.maxHealth * mostPercent(isShotFromGun, isCritical)) / 100);
+  const most = firstBlow === 'asleep' ? Number.POSITIVE_INFINITY : Math.floor((victim.maxHealth * mostPercent(isShotFromGun, isCritical)) / 100);
   const dealt = Math.min(most, hits.reduce((sum, hit) => sum + hit.damage, 0));
   const share = (100 * dealt) / victim.maxHealth;
   const result = share >= RULES.heavyFromPercent ? 'heavy' : share >= RULES.solidFromPercent ? 'solid' : 'light';
@@ -66,6 +70,7 @@ function fire(draft: DraftState, by: ContestantId, weapon: ItemType | null, coun
 }
 
 function hitOddsOf(me: Contestant, victim: Contestant, usual: number, firstBlow: FirstBlow | null): number {
+  if (firstBlow === 'asleep') return RULES.asleep.hit;
   const { hitPerSkill, slowedHit, surpriseHit, hitOdds } = RULES;
   const fromSkill = hitPerSkill * (me.stats.fighting - victim.stats.fighting);
   return limit(usual + fromSkill - slowedHit * slowdown(me) + (firstBlow ? surpriseHit : 0), hitOdds);
@@ -75,11 +80,11 @@ const skillPercent = (me: Contestant): number =>
   100 + RULES.damagePercentPerSkill * (me.stats.fighting - 5) - RULES.slowedDamagePercent * slowdown(me);
 
 /** Null for a miss. */
-function rollHit(rng: Rng, odds: number, damageInHundredths: number, criticalPercent: number): { damage: number; isCritical: boolean } | null {
+function rollHit(rng: Rng, odds: number, damageInHundredths: number, criticalPercent: number, criticalDamage: number): { damage: number; isCritical: boolean } | null {
   if (nextInt(rng, 100) >= odds) return null;
   const luck = between(rng, 100 - RULES.spreadPercent, 100 + RULES.spreadPercent);
   const isCritical = isLucky(rng, criticalPercent);
-  const percent = isCritical ? RULES.critical.damagePercent : 100;
+  const percent = isCritical ? criticalDamage : 100;
   return { damage: Math.max(1, Math.round((damageInHundredths * percent * luck) / 1_000_000)), isCritical };
 }
 

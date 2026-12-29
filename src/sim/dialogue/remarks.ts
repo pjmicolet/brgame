@@ -49,6 +49,12 @@ export const HAPPENINGS = {
   died: [{ text: '{Who} is dead.' }],
   fought: [{ text: '{Who} is in a fight with someone.' }],
   hungry: [{ text: '{Who} has nothing left to eat, and asks you for food.' }],
+  wary: [
+    { if: { manner: 'frightened' }, text: '{Who} backs away from you. "You were here. The whole time. You were here."' },
+    { if: { manner: 'friendly' }, text: '{Who} looks at you for too long. "You were here... Did you hear nothing?"' },
+    { if: { manner: 'hard' }, text: '{Who} looks at you, then at your hands. "You were here."' },
+    { text: '{Who} looks at you. "You were here. You must have heard something."' },
+  ],
   brought: [{ text: 'Someone your companion knows has found you. {Who} is coming along.' }],
 } as const satisfies Record<string, readonly Says[]>;
 

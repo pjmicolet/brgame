@@ -81,6 +81,7 @@ const VALUES: { readonly [K in keyof Facts]: readonly Facts[K][] } = {
   youKilled: ['nobody', 'attackers', 'others'],
   content: [true, false],
   leaving: [true, false],
+  wary: [true, false],
   about: ['none', 'food', 'unequal', 'days', 'slow', 'someone', 'other'],
 };
 const rng = createRng(1, 50);
@@ -183,7 +184,7 @@ describe('the dialogue as written', () => {
 
   it('sounds different for each kind of person, at every turn', () => {
     const manners: Manner[] = ['frightened', 'friendly', 'hard', 'grieving'];
-    const base = anyone({ day: 1, night: false, met: false, hungry: false, company: false, seeking: false, helping: 'none', missing: 'none', found: 'none', wanted: 'no', reunited: 'no', warned: false, insisted: 'no', said: '', health: 'unhurt', goal: 'truth', obstacle: 'none' });
+    const base = anyone({ day: 1, night: false, met: false, hungry: false, company: false, seeking: false, helping: 'none', missing: 'none', found: 'none', wanted: 'no', reunited: 'no', warned: false, insisted: 'no', said: '', health: 'unhurt', goal: 'truth', obstacle: 'none', warning: false, hunting: false, asking: false, accused: false, score: 'none' });
     for (const name of ['opening', 'know', 'question', 'not-yet', 'refuses', 'joins', 'leaves', 'attacks', 'parted']) {
       const { says } = STRANGER.nodes[name] as Node;
       const texts = manners.map((manner) => spoken(says, { ...base, manner }));

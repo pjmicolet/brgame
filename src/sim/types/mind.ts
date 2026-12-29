@@ -12,7 +12,13 @@ export interface Group {
 }
 
 /** Why someone would think again about the company they keep. */
-export type Concern = 'new-day' | 'food-short' | 'slowed-down' | 'clash' | 'death';
+export type Concern = 'new-day' | 'food-short' | 'slowed-down' | 'clash' | 'death' | 'suspicion';
+
+/** A companion who was killed while they slept, and everyone else who was there. */
+export interface Loss {
+  victim: ContestantId;
+  suspects: readonly ContestantId[];
+}
 
 /** Who an NPC is, and what they remember and intend. Sim internal, and never for the UI. */
 export interface Mind {
@@ -49,6 +55,8 @@ export interface Mind {
   isStarving: boolean;
   /** Their food was taken in their sleep, and they have yet to find out. */
   isRobbed: boolean;
+  /** Companions killed in their sleep, until they wake up and notice. */
+  missed: readonly Loss[];
   /** Was in an area about to close when they were last free. */
   inClosingArea: boolean;
   /** Something they just did for the first time or in a new place, until it is recorded. */

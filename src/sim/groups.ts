@@ -130,6 +130,7 @@ const UNSEEN = {
   argued: null,
   fought: null,
   hungry: null,
+  wary: null,
   parted: 'gone',
   'slipped-away': 'gone',
   'stole-food': 'stole-food',
@@ -138,11 +139,12 @@ const UNSEEN = {
   brought: 'brought',
 } as const;
 
-/** Someone in a group died. Those who were there know it at once. */
+/** Someone in a group died. Those who were there know it at once, unless they slept through it. */
 export function loseToDeath(draft: DraftState, id: ContestantId): void {
   const others = companionsOf(draft, id).map((companion) => companion.id);
   if (others.length === 0) return;
-  for (const { id: witness } of companionsInSight(draft, id)) {
+  for (const { id: witness, mind } of companionsInSight(draft, id)) {
+    if (mind?.missed.some(({ victim }) => victim === id)) continue;
     updateMind(draft, witness, (mind) => remember(mind, 'death', id, draft.time));
   }
   tellPlayer(draft, id, 'died', others);

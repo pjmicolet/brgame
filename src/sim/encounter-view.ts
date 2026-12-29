@@ -6,7 +6,7 @@ import { distance } from './map.ts';
 import { canSee } from './noticing.ts';
 import { fighterIn, foesOf, handOf, matesOf, sideOf } from './sides.ts';
 import { canSneakPast } from './sneaking.ts';
-import { bestWeapon, itemInHand } from './violence.ts';
+import { bestWeapon, itemInHand, weaponChoices } from './violence.ts';
 import { recognise } from './warnings.ts';
 import type {
   Appearance,
@@ -212,10 +212,9 @@ export function encounterChoices(state: GameState): EncounterAction[] {
       ];
     case 'fight': {
       const inHand = fight && handOf(fight, playerId);
-      const weapons = me.items.filter(({ kind }) => kind === 'weapon').map(({ type }) => type);
       return [
         { type: 'attack' },
-        ...[...new Set([...weapons, null])]
+        ...weaponChoices(me)
           .filter((weapon) => weapon !== inHand)
           .map((weapon) => ({ type: 'use-weapon', weapon }) as const),
         ...(hasFood ? [{ type: 'give-food' } as const] : []),

@@ -25,6 +25,7 @@ import {
   standOutside,
   type Meeting,
 } from './staging.ts';
+import { campWithCompanions, outliveAllBut } from './staging-companions.ts';
 import { standAmongGraves } from './staging-graves.ts';
 import { enterAmongVisitors } from './staging-visitors.ts';
 import { insistenceWith, mannerOf } from './facts.ts';
@@ -531,6 +532,18 @@ const ALL = {
     }),
     needs: 3,
     then: (state) => askAlong(act(unsaid(state), { type: 'talk' })),
+  },
+  'companions-asleep': {
+    label: 'Two companions asleep',
+    hours: RULES.asleepHours,
+    set: (draft, rng) => campWithCompanions(draft, rng, 2),
+    needs: 8,
+  },
+  'companion-last': {
+    label: 'The last one, asleep',
+    hours: RULES.asleepHours,
+    set: (draft, rng) => outliveAllBut(campWithCompanions(draft, rng, 1)),
+    needs: 8,
   },
   night: { label: 'Night, outdoors', hours: RULES.nightHours, set: outside },
   'before-dawn': {

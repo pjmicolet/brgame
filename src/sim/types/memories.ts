@@ -55,6 +55,8 @@ export type SocialKind =
   | 'killed-companion'
   /** Killed someone they cared about who was not with them. They saw it, or were told by someone who did. */
   | 'killed-dear'
+  /** Was there when a companion was killed or went missing, and may have done it. More often for being surer. */
+  | 'suspected'
   /** Fought on their side, shielded them or spoke up for them. */
   | 'stood-up-for'
   /** The one remembering did that for them. */
