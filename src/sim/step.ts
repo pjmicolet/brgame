@@ -8,6 +8,7 @@ import { tellCompanionNews } from './companions.ts';
 import { dropGoal, followGoals } from './goals.ts';
 import { takeMatesAlong } from './getaway.ts';
 import { decide, viewOf } from './npc.ts';
+import { noticeLargePlaces } from './knowledge.ts';
 import { recordHiding } from './lives.ts';
 import { breakDawn, endIfDecided, killIfInZone, starve, wakeEndangered } from './run.ts';
 import { isFacingPlayer } from './sides.ts';
@@ -152,6 +153,7 @@ function checkTurn(
  * new day's zones. Activities ending together count as simultaneous when deciding the outcome.
  */
 function advanceClock(draft: DraftState, events: GameEvent[]): void {
+  events.push(...noticeLargePlaces(draft));
   while (draft.outcome === null && nextActor(draft) === null) {
     if (draft.flights) {
       events.push(...keepUp(draft));
@@ -167,6 +169,7 @@ function advanceClock(draft: DraftState, events: GameEvent[]): void {
     if (draft.time === nextDawn && draft.outcome === null) events.push(...wakeEndangered(draft));
     if (draft.outcome === null) events.push(...departures(draft));
     if (draft.outcome === null) events.push(...finishActivities(draft));
+    events.push(...noticeLargePlaces(draft));
   }
 }
 

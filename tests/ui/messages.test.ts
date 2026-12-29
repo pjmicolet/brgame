@@ -46,6 +46,9 @@ describe('messages', () => {
     expect(say(event({ ...search, found: axe }))).toBe('You pull out the drawers. You find an axe.');
     expect(say(event({ ...search, wasOpened: true }))).toMatch(/Someone else got to it first/);
     expect(say(event({ type: 'scanned', discovered: [] }))).toMatch(/nothing new/);
+    const hospital = game().sites.find(({ kind }) => kind === 'hospital')?.id;
+    expect(say(event({ type: 'learned-of-place', site: hospital, how: 'saw' }))).toMatch(/^You see the hospital .* on your map now\.$/);
+    expect(say(event({ type: 'learned-of-place', site: hospital, how: 'radar' }))).toMatch(/^The radar shows the hospital /);
     expect(say(event({ type: 'departed' }))).toMatch(/sent out/);
     expect(say(event({ type: 'woken', cause: 'zone-announced', healed: 0, blockedBy: 'full-health', endsStarving: false }))).toMatch(/danger zone/);
     expect(say(event({ type: 'died', cause: 'hunger' }))).toMatch(/starved/);

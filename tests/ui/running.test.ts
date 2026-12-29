@@ -391,7 +391,7 @@ function moveInside(state: GameState): GameState {
   const people = encounterView(state)?.fight?.people.map(({ id }) => id) ?? [];
   const ids = new Set([state.playerId, state.encounter?.other, ...people]);
   const location = { place: hospitalOf(state), room: 5 };
-  return { ...state, contestants: state.contestants.map((one) => (ids.has(one.id) ? { ...one, position: site.position, location } : one)) };
+  return { ...state, contestants: state.contestants.map((one) => (ids.has(one.id) ? { ...one, position: site.position, location, discovered: [site.id] } : one)) };
 }
 
 describe('getting away by a door', () => {

@@ -105,6 +105,8 @@ export function describeEvent(
       return (
         describeDiscoveries(event.discovered, after) || 'You look around, but see nothing new.'
       );
+    case 'learned-of-place':
+      return describeLearning(event, after);
     case 'rested':
       return describeRest(event, after.contestants[event.contestantId] as Contestant);
     case 'ate': {
@@ -201,6 +203,14 @@ function describeDiscoveries(ids: readonly number[], state: GameState): string {
     return `You spot ${DISCOVERIES[first.kind]} right here. Go out and come back in to get to it.`;
   }
   return `You spot ${DISCOVERIES[first.kind]} ${bearing(here, first.position)}.`;
+}
+
+function describeLearning({ site: id, how }: Extract<ContestantEvent, { type: 'learned-of-place' }>, state: GameState): string {
+  const here = state.contestants[state.playerId]?.position;
+  const site = state.sites[id];
+  if (!site || !here) return '';
+  const start = how === 'radar' ? 'The radar shows' : 'You see';
+  return `${start} ${DISCOVERIES[site.kind]} ${bearing(here, site.position)}. It is on your map now.`;
 }
 
 /** Which way something lies, to the nearest of eight directions. */

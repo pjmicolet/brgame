@@ -12,7 +12,6 @@ import {
   targetZoneCount,
   terrainAt,
   visibleScene,
-  visibleSites,
   type Action,
   type Contestant,
   type GameState,
@@ -58,6 +57,10 @@ const PLACES = ISLANDS.map(placeOn);
 const numberOf = (kind: HospitalRoomKind) => HOSPITAL_ROOMS.indexOf(kind);
 const planOf = ({ floorPlan }: Room) => floorPlan as PlanRoom;
 
+/** They came later as well. */
+const withoutRadars = (sites: readonly Site[]): Site[] =>
+  sites.map((site) => ({ ...site, items: site.items.filter(({ type }) => type !== 'radar') }));
+
 describe('the rest of the island', () => {
   it('is what it was before there was a hospital', () => {
     // From the commit before it was added, each for twenty seeds.
@@ -66,8 +69,8 @@ describe('the rest of the island', () => {
       'fb1684ffffc1ae92', 'cb12e6cd9ba35e73', '234d51c813bdec16', 'd6018b10d11bdd3c', '5fdb1be1ce3164d7',
     ];
     const describeIsland = ({ map, start, sites }: Island, seed: number) => {
-      const state = { ...game, seed, map, sites, time: 0 };
-      const others = sites.filter(({ kind }) => kind !== 'hospital');
+      const others = withoutRadars(sites).filter(({ kind }) => kind !== 'hospital');
+      const state = { ...game, seed, map, sites: others, time: 0 };
       const places = others
         .filter(({ kind }) => kind !== 'base')
         .map((site) => {
@@ -101,7 +104,7 @@ describe('the rest of the island', () => {
     for (const [text, before] of Object.entries(BEFORE)) {
       const seed = Number(text);
       const start = setUpGame(seed);
-      const sites = start.sites.filter(({ kind }) => kind !== 'hospital');
+      const sites = withoutRadars(start.sites).filter(({ kind }) => kind !== 'hospital');
       const rng = createRng(seed, RNG_STREAM.play);
       const zones = { active: [], announced: drawZones(rng, start.map, [], 2, permanentZones(sites)) };
       const spectator = createRng(seed, RNG_STREAM.spectator);
@@ -141,10 +144,6 @@ describe('where the hospital is', () => {
       expect(Math.min(...gaps), label).toBeGreaterThanOrEqual(CONFIG.sites.spacing);
     });
     expect(new Set(ISLANDS.map((island) => areaOf(hospitalOf(island).position))).size).toBeGreaterThan(20);
-  });
-
-  it('is known to everyone from the start', () => {
-    expect(visibleSites(game, 0).filter(({ kind }) => kind === 'hospital')).toHaveLength(1);
   });
 
   it('never closes on days 1 to 3 and may close later, without closing less of the island', { timeout: 60_000 }, () => {
@@ -291,7 +290,7 @@ function at(seed: number, room: number | null, changes: Partial<Contestant> = {}
   const state = soloGame(seed);
   const hospital = hospitalOf(state);
   const location = room === null ? null : { place: placeOfSite(hospital), room };
-  return patchContestant(state, 0, { position: hospital.position, location, ...WELL_FED, ...changes });
+  return patchContestant(state, 0, { position: hospital.position, location, discovered: [hospital.id], ...WELL_FED, ...changes });
 }
 const sceneOf = (state: GameState, id = 0) => visibleScene(state, id) as Scene;
 /** An island with a back door and one without. */

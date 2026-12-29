@@ -1,4 +1,5 @@
 import { actionCost, interrupt } from './actions.ts';
+import { required } from './assert.ts';
 import { hoursToTicks } from './clock.ts';
 import { hasDeparted, isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
@@ -10,13 +11,14 @@ import { neighbours, tilesWhere, toPosition } from './grid.ts';
 import { groupOf, record, separate, unite, updateMind } from './groups.ts';
 import { undergo } from './lives.ts';
 import { followGoals, meetSought, takeOn } from './goals.ts';
-import { stock } from './island.ts';
+import { canHoldRadar, stock } from './island.ts';
 import { because } from './judge.ts';
 import { createItem } from './items.ts';
+import { learnOf } from './knowledge.ts';
 import { distance, isWalkable, siteAt, terrainAt } from './map.ts';
 import { explore } from './paths.ts';
 import { createPasts } from './pasts.ts';
-import { describePlace, placeOfSite } from './places.ts';
+import { describePlace, hoardsIn, placeOfSite, traceOf } from './places.ts';
 import { deriveRng, nextInt, RNG_STREAM, shuffle, type Rng } from './rng.ts';
 import { kill } from './run.ts';
 import { bearingTo, exchangeNews, pursueRevenge, takeStock } from './revenge.ts';
@@ -133,6 +135,24 @@ export function standAtHospital(draft: DraftState, rng: Rng, kind: HospitalRoomK
   const place = placeOfSite(site);
   const room = describePlace(draft, place).rooms.findIndex((one) => one.kind === kind);
   standAlone(draft, rng, site.position, kind && { place, room });
+  learnOf(draft, draft.playerId, site);
+}
+
+/** Add a radar to a building that nobody has touched, where it is not well hidden, and put the player in that room. */
+export function standByRadar(draft: DraftState, rng: Rng): void {
+  const choices = draft.sites
+    .filter((site) => site.kind === 'lot' && canHoldRadar(site) && traceOf(draft, placeOfSite(site)) === null && !isInAnnouncedZone(draft, site.position))
+    .flatMap((lot) => {
+      const site = { ...lot, items: [...lot.items, createItem('radar')] };
+      const place = describePlace(draft, placeOfSite(site));
+      const hoard = hoardsIn(draft, { ...place, site }).at(-1);
+      const room = hoard && place.things[hoard.thing]?.room;
+      return room === undefined || hoard?.isWellHidden ? [] : [{ site, location: { place: place.id, room } }];
+    });
+  const position = quietest(draft, rng, choices.map(({ site }) => site.position));
+  const { site, location } = required(choices.find((one) => one.site.position === position), 'No building for a radar');
+  draft.sites[site.id] = site;
+  standAlone(draft, rng, position, location);
 }
 
 /** Put the player somewhere, and whoever is in the way somewhere else. */
