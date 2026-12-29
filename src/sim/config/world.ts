@@ -198,13 +198,8 @@ export const sites = {
   foodItems: { min: 1, max: 3 },
   /** Placeholder: radars on the whole island, on top of what lots and caches hold. */
   radars: 4,
-<<<<<<< HEAD
-  /** Placeholder: tiles from which a large place can be seen. */
-  largeSeenFrom: 8,
-=======
   /** Placeholder: bandages in all lots together, on top of what else they hold. */
   bandages: 5,
-  /** Placeholder: tiles from which a large place can be seen. Less than `spacing`, so that nobody sees one from the base. */
-  largeSeenFrom: 5,
->>>>>>> medicine
+  /** Placeholder: tiles from which a large place can be seen. */
+  largeSeenFrom: 8,
 } as const;
