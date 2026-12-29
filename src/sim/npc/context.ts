@@ -59,6 +59,8 @@ export interface Context {
   readonly foodWanted: number;
   readonly hoursFed: number;
   readonly isHurt: boolean;
+  /** Nobody but companions around, as far as they know. */
+  readonly isAmongFriends: boolean;
   readonly isTiredAtNight: boolean;
   readonly isWaiting: boolean;
   readonly isOnWatch: boolean;
@@ -182,5 +184,5 @@ function needsOf({ me, time, nearby, companions }: View, mind: Mind, temper: Tem
   const sleepyAfter = temper.sleepyAfterHours - (isRecovering ? CONFIG.npc.hurtSleepsEarlierHours : 0);
   const isTiredAtNight = clockAt(time).isNight && awakeHours(me) >= sleepyAfter;
   const hoursFed = (me.nourishedUntil - time) / hoursToTicks(1);
-  return { revenge, isRecoveringFirst, food, foodWanted, hoursFed, isHurt, isTiredAtNight };
+  return { revenge, isRecoveringFirst, food, foodWanted, hoursFed, isHurt, isAmongFriends, isTiredAtNight };
 }

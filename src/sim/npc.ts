@@ -4,7 +4,7 @@ import { createContext, type Decision } from './npc/context.ts';
 import { goWarn, keepWaiting, passTime, pursueGoal, scatter } from './npc/errands.ts';
 import { avoidOthers } from './npc/hiding.ts';
 import { takeRevenge } from './npc/hunting.ts';
-import { eat, leaveInTime, recover, sleep } from './npc/needs.ts';
+import { eat, leaveInTime, recover, sleep, treatWounds } from './npc/needs.ts';
 import { findFood } from './npc/searching.ts';
 import { walk } from './npc/travel.ts';
 import type { View } from './npc/view.ts';
@@ -27,6 +27,7 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
     // Needs that will not wait.
     eat(ctx) ??
     leaveInTime(ctx) ??
+    treatWounds(ctx) ??
     sneakUp(ctx) ??
     sleep(ctx) ??
     // The others.

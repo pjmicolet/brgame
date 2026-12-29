@@ -94,6 +94,25 @@ export const locations = {
 export const hospital = {
   /** Placeholder: chance that there is a back door. */
   backDoorPercent: 50,
+  /** How likely each state is, relative to the others. */
+  loot: [
+    { type: 'full', weight: 1 },
+    { type: 'partly-emptied', weight: 1 },
+    { type: 'stripped', weight: 1 },
+  ],
+  /** Placeholder: medicine in each state, inclusive. */
+  stock: {
+    full: { bandages: { min: 5, max: 7 }, 'medicine-kit': { min: 2, max: 3 } },
+    'partly-emptied': { bandages: { min: 1, max: 3 }, 'medicine-kit': { min: 0, max: 1 } },
+    stripped: { bandages: { min: 0, max: 0 }, 'medicine-kit': { min: 0, max: 0 } },
+  },
+  /** Placeholder: of the things without medicine, how many somebody went through before the run. */
+  searchedPercent: { full: 0, 'partly-emptied': 50, stripped: 100 },
+  /** Placeholder: how likely medicine is in one thing of each room, relative to the others. None in rooms left out. */
+  medicineWeights: {
+    bandages: { pharmacy: 3, ward: 4, 'operating-theatre': 2, 'entrance-hall': 1, 'waiting-room': 1, 'x-ray-room': 1, mortuary: 1 },
+    'medicine-kit': { pharmacy: 8, 'operating-theatre': 2, ward: 1 },
+  },
   /** Placeholder: companions this much slower than whoever leads them, as extra time, still keep up. */
   keepPacePercent: 25,
   /**
@@ -179,6 +198,8 @@ export const sites = {
   foodItems: { min: 1, max: 3 },
   /** Placeholder: radars on the whole island, on top of what lots and caches hold. */
   radars: 4,
+  /** Placeholder: bandages in all lots together, on top of what else they hold. */
+  bandages: 5,
   /** Placeholder: tiles from which a large place can be seen. Less than `spacing`, so that nobody sees one from the base. */
   largeSeenFrom: 5,
 } as const;

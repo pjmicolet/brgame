@@ -1,6 +1,7 @@
 import { hoursToTicks } from './clock.ts';
 import { createCast } from './cast.ts';
 import { CONFIG } from './config.ts';
+import { earlierTraces } from './hospital-loot.ts';
 import { generateIsland } from './island.ts';
 import { createItem, drawWeighted } from './items.ts';
 import { createCharacter, type Character } from './character.ts';
@@ -86,7 +87,7 @@ export function setUpGame(seed: number, options: GameOptions = {}): GameState {
   const { map, sites, start } = generateIsland(seed);
   const rng = createRng(seed, RNG_STREAM.play);
   const announced = drawZones(rng, map, [], 2, permanentZones(sites), sparedZones(sites, 2));
-  return {
+  const state: GameState = {
     seed,
     rng,
     time: 0,
@@ -118,6 +119,7 @@ export function setUpGame(seed: number, options: GameOptions = {}): GameState {
     outlivesPlayer: false,
     outcome: null,
   };
+  return { ...state, traces: earlierTraces(state) };
 }
 
 /** Give everyone a bag and a random place in the order of departure. The first leaves at once. */

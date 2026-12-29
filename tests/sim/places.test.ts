@@ -381,7 +381,7 @@ describe('open ground', () => {
     expect(spotRange).toBeGreaterThanOrEqual(1);
     expect(sweep(reach, state)).toMatchObject({ clean: true });
 
-    const since = Object.values(state.traces)[0]?.since as number;
+    const since = state.traces[playerOf(state).location?.place as string]?.since as number;
     const openedAt = (time: number) =>
       sceneOf({ ...state, time }).things.some(({ isOpened }) => isOpened);
     expect(openedAt(since + recoveryHours * HOUR - 1)).toBe(true);

@@ -1,11 +1,13 @@
-import { assert } from './assert.ts';
+import { assert, required } from './assert.ts';
 import { Building, spotKey } from './building.ts';
 import { CONFIG } from './config.ts';
 import { HOSPITAL, HOSPITAL_FURNITURE, type HospitalFurniture } from './hospital-plan.ts';
 import type { Layout, Room, Thing } from './places.ts';
+import { THINGS } from './furniture.ts';
+import { drawWeighted, isMedicine } from './items.ts';
 import { nextInt, type Rng } from './rng.ts';
 import { spotsOn, takeSpots } from './spots.ts';
-import type { GridSpot, HospitalRoomKind } from './types.ts';
+import type { GridSpot, HospitalRoomKind, Item } from './types.ts';
 
 /** The hospital as a place with rooms and things, worked out from its plan. */
 
@@ -71,4 +73,17 @@ function thingsIn(building: Building, room: number): Thing[] {
   });
   const spots = takeSpots(searchable.map(({ kind }) => kind), spotsOn('wall'), spotsOn('floor'));
   return searchable.map(({ kind, at }, i) => ({ kind, room, spot: spots[i] as Thing['spot'], at }));
+}
+
+/** Ids of the things that these items are in. Each has one of its own, as far as there are enough. */
+export function drawMedicineSpots(rng: Rng, items: readonly Item[], things: readonly Thing[]): number[] {
+  const free = things.flatMap(({ kind }, id) => (THINGS[kind].suits.includes('medicine') ? [id] : []));
+  return items.map(({ type }) => {
+    assert(isMedicine(type), `The hospital has no place for ${type}`);
+    const weights: Partial<Record<HospitalRoomKind, number>> = CONFIG.hospital.medicineWeights[type];
+    const weightOf = (id: number) => weights[required(HOSPITAL_ROOMS[things[id]?.room ?? -1], `Thing ${id} is in no room`)] ?? 0;
+    const chosen = drawWeighted(rng, free.map((id) => ({ type: id, weight: weightOf(id) })));
+    if (free.length > 1) free.splice(free.indexOf(chosen), 1);
+    return chosen;
+  });
 }

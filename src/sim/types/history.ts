@@ -11,7 +11,7 @@ export type Reason =
   | { type: 'goal'; goal: GoalKind; target: ContestantId | null }
   | { type: 'feeling'; feeling: keyof Feeling; isHigh: boolean; toward: ContestantId }
   | { type: 'memory'; memory: MemoryKind; of: ContestantId | null; time: Ticks }
-  | { type: 'need'; need: 'hungry' | 'no-food' | 'last-food' | 'plenty-of-food' }
+  | { type: 'need'; need: 'hungry' | 'no-food' | 'last-food' | 'plenty-of-food' | 'healing' }
   | { type: 'outlook'; outlook: Outlook }
   | { type: 'situation'; situation: Situation; about: ContestantId | null };
 
@@ -137,7 +137,7 @@ export interface HistoryEntry {
   outlook?: Outlook;
   /** For `brought-word`, `took-well` and `took-badly`. */
   news?: GoalNews | 'given-up';
-  /** For `found-weapon`, and `killed` unless it was with bare hands. */
+  /** For `used-medicine`, `found-weapon`, and `killed` unless it was with bare hands. */
   item?: ItemType;
 }
 
@@ -162,6 +162,8 @@ export type DecisionKind =
   /** Would not give food to `with`, who had none. */
   | 'refused-food'
   | 'changed-goal'
+  /** Began to see to their wounds. */
+  | 'used-medicine'
   /** Noticed `with` and got out of their way. */
   | 'hid'
   /** Took the food of `with`, a sleeping stranger. `robbed` follows when they wake up. */

@@ -137,6 +137,7 @@ export function doingOf({ activity }: Contestant): Exclude<EncounterView['doing'
     case 'leave':
       return 'searching';
     case 'rest':
+    case 'use-medicine':
     case 'scan':
     case 'hide':
       return 'resting';

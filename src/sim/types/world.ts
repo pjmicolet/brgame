@@ -22,7 +22,9 @@ export interface IslandMap {
   rows: readonly string[];
 }
 
-export type ItemKind = 'food' | 'weapon' | 'tool';
+export type ItemKind = 'food' | 'weapon' | 'tool' | 'medicine';
+
+export type MedicineType = 'bandages' | 'medicine-kit';
 
 export type ItemType =
   | 'bread'
@@ -42,7 +44,8 @@ export type ItemType =
   | 'torch'
   | 'rope'
   | 'whistle'
-  | 'radar';
+  | 'radar'
+  | MedicineType;
 
 /** All food is worth the same. Weapons matter in a fight. Of the tools, only the radar has an effect yet. */
 export interface Item {
@@ -65,7 +68,11 @@ export interface Site {
   position: Position;
   /** What was there at the start. `GameState.traces` says what has been taken since. */
   items: readonly Item[];
+  /** Only for the hospital: how much medicine others had left by the start of the run. */
+  loot?: LootState;
 }
+
+export type LootState = 'full' | 'partly-emptied' | 'stripped';
 
 /** Identifies a place that can be entered: a site, or an ordinary tile. */
 export type PlaceId = string;

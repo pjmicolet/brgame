@@ -313,6 +313,21 @@ export const checks: Partial<Record<ScenarioId, (state: GameState) => void>> = {
   ),
   'hospital-outside': expectAtHospital(null),
   ...Object.fromEntries(HOSPITAL_ROOMS.map((kind) => [`hospital-${kind}`, expectAtHospital(kind)])),
+  medicine: (state) => {
+    expectOutdoorsAlone(state);
+    const { items, health, maxHealth } = playerOf(state);
+    expect(items.map(({ type }) => type)).toEqual(expect.arrayContaining(['bandages', 'medicine-kit']));
+    expect(maxHealth - health).toBeGreaterThan(CONFIG.medicine['medicine-kit'].healing);
+  },
+  ...Object.fromEntries(
+    ([['full', 'full'], ['partly', 'partly-emptied'], ['stripped', 'stripped']] as const).map(([name, signs]) => [
+      `hospital-${name}`,
+      (state: GameState) => {
+        expectAtHospital('entrance-hall')(state);
+        expect(walkView(state)?.signs).toBe(signs);
+      },
+    ]),
+  ),
   radar: (state) => {
     const { discovered, location } = playerOf(state);
     expect(discovered).toEqual([]);

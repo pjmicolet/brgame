@@ -1,6 +1,6 @@
 import { CONFIG } from './config.ts';
 import { nextInt, type Rng } from './rng.ts';
-import type { ContestantId, Item, ItemKind, ItemType } from './types.ts';
+import type { ContestantId, Item, ItemKind, ItemType, MedicineType } from './types.ts';
 
 const KINDS: Readonly<Record<ItemType, ItemKind>> = {
   bread: 'food',
@@ -21,7 +21,13 @@ const KINDS: Readonly<Record<ItemType, ItemKind>> = {
   rope: 'tool',
   whistle: 'tool',
   radar: 'tool',
+  bandages: 'medicine',
+  'medicine-kit': 'medicine',
 };
+
+/** The value may come from anywhere. */
+export const isMedicine = (type: unknown): type is MedicineType =>
+  typeof type === 'string' && Object.hasOwn(CONFIG.medicine, type);
 
 /** `owner` is whose starting bag it came from. Things found on the island have none. */
 export function createItem(type: ItemType, owner: ContestantId | null = null): Item {

@@ -27,6 +27,12 @@ export const rest = {
   healing: 5,
 } as const;
 
+/** To tune: health regained, and how long it takes someone at full speed. */
+export const medicine = {
+  bandages: { healing: 15, minutes: 10 },
+  'medicine-kit': { healing: 40, minutes: 30 },
+} as const;
+
 export const sleep = {
   /** Placeholder: hours of being awake that one hour of sleep makes up for. */
   recoveryPerHour: 2,

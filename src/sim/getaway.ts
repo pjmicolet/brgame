@@ -247,6 +247,7 @@ export function matesWith(state: GameState, id: ContestantId): Contestant[] {
       isAlive(mate) &&
       !isAsleep(mate) &&
       mate.activity?.action.type !== 'eat' &&
+      mate.activity?.action.type !== 'use-medicine' &&
       distance(mate.position, position) === 0 &&
       mate.location?.place === location?.place &&
       mate.location?.room === location?.room &&

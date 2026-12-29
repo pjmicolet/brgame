@@ -56,9 +56,9 @@ const placeOn = ({ map, sites }: Island, seed: number): Place =>
 const PLACES = ISLANDS.map(placeOn);
 const numberOf = (kind: HospitalRoomKind) => HOSPITAL_ROOMS.indexOf(kind);
 
-/** They came later as well. */
-const withoutRadars = (sites: readonly Site[]): Site[] =>
-  sites.map((site) => ({ ...site, items: site.items.filter(({ type }) => type !== 'radar') }));
+/** Radars and bandages came later as well. */
+const withoutLaterItems = (sites: readonly Site[]): Site[] =>
+  sites.map((site) => ({ ...site, items: site.items.filter(({ type }) => type !== 'radar' && type !== 'bandages') }));
 
 describe('the rest of the island', () => {
   it('is what it was before there was a hospital', () => {
@@ -68,7 +68,7 @@ describe('the rest of the island', () => {
       'fb1684ffffc1ae92', 'cb12e6cd9ba35e73', '234d51c813bdec16', 'd6018b10d11bdd3c', '5fdb1be1ce3164d7',
     ];
     const describeIsland = ({ map, start, sites }: Island, seed: number) => {
-      const others = withoutRadars(sites).filter(({ kind }) => kind !== 'hospital');
+      const others = withoutLaterItems(sites).filter(({ kind }) => kind !== 'hospital');
       const state = { ...game, seed, map, sites: others, time: 0 };
       const places = others
         .filter(({ kind }) => kind !== 'base')
@@ -103,7 +103,7 @@ describe('the rest of the island', () => {
     for (const [text, before] of Object.entries(BEFORE)) {
       const seed = Number(text);
       const start = setUpGame(seed);
-      const sites = withoutRadars(start.sites).filter(({ kind }) => kind !== 'hospital');
+      const sites = withoutLaterItems(start.sites).filter(({ kind }) => kind !== 'hospital');
       const rng = createRng(seed, RNG_STREAM.play);
       const zones = { active: [], announced: drawZones(rng, start.map, [], 2, permanentZones(sites)) };
       const spectator = createRng(seed, RNG_STREAM.spectator);
@@ -113,7 +113,7 @@ describe('the rest of the island', () => {
         const [past = NO_PAST] = createPasts(spectator, [one], [character]);
         return { ...one, mind: createMind(character, past, one.departsAt) };
       });
-      const { state } = playNpcs({ ...start, rng, sites, zones, contestants, outlivesPlayer: true });
+      const { state } = playNpcs({ ...start, rng, sites, zones, contestants, traces: {}, outlivesPlayer: true });
       // What there was to keep track of then.
       const { inquiries, warnings, accusations, rumours, seenDead, killings, ...rest } = state;
       expect([inquiries, warnings, accusations, rumours, seenDead, killings]).toEqual([[], [], [], [], [], []]);
@@ -133,7 +133,7 @@ describe('where the hospital is', () => {
       const label = `seed ${seed}`;
       expect(sites.filter(({ kind }) => kind === 'hospital'), label).toHaveLength(1);
       const hospital = hospitalOf({ sites });
-      expect(hospital, label).toMatchObject({ id: sites.length - 1, items: [] });
+      expect(hospital.id, label).toBe(sites.length - 1);
       expect(isWalkable(terrainAt(map, hospital.position)), label).toBe(true);
       expect(areaOf(hospital.position), label).not.toBe(areaOf(start));
       expect(explore(map, start, [], 128 * 128).includes(hospital.position), label).toBe(true);
@@ -223,14 +223,13 @@ describe('the layout of the hospital', () => {
     expect(new Set(PLACES.map(({ things }) => JSON.stringify(things))).size).toBe(1);
   });
 
-  it('has a spot of its own for each thing to search, and holds nothing for now', () => {
+  it('has a spot of its own for each thing to search', () => {
     const [place] = PLACES as [Place];
     HOSPITAL_ROOMS.forEach((kind, room) => {
       const things = place.things.filter((thing) => thing.room === room);
       expect(things.length > 0, kind).toBe(kind !== 'back-corridor' && kind !== 'basement-corridor');
       expect(new Set(things.map(({ spot }) => Object.values(spot).join())).size, kind).toBe(things.length);
     });
-    for (const [seed, one] of PLACES.entries()) expect(hoardsIn({ ...game, seed }, one)).toEqual([]);
   });
 });
 
@@ -396,10 +395,11 @@ describe('NPCs in the hospital', () => {
   it('do not go there of their own accord yet', { timeout: 60_000 }, () => {
     for (const seed of range(3)) {
       const end = simulateGame(200 + seed);
+      const start = setUpGame(200 + seed);
       const place = placeOfSite(hospitalOf(end));
       expect(end.outcome).not.toBeNull();
       expect(end.contestants.filter(({ mind }) => mind?.entered.includes(place))).toEqual([]);
-      expect(end.traces[place]).toBeUndefined();
+      expect(end.traces[place]).toEqual(start.traces[place]);
     }
   });
 });

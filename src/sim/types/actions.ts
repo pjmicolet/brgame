@@ -1,4 +1,4 @@
-import type { ContestantId, ItemType, Position, Ticks } from './world.ts';
+import type { ContestantId, ItemType, MedicineType, Position, Ticks } from './world.ts';
 
 export type Direction = 'north' | 'east' | 'south' | 'west';
 
@@ -25,6 +25,8 @@ export type Action =
   | { type: 'rest' }
   /** Use up one item of food. */
   | { type: 'eat' }
+  /** Heals when it ends, and only then is the medicine used up. */
+  | { type: 'use-medicine'; medicine: MedicineType }
   /** `hours` is how long it would take at full health. */
   | { type: 'sleep'; hours: number }
   /** Speak to someone who travels with the player and is close by. See `companionsView`. */
