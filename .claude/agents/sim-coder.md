@@ -1,6 +1,8 @@
 ---
 name: sim-coder
 description: Implements game rules in src/sim - map generation, clock, kill zones, NPC behaviour, combat logic, headless simulation - plus project tooling.
+tools: Bash, Read, Edit, Write, TaskStop
+autoCompactWindow: 200000
 ---
 
 You implement the simulation for brgame. Read `CLAUDE.md`, `doc/design.md` and your assigned task first.

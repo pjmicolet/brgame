@@ -1,32 +1,33 @@
 # Using fewer tokens
 
-The user hit the 5-hour limit on 29 December 2026 and wants a session about this alone: use fewer tokens, and see whether better
-tooling helps. No game work in that session.
+The user hit the 5-hour limit on 29 December 2026 and asked for sessions about this alone.
 
-## Measured on 29 December
+## Measured, 27 to 29 December (7 sessions, 23 agents)
 
-`python3 .scratch/usage.py [hours]` lists every session and agent (local file, not in git).
+Local scripts, not in git: `.scratch/usage.py [hours]` (per session and agent), `.scratch/contexts.py [hours]` (what fills the contexts),
+`.scratch/deep.py` (lost caches, repeated reads), `.scratch/cap.py` (effect of compacting earlier).
+Cost is weighted: re-sent 0.1, new 1.25 (agents) or 2 (main session), written 5. How the 5-hour limit weighs them is not known.
 
-- The session and its eight agents re-sent about 77 million tokens of context, against 5 million new and 1 million written.
-- One `sim-coder`, kept for V2, V3 and V3b with follow-ups, was about a third of it: 119 steps, 24 million re-sent.
-- Most contexts grew to about 350,000 tokens. The main session was just under a fifth of what was re-sent.
-- Everything ran on Opus, except `tuner` (Haiku), which was not used.
-- The full test suite takes 130 to 180 s on 8 cores. That costs time rather than tokens, as long as its output is kept short.
+- Agents are 81% of the cost, the main session 19%. All of it was on Opus at medium effort.
+- Shares, roughly: reading code, docs and diffs 18%, writing code and commands 16%, output not visible in the files (probably mostly thinking) 15%,
+  contexts cached again after a pause 7%, simulation output 2%, skill and connector lists 2%, test output 1%.
+- Steps above 200,000 tokens: half of all steps, 70% of what is re-sent. Compaction only started at about 360,000.
+- Three agents caused 45% of what agents re-sent.
+- `src/sim/types.ts` is about 20,000 tokens and appears in 63 read commands, more than any other file. Then `src/sim/index.ts` (57),
+  `config.ts` (49), `mapScene.ts` (43), `encounterMenu.ts` (39).
 
-## Done
+## Changed on 29 December, effect not measured yet
 
-- Rules under "Keep usage low" in `CLAUDE.md`: one task per agent, precise briefs, short reports, fewer follow-up rounds.
+1. Contexts are compacted at 200,000 tokens: `.claude/settings.json` and both coder agents. Estimated saving 14%.
+2. No resuming of large contexts after a pause (rules in `CLAUDE.md`). Up to 7%.
+3. `sim-coder` and `ui-coder` have only the tools they use. About 2%.
+4. `ui-coder` runs on Sonnet, as a trial for one task. Compare cost, rounds of fixes and quality, then keep it or go back to Opus.
 
-## To look into, not decided
+## Next: a review of the code, for cheaper reading
 
-1. **What fills the contexts?** Not measured yet: whole files read, diffs, test output, screenshots or long reports. Do this first, from the
-   session files, because the rest depends on it.
-2. **Cheaper models.** Suggested: `ui-coder` on Sonnet for one task, compare, then decide. The user has not answered yet.
-3. **Large files.** `src/sim/types.ts` (over 1,500 lines), `config.ts` and `encounters.ts` are read for almost every task. Would splitting them, or a
-   short map of the code, save reading?
-4. **Docs every agent reads.** `design.md` is 30 KB. Agents could read only the section they need, or it could be split by subject.
-5. **Tools.** A quiet test command that prints only failures; one that runs only the tests that a change affects; one script for
-   screenshots in the browser, since each `ui-coder` wrote its own; a language server for finding code without reading files.
-6. **When to clear.** A fixed size at which the Game Designer hands over to a new session.
+Agreed as the next round, not started. Up to 9% if it halves reading. Ideas: split `types.ts` by subject, a one-page map of the code, and a rule
+to search first and read only the parts needed.
 
-Measure again after a normal task, to see whether a change really helped.
+Not worth it for now: a quiet test command, a shared screenshot script, splitting `design.md`.
+
+After the next normal task, measure again.
