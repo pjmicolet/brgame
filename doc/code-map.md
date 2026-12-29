@@ -13,6 +13,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `config/`: `world`, `body`, `people`, `encounters`, `violence`, `revenge`, `npc`, `tools`. `config.ts` says which has each section of `CONFIG`.
 - `rng.ts`: the seeded generator and its streams. `judge.ts`: adding up points and reasons in decisions of NPCs.
 - `clock.ts`: hours, days and ticks. `fingerprint.ts`: a short code for equal data.
+- `assert.ts`: `assert` for what must never happen, and `required` for a value that can never be missing.
 
 **Running a game**
 - `actions.ts`: which actions are allowed, what they cost and what they do when they end. For a new or changed action.

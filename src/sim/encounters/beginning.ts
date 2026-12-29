@@ -4,14 +4,13 @@ import { foodOf, isAsleep, npcOf, type Npc } from '../factors.ts';
 import { accusationOf, calledBy, detailsOf } from '../facts.ts';
 import { record } from '../groups.ts';
 import { deed } from '../melee.ts';
+import { personIn } from '../player-goals.ts';
 import { accuse } from '../revenge.ts';
 import { fighterIn, matesOf, sideOf } from '../sides.ts';
 import { impress, keepAway, weighJoining } from '../social.ts';
-import type { Contestant, ContestantId, DraftState, EncounterStart, Fight, GameEvent, GameState } from '../types.ts';
+import type { ContestantId, DraftState, EncounterStart, Fight, GameEvent, GameState } from '../types.ts';
 import { giveWarning, noteLooks, wantsToWarn } from '../warnings.ts';
-import { change, encounterIn, playerIn, tell } from './basics.ts';
-
-/** How an encounter or a fight begins, and what the other person says to start with. */
+import { change, encounterIn, npcIn, playerIn, tell } from './basics.ts';
 
 interface Greeting {
   text?: string;
@@ -19,13 +18,12 @@ interface Greeting {
   warning?: number;
 }
 
-/** Put someone in front of the player, who has to stop what they are doing. */
 export function begin(draft: DraftState, otherId: ContestantId, how: EncounterStart, isUnseen = false): GameEvent[] {
   const events = interruptPlayer(draft);
   const cameToTalk = how === 'they-approached';
   draft.encounter = { other: otherId, stage: 'spotted', isWatched: false, cameToTalk, asked: [], fight: null };
   if (how !== 'you-noticed') face(draft);
-  const asksForFood = cameToTalk && isBegging(npcOf(draft, otherId) as Npc, draft);
+  const asksForFood = cameToTalk && isBegging(npcIn(draft, otherId), draft);
   const isQuiet = how === 'you-noticed' || how === 'they-attacked' || how === 'you-caught-up';
   const greeting = isQuiet ? {} : greet(draft, otherId);
   return [...events, tell(draft, otherId, { type: 'encounter', how, asksForFood, ...greeting, ...(isUnseen && { isUnseen }) })];
@@ -39,7 +37,6 @@ function interruptPlayer(draft: DraftState): GameEvent[] {
   return [{ type: 'interrupted', contestantId: player.id, action: player.activity.action.type, ...gain }];
 }
 
-/** From here on both of them know of each other, and the other one has stopped as well. */
 export function face(draft: DraftState): void {
   const { other } = encounterIn(draft);
   const { playerId } = draft;
@@ -52,17 +49,16 @@ export function face(draft: DraftState): void {
   change(draft, { stage: 'face-off' });
 }
 
-/** Someone takes in who the player is, and leaves off what they were doing. */
 export function stopForPlayer(draft: DraftState, id: ContestantId): void {
   impress(draft, id, draft.playerId);
-  draft.contestants[id] = interrupt(draft.contestants[id] as Contestant, draft.time).contestant;
+  draft.contestants[id] = interrupt(personIn(draft, id), draft.time).contestant;
 }
 
 const isBegging = (me: Npc, { time }: GameState): boolean => foodOf(me) === 0 && isStarving(me, time);
 
-/** Someone has noticed the player, who has no idea. They may come over, or keep to themselves. */
+/** Someone has noticed the player, who has no idea. */
 export function considerPlayer(draft: DraftState, id: ContestantId): GameEvent[] {
-  const me = npcOf(draft, id) as Npc;
+  const me = npcIn(draft, id);
   const player = playerIn(draft);
   if (isAsleep(player)) return [];
   const needsFood = isBegging(me, draft);
@@ -75,14 +71,13 @@ export function considerPlayer(draft: DraftState, id: ContestantId): GameEvent[]
   return begin(draft, id, 'they-approached');
 }
 
-/** What someone says who does not attack: an accusation, or else a warning. Those who are still too weak for revenge do not accuse. */
+/** Those who are still too weak for revenge do not accuse. */
 export function greet(draft: DraftState, id: ContestantId): Greeting {
   const isReady = npcOf(draft, id)?.mind.revenge?.stage !== 'recovering';
   const words = isReady ? speakUp(draft, id) : {};
   return words.text === undefined ? callOut(draft, id) : words;
 }
 
-/** Someone who is after the player says so to their face, if they have not only just done so. */
 export function speakUp(draft: DraftState, id: ContestantId): Greeting {
   if (!accuse(draft, id)) return {};
   const said = detailsOf(draft, id);
@@ -93,7 +88,6 @@ export function speakUp(draft: DraftState, id: ContestantId): Greeting {
   return text === null ? {} : { text };
 }
 
-/** Someone warns the player as they meet, without being asked. The player can talk to them after that, or go. */
 function callOut(draft: DraftState, id: ContestantId): Greeting {
   const wish = wantsToWarn(draft, id);
   if (!wish) return {};
@@ -103,7 +97,6 @@ function callOut(draft: DraftState, id: ContestantId): Greeting {
   return { warning, text: calledBy(draft, id, warning) };
 }
 
-/** What there is to tell at the start of a fight. */
 export function opening(draft: DraftState, otherId: ContestantId, fight: Fight, words: Greeting = {}): GameEvent[] {
   const { playerId } = draft;
   const { between, isSurprise } = fight;

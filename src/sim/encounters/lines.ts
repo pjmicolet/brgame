@@ -1,29 +1,27 @@
-import { askToJoin, effectOf, insist, lineFor, moveFeelings, nodeOf, treeOf, weighEnough, weighLettingGo } from '../conversation.ts';
+import { required } from '../assert.ts';
+import { addFeelings, askToJoin, effectOf, insist, lineFor, moveFeelings, nodeOf, treeOf, weighEnough, weighLettingGo } from '../conversation.ts';
 import { INTRODUCTIONS, PRESENTATIONS } from '../dialogue/remarks.ts';
-import type { Join, Line, Says } from '../dialogue/types.ts';
-import { npcOf, type Npc } from '../factors.ts';
-import { bestFit, factsOf, fill, insistenceWith, knowledgeOf, preyOf, word, type Whereabouts } from '../facts.ts';
+import type { Join, Line } from '../dialogue/types.ts';
+import { bestFit, factsOf, fill, insistenceWith, knowledgeOf, preyOf, word } from '../facts.ts';
 import { actOnGoal, pointTo } from '../goals.ts';
 import { partyOf, record } from '../groups.ts';
 import { undergo } from '../lives.ts';
+import { personIn } from '../player-goals.ts';
 import { answerHunter, askPlayer, wantsToAsk } from '../revenge.ts';
-import type { Contestant, ContestantId, DraftState, Feeling, GameEvent, GameState, Reason, Talk, TalkOutcome } from '../types.ts';
+import type { ContestantId, DraftState, Feeling, GameEvent, GameState, Reason, Talk, TalkOutcome } from '../types.ts';
 import { admit, giveWarning, warningFrom } from '../warnings.ts';
 import { ask, askMissing } from './answers.ts';
-import { change, conversationIn, encounterIn, tell } from './basics.ts';
+import { change, conversationIn, encounterIn, npcIn, tell } from './basics.ts';
 import { giveFood, giveWeapon } from './sharing.ts';
 import { finishTalk } from './talk.ts';
 
-/** What the player says in a conversation, what that does, and where it leads. The texts are in `dialogue/`. */
-
-/** The player says one of the lines on offer, and the other person answers. */
 export function say(draft: DraftState, lineId: string): GameEvent[] {
   const { other, talk: before } = conversationIn(draft);
-  const line = lineFor(draft, lineId) as Line;
+  const line = required(lineFor(draft, lineId), `The player cannot say '${lineId}' to ${other}`);
   const text = fill(line.text, draft, other, before);
   const by = effectOf(draft, other, line, before);
   moveFeelings(draft, other, by);
-  change(draft, { talk: { ...before, said: [...before.said, line.id], moved: sumOf(before.moved, by) } });
+  change(draft, { talk: { ...before, said: [...before.said, line.id], moved: addFeelings(before.moved, by) } });
   const happened = doAsSaid(draft, line);
 
   const { ending, ...reaction } = react(draft, line, by);
@@ -38,15 +36,8 @@ export function say(draft: DraftState, lineId: string): GameEvent[] {
   return [tell(draft, other, { type: 'said', line: line.id, text, reply }), ...happened, ...after];
 }
 
-const sumOf = (a: Feeling, b: Feeling): Feeling => ({
-  affection: a.affection + b.affection,
-  trust: a.trust + b.trust,
-  fear: a.fear + b.fear,
-});
-
 // What a line does
 
-/** What the player does by saying a line, apart from how it makes the other person feel. */
 function doAsSaid(draft: DraftState, { id: lineId, does }: Line): GameEvent[] {
   const { other, talk } = conversationIn(draft);
   switch (does) {
@@ -57,7 +48,7 @@ function doAsSaid(draft: DraftState, { id: lineId, does }: Line): GameEvent[] {
     case 'ask-seen':
       return [ask(draft, does)];
     case 'ask-missing':
-      return [tell(draft, other, askMissing(draft, npcOf(draft, other) as Npc))];
+      return [tell(draft, other, askMissing(draft, npcIn(draft, other)))];
     case 'give-food':
       return [giveFood(draft, other)];
     case 'give-weapon':
@@ -85,16 +76,14 @@ function doAsSaid(draft: DraftState, { id: lineId, does }: Line): GameEvent[] {
   }
 }
 
-/** The player has told someone who is after another where that person is or was. */
 function tellPrey(draft: DraftState, id: ContestantId): void {
-  const prey = preyOf(npcOf(draft, id) as Npc, draft.playerId) as ContestantId;
-  const { how, position, time } = knowledgeOf(draft, prey) as Whereabouts;
+  const prey = required(preyOf(npcIn(draft, id), draft.playerId), `Contestant ${id} is after nobody else`);
+  const { how, position, time } = required(knowledgeOf(draft, prey), `The player knows nothing of ${prey}, whom ${id} is after`);
   if (how !== 'with-you') answerHunter(draft, id, { how, position, time, isDead: how === 'killed' });
 }
 
-/** The player has told them where the person they are seeking is or was. */
 function tellSighting(draft: DraftState, id: ContestantId, line: string): void {
-  const { target } = (npcOf(draft, id) as Npc).mind.goal;
+  const { target } = npcIn(draft, id).mind.goal;
   const known = target === null ? null : knowledgeOf(draft, target);
   // The same news a second time is no news.
   if (target === null || !known || draft.talks.some((one) => one.with === id && one.said.includes(line))) return;
@@ -102,9 +91,8 @@ function tellSighting(draft: DraftState, id: ContestantId, line: string): void {
   pointTo(draft, id, known.position);
 }
 
-/** The player has told them that the person they are seeking is dead. */
 function hearOfDeath(draft: DraftState, id: ContestantId): void {
-  const { target } = (npcOf(draft, id) as Npc).mind.goal;
+  const { target } = npcIn(draft, id).mind.goal;
   if (target !== null) undergo(draft, id, 'death', target);
 }
 
@@ -115,7 +103,6 @@ interface Reaction extends Pick<Talk, 'node' | 'obstacle' | 'insisted'>, Partial
   ending: TalkEnding | null;
 }
 
-/** What is left to do once they have answered. */
 interface TalkEnding {
   outcome: TalkOutcome;
   reasons?: readonly Reason[];
@@ -123,24 +110,25 @@ interface TalkEnding {
   join?: (() => void) | null;
 }
 
-/** Where a line leads, now that it has been said. */
 function react(draft: DraftState, { to }: Line, by: Feeling): Reaction {
   const { other, talk } = conversationIn(draft);
-  const me = npcOf(draft, other) as Npc;
+  const me = npcIn(draft, other);
   if (typeof to !== 'string') {
     if ('joins' in to) return askAlong(draft, to);
     const ending = weighLettingGo(draft, me, talk);
     return { node: to[ending.outcome], obstacle: null, ending };
   }
   const enough = weighEnough(draft, me, talk, by);
-  if (enough) return { node: treeOf(talk)[enough.outcome] as string, obstacle: null, ending: enough };
+  if (enough) return { node: nodeFor(talk, enough.outcome), obstacle: null, ending: enough };
   const detour = bringUp(draft, to);
   if (detour) return { ...detour, obstacle: null, ending: null };
   const next = nodeOf({ ...talk, node: to });
   return { node: to, obstacle: null, ending: 'end' in next ? { outcome: next.end } : null };
 }
 
-/** The player has asked them to come along, for the first time in a while or not. */
+const nodeFor = (talk: Talk, outcome: 'attacks' | 'leaves'): string =>
+  required(treeOf(talk)[outcome], `Nobody ${outcome} in the ${talk.tree} dialogue`);
+
 function askAlong(draft: DraftState, to: Join): Reaction {
   const { other, talk } = conversationIn(draft);
   if (!insistenceWith(draft, other).isInsisting) {
@@ -148,8 +136,8 @@ function askAlong(draft: DraftState, to: Join): Reaction {
     return { node: to[outcome], obstacle, ending: { outcome, join } };
   }
   const { outcome, obstacle, join, insisted, by, reasons } = insist(draft, other, talk);
-  const node = outcome === 'joins' || outcome === 'refuses' ? to[outcome] : (treeOf(talk)[outcome] as string);
-  return { node, obstacle, insisted, moved: sumOf(talk.moved, by), ending: { outcome, reasons, join } };
+  const node = outcome === 'joins' || outcome === 'refuses' ? to[outcome] : nodeFor(talk, outcome);
+  return { node, obstacle, insisted, moved: addFeelings(talk.moved, by), ending: { outcome, reasons, join } };
 }
 
 /** Something that they would rather talk about than what the player has just said, which leads to `to`. */
@@ -175,7 +163,7 @@ function bringToEnd(draft: DraftState, { outcome, reasons, join }: TalkEnding): 
   return [...names, ...finishTalk(draft, outcome, reasons)];
 }
 
-/** Make them one group. Those whose names the player did not know give them, the one who was asked first. */
+/** Those whose names the player did not know give them, the one who was asked first. */
 function comeAlong(draft: DraftState, id: ContestantId, join: () => void): GameEvent[] {
   const { playerId, acquaintances } = draft;
   join();
@@ -183,11 +171,10 @@ function comeAlong(draft: DraftState, id: ContestantId, join: () => void): GameE
   return partyOf(draft, playerId)
     .filter(isNew)
     .sort((a, b) => Number(b === id) - Number(a === id))
-    .map((one) => tell(draft, one, { type: 'told-name', name: (draft.contestants[one] as Contestant).name }));
+    .map((one) => tell(draft, one, { type: 'told-name', name: personIn(draft, one).name }));
 }
 
-/** How someone who joins the player gives their own name, or that of a companion. */
 function introduce(state: GameState, speaker: ContestantId, who: ContestantId): string {
-  const { text } = bestFit(speaker === who ? INTRODUCTIONS : PRESENTATIONS, factsOf(state, speaker, null)) as Says;
-  return fill(text, state, who, null);
+  const says = bestFit(speaker === who ? INTRODUCTIONS : PRESENTATIONS, factsOf(state, speaker, null));
+  return fill(required(says, `Contestant ${speaker} has no words to introduce ${who}`).text, state, who, null);
 }

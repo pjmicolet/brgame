@@ -1,25 +1,24 @@
+import { required } from '../assert.ts';
 import { hoursToTicks } from '../clock.ts';
 import { CONFIG } from '../config.ts';
 import { appearanceOf } from '../encounter-view.ts';
-import { npcOf, type Npc } from '../factors.ts';
+import type { Npc } from '../factors.ts';
 import { companionsInSight, record } from '../groups.ts';
 import { isVisibleTo } from '../knowledge.ts';
-import { goalToAskAbout } from '../player-goals.ts';
+import { goalToAskAbout, personIn } from '../player-goals.ts';
 import { weighAnswering } from '../talking.ts';
-import type { Contact, Contestant, ContestantId, DraftState, GameEvent, PlayerGoal, Question, Reason, Talk, Testimony } from '../types.ts';
+import type { Contact, ContestantId, DraftState, GameEvent, Question, Reason, Talk, Testimony } from '../types.ts';
 import { isAtBase } from '../violence.ts';
 import { giveWarning, warningFrom } from '../warnings.ts';
-import { change, encounterIn, playerIn, tell, type Told } from './basics.ts';
+import { change, encounterIn, npcIn, playerIn, tell, type Told } from './basics.ts';
 import { shareFood } from './sharing.ts';
-
-/** What people answer when the player asks for their name, for food, or what they have seen. */
 
 const RULES = CONFIG.encounters;
 
 export function ask(draft: DraftState, question: Question): GameEvent {
   const { other, asked } = encounterIn(draft);
   change(draft, { asked: [...asked, question] });
-  return tell(draft, other, answer(draft, npcOf(draft, other) as Npc, question));
+  return tell(draft, other, answer(draft, npcIn(draft, other), question));
 }
 
 function answer(draft: DraftState, me: Npc, question: Question): Told {
@@ -63,11 +62,10 @@ function tellOfAttacker(draft: DraftState, me: Npc): Testimony | null {
       (kind === 'attacked' || kind === 'attacked-companion' || kind === 'killed-companion') && who !== draft.playerId,
   );
   if (!violence) return null;
-  const who = draft.contestants[violence.who as ContestantId] as Contestant;
+  const who = personIn(draft, required(violence.who, `Contestant ${me.id} remembers '${violence.kind}' by nobody`));
   return { kind: 'attacker', ...appearanceOf(who), hasKilled: violence.kind === 'killed-companion', time: violence.time };
 }
 
-/** Only generous people do. The place is on the player's map from then on. */
 function showHiddenPlace(draft: DraftState, me: Npc): Testimony | null {
   if (me.mind.traits.generous < RULES.talk.placesFromGenerous) return null;
   const player = playerIn(draft);
@@ -90,12 +88,11 @@ function tellOfSearch(draft: DraftState, me: Npc): Testimony | null {
   return searched ? { kind: 'searched-building', site: searched.id, position: searched.position } : null;
 }
 
-/** Someone they saw, and where and when. */
 interface Seen extends Pick<Contact, 'position' | 'time'> {
   who: ContestantId;
 }
 
-/** The last time they noticed someone, away from the base: everyone saw everyone leave there. */
+/** Leaves out the base, since everyone saw everyone leave there. */
 function lastContact(draft: DraftState, me: Npc, fits: (contact: Contact) => boolean): Seen | null {
   const contact = draft.contacts.findLast(
     (one) => one.noticedBy.includes(me.id) && fits(one) && !isAtBase(draft, one.position),
@@ -108,16 +105,16 @@ const otherThan = (id: ContestantId, { between: [a, b] }: Contact): ContestantId
 /** They say what someone looks like, without knowing who it is. The game keeps who it was. */
 function describe(draft: DraftState, me: Npc, seen: Seen): Testimony {
   draft.heard = [...draft.heard, { ...seen, from: me.id }];
-  return { kind: 'person', ...appearanceOf(draft.contestants[seen.who] as Contestant), position: seen.position, time: seen.time };
+  return { kind: 'person', ...appearanceOf(personIn(draft, seen.who)), position: seen.position, time: seen.time };
 }
 
 /** Whether they have seen anyone who fits the description that the player was given. */
 export function askMissing(draft: DraftState, me: Npc): Told {
   const verdict = weighAnswering(me, playerIn(draft), 'seen', draft.time);
   if (!verdict.isYes) return keepQuiet(draft, me, 'ask-seen', verdict.reasons);
-  const { told, ruledOut } = goalToAskAbout(draft, me.id) as PlayerGoal;
+  const { told, ruledOut } = required(goalToAskAbout(draft, me.id), `There is nobody to ask contestant ${me.id} about`);
   const fits = (id: ContestantId): boolean => {
-    const { sex, apparentAge } = appearanceOf(draft.contestants[id] as Contestant);
+    const { sex, apparentAge } = appearanceOf(personIn(draft, id));
     return id !== draft.playerId && !ruledOut.includes(id) && sex === told.sex && apparentAge === told.apparentAge;
   };
   const companion = companionsInSight(draft, me.id).find(({ id }) => fits(id));

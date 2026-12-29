@@ -1,3 +1,4 @@
+import { required } from './assert.ts';
 import { clockAt, startOfDay } from './clock.ts';
 import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
@@ -21,7 +22,8 @@ import type {
 
 export const isOpen = ({ ending }: PlayerGoal): boolean => ending === null;
 
-export const personIn = ({ contestants }: GameState, id: ContestantId): Contestant => contestants[id] as Contestant;
+export const personIn = ({ contestants }: GameState, id: ContestantId): Contestant =>
+  required(contestants[id], `There is no contestant ${id}`);
 
 export const isNamed = ({ acquaintances }: GameState, id: ContestantId): boolean =>
   acquaintances.some((one) => one.id === id && one.isNamed);

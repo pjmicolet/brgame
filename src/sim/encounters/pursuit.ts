@@ -1,3 +1,4 @@
+import { required } from '../assert.ts';
 import { isAlive } from '../condition.ts';
 import { roomAhead } from '../encounter-view.ts';
 import { startFight } from '../fight.ts';
@@ -5,21 +6,19 @@ import { dropFlight, enterRoom, flightOf, isRunning, matesWith, stopChase } from
 import { record } from '../groups.ts';
 import { because } from '../judge.ts';
 import { canSee } from '../noticing.ts';
+import { personIn } from '../player-goals.ts';
 import { noteFound } from '../revenge.ts';
 import { haveJustFought } from '../sides.ts';
-import type { Contestant, ContestantId, DraftState, GameEvent } from '../types.ts';
+import type { ContestantId, DraftState, GameEvent } from '../types.ts';
 import { change, IN_FIGHT, playerIn, tell } from './basics.ts';
 import { begin, opening } from './beginning.ts';
 
-/** Going after someone inside a large place: the player after them, or they after the player. */
-
-/** The player sees by which door someone gets away, and can go after them. */
 export function seeThemRun(draft: DraftState, id: ContestantId): GameEvent[] {
   draft.encounter = { ...IN_FIGHT, other: id, stage: 'chase', fight: null };
-  return [tell(draft, id, { type: 'ran-off', room: roomAhead(draft.contestants[id] as Contestant) as number })];
+  const room = required(roomAhead(personIn(draft, id)), `Contestant ${id} is not running to another room`);
+  return [tell(draft, id, { type: 'ran-off', room })];
 }
 
-/** The player has caught up with someone. The first move is theirs, and a blow comes as a surprise. */
 export function runDown(draft: DraftState, id: ContestantId): GameEvent[] {
   const events = begin(draft, id, 'you-caught-up');
   record(draft, draft.playerId, 'attacked', [id]);
@@ -37,7 +36,7 @@ export function pursuerBeside(draft: DraftState, other: ContestantId): Contestan
   const player = playerIn(draft);
   const id = flightOf(draft, playerId)?.pursuer ?? null;
   if (id === null || !isAlive(player) || isRunning(player)) return null;
-  const one = draft.contestants[id] as Contestant;
+  const one = personIn(draft, id);
   if (!isAlive(one) || one.activity?.action.type !== 'chase' || id === other || haveJustFought(draft, id, playerId)) {
     // They were part of it themselves, or have something else on their mind.
     if (isAlive(one)) record(draft, id, 'stopped-chasing', [playerId], [because('someone-else-there', other)]);
@@ -54,7 +53,7 @@ export function pursuerBeside(draft: DraftState, other: ContestantId): Contestan
  */
 export function faceUpTo(draft: DraftState, id: ContestantId): GameEvent[] {
   const { playerId } = draft;
-  const room = playerIn(draft).location?.room as number;
+  const { room } = required(playerIn(draft).location, `Player ${playerId} is in no place for ${id} to come into`);
   for (const mate of matesWith(draft, id)) enterRoom(draft, mate.id, room);
   enterRoom(draft, id, room);
   dropFlight(draft, playerId);

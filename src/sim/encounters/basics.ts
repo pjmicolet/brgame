@@ -1,3 +1,6 @@
+import { required } from '../assert.ts';
+import { npcOf, type Npc } from '../factors.ts';
+import { personIn } from '../player-goals.ts';
 import type {
   Contestant,
   ContestantId,
@@ -10,30 +13,30 @@ import type {
   Talk,
 } from '../types.ts';
 
-/** What everything about encounters of the player shares. */
-
 /** Whether there is someone at the controls. */
 export const isInteractive = ({ contestants, playerId }: GameState): boolean =>
   contestants[playerId]?.mind === null;
 
-export const playerIn = (draft: DraftState): Contestant => draft.contestants[draft.playerId] as Contestant;
+export const playerIn = (draft: DraftState): Contestant => personIn(draft, draft.playerId);
 
-/** Only for when there is an encounter. */
-export const encounterIn = (draft: DraftState): Encounter => draft.encounter as Encounter;
+export const npcIn = (draft: DraftState, id: ContestantId): Npc => required(npcOf(draft, id), `Contestant ${id} is no NPC`);
 
-/** Only for when the player is talking to someone. */
-export const conversationIn = (draft: DraftState) => draft.encounter as Encounter & { talk: Talk };
+export const encounterIn = ({ encounter, playerId }: DraftState): Encounter =>
+  required(encounter, `Player ${playerId} is in no encounter`);
+
+export function conversationIn(draft: DraftState): Encounter & { talk: Talk } {
+  const encounter = encounterIn(draft);
+  return { ...encounter, talk: required(encounter.talk, `Player ${draft.playerId} is not talking to ${encounter.other}`) };
+}
 
 export const change = (draft: DraftState, changes: Partial<Encounter>): void => {
   draft.encounter = { ...encounterIn(draft), ...changes };
 };
 
-/** What an encounter is like once it has come to blows. */
 export const IN_FIGHT = { isWatched: true, cameToTalk: false, asked: [] } as const;
 
 /** An event without the two people it is about. */
 export type Told<T = EncounterEvent | ConversationEvent> = T extends EncounterEvent | ConversationEvent ? Omit<T, 'otherId'> : never;
 
-/** Wrap what happened between the player and someone as an event. */
 export const tell = ({ playerId }: DraftState, otherId: ContestantId, told: Told): GameEvent =>
   ({ contestantId: playerId, otherId, ...told }) as GameEvent;

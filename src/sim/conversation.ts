@@ -4,7 +4,6 @@ import { HUNTER } from './dialogue/hunter.ts';
 import { CLEAR_HINTS, NO_HINT, VAGUE_HINTS, type Mood } from './dialogue/remarks.ts';
 import { STRANGER } from './dialogue/stranger.ts';
 import type { Facts, Line, Node, Tree } from './dialogue/types.ts';
-import { weighTalking } from './encounters.ts';
 import { appearanceOf } from './encounter-view.ts';
 import { isAsleep, npcOf, type Npc } from './factors.ts';
 import { applies, bestFit, factsOf, fill, insistenceWith, mannerOf, preyOf, stateOf, word } from './facts.ts';
@@ -14,6 +13,7 @@ import { answerOf, goalAbout } from './player-goals.ts';
 import { nextInt } from './rng.ts';
 import { weighPeace } from './revenge.ts';
 import { impress, joinUp, kinAmong, leave, recentDeath, weighJoining, weighStaying } from './social.ts';
+import { weighTalking } from './talking.ts';
 import type {
   Contestant,
   ContestantId,
@@ -105,7 +105,7 @@ function askedAbout(state: GameState, asker: ContestantId): Pick<ConversationVie
 // What it does to them
 
 const sum = ({ affection, trust, fear }: Feeling): number => affection + trust - fear;
-const add = (a: Feeling, b: Feeling, percent = 100): Feeling => ({
+export const addFeelings = (a: Feeling, b: Feeling, percent = 100): Feeling => ({
   affection: a.affection + (b.affection * percent) / 100,
   trust: a.trust + (b.trust * percent) / 100,
   fear: a.fear + (b.fear * percent) / 100,
@@ -126,7 +126,7 @@ export function moveFeelings(draft: DraftState, id: ContestantId, by: Feeling): 
     ...mind,
     feelings: mind.feelings.map((feeling) => {
       if (feeling.toward !== draft.playerId) return feeling;
-      const { affection, trust, fear } = add(feeling, by);
+      const { affection, trust, fear } = addFeelings(feeling, by);
       return {
         ...feeling,
         affection: within(affection, -100, 100),
@@ -140,7 +140,7 @@ export function moveFeelings(draft: DraftState, id: ContestantId, by: Feeling): 
 /** Everything the player has said to them, which counts for less once it is a while ago. */
 function saidTo(state: GameState, id: ContestantId, talk: Talk): Feeling {
   const earlier = state.talks.filter((one) => one.with === id);
-  return earlier.reduce((total, { moved }) => add(total, moved, RULES.earlierPercent), talk.moved);
+  return earlier.reduce((total, { moved }) => addFeelings(total, moved, RULES.earlierPercent), talk.moved);
 }
 
 /** Whether to join a stranger who asks. What was said counts for a lot. */
@@ -336,7 +336,7 @@ export function insist(draft: DraftState, id: ContestantId, talk: Talk): Insiste
   moveFeelings(draft, id, by);
   if (!isWarned) return { ...answer, outcome: 'refuses', insisted: 'warned', by };
   const me = npcOf(draft, id) as Npc;
-  const after = { ...talk, moved: add(talk.moved, by) };
+  const after = { ...talk, moved: addFeelings(talk.moved, by) };
   const attack = weighLashingOut(draft, me, after);
   if (attack.isYes) return { ...answer, outcome: 'attacks', reasons: dueToAsking(attack.reasons, playerId), insisted: 'again', by };
   const { isYes, reasons } = weighBearingIt(draft, me, after);

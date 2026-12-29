@@ -1,15 +1,13 @@
+import { required } from '../assert.ts';
 import { handOver, moveItem } from '../blows.ts';
 import { foodOf, type Npc } from '../factors.ts';
 import { areCompanions, record } from '../groups.ts';
 import { undergo } from '../lives.ts';
 import { weighSharing } from '../social.ts';
-import type { ContestantId, DraftState, GameEvent, Item } from '../types.ts';
+import type { ContestantId, DraftState, GameEvent } from '../types.ts';
 import { bestWeapon, itemInHand } from '../violence.ts';
 import { playerIn, tell, type Told } from './basics.ts';
 
-/** Giving and getting food and weapons, outside of fights. */
-
-/** The player has asked for food. */
 export function shareFood(draft: DraftState, me: Npc): Told {
   const player = playerIn(draft);
   if (foodOf(me) === 0) return { type: 'no-food-given', why: 'has-none' };
@@ -32,7 +30,7 @@ export function giveFood(draft: DraftState, otherId: ContestantId): GameEvent {
 
 export function giveWeapon(draft: DraftState, otherId: ContestantId): GameEvent {
   const player = playerIn(draft);
-  const weapon = itemInHand(player.items, bestWeapon(player)) as Item;
+  const weapon = required(itemInHand(player.items, bestWeapon(player)), `Player ${player.id} has no weapon to give to ${otherId}`);
   record(draft, player.id, 'gave-weapon', [otherId]);
   return tell(draft, otherId, { type: 'gave-weapon', item: moveItem(draft, player.id, otherId, player.items.indexOf(weapon)) });
 }

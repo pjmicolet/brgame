@@ -1,19 +1,21 @@
+import { required } from '../assert.ts';
 import { isForPlayer, shareSpoils } from '../aftermath.ts';
 import { moveItem } from '../blows.ts';
 import { isAlive } from '../condition.ts';
-import { isAsleep, npcOf, type Npc } from '../factors.ts';
+import { isAsleep, npcOf } from '../factors.ts';
 import { carryOn, concludeFight, fightItOut, startFight, takeFightTurn } from '../fight.ts';
 import { flightOf } from '../getaway.ts';
 import { areCompanions, companionsInSight, record } from '../groups.ts';
 import type { Ending, Turn } from '../moves.ts';
 import { canSee } from '../noticing.ts';
+import { personIn } from '../player-goals.ts';
 import { confront, grudgeOf, haveHadItOut, noteFound, wantsToAsk, wantsWords } from '../revenge.ts';
 import { fighterIn, foesOf, frontOf, haveJustFought, isIn, matesOf, muster, partyIn, sideOf } from '../sides.ts';
 import { impress, kinAmong } from '../social.ts';
-import type { Contestant, ContestantId, DraftState, EncounterEnd, Fight, GameEvent, Reason } from '../types.ts';
+import type { ContestantId, DraftState, EncounterEnd, Fight, GameEvent, Reason } from '../types.ts';
 import { isAtBase, weighAttacking } from '../violence.ts';
 import { noteLooks, wantsToWarn } from '../warnings.ts';
-import { change, encounterIn, IN_FIGHT, isInteractive, playerIn, tell } from './basics.ts';
+import { change, encounterIn, IN_FIGHT, isInteractive, npcIn, playerIn, tell } from './basics.ts';
 import { begin, considerPlayer, opening, speakUp } from './beginning.ts';
 import { faceUpTo, pursuerBeside, seeThemRun } from './pursuit.ts';
 
@@ -53,7 +55,7 @@ export function meetPlayer(draft: DraftState, otherId: ContestantId): GameEvent[
   }
   const isPlayerAsleep = isAsleep(playerIn(draft));
   if (seesPlayer && wantsToAsk(draft, otherId, playerId) && !isPlayerAsleep) {
-    record(draft, otherId, 'approached', [playerId], [grudgeOf(npcOf(draft, otherId) as Npc)]);
+    record(draft, otherId, 'approached', [playerId], [grudgeOf(npcIn(draft, otherId))]);
     return begin(draft, otherId, 'they-approached');
   }
   if (isSeen) return begin(draft, otherId, seesPlayer ? 'both-noticed' : 'you-noticed');
@@ -74,7 +76,7 @@ const isWarned = (draft: DraftState, of: ContestantId): boolean =>
 export function considerAttack(draft: DraftState, id: ContestantId, isSurprise: boolean): GameEvent[] | null {
   // Nobody lays a hand on the company of their partner or family.
   if (kinAmong(draft, id, draft.playerId)) return null;
-  const verdict = weighAttacking(draft, npcOf(draft, id) as Npc, playerIn(draft));
+  const verdict = weighAttacking(draft, npcIn(draft, id), playerIn(draft));
   return verdict.isYes ? attackPlayer(draft, id, isSurprise, verdict.reasons) : null;
 }
 
@@ -83,7 +85,6 @@ export function attackPlayer(draft: DraftState, id: ContestantId, isSurprise: bo
   return standUp(draft, id, [id, draft.playerId], isSurprise);
 }
 
-/** An NPC attacks another. If the player is with one of them and near enough, they are part of it. */
 export function fightBetween(draft: DraftState, attackerId: ContestantId, victimId: ContestantId, isSurprise: boolean): GameEvent[] {
   const { playerId } = draft;
   const [attackers, victims] = muster(draft, [attackerId, victimId]);
@@ -121,7 +122,6 @@ export function goOn(draft: DraftState, turn: Turn, from: ContestantId, events: 
   draft.encounter = { ...IN_FIGHT, ...before, other, stage: 'fight', fight };
 }
 
-/** The fight is over, for the player and for everyone else. */
 function finishFight(draft: DraftState, fight: Fight, ending: Ending, facing: ContestantId | undefined): GameEvent[] {
   const { playerId } = draft;
   const isMine = ending.by === playerId;
@@ -146,33 +146,29 @@ function finishFight(draft: DraftState, fight: Fight, ending: Ending, facing: Co
 
 const ENDS = { flight: 'they-fled', death: 'they-fled', truce: 'truce', 'broke-off': 'broke-off' } as const;
 
-/** Whoever was in the fight longest. */
 function lastOutOf(fight: Fight, foes: readonly ContestantId[]): ContestantId {
   const outAt = (id: ContestantId) => fighterIn(fight, id)?.out?.at ?? -1;
-  const [last] = [...foes].sort((one, two) => outAt(two) - outAt(one)) as [ContestantId];
-  return last;
+  const [last] = [...foes].sort((one, two) => outAt(two) - outAt(one));
+  return required(last, `Nobody was against the player in the fight between ${fight.between.join(' and ')}`);
 }
 
-/** Those who died in a melee and whose things are for the player. */
 const deadForPlayer = (draft: DraftState, fight: Fight, foes: readonly ContestantId[]): ContestantId[] =>
   [...foes, ...partyIn(fight, sideOf(fight, draft.playerId))].filter(
     (id) => fighterIn(fight, id)?.out?.how === 'died' && isForPlayer(draft, fight, id),
   );
 
-/** The player takes everything that a fallen companion carried. */
 function inherit(draft: DraftState, from: ContestantId): GameEvent[] {
-  const count = draft.contestants[from]?.items.length ?? 0;
-  return Array.from({ length: count }, () => tell(draft, from, { type: 'took', item: moveItem(draft, from, draft.playerId, 0) }));
+  const { items } = personIn(draft, from);
+  return Array.from(items, () => tell(draft, from, { type: 'took', item: moveItem(draft, from, draft.playerId, 0) }));
 }
 
-/** Someone has gone, and that is the end of it. But inside a large place, the player can still go after them. */
+/** Inside a large place, the player can still go after them. */
 export function letRun(draft: DraftState, id: ContestantId, how: EncounterEnd): GameEvent[] {
   return flightOf(draft, id)?.pursuer === null ? seeThemRun(draft, id) : end(draft, how);
 }
 
 // What the dead have left
 
-/** The player has won, and can take what the dead carried. */
 function comeToSpoils(
   draft: DraftState,
   fight: Fight,
@@ -181,30 +177,29 @@ function comeToSpoils(
   isMine: boolean,
 ): GameEvent[] {
   const { other } = encounterIn(draft);
-  const body = draft.contestants[other];
-  const killed = isMine ? [tell(draft, other, { type: 'you-killed', weapon: body?.death?.weapon ?? null })] : [];
+  const body = personIn(draft, other);
+  const killed = isMine ? [tell(draft, other, { type: 'you-killed', weapon: body.death?.weapon ?? null })] : [];
   change(draft, { stage: 'spoils' });
   if (fight.melee) {
     const helpers = matesOf(fight, draft.playerId).filter((id) => fighterIn(fight, id)?.hasHelped);
     const companions = dead.filter((id) => !foes.includes(id));
     change(draft, { spoils: { dead, next: 0, hasTaken: false, companions, helpers } });
   }
-  return fight.melee || body?.items.length === 0 ? [...killed, ...leaveBody(draft)] : killed;
+  return fight.melee || body.items.length === 0 ? [...killed, ...leaveBody(draft)] : killed;
 }
 
-/** The player takes one thing from a body, and goes on if that was the last. */
 export function takeFromBody(draft: DraftState, index: number): GameEvent[] {
   const { other, spoils } = encounterIn(draft);
   const took = tell(draft, other, { type: 'took', item: moveItem(draft, other, draft.playerId, index) });
   if (spoils) change(draft, { spoils: { ...spoils, hasTaken: true } });
-  return draft.contestants[other]?.items.length ? [took] : [took, ...leaveBody(draft)];
+  return personIn(draft, other).items.length > 0 ? [took] : [took, ...leaveBody(draft)];
 }
 
 /** On to the next of the dead who has anything, or else let companions take their share and go on. */
 export function leaveBody(draft: DraftState): GameEvent[] {
   const { spoils } = encounterIn(draft);
   if (!spoils) return end(draft, 'killed');
-  const next = spoils.dead.findIndex((id, i) => i >= spoils.next && (draft.contestants[id] as Contestant).items.length > 0);
+  const next = spoils.dead.findIndex((id, i) => i >= spoils.next && personIn(draft, id).items.length > 0);
   if (next >= 0) {
     change(draft, { other: spoils.dead[next] as ContestantId, spoils: { ...spoils, next: next + 1 } });
     return [];
@@ -242,9 +237,9 @@ export function end(draft: DraftState, how: EncounterEnd): GameEvent[] {
   return events;
 }
 
-/** Whether the player still has to meet someone. Companions of the last one have been met along with them. */
+/** Companions of the last one have been met along with them. */
 function isStillThere(draft: DraftState, id: ContestantId, last: ContestantId): boolean {
   const player = playerIn(draft);
-  const one = draft.contestants[id] as Contestant;
+  const one = personIn(draft, id);
   return isAlive(one) && canSee(draft, player, one) && !areCompanions(draft, id, last) && !haveJustFought(draft, id, player.id);
 }

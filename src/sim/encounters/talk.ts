@@ -1,7 +1,6 @@
 import { CONFIG } from '../config.ts';
 import { newTalk, rememberTalk, weighLettingGo } from '../conversation.ts';
 import { unwillingFor, WILL_NOT_TALK } from '../dialogue/remarks.ts';
-import { npcOf, type Npc } from '../factors.ts';
 import { word } from '../facts.ts';
 import { getAway, takeMatesAlong } from '../getaway.ts';
 import { record } from '../groups.ts';
@@ -13,15 +12,13 @@ import { leave } from '../social.ts';
 import { weighTalking } from '../talking.ts';
 import type { ContestantId, DraftState, GameEvent, GameState, Reason, TalkOutcome } from '../types.ts';
 import { testimonyOf } from '../warnings.ts';
-import { change, conversationIn, encounterIn, playerIn, tell } from './basics.ts';
+import { change, conversationIn, encounterIn, npcIn, playerIn, tell } from './basics.ts';
 import { stopForPlayer } from './beginning.ts';
 import { attackPlayer, end, leaveBody, letRun } from './course.ts';
 
-/** How a conversation starts and how it ends. What is said in between is in lines.ts. */
-
 export function startTalking(draft: DraftState): GameEvent[] {
   const { other: otherId, cameToTalk, called } = encounterIn(draft);
-  const other = npcOf(draft, otherId) as Npc;
+  const other = npcIn(draft, otherId);
   const verdict = weighTalking(other, playerIn(draft), draft.time);
   if (cameToTalk || verdict.isYes) {
     const { goal, revenge } = other.mind;
@@ -43,21 +40,18 @@ function partingWords(state: GameState, id: ContestantId, reasons: readonly Reas
   return word(WILL_NOT_TALK[unwillingFor(reasons)], state, id, null);
 }
 
-/** The player turns to someone who travels with them. */
 export function talkToCompanion(draft: DraftState, id: ContestantId): GameEvent[] {
   draft.encounter = { other: id, stage: 'talk', isWatched: false, cameToTalk: false, asked: [], fight: null, talk: newTalk('companion') };
   stopForPlayer(draft, id);
   return [tell(draft, id, { type: 'agreed-to-talk' })];
 }
 
-/** Someone leaves the player standing, and takes whoever is with them. */
 function walkOff(draft: DraftState, id: ContestantId): GameEvent[] {
   getAway(draft, id, draft.playerId, 'flee');
   takeMatesAlong(draft, id);
   return letRun(draft, id, 'they-left');
 }
 
-/** The player has had enough, of a conversation or of whatever else it is. */
 export function walkAway(draft: DraftState): GameEvent[] {
   const { stage, talk } = encounterIn(draft);
   if (talk?.tree === 'hunter') return turnAway(draft);
@@ -68,7 +62,7 @@ export function walkAway(draft: DraftState): GameEvent[] {
 /** The player leaves someone standing who is after them. That is an answer as well. */
 function turnAway(draft: DraftState): GameEvent[] {
   const { other, talk } = conversationIn(draft);
-  const { outcome, reasons } = weighLettingGo(draft, npcOf(draft, other) as Npc, talk);
+  const { outcome, reasons } = weighLettingGo(draft, npcIn(draft, other), talk);
   if (outcome !== 'peace') return finishTalk(draft, outcome, reasons);
   // They might have let go of it, if they had been asked.
   return finishTalk(draft, 'leaves', [because('they-ended-it', draft.playerId)]);

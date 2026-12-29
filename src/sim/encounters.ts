@@ -1,3 +1,4 @@
+import { assert } from './assert.ts';
 import { ask } from './encounters/answers.ts';
 import { encounterIn } from './encounters/basics.ts';
 import { takeFromBody } from './encounters/course.ts';
@@ -18,11 +19,11 @@ export { talkToCompanion } from './encounters/talk.ts';
 export { weighAnswering, weighTalking } from './talking.ts';
 
 /**
- * Encounters of the player. NPCs settle things among themselves at once, in social.ts, but the
+ * Encounters of the player. NPCs settle things among themselves at once, but the
  * player has to be asked. Until they have answered, the encounter waits in the state.
  */
 
-/** Let the player do something about whoever is there. It must be one of the choices. */
+/** The action must be one of the choices. */
 export function respond(draft: DraftState, action: EncounterAction): GameEvent[] {
   const { other, stage } = encounterIn(draft);
   if (stage === 'fight') return fightOn(draft, action as Move);
@@ -58,7 +59,6 @@ export function respond(draft: DraftState, action: EncounterAction): GameEvent[]
     case 'walk-away':
       return walkAway(draft);
     default:
-      // The rest are only choices in a fight.
-      return [];
+      assert(false, `Outside of a fight, nobody can ${action.type}`);
   }
 }
