@@ -1,7 +1,7 @@
 import { CONFIG } from '../config.ts';
 import { THINGS } from '../furniture.ts';
 import { distance, siteAt, terrainAt } from '../map.ts';
-import { nearest, type Reach } from '../paths.ts';
+import { nearest } from '../paths.ts';
 import { isOpenGround } from '../places.ts';
 import { nextInt } from '../rng.ts';
 import type { Position, Scene } from '../types.ts';
@@ -106,16 +106,12 @@ export function forageNear(ctx: Context, leader: Position, most: number = CONFIG
   const furthest = Math.max(most, distance(me.position, leader));
   const reach = lookAround(ctx, ctx.foodSteps);
   // Only where they can walk back from, and not just as the crow flies.
-  let around: Reach | null = null;
-  const hasWayBack = (tile: Position) => {
-    around ??= lookAround(ctx, CONFIG.social.forageSteps, leader);
-    return around.includes(tile);
-  };
+  const around = lookAround(ctx, CONFIG.social.forageSteps, leader);
   const isGood = (tile: Position) =>
     distance(tile, leader) <= furthest &&
     !isClosing(ctx, tile) &&
-    hasWork(ctx, tile) &&
     isFree(tile) &&
-    hasWayBack(tile);
+    hasWork(ctx, tile) &&
+    around.includes(tile);
   return walkTo(ctx, reach, nearest(reach, isGood));
 }

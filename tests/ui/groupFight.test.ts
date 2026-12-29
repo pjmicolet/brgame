@@ -54,10 +54,10 @@ const own = (state: GameState, events: readonly { type: string }[]) =>
   events.filter((event): event is ContestantEvent => 'contestantId' in event && event.contestantId === state.playerId);
 
 /** Fight until it is over, by hitting out at everyone or by doing anything at all. */
-function play(scenario: ScenarioId, seed: number, isWild: boolean): Played[] {
+function play(start: GameState, seed: number, isWild: boolean): Played[] {
   const rng = createRng(seed, 77);
   const steps: Played[] = [];
-  let before = createGame(seed, { scenario });
+  let before = start;
   while (isOngoing(before) && steps.length < 150) {
     const choices = before.encounter?.fight ? fightChoices(before) : encounterChoices(before);
     const action = choices[isWild ? nextInt(rng, choices.length) : 0] as EncounterAction;
@@ -72,7 +72,12 @@ function play(scenario: ScenarioId, seed: number, isWild: boolean): Played[] {
   return steps;
 }
 
-const runs = FIGHTS.flatMap((scenario) => [1, 2, 3, 4, 5, 6].flatMap((seed) => [play(scenario, seed, false), play(scenario, seed, true)]));
+const runs = FIGHTS.flatMap((scenario) =>
+  [1, 2, 3, 4, 5, 6].flatMap((seed) => {
+    const start = createGame(seed, { scenario });
+    return [play(start, seed, false), play(start, seed, true)];
+  }),
+);
 const steps = runs.flat();
 const textOf = ({ pages }: Pick<Played, 'pages'>) => pages.flatMap(({ lines }) => lines.map(({ text }) => text)).join(' ');
 const peopleIn = (state: GameState) => encounterView(state)?.fight?.people.length ?? 0;
