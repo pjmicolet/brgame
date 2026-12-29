@@ -3,18 +3,17 @@ import { playRun, type PlayedStep, type Policy } from '../../scripts/player.ts';
 import { CONFIG, playReplay, recordAction, startReplay } from '../../src/sim/index.ts';
 import { playerOf } from './helpers.ts';
 
-const SEEDS = Array.from({ length: 12 }, (_, i) => 20 + i);
 /** Replaying costs far more than playing, so only some are, most of them in a test file of their own. */
 const REPLAYED_APART = [20, 21];
 const REPLAYED = [22];
 
 /**
  * Whole runs with a stand-in for the player: they never get stuck in a fight, never die healthy of
- * one blow, and replay exactly. Each policy has its own test files, so that they run at the same time.
+ * one blow, and replay exactly. Policies and seeds are spread over several test files, so that they run at the same time.
  */
-export function checkPlayedRuns(policy: Policy): void {
+export function checkPlayedRuns(policy: Policy, from: number, to: number): void {
   let fights = 0;
-  for (const seed of SEEDS) {
+  for (let seed = from; seed < to; seed++) {
     const steps: PlayedStep[] = [...playRun(seed, { policy })];
     let inFight = 0;
     for (const { before, after, events } of steps) {
@@ -30,7 +29,7 @@ export function checkPlayedRuns(policy: Policy): void {
     expect(steps.at(-1)?.after.outcome).not.toBeNull();
     if (REPLAYED.includes(seed)) checkReplay(seed, steps);
   }
-  expect(fights).toBeGreaterThan(5);
+  expect(fights).toBeGreaterThanOrEqual((to - from) / 2);
 }
 
 /** The other runs that have to replay exactly. */

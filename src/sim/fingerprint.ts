@@ -3,36 +3,81 @@
  * of its properties and also after a trip through JSON. Different data almost never does.
  */
 export function fingerprint(value: unknown): string {
-  const hash: Hash = { a: 0xdeadbeef, b: 0x41c6ce57 };
+  const hash: Hash = { a: 0xdeadbeef | 0, b: 0x41c6ce57, orders: new Map() };
   add(hash, value);
   const { a, b } = hash;
   return [mix(a, b), mix(b, a)].map((half) => half.toString(16).padStart(8, '0')).join('');
 }
 
 interface Hash {
+  /** Signed 32-bit integers, which are faster to store than larger numbers. */
   a: number;
   b: number;
+  /** Sorting is slow, and most objects have the same keys as an earlier one with the same last key. */
+  orders: Map<string, KeyOrder>;
+}
+
+interface KeyOrder {
+  keys: readonly string[];
+  sorted: readonly LabelledKey[];
+}
+
+interface LabelledKey {
+  key: string;
+  label: string;
 }
 
 function add(hash: Hash, value: unknown): void {
   if (typeof value !== 'object' || value === null) {
     // The type keeps 1 and '1' apart. Negative zero becomes 0, as it does in JSON.
-    addText(hash, `${typeof value}:${String(value)};`);
+    addText(hash, typeof value);
+    addText(hash, ':');
+    addText(hash, String(value));
+    addText(hash, ';');
   } else if (Array.isArray(value)) {
-    addText(hash, `[${value.length};`);
+    addSize(hash, '[', value.length);
     for (const item of value) add(hash, item);
   } else {
-    const entries = value as Record<string, unknown>;
-    // JSON leaves out undefined properties, so they cannot count.
-    const keys = Object.keys(entries).filter((key) => entries[key] !== undefined).sort();
-    addText(hash, `{${keys.length};`);
-    for (const key of keys) {
-      addText(hash, `${key.length}:${key}`);
-      add(hash, entries[key]);
-    }
+    addObject(hash, value as Record<string, unknown>);
   }
 }
 
+function addObject(hash: Hash, entries: Record<string, unknown>): void {
+  const keys = sortedKeys(hash, entries);
+  let size = 0;
+  // JSON leaves out undefined properties, so they cannot count.
+  for (const { key } of keys) if (entries[key] !== undefined) size++;
+  addSize(hash, '{', size);
+  for (const { key, label } of keys) {
+    const value = entries[key];
+    if (value === undefined) continue;
+    addText(hash, label);
+    add(hash, value);
+  }
+}
+
+function addSize(hash: Hash, bracket: '[' | '{', size: number): void {
+  addText(hash, bracket);
+  addText(hash, String(size));
+  addText(hash, ';');
+}
+
+function sortedKeys(hash: Hash, entries: object): readonly LabelledKey[] {
+  const keys = Object.keys(entries);
+  const last = keys.at(-1);
+  if (last === undefined) return [];
+  const known = hash.orders.get(last);
+  if (known && isSame(known.keys, keys)) return known.sorted;
+  const sorted = keys.toSorted().map((key) => ({ key, label: `${key.length}:${key}` }));
+  hash.orders.set(last, { keys, sorted });
+  return sorted;
+}
+
+function isSame(some: readonly string[], others: readonly string[]): boolean {
+  return some.length === others.length && some.every((key, i) => key === others[i]);
+}
+
+/** Only the characters count, not how they are split over calls. Joining texts first is slower. */
 function addText(hash: Hash, text: string): void {
   let { a, b } = hash;
   for (let i = 0; i < text.length; i++) {

@@ -61,8 +61,8 @@ function placeBase(rng: Rng, terrain: readonly Terrain[], shuffledTiles: readonl
 
   const canEscape = escapeCheck(shuffledTiles, new Set());
   const chosen = quadrants.find((quadrant) => {
-    const rest = new Set(shuffledTiles.filter((tile) => quadrantOfTile(tile) !== quadrant));
-    return canEscape(new Set([quadrant])) && largestRegion(rest).size === rest.size;
+    const rest = shuffledTiles.filter((tile) => quadrantOfTile(tile) !== quadrant);
+    return canEscape(new Set([quadrant])) && largestRegion(rest).length === rest.length;
   });
   const tile = shuffledTiles.find((tile) => quadrantOfTile(tile) === chosen);
   if (tile === undefined) throw new Error('No quadrant is suitable for the base');
@@ -79,11 +79,11 @@ function generateTerrain(rng: Rng): Terrain[] {
     (a, b) => (height[b] as number) - (height[a] as number) || a - b,
   );
   const candidates = byHeight.slice(0, Math.round(SIZE * SIZE * landShare));
-  const land = largestRegion(new Set(candidates));
+  const land = maskOf(largestRegion(candidates));
   fillLakes(land);
 
   const terrain = new Array<Terrain>(SIZE * SIZE).fill('sea');
-  const landByHeight = byHeight.filter((tile) => land.has(tile));
+  const landByHeight = byHeight.filter((tile) => land[tile] === 1);
   const landByMoisture = [...landByHeight].sort(
     (a, b) => (moisture[b] as number) - (moisture[a] as number) || a - b,
   );
@@ -96,13 +96,13 @@ function generateTerrain(rng: Rng): Terrain[] {
   for (const tile of landByHeight.slice(0, mountains + hills)) terrain[tile] = 'hill';
   for (const tile of landByHeight.slice(0, mountains)) terrain[tile] = 'mountain';
   for (const tile of landByHeight) {
-    if (neighbours(tile).some((next) => !land.has(next))) terrain[tile] = 'beach';
+    if (neighbours(tile).some((next) => land[next] === 0)) terrain[tile] = 'beach';
   }
 
   // Mountains can cut off pockets of land. Close them, so all walkable land stays connected.
-  const walkable = new Set(tilesWhere((tile) => isWalkable(terrain[tile] as Terrain)));
-  const reachable = largestRegion(walkable);
-  for (const tile of walkable) if (!reachable.has(tile)) terrain[tile] = 'mountain';
+  const walkable = tilesWhere((tile) => isWalkable(terrain[tile] as Terrain));
+  const reachable = maskOf(largestRegion(walkable));
+  for (const tile of walkable) if (reachable[tile] === 0) terrain[tile] = 'mountain';
   return terrain;
 }
 
@@ -143,33 +143,47 @@ function noiseField(rng: Rng): number[] {
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 
-/** Everything in `tiles` that can be walked to from `start`. */
-function regionFrom(start: number, tiles: ReadonlySet<number>): Set<number> {
-  const region = new Set([start]);
-  // Sets iterate over entries added during the loop, so this visits the whole region.
+/** A set of tiles, with a 1 at the index of each tile in it. */
+type TileMask = Uint8Array;
+
+function maskOf(tiles: readonly number[]): TileMask {
+  const mask = new Uint8Array(SIZE * SIZE);
+  for (const tile of tiles) mask[tile] = 1;
+  return mask;
+}
+
+/** Take everything that can be walked to from `start` out of `mask`, and return it. */
+function takeRegion(start: number, mask: TileMask): number[] {
+  const region = [start];
+  mask[start] = 0;
+  // The loop also visits the tiles added during it, so it covers the whole region.
   for (const tile of region) {
-    for (const next of neighbours(tile)) if (tiles.has(next)) region.add(next);
+    for (const next of neighbours(tile)) {
+      if (mask[next] === 0) continue;
+      mask[next] = 0;
+      region.push(next);
+    }
   }
   return region;
 }
 
-function largestRegion(tiles: ReadonlySet<number>): Set<number> {
-  let largest = new Set<number>();
-  const seen = new Set<number>();
+/** Of regions of the same size, the one that comes first in `tiles`. */
+function largestRegion(tiles: readonly number[]): number[] {
+  const left = maskOf(tiles);
+  let largest: number[] = [];
   for (const tile of tiles) {
-    if (seen.has(tile)) continue;
-    const region = regionFrom(tile, tiles);
-    for (const member of region) seen.add(member);
-    if (region.size > largest.size) largest = region;
+    if (left[tile] === 0) continue;
+    const region = takeRegion(tile, left);
+    if (region.length > largest.length) largest = region;
   }
   return largest;
 }
 
 /** Turn water that is cut off from the open sea into land. */
-function fillLakes(land: Set<number>): void {
-  const water = new Set(tilesWhere((tile) => !land.has(tile)));
-  const openSea = regionFrom(0, water);
-  for (const tile of water) if (!openSea.has(tile)) land.add(tile);
+function fillLakes(land: TileMask): void {
+  const water = land.map((isLand) => 1 - isLand);
+  takeRegion(0, water);
+  for (const lake of tilesWhere((tile) => water[tile] === 1)) land[lake] = 1;
 }
 
 /** Place every site, taking tiles in the given random order and keeping sites apart. */

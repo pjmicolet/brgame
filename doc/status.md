@@ -52,13 +52,13 @@ Scenarios (`?scenario=`): `hospital-attacked`, `hospital-chased`, `hospital-purs
 - The user finds the cycle slow. Run two lines at once: rules, and screens or art. Each in a worktree of its own, unless their files don't
   touch: `git worktree add .claude/worktrees/<name> -b <name>`, then link `node_modules` into it. There is no remote, so branch from here.
   Never add that link to git, and use `vite build` with `vite preview` there: the dev server would share its cache with the main folder.
-- Three agents at once worked. Only the Game Designer runs the full suite (about 2.5 minutes, one at a time).
+- Three agents at once worked. Only the Game Designer runs the full suite (about 1.5 minutes on a quiet machine, one at a time).
 - Usage: on 29 December one agent that was kept for five tasks used about a third of the session. Rules for this are in `CLAUDE.md`.
 - After each batch, give the user two or three things to try, with the scenario to start from, and the questions with it.
 
 ## Playable now
 
-`play/` holds `1cd65be`: conversations, companions, goals, group fights, debug rooms (`?debug`). To refresh it, the user stops
+`play/` holds `f5b288a`, the first playable hospital: conversations, companions, goals, group fights, debug rooms (`?debug`). To refresh it, the user stops
 `npm run play`, then runs `npm run play:update -- <commit> && npm run play`, at `http://127.0.0.1:4188/`. Only the user stops
 their game. Runs are saved to `replays/`; P flags a moment, V mutes. Rule changes stop unfinished runs from resuming: say so.
 

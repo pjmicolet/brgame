@@ -2,7 +2,7 @@ import { actionCost, checkAction, collapse, neighbour, slowestCost } from './act
 import { clockAt, hoursToTicks, startOfDay } from './clock.ts';
 import { isExhausted } from './condition.ts';
 import { CONFIG } from './config.ts';
-import { neighbours, tilesWhere, toPosition } from './grid.ts';
+import { neighbours, SIZE, tilesWhere, toPosition } from './grid.ts';
 import { isWalkable, quadrantAt, terrainAt } from './map.ts';
 import { shuffle, type Rng } from './rng.ts';
 import type { Action, Contestant, GameState, IslandMap, Position, Site } from './types.ts';
@@ -61,10 +61,21 @@ export function landQuadrants(map: IslandMap): Position[] {
   return landQuadrantIds(walkableTiles(map)).map(quadrantPosition);
 }
 
-const walkableTiles = (map: IslandMap): number[] =>
-  tilesWhere((tile) => isWalkable(terrainAt(map, toPosition(tile))));
+const walkableByMap = new WeakMap<IslandMap, readonly number[]>();
 
-export const quadrantOfTile = (tile: number): number => quadrantId(quadrantAt(toPosition(tile)));
+function walkableTiles(map: IslandMap): readonly number[] {
+  const known = walkableByMap.get(map);
+  if (known) return known;
+  const tiles = tilesWhere((tile) => isWalkable(terrainAt(map, toPosition(tile))));
+  walkableByMap.set(map, tiles);
+  return tiles;
+}
+
+const QUADRANT_OF_TILE = Uint8Array.from({ length: SIZE * SIZE }, (_, tile) =>
+  quadrantId(quadrantAt(toPosition(tile))),
+);
+
+export const quadrantOfTile = (tile: number): number => QUADRANT_OF_TILE[tile] as number;
 
 const landQuadrantIds = (walkable: readonly number[]): number[] =>
   [...new Set(walkable.map(quadrantOfTile))].sort((a, b) => a - b);
@@ -153,24 +164,28 @@ export function escapeCheck(
   active: ReadonlySet<number>,
 ): (closing: ReadonlySet<number>) => boolean {
   const openToday = walkable.filter((tile) => !active.has(quadrantOfTile(tile)));
-  const quadrants = new Map(openToday.map((tile) => [tile, quadrantOfTile(tile)]));
+  const isOpen = new Uint8Array(SIZE * SIZE);
+  for (const tile of openToday) isOpen[tile] = 1;
   const steps = escapeSteps();
 
   return (closing) => {
     // Walk outwards from all of tomorrow's safe land at once. Paths work the same both ways.
-    let edge = openToday.filter((tile) => !closing.has(quadrants.get(tile) as number));
-    const reached = new Set(edge);
+    let edge = openToday.filter((tile) => !closing.has(quadrantOfTile(tile)));
+    let reached = edge.length;
+    const isLeft = isOpen.slice();
+    for (const tile of edge) isLeft[tile] = 0;
     for (let step = 0; step < steps && edge.length > 0; step++) {
       const next: number[] = [];
       for (const tile of edge) {
         for (const beside of neighbours(tile)) {
-          if (!quadrants.has(beside) || reached.has(beside)) continue;
-          reached.add(beside);
+          if (isLeft[beside] === 0) continue;
+          isLeft[beside] = 0;
           next.push(beside);
         }
       }
+      reached += next.length;
       edge = next;
     }
-    return reached.size === openToday.length;
+    return reached === openToday.length;
   };
 }

@@ -10,8 +10,7 @@ export const toPosition = (tile: number): Position => ({
   y: Math.floor(tile / SIZE),
 });
 
-/** Tiles sharing an edge, which are the ones a contestant can walk between. */
-export function neighbours(tile: number): number[] {
+function findNeighbours(tile: number): number[] {
   const { x, y } = toPosition(tile);
   const found: number[] = [];
   if (y > 0) found.push(tile - SIZE);
@@ -20,6 +19,13 @@ export function neighbours(tile: number): number[] {
   if (x > 0) found.push(tile - 1);
   return found;
 }
+
+const NEIGHBOURS: readonly (readonly number[])[] = Array.from({ length: SIZE * SIZE }, (_, tile) =>
+  findNeighbours(tile),
+);
+
+/** Tiles sharing an edge, which are the ones a contestant can walk between. */
+export const neighbours = (tile: number): readonly number[] => NEIGHBOURS[tile] as readonly number[];
 
 export function tilesWhere(test: (tile: number) => boolean): number[] {
   const tiles: number[] = [];

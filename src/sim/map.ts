@@ -11,13 +11,15 @@ export const TERRAIN_CODES: Readonly<Record<Terrain, string>> = {
   mountain: '^',
 };
 
-const TERRAIN_BY_CODE = new Map(
-  Object.entries(TERRAIN_CODES).map(([terrain, code]) => [code, terrain as Terrain]),
-);
+/** By character code, because this is looked up for whole maps at a time. */
+const TERRAIN_BY_CODE: Terrain[] = [];
+for (const [terrain, code] of Object.entries(TERRAIN_CODES)) {
+  TERRAIN_BY_CODE[code.charCodeAt(0)] = terrain as Terrain;
+}
 
 /** Anything outside the map is sea. */
 export function terrainAt(map: IslandMap, { x, y }: Position): Terrain {
-  return TERRAIN_BY_CODE.get(map.rows[y]?.[x] ?? '') ?? 'sea';
+  return TERRAIN_BY_CODE[map.rows[y]?.charCodeAt(x) ?? NaN] ?? 'sea';
 }
 
 export function isWalkable(terrain: Terrain): boolean {

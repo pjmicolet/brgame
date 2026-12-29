@@ -135,29 +135,31 @@ describe('escape guarantee', () => {
   // The last step must end before dawn, not at it.
   const reach = Math.floor((DAY - 1 - actionCost(dying, sleep(8))) / actionCost(dying, EAST));
 
+  const { width, height } = game.map;
+  const indexOf = ({ x, y }: Position) => y * width + x;
+
   /** Tiles safe today from which no land that is safe tomorrow is in reach. Own search. */
   function trapped(tiles: Position[], active: readonly Position[], next: readonly Position[]) {
-    const [today, tomorrow] = [new Set(active.map(key)), new Set(next.map(key))];
-    const open = tiles.filter((tile) => !today.has(key(quadrantAt(tile))));
-    const distance = new Map<string, number>();
+    const [today, tomorrow] = [new Set(active.map(indexOf)), new Set(next.map(indexOf))];
+    const open = tiles.filter((tile) => !today.has(indexOf(quadrantAt(tile))));
+    // Tiles nobody can be on stay at -1, which no path improves on.
+    const distance = new Float64Array(width * height).fill(-1);
     const queue: Position[] = [];
     for (const tile of open) {
-      if (tomorrow.has(key(quadrantAt(tile)))) distance.set(key(tile), Infinity);
-      else {
-        distance.set(key(tile), 0);
-        queue.push(tile);
-      }
+      const closes = tomorrow.has(indexOf(quadrantAt(tile)));
+      distance[indexOf(tile)] = closes ? Infinity : 0;
+      if (!closes) queue.push(tile);
     }
     for (const { x, y } of queue) {
-      const steps = (distance.get(key({ x, y })) as number) + 1;
+      const steps = (distance[indexOf({ x, y })] as number) + 1;
       for (const next of [{ x: x + 1, y }, { x: x - 1, y }, { x, y: y + 1 }, { x, y: y - 1 }]) {
-        if (steps < (distance.get(key(next)) ?? -1)) {
-          distance.set(key(next), steps);
+        if (steps < (distance[indexOf(next)] as number)) {
+          distance[indexOf(next)] = steps;
           queue.push(next);
         }
       }
     }
-    return open.filter((tile) => (distance.get(key(tile)) as number) > reach);
+    return open.filter((tile) => (distance[indexOf(tile)] as number) > reach);
   }
 
   it('checks something real', () => {
