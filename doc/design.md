@@ -469,7 +469,10 @@ Every contestant is a person with their own reasons, in the spirit of Dwarf Fort
 
 - The user composes it, in `music/`. SNES character: few voices, short samples, a little echo.
 - **World theme** (`world_music.mp3`, 90 BPM, 16 bars): plays on the local and global map, quieter while searching a place.
-- Encounters and fights silence it until they have music of their own. It then resumes where it stopped.
+- **Hospital** (`hospital_intro.wav`, 4 bars, then `hospital_main.wav`, 16 bars, both 90 BPM): replaces the world theme from the moment the
+  player walks in until they leave. The intro plays once on each entry, and the main part follows without a gap and loops.
+  The world theme goes on from where it stopped once the player is outside.
+- Encounters and fights silence the music until they have some of their own. It then resumes where it stopped.
 - One key mutes everything, and the choice is remembered.
 - The world theme uses a Final Fantasy VI soundfont for now. Before any release, the user replaces those samples with their own.
 

@@ -7,10 +7,14 @@ export interface Track {
   /** Beats per minute. */
   tempo: number;
   beatsPerBar: number;
-  /** How long the loop is. What the recording has after that rings on over the start. */
+  /** How long it is. What a loop's recording has after that rings on over the start. */
   bars: number;
+  /** For one that is played once, and not looped: the asset that follows it. */
+  leadsInto?: string;
 }
 
 export const TRACKS: readonly Track[] = [
   { source: 'music/world_music', asset: 'src/ui/music/world.flac', tempo: 90, beatsPerBar: 4, bars: 16 },
+  { source: 'music/hospital_intro', asset: 'src/ui/music/hospital-intro.flac', tempo: 90, beatsPerBar: 4, bars: 4, leadsInto: 'src/ui/music/hospital-main.flac' },
+  { source: 'music/hospital_main', asset: 'src/ui/music/hospital-main.flac', tempo: 90, beatsPerBar: 4, bars: 16 },
 ];

@@ -4,9 +4,9 @@ import { dirname, join } from 'node:path';
 import { TRACKS, type Track } from './tracks.ts';
 
 /**
- * Turn the recordings in `music/` into loops for the game: `npm run music`. Needs ffmpeg.
+ * Turn the recordings in `music/` into loops for the game, and what leads into them: `npm run music`. Needs ffmpeg.
  *
- * The loops are FLAC, because it keeps every sample and nothing else. MP3 and AAC add silence at
+ * They are FLAC, because it keeps every sample and nothing else. MP3 and AAC add silence at
  * both ends, and browsers do not agree on how much of that to take off again.
  */
 
@@ -52,11 +52,12 @@ function withoutPadding(samples: Float32Array, path: string): Float32Array {
 
 const lengthOf = ({ tempo, beatsPerBar, bars }: Track): number => Math.round((bars * beatsPerBar * 60 * RATE) / tempo);
 
-/** Cut to length, with whatever comes after that mixed into the start. */
-function loop(samples: Float32Array, frames: number): Float32Array {
+/** Cut to length. For a loop, whatever comes after that is mixed into the start. */
+function fit(samples: Float32Array, frames: number, isLoop: boolean): Float32Array {
   const size = frames * CHANNELS;
   if (samples.length < size) throw new Error(`Only ${samples.length / CHANNELS} samples long, which is less than ${frames}`);
   const looped = samples.slice(0, size);
+  if (!isLoop && samples.length > size) throw new Error(`${samples.length / CHANNELS - frames} samples too long to be played once`);
   for (let i = size; i < samples.length; i++) (looped[i % size] as number) += samples[i] as number;
   const peak = looped.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
   return peak > CEILING ? looped.map((sample) => (sample * CEILING) / peak) : looped;
@@ -69,11 +70,12 @@ function encode(samples: Float32Array, path: string): void {
   run('ffmpeg', ['-v', 'error', '-y', ...raw, ...flac, path], new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength));
 }
 
-/** Compare the seam of a finished loop with what goes on elsewhere in it. */
-function check(path: string, frames: number): void {
-  const samples = decode(path);
-  if (samples.length !== frames * CHANNELS) throw new Error(`${path} has ${samples.length / CHANNELS} samples, not ${frames}`);
-  const at = (frame: number, channel: number) => samples[((frame + frames) % frames) * CHANNELS + channel] as number;
+/** Compare the seam where one recording goes over into another, or into itself, with what goes on elsewhere. */
+function checkSeam(before: Float32Array, after: Float32Array): void {
+  const frames = after.length / CHANNELS;
+  /** Frame 0 is the first after the seam, and those before it are the end of what came first. */
+  const at = (frame: number, channel: number) =>
+    (frame < 0 ? before[before.length + frame * CHANNELS + channel] : after[(frame % frames) * CHANNELS + channel]) as number;
   const channels = Array.from({ length: CHANNELS }, (_, channel) => channel);
   /** The most that any channel moves from the sample before. */
   const step = (frame: number) => Math.max(...channels.map((c) => Math.abs(at(frame, c) - at(frame - 1, c))));
@@ -92,19 +94,32 @@ function check(path: string, frames: number): void {
   };
   const seamStep = step(0);
   const seamBend = Math.max(bend(-1), bend(0));
-  let peak = 0;
-  for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
-  console.log(`${path}: ${frames} samples, ${(frames / RATE).toFixed(4)} s, ${Math.round(statSync(join(ROOT, path)).size / 1024)} kB`);
-  console.log(`  peak ${(20 * Math.log10(peak)).toFixed(2)} dB`);
   console.log(`  step at the seam ${seamStep.toFixed(5)}: ${share(seamStep, step)}`);
   console.log(`  bend at the seam ${seamBend.toFixed(5)}: ${share(seamBend, bend)}`);
   console.log(`  level over 10 ms before ${level(-WINDOW).toFixed(1)} dB, after ${level(0).toFixed(1)} dB`);
 }
 
+/** Decode a finished asset, make sure of its length and say what is in it. */
+function check(path: string, frames: number): Float32Array {
+  const samples = decode(path);
+  if (samples.length !== frames * CHANNELS) throw new Error(`${path} has ${samples.length / CHANNELS} samples, not ${frames}`);
+  let peak = 0;
+  for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
+  console.log(`${path}: ${frames} samples, ${(frames / RATE).toFixed(4)} s, ${Math.round(statSync(join(ROOT, path)).size / 1024)} kB`);
+  console.log(`  peak ${(20 * Math.log10(peak)).toFixed(2)} dB`);
+  return samples;
+}
+
+const made = new Map<string, Float32Array>();
 for (const track of TRACKS) {
   const frames = lengthOf(track);
   const recording = findRecording(track);
   console.log(`From ${recording}`);
-  encode(loop(withoutPadding(decode(recording), recording), frames), track.asset);
-  check(track.asset, frames);
+  encode(fit(withoutPadding(decode(recording), recording), frames, !track.leadsInto), track.asset);
+  made.set(track.asset, check(track.asset, frames));
+}
+// Once they are all there, since one may lead into another that comes later.
+for (const { asset, leadsInto = asset } of TRACKS) {
+  console.log(`From the end of ${asset} to the start of ${leadsInto}`);
+  checkSeam(made.get(asset) as Float32Array, made.get(leadsInto) as Float32Array);
 }

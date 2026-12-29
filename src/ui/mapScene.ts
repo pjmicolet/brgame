@@ -210,6 +210,8 @@ function nextPage<T extends { page: number; pages: readonly unknown[] }>(menu: T
   return menu.page < menu.pages.length - 1 ? { ...menu, page: menu.page + 1 } : null;
 }
 
+const isInHospital = (state: GameState): boolean => visibleScene(state, state.playerId)?.placeKind === 'hospital';
+
 /** Walking around the island. The sim decides what happens; this shows it. */
 export class MapScene extends Phaser.Scene implements Witness {
   private readonly startup: Startup;
@@ -227,6 +229,8 @@ export class MapScene extends Phaser.Scene implements Witness {
 
   /** What the player sees of the tiles around them, in a large place that is walked through. Null anywhere else. */
   private walked: WalkView | null = null;
+  /** Kept from the state, not from the screen, which an encounter takes over. */
+  private isInHospital = false;
   /** The glide from tile to tile. Null outside such a place. */
   private feet: Feet | null = null;
   private readonly corridor = new Corridor();
@@ -434,6 +438,8 @@ export class MapScene extends Phaser.Scene implements Witness {
     this.state = state;
     this.memory = memory;
     this.walked = walkView(state);
+    this.isInHospital = isInHospital(state);
+    this.music.newVisit();
     this.feet = null;
     this.ahead = null;
     this.place.update(state);
@@ -479,7 +485,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     this.updatePointer(delta);
     this.updateQueue(delta);
     this.updatePalette(time, delta);
-    this.music.setLoudness(this.loudness());
+    this.music.setLoudness(this.loudness(), this.isInHospital);
 
     this.drawView();
 
@@ -599,10 +605,12 @@ export class MapScene extends Phaser.Scene implements Witness {
     return { world: { ...world, scenery }, tile: viewpoint, facing: 'north' };
   }
 
-  /** The world theme goes with the island. Encounters and fights have no music of their own yet. */
+  /** The world theme goes with the island, and the hospital has its own. Encounters and fights have none yet. */
   private loudness(): Loudness {
     const { state, menu } = this;
     if (state.outcome !== null || encounterPage(menu) || isOngoing(state)) return 'silent';
+    // The hospital's music is the place's own, not background.
+    if (this.isInHospital) return 'full';
     return this.place.scene || this.walked ? 'quiet' : 'full';
   }
 
@@ -1520,6 +1528,7 @@ export class MapScene extends Phaser.Scene implements Witness {
 
     this.state = state;
     this.walked = walkView(state);
+    this.isInHospital = isInHospital(state);
     this.world.closed = activeQuadrants(state);
     const { graves } = this.memory;
     const { text: epitaph } = readGrave(before, state, this.memory.isGraveUnread);

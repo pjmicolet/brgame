@@ -22,6 +22,9 @@ next is under "Next in the code" in `doc/usage.md`. The next `ui-coder` task is 
      Nothing reads image files yet: `src/ui/crawl/art.ts` is the one place for the user's own art.
    - H4a: 48 of 115 who set out for medicine have no recorded end of the trip, not looked into.
    - Test browsers must be muted: the user makes music meanwhile.
+   - **Hospital music** is in, on branch `worktree-hospital-music`: intro on each entry, then the main loop. Nobody has listened to it yet.
+     Ask: is there a click where the intro goes over into the main part (the intro ends at full level, not at silence)? Intro on every
+     entry, or once per run? Leaving and encounters were tested with a fake sound context, not in a browser.
 
 **Built on 29 December:** H1 and H1b (hospital, running and being chased), nothing selected when peace is offered, healing sleep, revenge.
 Scenarios (`?scenario=`): `hospital-attacked`, `hospital-chased`, `hospital-pursuit`, `hospital-companion`, `hunted-far`, `hunted-near`, `hunted-met`,
