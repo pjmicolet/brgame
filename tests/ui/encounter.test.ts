@@ -239,7 +239,7 @@ describe('encounters on screen', () => {
 describe('what the player can make out', () => {
   const view: EncounterView = {
     stage: 'spotted', otherId: 1, sex: 'female', apparentAge: 30, name: null, hasMet: false, condition: null, weapon: null,
-    doing: 'walking', companions: [], direction: 'north', distance: 2, fight: null, spoils: [],
+    doing: 'walking', hasAccused: false, accusation: null, warnedOf: [], companions: [], direction: 'north', distance: 2, fight: null, spoils: [],
   };
   const read = (changes: Partial<EncounterView>) => listLooks({ ...view, ...changes }).map(({ text }) => text).join(', ');
 

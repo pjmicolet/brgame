@@ -250,6 +250,18 @@ describe('meeting', () => {
     expect(typesOf(draft)).toEqual(['1 kept-away']);
   });
 
+  it('is no fight between people who became companions a moment ago', () => {
+    const killer = { traits: { bold: 100, generous: 0, trusting: 0, loyal: 0 }, mind: { value: 'own-life' as const, goal: { kind: 'score' as const, target: 2 } } };
+    const start = () => scene([person(1, killer), person(2, { health: 20 })]);
+    const enemies = start();
+    meet(enemies, [1, 2], [1]);
+    expect(typesOf(enemies)).toContain('1 attacked');
+    const companions = start();
+    unite(companions, [1, 2]);
+    meet(companions, [1, 2], [1]);
+    expect(typesOf(companions)).not.toContain('1 attacked');
+  });
+
   it('wakes a friend but not a stranger', () => {
     const strangers = scene([person(1, friendly), person(2, { ...friendly, ...asleep })]);
     meet(strangers, [1, 2], [1]);
@@ -639,7 +651,7 @@ describe('what the UI can see', () => {
   const HIDDEN = [
     'mind', 'ties', 'traits', 'value', 'goal', 'feelings', 'memories', 'plan', 'groups', 'history',
     'reasons', 'past', 'outlook', 'deed', 'contacts', 'meetings', 'aware', 'noticedBy', 'affection', 'trust', 'fear',
-    'revenge', 'inquiries', 'killings',
+    'revenge', 'inquiries', 'warnings', 'accusations', 'killings',
   ];
   function hiddenKeys(value: unknown): string[] {
     if (typeof value !== 'object' || value === null) return [];
@@ -686,6 +698,7 @@ describe('what the UI can see', () => {
       fightChoices: sim.fightChoices(inFight),
       departureOrder: sim.departureOrder(state),
       goalsView: sim.goalsView(inSearch),
+      warningsView: sim.warningsView(state),
       hasDeparted: sim.hasDeparted(someone, 0),
       hunger: sim.hunger(someone, 0),
       isAlive: sim.isAlive(someone),
@@ -718,7 +731,7 @@ describe('what the UI can see', () => {
 
   it('is not looked up in the state by the UI', () => {
     const folder = join(import.meta.dirname, '../../src/ui');
-    const names = 'mind|ties|contacts|meetings|encounter|sightings|acquaintances|talks|heard|companionNews|goals|groups|history|feelings|memories|revenge|inquiries|killings';
+    const names = 'mind|ties|contacts|meetings|encounter|sightings|acquaintances|talks|heard|companionNews|goals|groups|history|feelings|memories|revenge|inquiries|warnings|accusations|killings';
     const field = new RegExp(`(?<!window)\\.(?:${names})\\b`);
     const name = new RegExp(`[{,]\\s*(?:${names})\\s*[,:=}]`);
     /** What follows the last brace of a pattern, rather than of an object: a type, a value or an arrow. */

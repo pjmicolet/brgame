@@ -807,6 +807,42 @@ export const CONFIG = {
     /** How long they go on without a lead, and in all. */
     noLeadHours: 48,
     huntHours: 96,
+    /** Hurt by this much or more is being left for dead, in percent. */
+    graveHarmPercent: 55,
+    /** From this honest on, they admit that they gave the player away. */
+    admitFromHonest: 45,
+    /** Whether to hear the player out before attacking. As in `social`, points add up and zero or more means yes. */
+    hearOut: {
+      ready: -8,
+      calmPercent: 50,
+      honestPercent: 40,
+      trustingPercent: 30,
+      boldPercent: -30,
+      values: { family: 0, fairness: 16, 'no-killing': 200, 'own-life': -16 },
+      startedIt: 16,
+      kinds: { 'stole-food': 6, hurt: 0, 'killed-companion': -6, 'killed-kin': -16 },
+    },
+    /** Whether the player can talk them out of it, on top of what they feel by then: see `social.feelingPercent`. */
+    peace: {
+      kinds: { 'stole-food': 6, hurt: -25, 'killed-companion': -10, 'killed-kin': -50 },
+      /** Of what the player said to them. */
+      saidPercent: 60,
+      perConversation: 4,
+      generousPercent: 40,
+      calmPercent: 30,
+      boldPercent: -30,
+      values: { family: 0, fairness: 10, 'no-killing': 18, 'own-life': -8 },
+      startedIt: 22,
+      /** Tired of it: for each hour since they set out. */
+      perHour: 0.4,
+      mostForHours: 20,
+      /** Of the health they have lost below `violence.stop.hurtBelow`. */
+      hurtPercent: 50,
+      /** From this score on, they look as if they might. */
+      tornFrom: -20,
+    },
+    /** How often those who refuse to kill come to have it out. After that they leave it at that. */
+    mostConfrontations: 2,
   },
   /**
    * Placeholder: how NPCs decide about company. Everything that matters adds to or takes from a
@@ -1018,6 +1054,8 @@ export const CONFIG = {
     refusedHoursAgo: 1,
     /** How long ago the player hurt someone who is after them now, how badly in percent, and how many hours the others are out by then. */
     grudge: { hoursAgo: 10, harmPercent: 45, hours: 13 },
+    /** How long ago someone was last seen whom a hunter asks about. */
+    sightingHoursAgo: 2,
     /** How far off that person is, in steps. If they are far, it is also further than `revenge.nearQuadrants`. */
     huntedFar: { min: 33, max: 80 },
     huntedNear: { min: 10, max: 24 },

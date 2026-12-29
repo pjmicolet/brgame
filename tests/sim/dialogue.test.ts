@@ -5,12 +5,14 @@ import { checkText, checkTree, LIMITS } from '../../src/sim/dialogue/check.ts';
 import { COMPANION } from '../../src/sim/dialogue/companion.ts';
 import { GOAL_TEXTS } from '../../src/sim/dialogue/goals.ts';
 import { CLEAR_HINTS, HAPPENINGS, INTRODUCTIONS, NO_HINT, PRESENTATIONS, unwillingFor, VAGUE_HINTS, WILL_NOT_TALK } from '../../src/sim/dialogue/remarks.ts';
+import { ACCUSATIONS, AGAIN, HUNTER } from '../../src/sim/dialogue/hunter.ts';
+import { ADMISSIONS, TAKES_ASIDE, WARNINGS } from '../../src/sim/dialogue/warnings.ts';
 import { STRANGER } from '../../src/sim/dialogue/stranger.ts';
 import type { Facts, Manner, Node, Says, Tree } from '../../src/sim/dialogue/types.ts';
 import { applies, bestFit } from '../../src/sim/facts.ts';
 import { createRng, nextInt } from '../../src/sim/rng.ts';
 
-const TREES = { stranger: STRANGER, companion: COMPANION };
+const TREES = { stranger: STRANGER, companion: COMPANION, hunter: HUNTER };
 
 /** Every value that a condition can ask for. */
 const VALUES: { readonly [K in keyof Facts]: readonly Facts[K][] } = {
@@ -34,12 +36,12 @@ const VALUES: { readonly [K in keyof Facts]: readonly Facts[K][] } = {
   day: [1, 2, 3, 4, 5, 6, 7],
   night: [true, false],
   met: [true, false],
-  last: ['none', 'joins', 'not-yet', 'refuses', 'leaves', 'attacks', 'parted', 'stays', 'parts'],
+  last: ['none', 'joins', 'not-yet', 'refuses', 'leaves', 'attacks', 'peace', 'parted', 'stays', 'parts'],
   watched: [true, false],
   cameToTalk: [true, false],
   said: [''],
   name: ['unknown', 'told', 'refused'],
-  news: ['none', 'refused', 'killer', 'attacker', 'person', 'searched-building', 'hidden-place', 'nothing'],
+  news: ['none', 'refused', 'killer', 'attacker', 'person', 'hunter', 'searched-building', 'hidden-place', 'nothing'],
   sought: ['unknown', 'seen', 'heard', 'with-you', 'killed'],
   soughtDead: [true, false],
   soughtLast: ['known', 'unknown'],
@@ -56,6 +58,21 @@ const VALUES: { readonly [K in keyof Facts]: readonly Facts[K][] } = {
   warned: [true, false],
   insisted: ['no', 'warned', 'again', 'gave-in'],
   obstacle: ['none', 'no-room', 'their-companion', 'your-companion'],
+  score: ['none', 'you', 'other'],
+  wrong: ['none', 'stole-food', 'hurt', 'killed-companion', 'killed-kin'],
+  harm: ['none', 'some', 'grave'],
+  blame: ['unknown', 'you', 'them', 'victim'],
+  wasTold: [true, false],
+  starved: [true, false],
+  accused: [true, false],
+  hunting: [true, false],
+  asking: [true, false],
+  prey: ['unknown', 'seen', 'heard', 'with-you', 'killed'],
+  warning: [true, false],
+  hunterNamed: [true, false],
+  hunterHurt: [true, false],
+  hunterArmed: [true, false],
+  warner: ['none', 'silent', 'told', 'kept-quiet', 'knew-nothing', 'other-told', 'other-did-not'],
   youArmed: [true, false],
   youFood: [true, false],
   youAlone: [true, false],
@@ -86,7 +103,7 @@ describe('the dialogue as written', () => {
   });
 
   it('has something to say outside of conversations as well', () => {
-    const all: (readonly Says[])[] = [...Object.values(CLEAR_HINTS), ...Object.values(VAGUE_HINTS), [{ text: NO_HINT }], ...Object.values(HAPPENINGS), ...Object.values(WILL_NOT_TALK)];
+    const all: (readonly Says[])[] = [...Object.values(CLEAR_HINTS), ...Object.values(VAGUE_HINTS), [{ text: NO_HINT }], ...Object.values(HAPPENINGS), ...Object.values(WILL_NOT_TALK), ...Object.values(ACCUSATIONS), AGAIN, WARNINGS, ADMISSIONS, TAKES_ASIDE];
     expect(Object.values(GOAL_TEXTS).flatMap((text) => checkText(text.replace(/\{\w+\}/g, ''), undefined, LIMITS.says))).toEqual([]);
     for (const says of all) {
       expect(says.some((one) => one.if === undefined)).toBe(true);

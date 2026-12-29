@@ -843,6 +843,69 @@ export interface Inquiry {
   asked: ContestantId;
   time: Ticks;
   answer: 'lead' | 'dead' | 'nothing' | 'refused';
+  /** Where that was. */
+  position: Position;
+  /** They said where they had seen the person, even if it was no news. */
+  hasTold: boolean;
+  /** How the one who asked looked at that moment. */
+  looks: Appearance & { condition: NonNullable<EncounterView['condition']>; weapon: ItemType | null };
+  /** Who was with the one they asked, and heard it all. */
+  heardBy: readonly ContestantId[];
+}
+
+/** Someone told the player that a person was asking about them. It holds what was said and nothing else, but for `who`. */
+export interface Warning {
+  /** Index into `GameState.inquiries`. */
+  inquiry: number;
+  /** Who was asking. The player must not be told, unless they find out: see `WarningView.person`. */
+  who: ContestantId;
+  from: ContestantId;
+  toldAt: Ticks;
+  told: WarningLooks & { position: Position; time: Ticks };
+  /** What they said that they, or whoever was with them, had answered. Null if they have not said. */
+  admitted: Admission | null;
+}
+
+export interface WarningLooks extends Appearance {
+  /** Given name. Null if they did not know it. */
+  name: string | null;
+  /** Null if there was nothing to say about it. */
+  condition: Exclude<NonNullable<EncounterView['condition']>, 'unhurt'> | null;
+  weapon: ItemType | null;
+}
+
+export type Admission =
+  /** They said where they had seen the player. */
+  | 'told'
+  | 'kept-quiet'
+  /** They had not seen the player. */
+  | 'knew-nothing'
+  /** It was not they who were asked, but someone with them, who said where the player had been, or did not. */
+  | 'other-told'
+  | 'other-did-not';
+
+/** What the player was told about someone who was asking about them. */
+export interface WarningView extends WarningLooks {
+  /** Stays the same. */
+  id: number;
+  /** Where and when that person was asking. */
+  position: Position;
+  time: Ticks;
+  /** Who said so. */
+  from: Appearance & { id: ContestantId; name: string | null };
+  toldAt: Ticks;
+  admitted: Admission | null;
+  /** Whom it was about, once the player can be certain: they gave that name, or fit and have said what they want. */
+  person: ContestantId | null;
+  /** The player has made peace with that person, or killed them. */
+  isOver: boolean;
+}
+
+/** Someone told the player to their face what they hold against them. */
+export interface Accusation {
+  by: ContestantId;
+  wrong: WrongKind;
+  time: Ticks;
 }
 
 /** One person killed another, and who knows that. */
@@ -1006,6 +1069,8 @@ export type TalkOutcome =
   /** They had enough, and left. */
   | 'leaves'
   | 'attacks'
+  /** Someone who was after the player lets go of it. */
+  | 'peace'
   /** A peaceful end, without an answer to anything. */
   | 'parted'
   /** With a companion: they go on together, or not. */
@@ -1014,7 +1079,8 @@ export type TalkOutcome =
 
 /** A conversation that is going on. It refers to the texts in `dialogue/` by id, and never holds any. */
 export interface Talk {
-  tree: 'stranger' | 'companion';
+  /** `hunter` is for those who are after the player for something they did. */
+  tree: 'stranger' | 'companion' | 'hunter';
   node: string;
   /** Ids of the lines said so far. */
   said: readonly string[];
@@ -1164,7 +1230,7 @@ export interface TalkRecord extends Pick<Talk, 'said' | 'moved'> {
 /** Something the player noticed about a companion, until it is told. */
 export interface CompanionNews {
   who: ContestantId;
-  what: CompanionHappening;
+  what: Exclude<CompanionHappening, 'warned'>;
   /** The main reason, if they gave one. */
   reason: Reason | null;
 }
@@ -1186,7 +1252,9 @@ export type CompanionHappening =
   /** Asked the player for food. */
   | 'hungry'
   /** Partner or family of a companion, who comes along from now on. */
-  | 'brought';
+  | 'brought'
+  /** Told the player that someone was asking about them. */
+  | 'warned';
 
 /** The conversation the player is in, ready to show. */
 export interface ConversationView {
@@ -1362,6 +1430,16 @@ export interface EncounterView extends Appearance {
   doing: 'walking' | 'searching' | 'resting' | 'eating' | 'sleeping' | 'facing-you' | 'running-away' | 'dead';
   /** The room they are running into. Only there in the `chase` stage. */
   runsTo?: number;
+  /** They have told the player to their face what they hold against them. */
+  hasAccused: boolean;
+  /** What they said, if it was in this encounter and is still true. */
+  accusation: string | null;
+  /** What the player was told that may be about this person, by the `id` of `warningsView`. */
+  warnedOf: readonly {
+    id: number;
+    /** Certain. If not, they only fit the description, and it had more to it than sex and age. */
+    isSure: boolean;
+  }[];
   /** Who is with them, as far as the player can see. */
   companions: readonly Appearance[];
   /** Null if they are on the same tile, or in the same room. */
@@ -1419,6 +1497,8 @@ export type Testimony =
   | ({ kind: 'attacker'; hasKilled: boolean; time: Ticks } & Appearance)
   /** Someone they noticed, and where and when. */
   | ({ kind: 'person'; position: Position; time: Ticks } & Appearance)
+  /** Someone was asking about the player. `warning` is the `id` of `warningsView`. */
+  | ({ kind: 'hunter'; warning: number; position: Position; time: Ticks } & WarningLooks)
   /** A building that they have been through. */
   | { kind: 'searched-building'; site: number; position: Position }
   /** A hidden place that they have not searched. It is on the player's map from now on. */
@@ -1514,6 +1594,10 @@ export interface GameState {
   goals: readonly PlayerGoal[];
   /** Who was asked after whom, oldest first. Not for the UI: it tells who is after whom. */
   inquiries: readonly Inquiry[];
+  /** What the player was told about people who asked after them, oldest first. For the UI there is `warningsView`. */
+  warnings: readonly Warning[];
+  /** Who has told the player to their face what they did, oldest first. Not for the UI. */
+  accusations: readonly Accusation[];
   /** Who killed whom. Not for the UI: it tells more than the player knows. */
   killings: readonly Killing[];
   /** Empty whenever it is the player's turn, as they have been told by then. */
@@ -1668,7 +1752,8 @@ type Side = 'you' | 'them';
 
 /** What happened between the player and `otherId`. */
 export type EncounterEvent = { otherId: ContestantId } & (
-  | { type: 'encounter'; how: EncounterStart; asksForFood: boolean }
+  /** `text` is what someone says who is after the player for something, and is only there for them. */
+  | { type: 'encounter'; how: EncounterStart; asksForFood: boolean; text?: string }
   /** The player got a better look, without being noticed. */
   | { type: 'watched' }
   | { type: 'agreed-to-talk' }
@@ -1678,6 +1763,8 @@ export type EncounterEvent = { otherId: ContestantId } & (
   | { type: 'told-seen'; seen: Testimony }
   | { type: 'would-not-say'; question: Question }
   | { type: 'gave-food'; food: Item }
+  /** The player handed over a weapon, to be left in peace. */
+  | { type: 'gave-weapon'; item: Item }
   | { type: 'got-food'; food: Item }
   | { type: 'no-food-given'; why: 'has-none' | 'will-not-share' }
   /**
@@ -1689,6 +1776,8 @@ export type EncounterEvent = { otherId: ContestantId } & (
       /** The side of the attacker. With companions, that need not be the player or `otherId` themselves. */
       by: Side;
       isSurprise: boolean;
+      /** What they say as they attack, if they are after the player for something. */
+      text?: string;
       /** Only there in a fight with companions: who attacked whom. */
       between?: readonly [ContestantId, ContestantId];
     }

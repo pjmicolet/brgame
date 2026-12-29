@@ -8,6 +8,8 @@ Everything people say in a conversation is data. Changing it needs no code.
 | `src/sim/dialogue/companion.ts` | Talking to someone who travels with the player |
 | `src/sim/dialogue/goals.ts` | Looking for someone for somebody else: the parts shared by both trees, and the texts of the list of goals |
 | `src/sim/dialogue/remarks.ts` | Hints about how they are taking it, what companions do, what people say who will not talk, and how they give their name on joining |
+| `src/sim/dialogue/warnings.ts` | Someone was asking about the player: the warning, and what they answered |
+| `src/sim/dialogue/hunter.ts` | Someone who is after the player: what they say was done to them, and the talk about it |
 | `src/sim/dialogue/types.ts` | Every condition there is, with its values |
 
 After a change, run `npx vitest run tests/sim/dialogue.test.ts`. It takes a second and says what is wrong and where.
@@ -33,6 +35,7 @@ know: {
   At most 60 characters.
 - **`to`**: the next node. A line that asks them to join has a node for each answer: `to: JOIN`.
   One must always be shown, also after they said no. The rules decide the answer, not the text.
+  A line that asks a hunter to let it go works the same way, with `to: PEACE`.
 - An ending has `end` instead of `lines`. Every path must end within five lines, and can't go round in circles.
 
 ## Conditions
@@ -49,6 +52,11 @@ All parts of an `if` must hold. A list means any of them: `manner: ['hard', 'pla
 - `youArmed`, `youFood`, `youAlone`, `youHurt`, `youKilled`, `sought` (what the player knows of the person they seek).
 - When the player looks for someone for somebody else: `helping`, `missing`, `word`, `reaction` and `waiting` for the one
   who asked, `wanted` and `found` for the one who is sought, `searching` for anyone, `reunited` for both afterwards.
+- About revenge on the player: `wrong` (`stole-food`, `hurt`, `killed-companion`, `killed-kin`), `harm` (`some`, `grave`), `blame`
+  (who started it: `you`, `them`, `victim`), `wasTold`, `starved`, `accused`. `score` says whether the one they have something
+  to settle with is the player (`you`) or someone else (`other`).
+- About a hunter who asks the player about someone else: `hunting`, `asking`, `prey` (what the player really knows of them).
+- About a warning: `warning`, `hunterNamed`, `hunterHurt`, `hunterArmed`, and `warner` for what they say they answered.
 
 ## What a line does
 
@@ -60,7 +68,7 @@ All parts of an `if` must hold. A list means any of them: `manner: ['hard', 'pla
 - How much it all counts is in `CONFIG.encounters.conversation`.
 
 `does` makes something happen as well, such as `ask-name`, `ask-seen` or `give-food`. All of them are in `types.ts`
-(`Line.does` and `GoalDeed`).
+(`Line.does`, `HuntDeed` and `GoalDeed`).
 
 ## Gaps
 
@@ -73,6 +81,8 @@ All parts of an `if` must hold. A list means any of them: `manner: ['hard', 'pla
 | `{seenArea}`, `{seenWhen}` | C4, yesterday: where and when the player saw or heard of that person |
 | `{lost}`, `{yourLost}` | my sister, your sister |
 | `{newsLooks}`, `{newsHe}`, `{newsArea}`, `{newsWhen}` | What they tell when asked what they have seen |
+| `{victim}`, `{victimName}`, `{wrongArea}`, `{wrongWhen}` | my brother, his name, where and when it happened: only in `hunter.ts` |
+| `{hunterName}`, `{hunterLooks}`, `{hunterState}`, `{hunterWeapon}`, `{hunterArea}`, `{hunterWhen}` | the person who was asking: only for warnings |
 | `{who}`, `{they}`, `{them}`, `{their}` | the woman, she, her, her: only in `remarks.ts` |
 
 ## Rules

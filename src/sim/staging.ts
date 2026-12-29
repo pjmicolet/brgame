@@ -19,7 +19,8 @@ import { createPasts } from './pasts.ts';
 import { describePlace, placeOfSite } from './places.ts';
 import { deriveRng, nextInt, RNG_STREAM, shuffle, type Rng } from './rng.ts';
 import { kill } from './run.ts';
-import { bearingTo, pursueRevenge, takeStock } from './revenge.ts';
+import { bearingTo, exchangeNews, pursueRevenge, takeStock } from './revenge.ts';
+import { warningFrom } from './warnings.ts';
 import { impress, joinUp } from './social.ts';
 import { copyState, playNpcs } from './step.ts';
 import type {
@@ -186,6 +187,10 @@ export interface Meeting {
   hasRefused?: true;
   /** The player attacked and hurt the stranger some hours ago, who got away and has been after them since. */
   hasGrudge?: true;
+  /** Someone who is after the player has just asked the stranger about them, who had seen the player pass by. */
+  wasAsked?: true;
+  /** The stranger is after someone else who is close by, and whom the player has seen. */
+  isAfterOther?: true;
   /** The room of the hospital that they are both in. Outdoors if left out. */
   room?: HospitalRoomKind;
   /** Who travels with the player and with the stranger. They are unhurt, armed and close by. */
@@ -241,6 +246,8 @@ function castStranger(draft: DraftState, rng: Rng, meeting: Meeting): { staged: 
       placeStranger(staged, id, position, meeting);
       if (location) change(staged, id, { location });
       if (meeting.hasGrudge && !holdGrudge(staged, id, position)) continue;
+      if (meeting.isAfterOther && !hunt(staged, id, people, rng)) continue;
+      if (meeting.wasAsked && !beAsked(staged, id, people, rng)) continue;
       if (meeting.isMourning) bereave(staged, id);
       if (meeting.company && !accompany(staged, id, people, meeting.company)) continue;
       const { seeks } = meeting;
@@ -376,7 +383,7 @@ function isTurnedDown(draft: DraftState, id: ContestantId): boolean {
  * Have the player have attacked someone a while ago, who was hurt badly and got away. They have
  * recovered and set out since. False if they would not want revenge.
  */
-function holdGrudge(draft: DraftState, id: ContestantId, position: Position): boolean {
+function holdGrudge(draft: DraftState, id: ContestantId, position: Position, culprit: ContestantId = draft.playerId): boolean {
   const { playerId, time } = draft;
   const { hoursAgo, harmPercent } = RULES.grudge;
   const then = time - hoursToTicks(hoursAgo);
@@ -387,26 +394,26 @@ function holdGrudge(draft: DraftState, id: ContestantId, position: Position): bo
   draft.contacts = draft.contacts.filter((one) => !isLater(one));
   draft.fights = draft.fights.filter((one) => !isLater(one));
 
-  const between = [playerId, id] as const;
+  const between = [culprit, id] as const;
   const { maxHealth } = draft.contestants[id] as Contestant;
   change(draft, id, { health: maxHealth });
-  impress(draft, id, playerId);
-  draft.contacts.push({ between: [Math.min(playerId, id), Math.max(playerId, id)], noticedBy: [...between].sort((a, b) => a - b), position, time: then });
-  record(draft, playerId, 'attacked', [id]);
-  undergo(draft, id, 'attacked', playerId);
-  record(draft, id, 'fled', [playerId], [because('badly-hurt', playerId)]);
+  impress(draft, id, culprit);
+  draft.contacts.push({ between: [Math.min(culprit, id), Math.max(culprit, id)], noticedBy: [...between].sort((a, b) => a - b), position, time: then });
+  record(draft, culprit, 'attacked', [id], culprit === playerId ? [] : [because('easy-target', id)]);
+  undergo(draft, id, 'attacked', culprit);
+  record(draft, id, 'fled', [culprit], [because('badly-hurt', culprit)]);
   const turns = 6;
   draft.fights.push({ between, position, time: then, isSurprise: false, turns, end: 'flight', by: id });
-  const harm = [{ by: playerId, to: id, health: Math.ceil((maxHealth * harmPercent) / 100) }];
+  const harm = [{ by: culprit, to: id, health: Math.ceil((maxHealth * harmPercent) / 100) }];
   takeStock(draft, { between, isSurprise: false, turns, inHand: [null, null], hasPleaded: [false, false], offer: null, harm });
 
   draft.time = time;
   draft.history.push(...later.history);
   draft.contacts.push(...later.contacts);
   draft.fights.push(...later.fights);
-  if (!draft.acquaintances.some((one) => one.id === id)) draft.acquaintances = [...draft.acquaintances, { id, isNamed: false }];
+  if (culprit === playerId && !draft.acquaintances.some((one) => one.id === id)) draft.acquaintances = [...draft.acquaintances, { id, isNamed: false }];
   const { goal, revenge } = (npcOf(draft, id) as Npc).mind;
-  if (!revenge || goal.target !== playerId) return false;
+  if (!revenge || goal.target !== culprit) return false;
   change(draft, id, { health: Math.ceil((maxHealth * CONFIG.revenge.fitPercent) / 100) });
   provide(draft, id, 'knife', ({ kind }) => kind === 'weapon');
   provide(draft, id, 'bread', ({ kind }) => kind === 'food');
@@ -452,6 +459,62 @@ export function setHunter(draft: DraftState, rng: Rng, how: 'far' | 'near', char
     }
   }
   throw new Error(`Seed ${draft.seed}: nobody can be ${how} from contestant ${playerId} and after them`);
+}
+
+const BOLD = { traits: { loyal: 40, generous: 20, bold: 90, calm: 45, trusting: 25, honest: 30 }, value: 'own-life', goal: { kind: 'survive', target: null } } as const;
+
+/** People whom neither the player nor the stranger knows. */
+const others = (draft: DraftState, id: ContestantId, people: readonly ContestantId[]): ContestantId[] =>
+  people.filter((one) => one !== id && !draft.contestants[one]?.ties.some((tie) => tie.with === id || tie.with === draft.playerId));
+
+/** Put someone out of sight of the player, but close by. */
+function sendAway(draft: DraftState, id: ContestantId, rng: Rng): boolean {
+  const { position } = playerIn(draft);
+  const { min, max } = RULES.huntedNear;
+  const { active, announced } = draft.zones;
+  const reach = explore(draft.map, position, [...active, ...announced], max);
+  const tiles = Array.from({ length: reach.size }, (_, i) => reach.tile(i)).filter(
+    (tile, i) =>
+      reach.steps(i) >= min && bearingTo(tile, position) === null && siteAt(draft.sites, tile) === null &&
+      draft.contestants.every((one) => one.id === id || !isAlive(one) || distance(one.position, tile) > CONFIG.contact.endDistance),
+  );
+  if (tiles.length === 0) return false;
+  bring(draft, id, tiles[nextInt(rng, tiles.length)] as Position);
+  return true;
+}
+
+/** Someone noticed another person here, some time ago. */
+function haveSeen(draft: DraftState, id: ContestantId, other: ContestantId, position: Position): void {
+  const time = draft.time - hoursToTicks(RULES.sightingHoursAgo);
+  const next = draft.contacts.findIndex((one) => one.time > time);
+  const contact = { between: [Math.min(id, other), Math.max(id, other)] as const, noticedBy: [id], position, time };
+  draft.contacts.splice(next < 0 ? draft.contacts.length : next, 0, contact);
+}
+
+/** Have someone be after a third person, who is close by. */
+function hunt(draft: DraftState, id: ContestantId, people: readonly ContestantId[], rng: Rng): boolean {
+  const { position } = draft.contestants[id] as Contestant;
+  const [prey] = others(draft, id, people);
+  if (prey === undefined) return false;
+  separate(draft, prey);
+  if (!sendAway(draft, prey, rng) || !holdGrudge(draft, id, position, prey)) return false;
+  haveSeen(draft, draft.playerId, prey, position);
+  return true;
+}
+
+/** Have someone who is after the player ask this person about them, and go on. */
+function beAsked(draft: DraftState, id: ContestantId, people: readonly ContestantId[], rng: Rng): boolean {
+  const { position } = draft.contestants[id] as Contestant;
+  const [hunter] = others(draft, id, people);
+  if (hunter === undefined) return false;
+  giveCharacter(draft, hunter, BOLD);
+  separate(draft, hunter);
+  bring(draft, hunter, position);
+  if (!holdGrudge(draft, hunter, position)) return false;
+  haveSeen(draft, id, draft.playerId, position);
+  impress(draft, id, hunter);
+  exchangeNews(draft, hunter, id);
+  return warningFrom(draft, id) !== null && sendAway(draft, hunter, rng);
 }
 
 /** The player has promised to look for someone, and was there when that person was killed. */

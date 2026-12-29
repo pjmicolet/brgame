@@ -246,6 +246,8 @@ export function meet(
     if (!me || !other) continue;
     // Nobody lays a hand on the partner or family of a companion.
     if (kinAmong(draft, id, otherId)) continue;
+    // Someone they met a moment ago may have made companions of the two.
+    if (areCompanions(draft, id, otherId)) continue;
     // Those who only want food from a sleeper take it and go.
     if (isAsleep(other) && !isAfter(me.mind, otherId) && robSleeper(draft, id, otherId)) return [];
     const verdict = weighAttacking(draft, me, other);

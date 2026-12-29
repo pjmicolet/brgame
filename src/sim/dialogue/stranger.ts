@@ -1,5 +1,6 @@
 import { favour, found, report, tellWanted, told } from './goals.ts';
 import type { Tree } from './types.ts';
+import { ADMISSIONS, WARNINGS } from './warnings.ts';
 
 /**
  * Talking to someone who is not with the player. For writers, in short (more in doc/dialogue.md):
@@ -21,6 +22,8 @@ export const STRANGER: Tree = {
   start: 'opening',
   leaves: 'leaves',
   attacks: 'attacks',
+  // They may have a warning for the player, or be looking for someone who wronged them.
+  detours: { know: { warning: 'warning', asks: 'asks' }, news: { warning: 'warning' } },
   nodes: {
     // 1. How they greet the player.
     opening: {
@@ -34,6 +37,8 @@ export const STRANGER: Tree = {
         { if: { met: true, warned: true }, text: 'You again. I told you not to ask me. So what is it now?' },
         { if: { met: true, reunited: 'glad' }, text: "You brought us together. ...I don't know what to say. Thank you." },
         { if: { met: true, reunited: 'unwilling' }, text: 'You had to bring us together. ...What else do you want?' },
+        { if: { met: true, last: 'peace' }, text: "You. ...We settled that, you and I. What is it?" },
+        { if: { asking: true, cameToTalk: true }, text: "Wait. Don't run. I only want to ask you something." },
         { if: { met: true, last: 'not-yet' }, text: "You again. I said not yet. ...I haven't forgotten." },
         { if: { met: true, last: 'refuses' }, text: 'You again. I gave you my answer.' },
         { if: { hungry: true, cameToTalk: true }, text: "Have you got anything to eat? Anything. I can't think straight." },
@@ -83,10 +88,10 @@ export const STRANGER: Tree = {
         },
         { id: 'ask-again', if: { last: 'not-yet' }, text: 'Have you thought about it?', to: JOIN },
         // They said no only just now, and the player knows it.
-        { id: 'ask-anyway', if: { last: ['none', 'parted', 'refuses', 'leaves', 'attacks', 'joins', 'stays', 'parts'], insisting: true }, text: "I'm asking you again. Come with me.", to: JOIN },
+        { id: 'ask-anyway', if: { last: ['none', 'parted', 'refuses', 'leaves', 'attacks', 'joins', 'peace', 'stays', 'parts'], insisting: true }, text: "I'm asking you again. Come with me.", to: JOIN },
         {
           id: 'ask-now',
-          if: { last: ['none', 'parted', 'refuses', 'leaves', 'attacks', 'joins', 'stays', 'parts'], insisting: false },
+          if: { last: ['none', 'parted', 'refuses', 'leaves', 'attacks', 'joins', 'peace', 'stays', 'parts'], insisting: false },
           text: 'Come with me.',
           to: JOIN,
         },
@@ -169,6 +174,8 @@ export const STRANGER: Tree = {
         { if: { goal: 'company' }, text: "Not be alone. Stupid, isn't it? That's all I want." },
         { if: { goal: 'escape' }, text: 'I keep looking at the water. There has to be a way off.' },
         { if: { goal: 'truth' }, text: 'Find out who did this to us. Somebody sat down and planned it.' },
+        { if: { score: 'you' }, text: 'You and I have something to settle. You know that. I know that.' },
+        { if: { goal: 'score', hunting: true }, text: "There's a {preyLooks} out here. We have something to settle." },
         { if: { goal: 'score' }, text: "There's someone here I know. We have something to settle." },
         { text: 'Stay alive. What else is there?' },
       ],
@@ -335,6 +342,46 @@ export const STRANGER: Tree = {
       ],
     },
 
+    // Someone was asking about the player. In place of 'know' or 'news'.
+    warning: {
+      says: WARNINGS,
+      lines: [
+        { id: 'what-did-you-say', if: { warning: true }, text: 'What did you tell {hunterHim}?', does: 'ask-answer', to: 'admission' },
+        { id: 'thank-for-warning', text: 'Thank you for telling me.', feels: [{ affection: 6, trust: 5 }, { if: { manner: 'hard' }, trust: 5 }], to: 'question' },
+        { id: 'ask-after-warning', text: 'Then come with me. Two pairs of eyes see more.', to: JOIN },
+      ],
+    },
+    admission: {
+      says: ADMISSIONS,
+      lines: [
+        { id: 'forgive-telling', if: { warner: 'told' }, text: "It's all right. At least you told me.", feels: { affection: 10, trust: 8 }, to: 'decide' },
+        { id: 'thank-for-silence', if: { warner: 'kept-quiet' }, text: "Thank you. You didn't have to do that.", feels: { affection: 10, trust: 6 }, to: 'decide' },
+        { id: 'gave-me-away', if: { warner: ['told', 'silent'] }, text: 'You could have kept your mouth shut.', feels: [{ affection: -10, trust: -4 }, { if: { manner: 'frightened' }, affection: -6, fear: 10 }], to: 'decide' },
+        { id: 'good-to-know-that', text: 'Good to know. Look after yourself.', feels: { affection: 3, trust: 3 }, to: 'decide' },
+        { id: 'ask-after-admission', text: 'Come with me.', to: JOIN },
+      ],
+    },
+
+    // They are after someone else, and ask the player. In place of 'know'.
+    asks: {
+      says: [
+        { if: { hunting: true, manner: 'frightened' }, text: "I'm looking for a {preyLooks}. Please. Have you seen {preyHim}?" },
+        { if: { hunting: true, manner: 'friendly' }, text: "Maybe you can help me. I'm looking for a {preyLooks}. Have you seen {preyHim}?" },
+        { if: { hunting: true, manner: 'hard' }, text: 'A {preyLooks}. Have you seen {preyHim}? Think before you answer.' },
+        { if: { hunting: true, manner: 'grieving' }, text: "There's a {preyLooks} I have to find. Nothing else matters. Have you seen {preyHim}?" },
+        { if: { hunting: true }, text: "I'm looking for a {preyLooks}. Have you seen {preyHim}?" },
+        { text: "I'm looking for someone. ...Never mind who." },
+      ],
+      lines: [
+        { id: 'prey-killed', if: { prey: 'killed' }, text: '{PreyHe} is dead. I killed {preyHim}.', feels: { affection: 8, trust: 6, fear: 6 }, does: 'tell-prey', to: 'question' },
+        { id: 'prey-seen', if: { prey: 'seen' }, text: 'Yes. In {preyArea}, {preyWhen}.', feels: { affection: 9, trust: 9 }, does: 'tell-prey', to: 'question' },
+        { id: 'prey-heard', if: { prey: 'heard' }, text: 'I heard of someone like that. {PreyArea}, {preyWhen}.', feels: { affection: 6, trust: 7 }, does: 'tell-prey', to: 'question' },
+        { id: 'prey-not-seen', if: { hunting: true, prey: 'unknown' }, text: "No. I haven't seen {preyHim}.", feels: { trust: 4 }, does: 'deny-prey', to: 'question' },
+        { id: 'prey-wont-say', text: "I won't tell you that.", feels: [{ affection: -8, trust: -10 }, { if: { manner: 'hard' }, affection: -10, trust: -12 }], does: 'keep-prey', to: 'question' },
+        { id: 'prey-let-go', text: 'Whatever it is, let it go.', feels: [{ affection: -5, trust: -2 }, { if: { value: 'no-killing' }, trust: 4 }], does: 'keep-prey', to: 'question' },
+      ],
+    },
+
     favour: favour('decide', 'parted'),
 
     // About someone they asked the player to look for, or who is looking for them.
@@ -368,6 +415,11 @@ export const STRANGER: Tree = {
         { if: { said: 'tell-where', found: 'glad' }, text: "{SeekerArea}. Then that's where I'm going. ...Wait. Have you killed anyone?" },
         { if: { said: 'respect-it' }, text: "Good. ...Good. And you? Have you killed anyone?" },
         { if: { said: 'plead-for-seeker' }, text: "Then say so. That I'm alive. Nothing else. ...Have you killed anyone?" },
+        { if: { said: ['prey-seen', 'prey-heard'] }, text: "Good. That's something. ...And you? Have you killed anyone?" },
+        { if: { said: 'prey-killed' }, text: 'You did? ...Then it is over. ...How many others have you killed?' },
+        { if: { said: 'prey-wont-say' }, text: "Then you know something. ...I'll remember that. How many have you killed?" },
+        { if: { said: 'prey-let-go' }, text: "You don't know what you're asking. ...Have you killed anyone?" },
+        { if: { said: 'thank-for-warning' }, text: 'I thought you should know. ...Why would anyone be after you? Have you killed someone?' },
         { if: { said: 'sorry-for-loss' }, text: 'Everyone is sorry. ...Have you killed anyone? Tell me the truth.' },
         { if: { said: 'are-you-all-right', manner: 'grieving' }, text: 'Nobody asked me that yet. ...Have you killed anyone?' },
         { if: { said: 'are-you-all-right', manner: 'hard' }, text: "Don't play nurse. How many have you killed?" },

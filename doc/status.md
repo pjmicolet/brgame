@@ -7,7 +7,8 @@ commit for each finished task.
 
 **Under way:** H1 is done. So is the peace offer: nothing is selected until the player picks. H1b, running and being chased in the hospital, is done too: `?scenario=hospital-attacked`, `hospital-chased`,
 `hospital-pursuit`, `hospital-companion`. V1, healing sleep, is done.
-V2, taking up revenge and hunting, is done: `?scenario=hunted-far`, `hunted-near`, `hunted-met`. V3, the words, is with `sim-coder`.
+V2, taking up revenge and hunting, is done: `?scenario=hunted-far`, `hunted-near`, `hunted-met`. V3, the words, is done: `hunter-talks`, `hunter-asks`,
+`warned-stranger`, `warned-companion`. V3b (warnings hardly ever reach the player: 2 of 160 runs) is with `sim-coder`, V4 (screens) with `ui-coder`.
 Of 60 runs: 7 take up revenge per run, 2.5 set out, 42% of those find the person. A player who stays put is found within 2 days by 17 of 40
 hunters from far away and 31 of 40 from nearby. If the user finds it too rare: help more of them recover and set out, not more knowledge.
 To look at later: word of who killed someone hardly spreads. The user was told to update `play/` to `1cd65be`. The fixes from the fifth game are committed, but not in `play/` yet.

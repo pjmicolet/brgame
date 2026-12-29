@@ -22,6 +22,7 @@ import {
   step,
   terrainAt,
   visibleScene,
+  warningsView,
   type Action,
   type Contestant,
   type GameState,
@@ -205,6 +206,39 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
     expect(clockAt(state.time).isNight).toBe(true);
     expect(state.encounter?.fight).toMatchObject({ between: [otherIn(state).id, 0], turns: 1, isSurprise: true });
     expect(playerOf(state).activity).toBeNull();
+  },
+  'hunter-talks': (state) => {
+    const hunter = expectHunter(state);
+    expect(state.encounter).toMatchObject({ other: hunter.id, stage: 'face-off', cameToTalk: true });
+    expect(encounterView(state)).toMatchObject({ hasAccused: true, accusation: expect.stringMatching(/you/i) });
+    const talk = accept(step(state, { type: 'talk' }));
+    expect(talk.encounter?.talk?.tree).toBe('hunter');
+    expect(conversationView(talk)?.lines.length).toBeGreaterThanOrEqual(3);
+  },
+  'hunter-asks': (state) => {
+    const { mind, id } = otherIn(state);
+    expect(state.encounter).toMatchObject({ stage: 'face-off', cameToTalk: true });
+    expect(mind.revenge?.stage).toBe('hunting');
+    expect(mind.goal.target).not.toBe(0);
+    const talk = accept(step(state, { type: 'talk' }));
+    expect(conversationView(talk)?.says).toMatch(/ask you something/);
+    const asked = accept(step(talk, { type: 'say', line: 'just-talk' }));
+    expect(asked.encounter?.talk?.node).toBe('asks');
+    expect(asked.inquiries.at(-1)).toMatchObject({ by: id, asked: 0, about: mind.goal.target });
+    expect(conversationView(asked)?.lines[0]?.id).toBe('prey-seen');
+  },
+  'warned-stranger': (state) => {
+    expectTalk('friendly')(state);
+    expect(state.warnings).toEqual([]);
+    expect(warningsView(accept(step(state, { type: 'say', line: 'just-talk' })))).toMatchObject([{ from: { id: otherIn(state).id }, person: null, isOver: false }]);
+  },
+  'warned-companion': (state) => {
+    expect(state.encounter).toBeNull();
+    expect(state.warnings).toEqual([]);
+    const [companion] = companionsView(state);
+    const result = step(state, { type: 'rest' });
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.events).toContainEqual(expect.objectContaining({ type: 'companion', what: 'warned', otherId: companion?.id, text: expect.stringContaining('asking about you') }));
   },
   'hunted-far': (state) => {
     expectOutdoorsAlone(state);

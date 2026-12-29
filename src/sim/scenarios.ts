@@ -8,6 +8,7 @@ import type { Npc } from './factors.ts';
 import { ROOMS } from './furniture.ts';
 import { weighChasing } from './getaway.ts';
 import { HOSPITAL_ROOMS } from './hospital.ts';
+import { wantsToAsk, wantsWords } from './revenge.ts';
 import { deriveRng, RNG_STREAM, type Rng } from './rng.ts';
 import { weighJoining } from './social.ts';
 import {
@@ -114,6 +115,12 @@ const hunted = (label: string, how: 'far' | 'near'): Scenario => ({
   needs: 2,
   set: (draft, rng) => setHunter(draft, rng, how, [KILLER]),
 });
+
+/** Bold enough to come after someone, and decent enough to talk first. */
+const HONOURABLE: Meeting['characters'] = [
+  { traits: { loyal: 60, generous: 75, bold: 75, calm: 75, trusting: 65, honest: 85 }, value: 'fairness', goal: { kind: 'truth', target: null } },
+  { traits: { loyal: 60, generous: 75, bold: 90, calm: 85, trusting: 65, honest: 85 }, value: 'fairness', goal: { kind: 'truth', target: null } },
+];
 
 const LOYAL = { traits: { loyal: 90, generous: 50, bold: 70, calm: 65, trusting: 65, honest: 65 }, value: 'fairness', goal: { kind: 'company', target: null } } as const;
 const TIMID = { traits: { loyal: 35, generous: 50, bold: 10, calm: 20, trusting: 55, honest: 50 }, value: 'own-life', goal: { kind: 'home', target: null } } as const;
@@ -395,10 +402,52 @@ const ALL = {
   'hunted-met': encounter('Hunted: face to face', RULES.grudge.hours, {
     hasGrudge: true,
     playerNeeds: 'knife',
-    suits: (state, stranger) => attacks(state, stranger, playerIn(state)),
+    suits: (state, stranger) => attacks(state, stranger, playerIn(state)) && !wantsWords(state, stranger.id),
     characters: [KILLER],
     isRight: ({ encounter }) => encounter?.fight?.isSurprise === false,
   }),
+  /** Someone who is after the player hears them out first. */
+  'hunter-talks': encounter('Hunted: wants to talk', RULES.grudge.hours, {
+    hasGrudge: true,
+    suits: (state, stranger) => wantsWords(state, stranger.id),
+    characters: HONOURABLE,
+    isRight: ({ encounter }) => encounter?.stage === 'face-off' && encounter.cameToTalk,
+  }),
+  'hunter-asks': {
+    ...encounter('Asked about someone', RULES.grudge.hours, {
+      healthPercent: 100,
+      isAfterOther: true,
+      suits: (state, stranger) => isPeaceful(state, stranger) && talks(state, stranger) && wantsToAsk(state, stranger.id, state.playerId),
+      characters: HONOURABLE,
+      isRight: ({ encounter }) => encounter?.stage === 'face-off' && encounter.cameToTalk,
+    }),
+    needs: 3,
+  },
+  'warned-stranger': {
+    ...encounter('Warned: by a stranger', RULES.grudge.hours, {
+      healthPercent: 100,
+      wasAsked: true,
+      suits: (state, stranger) =>
+        isPeaceful(state, stranger) && talks(state, stranger) && mannerOf(stranger, state.time) === 'friendly',
+      characters: [{ traits: TRUSTING, value: 'fairness', goal: { kind: 'company', target: null } }],
+      isRight: isFaceOff,
+    }),
+    needs: 3,
+    then: (state) => act(state, { type: 'talk' }),
+  },
+  /** They say it as soon as the player has done anything. */
+  'warned-companion': {
+    ...encounter('Warned: by a companion', RULES.grudge.hours, {
+      healthPercent: 100,
+      wasAsked: true,
+      suits: (state, stranger) =>
+        isPeaceful(state, stranger) && talks(state, stranger) && weighAsking(state, stranger, newTalk('stranger')).isYes,
+      characters: [{ traits: { ...TRUSTING, loyal: 90 }, value: 'fairness', goal: { kind: 'company', target: null } }],
+      isRight: isFaceOff,
+    }),
+    needs: 3,
+    then: (state) => askAlong(act(state, { type: 'talk' })),
+  },
   night: { label: 'Night, outdoors', hours: RULES.nightHours, set: outside },
   'before-dawn': {
     label: 'Just before dawn',

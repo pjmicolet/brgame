@@ -14,6 +14,7 @@ import {
   type GameState,
   type Mind,
   type SayAction,
+  type ScenarioId,
 } from '../src/sim/index.ts';
 import { createMind, decide, viewOf } from '../src/sim/npc.ts';
 import { createRng, nextInt, type Rng } from '../src/sim/rng.ts';
@@ -73,15 +74,16 @@ export const carefulPolicy: Policy = (state, choices, rng) => {
 
 export interface PlayOptions {
   contestants?: number;
+  scenario?: ScenarioId;
   policy?: Policy;
 }
 
 /** Play a run to its end, one action at a time. */
-export function* playRun(seed: number, { contestants, policy = randomPolicy }: PlayOptions = {}): Generator<PlayedStep, GameState> {
+export function* playRun(seed: number, { contestants, scenario, policy = randomPolicy }: PlayOptions = {}): Generator<PlayedStep, GameState> {
   const rng = createRng(seed, 99);
   const past = { job: '', home: '', reason: '', belief: '' };
   let mind: Mind = createMind(createCharacter(rng, []), past, 0);
-  let before = createGame(seed, contestants === undefined ? {} : { contestants });
+  let before = createGame(seed, { ...(contestants !== undefined && { contestants }), ...(scenario !== undefined && { scenario }) });
   while (before.outcome === null) {
     let action: Action;
     if (before.encounter) {

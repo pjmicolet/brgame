@@ -620,6 +620,7 @@ const ENCOUNTER_EVENTS: Readonly<Record<EncounterEvent['type'], true>> = {
   'told-seen': true,
   'would-not-say': true,
   'gave-food': true,
+  'gave-weapon': true,
   'got-food': true,
   'no-food-given': true,
   'fight-started': true,

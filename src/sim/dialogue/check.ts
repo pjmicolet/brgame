@@ -15,6 +15,11 @@ const ASKED: readonly Need[] = [
   { said: ['give-up-looking', 'gave-up-looking'] },
 ];
 const WANTED: readonly Need[] = [{ wanted: ['maybe', 'known'] }, { found: ['wrong-person', 'glad', 'unwilling'] }];
+const HUNTER: readonly Need[] = [{ warning: [true] }];
+const PREY: readonly Need[] = [{ hunting: [true] }, { asking: [true] }, { prey: ['seen', 'heard', 'with-you', 'killed'] }];
+const PREY_PLACE: readonly Need[] = [{ prey: ['seen', 'heard'] }];
+const VICTIM: readonly Need[] = [{ wrong: ['killed-companion', 'killed-kin'] }, { blame: ['victim'] }];
+const WRONG: readonly Need[] = [{ wrong: ['stole-food', 'hurt', 'killed-companion', 'killed-kin'] }, { blame: ['you', 'them', 'victim'] }, { harm: ['some', 'grave'] }];
 const PERSON: readonly Need[] = [{ news: ['killer', 'attacker', 'person'] }];
 
 /** What has to be certain before a gap can be filled: any one of these. */
@@ -53,6 +58,26 @@ const GAPS: Readonly<Record<string, readonly Need[]>> = {
   seenWhen: [{ sought: ['seen', 'heard'] }],
   lost: [{ lost: [true] }],
   yourLost: [{ lost: [true] }],
+  hunterLooks: HUNTER,
+  hunterHe: HUNTER,
+  hunterHim: HUNTER,
+  hunterHis: HUNTER,
+  hunterArea: HUNTER,
+  hunterWhen: HUNTER,
+  hunterName: [{ hunterNamed: [true] }],
+  hunterState: [{ hunterHurt: [true] }],
+  hunterWeapon: [{ hunterArmed: [true] }],
+  preyLooks: PREY,
+  preyHe: PREY,
+  preyHim: PREY,
+  preyArea: PREY_PLACE,
+  preyWhen: PREY_PLACE,
+  victim: VICTIM,
+  victimName: VICTIM,
+  victimHe: VICTIM,
+  victimHim: VICTIM,
+  wrongArea: WRONG,
+  wrongWhen: WRONG,
   newsLooks: PERSON,
   newsHe: PERSON,
   newsWhen: PERSON,
@@ -83,7 +108,7 @@ export function checkText(text: string, when: When | undefined, most: number): s
 
 /** Everything wrong with a tree. */
 export function checkTree(tree: Tree): string[] {
-  const { nodes, start, leaves, attacks } = tree;
+  const { nodes, start, leaves, attacks, detours = {} } = tree;
   const problems: string[] = [];
   const ids = new Set<string>();
   const exists = (id: string, where: string, end?: string) => {
@@ -96,6 +121,11 @@ export function checkTree(tree: Tree): string[] {
   exists(start, 'start');
   if (leaves !== undefined) exists(leaves, 'leaves', 'leaves');
   if (attacks !== undefined) exists(attacks, 'attacks', 'attacks');
+
+  for (const [name, ways] of Object.entries(detours)) {
+    exists(name, 'detours');
+    for (const target of Object.values(ways)) exists(target, `detours, ${name}`);
+  }
 
   for (const [name, node] of Object.entries(nodes)) {
     if (!node.says.some((says) => says.if === undefined)) problems.push(`${name}: nothing to say that always applies`);
@@ -122,14 +152,17 @@ const targetsOf = (node: Node): string[] =>
   'lines' in node ? node.lines.flatMap(({ to }) => (typeof to === 'string' ? [to] : Object.values(to))) : [];
 
 /** Every path has to come to an end, soon enough, and every node has to be on one. */
-function checkPaths({ nodes, start, leaves, attacks }: Tree): string[] {
+function checkPaths({ nodes, start, leaves, attacks, detours = {} }: Tree): string[] {
   const problems = new Set<string>();
   const reached = new Set([leaves, attacks]);
   const walk = (name: string, path: readonly string[]) => {
     reached.add(name);
     if (path.includes(name)) problems.add(`goes round in circles: ${[...path, name].join(' > ')}`);
     else if (path.length > LIMITS.exchanges) problems.add(`more than ${LIMITS.exchanges} exchanges: ${[...path, name].join(' > ')}`);
-    else for (const target of new Set(targetsOf(nodes[name] as Node))) walk(target, [...path, name]);
+    else {
+      const targets = targetsOf(nodes[name] as Node).flatMap((target) => [target, ...Object.values(detours[target] ?? {})]);
+      for (const target of new Set(targets)) walk(target, [...path, name]);
+    }
   };
   walk(start, []);
   for (const name of Object.keys(nodes)) if (!reached.has(name)) problems.add(`${name}: nothing leads here`);

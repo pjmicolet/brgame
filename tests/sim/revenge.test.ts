@@ -359,7 +359,10 @@ describe('asking after someone', () => {
 
   it('gets the truth about where they were last seen', () => {
     const draft = ask();
-    expect(draft.inquiries).toEqual([{ by: 1, about: 2, asked: 3, time: draft.time, answer: 'lead' }]);
+    expect(draft.inquiries).toEqual([{
+      by: 1, about: 2, asked: 3, time: draft.time, answer: 'lead', hasTold: true, heardBy: [], position: draft.contestants[1]?.position,
+      looks: { sex: 'female', apparentAge: 30, condition: 'unhurt', weapon: null },
+    }]);
     expect(mindOf(draft, 1).revenge?.lead).toEqual({ position: seenAt, time: 9 * HOUR, from: 3, isChecked: false });
     expect(typesOf(draft)).toEqual(['asked-about', 'got-lead']);
     expect(draft.history.every(({ reasons }) => reasons.length > 0)).toBe(true);

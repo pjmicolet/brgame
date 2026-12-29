@@ -1,6 +1,8 @@
 import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
+import { newTalk } from './conversation.ts';
 import { HAPPENINGS } from './dialogue/remarks.ts';
+import { ADMISSIONS, TAKES_ASIDE, WARNINGS } from './dialogue/warnings.ts';
 import { appearanceOf, compassTo, conditionOf, doingOf } from './encounter-view.ts';
 import { isAsleep } from './factors.ts';
 import { word } from './facts.ts';
@@ -9,6 +11,7 @@ import { distance } from './map.ts';
 import { isInOtherRoom } from './places.ts';
 import type { CompanionView, Contestant, ContestantId, DraftState, GameEvent, GameState } from './types.ts';
 import { bestWeapon } from './violence.ts';
+import { admit, companionsWithWarnings, giveWarning } from './warnings.ts';
 
 /** The people who travel with the player, as the player knows them. */
 
@@ -46,14 +49,24 @@ export function canTalkTo(state: GameState, id: ContestantId): boolean {
 /** Tell the player what they have noticed about their companions since their last turn. */
 export function tellCompanionNews(draft: DraftState): GameEvent[] {
   const { companionNews: news, playerId } = draft;
-  if (news.length === 0) return [];
-  draft.companionNews = [];
+  if (news.length > 0) draft.companionNews = [];
   if (!isAlive(draft.contestants[playerId] as Contestant)) return [];
-  return news.map(({ who, what, reason }) => ({
+  const told = news.map(({ who, what, reason }): GameEvent => ({
     type: 'companion',
     contestantId: playerId,
     otherId: who,
     what,
     text: word(HAPPENINGS[what], draft, who, null, reason),
   }));
+  return [...told, ...companionsWithWarnings(draft).map(({ who, inquiry }) => warnPlayer(draft, who, inquiry))];
+}
+
+/** A companion tells the player at once that someone was asking about them, and all there is to say about it. */
+function warnPlayer(draft: DraftState, who: ContestantId, inquiry: number): GameEvent {
+  const news = giveWarning(draft, who, inquiry);
+  admit(draft, news.warning);
+  const talk = { ...newTalk('companion'), news };
+  const says = [WARNINGS, ...(draft.warnings[news.warning]?.admitted ? [ADMISSIONS] : [])].map((options) => word(options, draft, who, talk));
+  const text = `${word(TAKES_ASIDE, draft, who, null)} "${says.join(' ')}"`;
+  return { type: 'companion', contestantId: draft.playerId, otherId: who, what: 'warned', text };
 }

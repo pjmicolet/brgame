@@ -12,6 +12,7 @@ They only stop avoiding the person and never search for them. Being hurt doesn't
 |---|---|---|---|---|
 | V1 (done) | sim | Healing sleep, only for someone who isn't hungry | H1b | Someone badly hurt can recover over some nights; sleeping hungry heals nothing |
 | V2 (done) | sim | Taking up revenge after being hurt or losing a companion; recovering and preparing; searching by direction when far and by asking when near; giving up. Debug scenarios for a hunter far away, near, and at the door | V1 | The direction is never more exact than one of four, and is not used within 2 quadrants; only those who know the culprit hunt; every step has a recorded reason; a hunter often finds who they look for |
-| V3 | sim | Words: others warn the player, the hunter says what was done to them, talking them down | V2 | Every warning is true; peace is possible but hard |
+| V3 (done) | sim | Words: others warn the player, the hunter says what was done to them, talking them down | V2 | Every warning is true; peace is possible but hard |
+| V3b | sim | People who were asked about the player call out a warning when they notice them, without a full conversation | V3 | Of the players whose hunter asked someone, a fair share is warned before being found |
 | V4 | ui | Show the warnings and the reunion | V3 | The player recognises who it is and why they came |
 | V5 | tuner | How often hunts start, find their target and how they end, for the player and between others | V2 | Figures reported to the Game Designer |

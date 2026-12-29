@@ -191,6 +191,8 @@ export function describeEncounterEvent(event: EncounterEvent, telling: Telling, 
       return plain(event.question === 'ask-name' ? `${He} will not give you a name.` : `${He} will not tell you anything.`);
     case 'gave-food':
       return plain(`You give ${him} ${itemName(event.food.type)}.`);
+    case 'gave-weapon':
+      return plain(`You give ${him} ${itemName(event.item.type)}.`);
     case 'got-food':
       return plain(`${He} gives you ${itemName(event.food.type)}.`);
     case 'no-food-given':
@@ -299,6 +301,8 @@ export function describeOutcome(outcome: TalkOutcome, otherId: number, telling: 
       return plain('You go on together.');
     case 'parts':
       return alert(`You and ${who} go separate ways. ${He} is no longer with you.`);
+    case 'peace':
+      return plain(`${Who} lets you go.`);
     case 'leaves':
     case 'attacks':
       return [];
@@ -418,6 +422,8 @@ export function describeTestimony(seen: Testimony, state: GameState): { quote: s
       const when = `day ${clockAt(seen.time).day} at ${formatTime(seen.time)}`;
       return only(`I saw ${describeLooks(seen)} in ${quadrantName(seen.position)}, ${when}.`);
     }
+    case 'hunter':
+      return only(`${capital(describeLooks(seen))} was asking about you in ${quadrantName(seen.position)}.`);
     case 'searched-building':
       return only(`I have been through the building ${place(here, seen.position)}.`);
     case 'hidden-place':

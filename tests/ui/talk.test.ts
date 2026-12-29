@@ -18,6 +18,7 @@ import {
 } from '../../src/sim/index.ts';
 import { COMPANION } from '../../src/sim/dialogue/companion.ts';
 import { CLEAR_HINTS } from '../../src/sim/dialogue/remarks.ts';
+import { HUNTER } from '../../src/sim/dialogue/hunter.ts';
 import { STRANGER } from '../../src/sim/dialogue/stranger.ts';
 import { entriesOf, isDeciding, openScene, writeStep, type EncounterMenu, type EncounterPage, type Entry } from '../../src/ui/encounterMenu.ts';
 import { describeLook, headingFor, SHORT_CONDITIONS } from '../../src/ui/encounterText.ts';
@@ -38,6 +39,7 @@ const OUTCOMES: Readonly<Record<TalkOutcome, RegExp>> = {
   refuses: /does not want to come/,
   leaves: /turns and goes/,
   attacks: /attacks you!/,
+  peace: /lets you go/,
   parted: /You go your separate ways/,
   stays: /You go on together/,
   parts: /no longer with you/,
@@ -186,11 +188,11 @@ describe('a conversation on screen', () => {
   it('has room for the longest line and four choices, one way or another', () => {
     const fill = (text: string) =>
       text
-        .replace(/\{(sought|news)Looks\}/g, 'woman of about 40')
+        .replace(/\{(sought|news|hunter|prey)Looks\}/g, 'woman of about 40')
         .replace(/\{(\w*Area)\}/g, 'H8')
         .replace(/\{\w*When\}/g, 'the day before yesterday')
         .replace(/\{\w+\}/g, 'Marguerite');
-    const texts = [STRANGER, COMPANION].flatMap(({ nodes }) => Object.values(nodes));
+    const texts = [STRANGER, COMPANION, HUNTER].flatMap(({ nodes }) => Object.values(nodes));
     const lines = texts.flatMap((node) => ('lines' in node ? node.lines.map(({ text }) => fill(text)) : []));
     const [longest = ''] = lines.sort((a, b) => textWidth(b) - textWidth(a));
     const say = (label: string): Entry => ({ label, cost: '', use: { type: 'say', line: label } });

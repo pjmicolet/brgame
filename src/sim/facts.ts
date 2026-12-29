@@ -1,6 +1,7 @@
 import { clockAt, hoursToTicks } from './clock.ts';
 import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
+import { ACCUSATIONS, AGAIN } from './dialogue/hunter.ts';
 import type { Facts, Level, Manner, Says, When } from './dialogue/types.ts';
 import { appearanceOf, conditionOf } from './encounter-view.ts';
 import { foodOf, isHungry, npcOf, type Npc } from './factors.ts';
@@ -13,6 +14,7 @@ import type {
   Contestant,
   ContestantId,
   GameState,
+  ItemType,
   PlayerGoal,
   Position,
   Reason,
@@ -20,8 +22,12 @@ import type {
   TalkRecord,
   Ticks,
   Trait,
+  Warning,
+  Wrong,
 } from './types.ts';
+import { wantsToAsk } from './revenge.ts';
 import { bestWeapon, isAtBase } from './violence.ts';
+import { admissionOf } from './warnings.ts';
 
 /** What is true when two people talk, for conditions in dialogue, and the words that go into gaps. */
 
@@ -184,6 +190,59 @@ export const stateOf = (state: GameState, id: ContestantId, isUpToOthers: boolea
   return { condition: conditionOf(me), isHungry: isGoingHungry(me, state.time), crowd: isUpToOthers ? crowdOf(state, id) : null };
 };
 
+/** What someone who was wronged by the player, or is after someone else, brings with them. */
+function huntFactsOf(
+  state: GameState,
+  me: Npc,
+): Pick<Facts, 'score' | 'wrong' | 'harm' | 'blame' | 'wasTold' | 'starved' | 'accused' | 'hunting' | 'asking' | 'prey'> {
+  const { playerId } = state;
+  const { goal, revenge, memories } = me.mind;
+  const score = goal.kind !== 'score' ? 'none' : goal.target === playerId ? 'you' : 'other';
+  const wrong = score === 'you' && revenge ? revenge.wrong : null;
+  const prey = preyOf(me, playerId);
+  return {
+    score,
+    wrong: wrong?.kind ?? 'none',
+    harm: wrong?.kind !== 'hurt' ? 'none' : wrong.harm >= CONFIG.revenge.graveHarmPercent ? 'grave' : 'some',
+    blame: wrong ? blameFor(state, wrong) : 'unknown',
+    wasTold: wrong !== null && wrong.toldBy !== null,
+    starved: wrong?.kind === 'stole-food' && memories.some(({ kind, time }) => kind === 'starving' && time > wrong.time),
+    accused: state.accusations.some(({ by }) => by === me.id),
+    hunting: prey !== null,
+    asking: wantsToAsk(state, me.id, playerId),
+    prey: (prey !== null && knowledgeOf(state, prey)?.how) || 'unknown',
+  };
+}
+
+/** Whom someone has set out after, if it is not the player. */
+export const preyOf = ({ mind: { goal, revenge } }: Npc, playerId: ContestantId): ContestantId | null =>
+  revenge?.stage === 'hunting' && goal.target !== playerId ? goal.target : null;
+
+function blameFor({ fights, playerId }: GameState, { kind, victim, time, wasAttacked }: Wrong): Facts['blame'] {
+  if (kind === 'hurt') return wasAttacked ? 'you' : 'them';
+  if (victim === null) return 'unknown';
+  const fight = fights.findLast(({ between, time: at, end, dead }) =>
+    between[0] === victim && between[1] === playerId && at === time && (end === 'death' || dead?.includes(victim)));
+  return fight ? 'victim' : 'unknown';
+}
+
+/** What they are telling the player about someone who was asking about them. */
+function warningFactsOf(state: GameState, talk: Talk | null): Pick<Facts, 'warning' | 'hunterNamed' | 'hunterHurt' | 'hunterArmed' | 'warner'> {
+  const warning = warningIn(state, talk);
+  if (!warning) return { warning: false, hunterNamed: false, hunterHurt: false, hunterArmed: false, warner: 'none' };
+  const { name, condition, weapon } = warning.told;
+  return {
+    warning: true,
+    hunterNamed: name !== null,
+    hunterHurt: condition !== null,
+    hunterArmed: weapon !== null,
+    warner: warning.admitted ?? admissionOf(state, warning) ?? 'silent',
+  };
+}
+
+const warningIn = ({ warnings }: GameState, talk: Talk | null): Warning | null =>
+  talk?.news && talk.news !== 'refused' && talk.news.kind === 'hunter' ? (warnings[talk.news.warning] ?? null) : null;
+
 /** Everything about someone and the player that dialogue can depend on. */
 export function factsOf(state: GameState, id: ContestantId, talk: Talk | null, reason: Reason | null = null): Facts {
   const me = npcOf(state, id) as Npc;
@@ -233,6 +292,8 @@ export function factsOf(state: GameState, id: ContestantId, talk: Talk | null, r
     warned: isWarned,
     insisted: talk?.insisted ?? 'no',
     obstacle: talk?.obstacle ?? 'none',
+    ...huntFactsOf(state, me),
+    ...warningFactsOf(state, talk),
     youArmed: bestWeapon(player) !== null,
     youFood: foodOf(player) > 0,
     youAlone: companionsInSight(state, playerId).length === 0,
@@ -329,6 +390,8 @@ function wordFor(slot: string, state: GameState, me: Npc, talk: Talk | null): st
   const news = talk?.news && talk.news !== 'refused' ? talk.news : null;
   const forGoal = goalWordFor(slot, state, me, talk);
   if (forGoal !== undefined) return forGoal;
+  const forHunt = huntWordFor(slot, state, me, talk);
+  if (forHunt !== undefined) return forHunt;
   switch (slot) {
     case 'they':
       return they;
@@ -386,6 +449,95 @@ function wordFor(slot: string, state: GameState, me: Npc, talk: Talk | null): st
     default:
       return null;
   }
+}
+
+/** What someone who is after the player has just told them to their face. Null if they have not. */
+export function accusationOf(state: GameState, id: ContestantId): string | null {
+  const mine = state.accusations.filter(({ by }) => by === id);
+  const last = mine.at(-1);
+  const mind = npcOf(state, id)?.mind;
+  // Nothing takes any time while the two face each other.
+  if (!last || last.time !== state.time || !mind?.revenge || mind.goal.target !== state.playerId) return null;
+  return word(mine.length > 1 ? AGAIN : ACCUSATIONS[last.wrong], state, id, null);
+}
+
+const CONDITION_WORDS = { hurt: 'hurt', 'badly-hurt': 'badly hurt', 'barely-standing': 'barely able to stand' } as const;
+const WEAPON_WORDS: Readonly<Partial<Record<ItemType, string>>> = {
+  gun: 'a gun',
+  crossbow: 'a crossbow',
+  axe: 'an axe',
+  sickle: 'a sickle',
+  knife: 'a knife',
+  bat: 'a bat',
+  'frying-pan': 'a frying pan',
+  fork: 'a fork',
+  'pot-lid': 'a pot lid',
+};
+
+/** The same for revenge: who was asking about the player, whom they are after, and what the player did. */
+function huntWordFor(slot: string, state: GameState, me: Npc, talk: Talk | null): string | null | undefined {
+  if (slot.startsWith('hunter')) {
+    const told = warningIn(state, talk)?.told;
+    if (!told) return null;
+    switch (slot) {
+      case 'hunterLooks':
+        return looksOf(told);
+      case 'hunterHe':
+        return WORDS[told.sex].they;
+      case 'hunterHim':
+        return WORDS[told.sex].them;
+      case 'hunterHis':
+        return WORDS[told.sex].their;
+      case 'hunterName':
+        return told.name;
+      case 'hunterArea':
+        return areaOf(told.position);
+      case 'hunterWhen':
+        return whenOf(told.time, state.time);
+      case 'hunterState':
+        return told.condition && CONDITION_WORDS[told.condition];
+      case 'hunterWeapon':
+        return told.weapon && (WEAPON_WORDS[told.weapon] ?? null);
+    }
+    return null;
+  }
+  if (slot.startsWith('prey')) {
+    const id = preyOf(me, state.playerId);
+    if (id === null) return null;
+    const prey = state.contestants[id] as Contestant;
+    const known = knowledgeOf(state, id);
+    switch (slot) {
+      case 'preyLooks':
+        return looksOf(appearanceOf(prey));
+      case 'preyHe':
+        return WORDS[prey.sex].they;
+      case 'preyHim':
+        return WORDS[prey.sex].them;
+      case 'preyArea':
+        return known && areaOf(known.position);
+      case 'preyWhen':
+        return known && whenOf(known.time, state.time);
+    }
+    return null;
+  }
+  if (!slot.startsWith('victim') && !slot.startsWith('wrong')) return undefined;
+  const wrong = me.mind.goal.target === state.playerId ? me.mind.revenge?.wrong : undefined;
+  if (!wrong) return null;
+  if (slot === 'wrongArea') return areaOf(wrong.position);
+  if (slot === 'wrongWhen') return whenOf(wrong.time, state.time);
+  if (wrong.victim === null) return null;
+  const victim = state.contestants[wrong.victim] as Contestant;
+  switch (slot) {
+    case 'victim':
+      return relationOf(me, victim);
+    case 'victimName':
+      return victim.name.given;
+    case 'victimHe':
+      return WORDS[victim.sex].they;
+    case 'victimHim':
+      return WORDS[victim.sex].them;
+  }
+  return null;
 }
 
 /** The same for the people in the player's goals. Undefined if the gap is about something else. */

@@ -2,9 +2,9 @@ import { drawOwnGoal } from './character.ts';
 import { hoursToTicks } from './clock.ts';
 import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
-import { isAsleep, npcOf, type Npc } from './factors.ts';
+import { fromFeelings, isAsleep, npcOf, type Npc } from './factors.ts';
 import { feelingToward, isFondOf } from './feelings.ts';
-import { areCompanions, record, updateMind } from './groups.ts';
+import { areCompanions, companionsInSight, record, updateMind } from './groups.ts';
 import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
 import { changeGoal, rethinkGoal, undergo } from './lives.ts';
 import { distance, quadrantAt } from './map.ts';
@@ -19,6 +19,7 @@ import type {
   Contestant,
   ContestantId,
   DraftState,
+  Feeling,
   Fight,
   GameState,
   Inquiry,
@@ -29,7 +30,8 @@ import type {
   Wrong,
   WrongKind,
 } from './types.ts';
-import { bestWeapon, fromHostility, isAtBase, profileOf, refusal, situation } from './violence.ts';
+import { looksNow } from './warnings.ts';
+import { bestWeapon, fromHostility, isAtBase, lossOf, profileOf, refusal, situation } from './violence.ts';
 
 /**
  * Getting even with someone: who takes it up, getting ready, finding them, and how it ends. Nobody is
@@ -362,18 +364,60 @@ export function beSpokenTo(draft: DraftState, id: ContestantId, by: ContestantId
   return npcOf(draft, id) as Npc;
 }
 
+/** Whether someone would ask this person about the one they are after: close by, and not again soon. */
+export function wantsToAsk(state: GameState, id: ContestantId, otherId: ContestantId): boolean {
+  const { goal, revenge } = (npcOf(state, id) as Npc).mind;
+  const { target } = goal;
+  if (revenge?.stage !== 'hunting' || revenge.heading !== null || target === null || target === otherId) return false;
+  const since = state.time - hoursToTicks(RULES.askAgainHours);
+  return !state.inquiries.some((one) => one.by === id && one.asked === otherId && one.about === target && one.time > since);
+}
+
+const inquiryOf = (state: GameState, by: ContestantId, asked: ContestantId, about: ContestantId): Omit<Inquiry, 'answer' | 'hasTold'> => {
+  const me = someone(state, by);
+  const heardBy = companionsInSight(state, asked)
+    .filter((one) => one.id !== about && one.id !== by && one.id !== state.playerId && !isAsleep(one) && distance(one.position, me.position) <= CONFIG.encounters.companionRange)
+    .map(({ id }) => id);
+  return { by, about, asked, time: state.time, position: me.position, looks: looksNow(me), heardBy };
+};
+
+/** Someone asks the player about the person they are after. Until the player says something, that is no answer. */
+export function askPlayer(draft: DraftState, id: ContestantId): void {
+  const { playerId } = draft;
+  const me = npcOf(draft, id) as Npc;
+  const target = me.mind.goal.target as ContestantId;
+  record(draft, id, 'asked-about', [playerId, target], [grudgeOf(me)]);
+  draft.inquiries = [...draft.inquiries, { ...inquiryOf(draft, id, playerId, target), answer: 'refused', hasTold: false }];
+}
+
+/** What the player says to that. `known` is where the person is or was, or that they are dead. Null for nothing. */
+export function answerHunter(draft: DraftState, id: ContestantId, known: { isDead: boolean; how: 'seen' | 'heard' | 'killed'; position: Position; time: number } | 'not-seen' | null): void {
+  const { playerId } = draft;
+  const target = (npcOf(draft, id) as Npc).mind.goal.target as ContestantId;
+  const tell = (answer: Inquiry['answer'], hasTold: boolean) => {
+    const last = draft.inquiries.findLastIndex((one) => one.by === id && one.asked === playerId);
+    draft.inquiries = draft.inquiries.map((one, i) => (i === last ? { ...one, answer, hasTold } : one));
+  };
+  if (known === null) return record(draft, playerId, 'kept-quiet', [id, target]);
+  if (known === 'not-seen') return tell('nothing', false);
+  record(draft, playerId, 'brought-word', [id, target], [], { news: known.how });
+  if (known.isDead) {
+    undergo(draft, id, 'death', target);
+    return tell('dead', true);
+  }
+  const isNews = see(draft, id, { position: known.position, time: known.time, from: playerId, isChecked: false });
+  tell(isNews ? 'lead' : 'nothing', true);
+}
+
 function askAfterTarget(draft: DraftState, id: ContestantId, otherId: ContestantId): void {
   const me = npcOf(draft, id) as Npc;
-  const { goal, revenge } = me.mind;
-  const { target } = goal;
-  if (revenge?.stage !== 'hunting' || revenge.heading !== null || target === null || target === otherId) return;
-  const since = draft.time - hoursToTicks(RULES.askAgainHours);
-  const isAgain = draft.inquiries.some((one) => one.by === id && one.asked === otherId && one.about === target && one.time > since);
-  if (isAgain) return;
+  const { target } = me.mind.goal;
+  if (target === null || !wantsToAsk(draft, id, otherId)) return;
 
   const other = beSpokenTo(draft, otherId, id);
-  const tell = (answer: Inquiry['answer']) => {
-    draft.inquiries = [...draft.inquiries, { by: id, about: target, asked: otherId, time: draft.time, answer }];
+  const asked = inquiryOf(draft, id, otherId, target);
+  const tell = (answer: Inquiry['answer'], hasTold = false) => {
+    draft.inquiries = [...draft.inquiries, { ...asked, answer, hasTold }];
   };
   record(draft, id, 'asked-about', [otherId, target], [grudgeOf(me)]);
   // Nobody gives away someone they care about, though they say nothing untrue either.
@@ -389,7 +433,7 @@ function askAfterTarget(draft: DraftState, id: ContestantId, otherId: Contestant
   }
   const seen = lastSighting(draft, otherId, target);
   const isNews = seen !== undefined && see(draft, id, { position: seen.position, time: seen.time, from: otherId, isChecked: false });
-  tell(isNews ? 'lead' : 'nothing');
+  tell(isNews ? 'lead' : 'nothing', seen !== undefined);
 }
 
 /** Someone who lost a person they cared about, and has not heard who did it, meets one who knows. */
@@ -452,10 +496,88 @@ export function wantsToConfront(state: GameState, id: ContestantId, otherId: Con
   return mind?.value === 'no-killing' && mind.revenge?.stage === 'hunting' && mind.goal.target === otherId;
 }
 
+/** Whether someone who would kill wants to hear the player out first. They do so once. */
+export function weighHearingOut(me: Npc, playerId: ContestantId): Verdict {
+  const { mind } = me;
+  const { wrong } = mind.revenge as Revenge;
+  const rules = RULES.hearOut;
+  return judge([
+    situation(rules.ready, 'no-harm-in-it', playerId),
+    fromTrait(mind, 'calm', rules.calmPercent),
+    fromTrait(mind, 'honest', rules.honestPercent),
+    fromTrait(mind, 'trusting', rules.trustingPercent),
+    fromTrait(mind, 'bold', rules.boldPercent),
+    { points: rules.values[mind.value], reason: { type: 'value', value: mind.value } },
+    { points: rules.kinds[wrong.kind], reason: grudgeOf(me) },
+    ...(hasStarted(wrong) ? [situation(rules.startedIt, 'started-it', playerId)] : []),
+  ]);
+}
+
+const hasStarted = ({ kind, wasAttacked }: Wrong): boolean => kind === 'hurt' && !wasAttacked;
+
+/** Whether someone comes to the player with words, for now. */
+export function wantsWords(state: GameState, id: ContestantId): boolean {
+  const { playerId, accusations } = state;
+  const me = npcOf(state, id);
+  if (!me || !isAfter(me.mind, playerId)) return false;
+  if (wantsToConfront(state, id, playerId)) return true;
+  return !accusations.some(({ by }) => by === id) && weighHearingOut(me, playerId).isYes;
+}
+
+/** Whether someone who is after the player lets go of it. `said` is what the player's words did to them. */
+export function weighPeace(state: GameState, me: Npc, said: Feeling): Verdict {
+  const { playerId, time } = state;
+  const player = someone(state, playerId);
+  const { mind } = me;
+  const { wrong, setOutAt } = mind.revenge as Revenge;
+  const rules = RULES.peace;
+  const hours = setOutAt === null ? 0 : (time - setOutAt) / hoursToTicks(1);
+  return judge([
+    { points: rules.kinds[wrong.kind], reason: grudgeOf(me) },
+    ...fromFeelings(me, [player], time),
+    situation(((said.affection + said.trust - said.fear) * rules.saidPercent) / 100, 'what-was-said', playerId),
+    situation((player.stats.conversation - 5) * rules.perConversation, 'talked-round', playerId),
+    fromTrait(mind, 'generous', rules.generousPercent),
+    fromTrait(mind, 'calm', rules.calmPercent),
+    fromTrait(mind, 'bold', rules.boldPercent),
+    { points: rules.values[mind.value], reason: { type: 'value', value: mind.value } },
+    ...(hasStarted(wrong) ? [situation(rules.startedIt, 'started-it', playerId)] : []),
+    situation(Math.min(rules.mostForHours, hours * rules.perHour), 'long-hunt', playerId),
+    situation((lossOf(me) * rules.hurtPercent) / 100, 'badly-hurt', playerId),
+  ]);
+}
+
+/** The player has talked them out of it. */
+export function makePeace(draft: DraftState, id: ContestantId, reasons: readonly Reason[]): void {
+  const { playerId, time } = draft;
+  undergo(draft, id, 'made-peace', playerId);
+  record(draft, id, 'made-peace', [playerId], reasons);
+  giveUp(draft, id, [{ type: 'memory', memory: 'made-peace', of: playerId, time }]);
+}
+
+/** The player gave no answer that they could live with. Those who refuse to kill come back once more at most. */
+export function goOnHunting(draft: DraftState, id: ContestantId): void {
+  const mind = npcOf(draft, id)?.mind;
+  if (!mind?.revenge || mind.goal.target !== draft.playerId) return;
+  const times = draft.accusations.filter(({ by }) => by === id).length;
+  if (mind.value === 'no-killing' && times >= RULES.mostConfrontations) return;
+  patch(draft, id, { isConfronting: false });
+}
+
+/** Someone says to the player's face what they did. False if they have nothing against them, or have only just said it. */
+export function accuse(draft: DraftState, id: ContestantId): boolean {
+  const { playerId, accusations, time } = draft;
+  const mind = npcOf(draft, id)?.mind;
+  if (!mind?.revenge || mind.goal.target !== playerId || accusations.some((one) => one.by === id && one.time === time)) return false;
+  draft.accusations = [...accusations, { by: id, wrong: mind.revenge.wrong.kind, time }];
+  return true;
+}
+
 export function confront(draft: DraftState, id: ContestantId, otherId: ContestantId): void {
   const me = npcOf(draft, id) as Npc;
   const { value } = me.mind;
-  record(draft, id, 'confronted', [otherId], [grudgeOf(me), { type: 'value', value }]);
+  const why: readonly Reason[] = value === 'no-killing' ? [{ type: 'value', value }] : weighHearingOut(me, otherId).reasons.slice(0, 1);
+  record(draft, id, 'confronted', [otherId], [grudgeOf(me), ...why]);
   patch(draft, id, { isConfronting: true });
 }
 
@@ -465,6 +587,7 @@ export function haveHadItOut(draft: DraftState, id: ContestantId): void {
   const { target } = me?.mind.goal ?? {};
   if (!me?.mind.revenge?.isConfronting || target === undefined) return;
   const isAttacked = me.mind.memories.some(({ kind, who, time }) => kind === 'attacked' && who === target && time === draft.time);
-  if (isAttacked || !isAlive(me)) patch(draft, id, { isConfronting: false });
+  // Only those who refuse to kill leave it at that.
+  if (isAttacked || !isAlive(me) || me.mind.value !== 'no-killing') patch(draft, id, { isConfronting: false });
   else giveUp(draft, id, [because('had-it-out', target)]);
 }

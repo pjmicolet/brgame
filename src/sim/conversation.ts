@@ -1,5 +1,6 @@
 import { CONFIG } from './config.ts';
 import { COMPANION } from './dialogue/companion.ts';
+import { HUNTER } from './dialogue/hunter.ts';
 import { CLEAR_HINTS, NO_HINT, VAGUE_HINTS, type Mood } from './dialogue/remarks.ts';
 import { STRANGER } from './dialogue/stranger.ts';
 import type { Facts, Line, Node, Tree } from './dialogue/types.ts';
@@ -10,6 +11,7 @@ import { partyOf, record, updateMind } from './groups.ts';
 import { because, fromTrait, type Factor, type Verdict } from './judge.ts';
 import { answerOf, goalAbout } from './player-goals.ts';
 import { nextInt } from './rng.ts';
+import { weighPeace } from './revenge.ts';
 import { impress, joinUp, kinAmong, leave, recentDeath, weighJoining, weighStaying } from './social.ts';
 import type {
   Contestant,
@@ -31,7 +33,7 @@ import { weighAttacking } from './violence.ts';
  */
 
 const RULES = CONFIG.encounters.conversation;
-const TREES: Readonly<Record<Talk['tree'], Tree>> = { stranger: STRANGER, companion: COMPANION };
+const TREES: Readonly<Record<Talk['tree'], Tree>> = { stranger: STRANGER, companion: COMPANION, hunter: HUNTER };
 const UNMOVED: Feeling = { affection: 0, trust: 0, fear: 0 };
 
 export const treeOf = ({ tree }: Talk): Tree => TREES[tree];
@@ -159,6 +161,18 @@ function weighGoingOn(state: GameState, me: Npc, talk: Talk): Verdict {
     { points: came, reason: because('no-harm-in-it', playerId) },
     { points: -provocation(talk), reason: because('what-was-said', playerId) },
   ]);
+}
+
+/** Whether someone who is after the player lets go of it, and what they do if not. */
+export function weighLettingGo(
+  state: GameState,
+  me: Npc,
+  talk: Talk,
+): { outcome: 'peace' | 'attacks' | 'leaves'; reasons: readonly Reason[] } {
+  const peace = weighPeace(state, me, saidTo(state, me.id, talk));
+  if (peace.isYes) return { outcome: 'peace', reasons: peace.reasons };
+  const { isYes, reasons } = weighTurningOn(state, me, talk);
+  return isYes ? { outcome: 'attacks', reasons } : { outcome: 'leaves', reasons: peace.reasons };
 }
 
 /** Whether someone has had enough after a line that went down badly. Null if they go on talking. */
@@ -333,6 +347,11 @@ function moodOf(state: GameState, me: Npc, talk: Talk): Mood {
     const others = partyOf(state, me.id).filter((id) => id !== me.id);
     const { isYes } = weighStaying(me, others.map((id) => state.contestants[id] as Contestant), state.time);
     return isYes ? 'open' : 'torn';
+  }
+  if (talk.tree === 'hunter') {
+    const { score } = weighPeace(state, me, saidTo(state, me.id, talk));
+    if (score >= CONFIG.revenge.peace.tornFrom) return score >= 0 ? 'open' : 'torn';
+    return weighTurningOn(state, me, talk).isYes ? 'hostile' : 'closed';
   }
   if (weighTurningOn(state, me, talk).score >= RULES.looksHostileFrom) return 'hostile';
   const { isInsisting, isWarned } = insistenceWith(state, me.id);

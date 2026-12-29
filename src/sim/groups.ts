@@ -110,7 +110,7 @@ export function separate(
 export function tellPlayer(
   draft: DraftState,
   who: ContestantId,
-  happened: Exclude<CompanionHappening, 'gone'> | 'slipped-away',
+  happened: Exclude<CompanionHappening, 'gone' | 'warned'> | 'slipped-away',
   others: readonly ContestantId[],
   reason: Reason | null = null,
 ): void {

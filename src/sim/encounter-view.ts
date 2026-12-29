@@ -1,11 +1,13 @@
 import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { companionsOf } from './groups.ts';
+import { accusationOf } from './facts.ts';
 import { distance } from './map.ts';
 import { doorsFrom } from './places.ts';
 import { canSee } from './noticing.ts';
 import { fighterIn, foesOf, handOf, matesOf, sideOf } from './sides.ts';
 import { bestWeapon, itemInHand } from './violence.ts';
+import { recognise } from './warnings.ts';
 import type {
   Appearance,
   Compass,
@@ -41,14 +43,19 @@ export function encounterView(state: GameState): EncounterView | null {
     isAlive(one) &&
     distance(one.position, me.position) <= CONFIG.encounters.companionRange &&
     (one.location === null || canSee(state, me, one));
+  const seen: Pick<EncounterView, 'condition' | 'weapon'> = {
+    condition: isClear ? conditionOf(other) : null,
+    weapon: isClear ? ((theirs === undefined ? bestWeapon(other) : theirs) ?? 'none') : null,
+  };
   return {
     stage: encounter.stage,
     otherId: other.id,
     ...appearanceOf(other),
     name: known?.isNamed ? other.name : null,
     hasMet: known !== undefined,
-    condition: isClear ? conditionOf(other) : null,
-    weapon: isClear ? ((theirs === undefined ? bestWeapon(other) : theirs) ?? 'none') : null,
+    ...seen,
+    ...recognise(state, other, seen),
+    accusation: isAlive(other) ? accusationOf(state, other.id) : null,
     doing: !isAlive(other) ? 'dead' : encounter.stage === 'spotted' ? doingOf(other) : encounter.stage === 'chase' ? 'running-away' : 'facing-you',
     ...(encounter.stage === 'chase' && { runsTo: roomAhead(other) as number }),
     companions: companionsOf(state, other.id).filter((one) => one.id !== playerId && isInSight(one)).map(appearanceOf),

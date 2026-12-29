@@ -1,4 +1,4 @@
-import type { EncounterView, Feeling, GoalKind, GoalNews, Outlook, TalkOutcome, Testimony, Trait, Value } from '../types.ts';
+import type { Admission, EncounterView, Feeling, GoalKind, GoalNews, Outlook, TalkOutcome, Testimony, Trait, Value, WrongKind } from '../types.ts';
 
 /** What dialogue is made of. How to write it is in doc/dialogue.md. */
 
@@ -83,6 +83,33 @@ export interface Facts extends Readonly<Record<Trait, Level>> {
   insisted: 'no' | 'warned' | 'again' | 'gave-in';
   /** What stood in the way when they were asked to join, besides themselves. */
   obstacle: 'none' | 'no-room' | 'their-companion' | 'your-companion';
+  /** Whom they have something to settle with, if that is their goal. */
+  score: 'none' | 'you' | 'other';
+  /** What they are after the player for. `none` if they are not. The next five are about that as well. */
+  wrong: 'none' | WrongKind;
+  /** How badly the player hurt them, if that is what it was. `grave`: left for dead. */
+  harm: 'none' | 'some' | 'grave';
+  /** Who started it: the player's side, their own, or the person who was killed, by attacking the player. */
+  blame: 'unknown' | 'you' | 'them' | 'victim';
+  /** Someone else told them that it was the player. */
+  wasTold: boolean;
+  /** They had nothing to eat after their food was taken, and it cost them health. */
+  starved: boolean;
+  /** They have said so to the player before. */
+  accused: boolean;
+  /** They are looking for someone else who wronged them. */
+  hunting: boolean;
+  /** They are about to ask the player about that person. */
+  asking: boolean;
+  /** What the player really knows of that person. `unknown` also if there is nobody. */
+  prey: 'unknown' | 'seen' | 'heard' | 'with-you' | 'killed';
+  /** They are telling the player that someone was asking about them. The next four are about that person. */
+  warning: boolean;
+  hunterNamed: boolean;
+  hunterHurt: boolean;
+  hunterArmed: boolean;
+  /** What they would say that they answered. `silent`: they would rather not tell. */
+  warner: 'none' | 'silent' | Admission;
   youArmed: boolean;
   /** Has food to give. */
   youFood: boolean;
@@ -120,10 +147,25 @@ export interface Line extends Conditional {
   readonly text: string;
   readonly feels?: Feels | readonly Feels[];
   /** Something that happens along with it, by the ordinary rules. */
-  readonly does?: 'ask-name' | 'ask-seen' | 'give-food' | GoalDeed;
-  /** The next node, or for a line that asks them to join, a node for each answer. */
-  readonly to: string | { readonly joins: string; readonly 'not-yet': string; readonly refuses: string };
+  readonly does?: 'ask-name' | 'ask-seen' | 'give-food' | HuntDeed | GoalDeed;
+  /** The next node. For a line that asks them to join, or to let go of their revenge, a node for each answer. */
+  readonly to: string | Join | Peace;
 }
+
+export type Join = { readonly joins: string; readonly 'not-yet': string; readonly refuses: string };
+/** Only for someone who is after the player. */
+export type Peace = { readonly peace: string; readonly attacks: string; readonly leaves: string };
+
+/** What a line can do about people who are after someone. */
+export type HuntDeed =
+  /** Hand over the best weapon the player has. */
+  | 'give-weapon'
+  /** Ask what they said to the one who was asking. They answer with `warner`. It needs `warning`. */
+  | 'ask-answer'
+  /** Say where the person they are looking for is or was, that the player has not seen them, or nothing. */
+  | 'tell-prey'
+  | 'deny-prey'
+  | 'keep-prey';
 
 /** What a line can do about the goals that the player takes on for others. */
 export type GoalDeed =
@@ -160,5 +202,7 @@ export interface Tree {
   /** Where a line that goes down badly leads, if they have had enough. Without these, they never do. */
   readonly leaves?: string;
   readonly attacks?: string;
+  /** Nodes where they may bring up something of their own, in place of what a line leads to. */
+  readonly detours?: Readonly<Record<string, { readonly warning: string; readonly asks?: string }>>;
   readonly nodes: Readonly<Record<string, Node>>;
 }

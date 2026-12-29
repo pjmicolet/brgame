@@ -126,6 +126,11 @@ export const WILL_NOT_TALK: Readonly<Record<Unwilling, readonly Says[]>> = {
     { text: 'I want nothing to do with any of this. That means you, too.' },
   ],
   score: [
+    { if: { score: 'you', manner: 'frightened' }, text: "Not now. I can't do it now. ...But I haven't forgotten you." },
+    { if: { score: 'you', manner: 'friendly' }, text: "No. If I talk to you, I'll start to doubt it. We're not finished." },
+    { if: { score: 'you', manner: 'hard' }, text: "Not here. Not like this. But you and I aren't done." },
+    { if: { score: 'you', manner: 'grieving' }, text: "I've nothing to say to you. Not yet. You'll know when." },
+    { if: { score: 'you' }, text: "You and I have something to settle. Not with words." },
     { if: { manner: 'frightened' }, text: "I can't. There's something I have to do first. Don't ask." },
     { if: { manner: 'friendly' }, text: 'Not now. I have something to settle. Better if you stay out of it.' },
     { if: { manner: 'hard' }, text: "I have something to settle here. Don't get in my way." },
