@@ -17,6 +17,7 @@ import {
 import { describeCompany } from './onTheRun.ts';
 import { describeArrival, describeSearching } from './placeText.ts';
 import { formatTime, isSamePlace, itemName, quadrantName } from './text.ts';
+import { describeSlept } from './sleepText.ts';
 import { hasFood, isFull, isRested } from './waste.ts';
 import { tracesIn, visitTo, type Traces, type Visits } from './visits.ts';
 
@@ -38,7 +39,7 @@ export function describeStep(
   events: readonly GameEvent[],
   visits: Visits,
 ): string {
-  const sentences = playerEvents(after, events).map((event) => describeEvent(event, before, after, visits));
+  const sentences = playerEvents(after, events).map((event) => describeEvent(event, before, after, visits, events));
   sentences.push(describeNeeds(before, after, events));
   return sentences.filter((sentence) => sentence !== '').join(' ');
 }
@@ -51,7 +52,7 @@ export function describeNeeds(before: GameState, after: GameState, events: reado
   if (ending?.outcome === 'time-up') sentences.push('The last day is over, and you are alive.');
 
   const [was, is] = [before, after].map((state) => state.contestants[state.playerId]);
-  const isTold = events.some((event) => event.type === 'rested' && event.contestantId === after.playerId && event.blockedBy === 'starving');
+  const isTold = playerEvents(after, events).some((event) => 'blockedBy' in event && event.blockedBy === 'starving');
   const isNewlyStarving = was && is && isStarving(is, after.time) && !isStarving(was, before.time);
   if (isNewlyStarving && isAlive(is) && !isTold) {
     sentences.push('You are starving. Eat something soon.');
@@ -78,6 +79,8 @@ export function describeEvent(
   before: GameState,
   after: GameState,
   visits: Visits,
+  /** Everything that happened in the same step. */
+  events: readonly GameEvent[] = [event],
 ): string {
   const was = before.contestants[event.contestantId] as Contestant;
   switch (event.type) {
@@ -111,11 +114,11 @@ export function describeEvent(
     case 'collapsed':
       return 'You collapse from exhaustion.';
     case 'slept':
-      return `You wake. It is ${formatTime(after.time)}.${isRested(was) ? ' You were not tired to begin with.' : ''}`;
+      return `You wake. It is ${formatTime(after.time)}. ${describeSlept(event, before, after, events)}${isRested(was) && event.healed === 0 ? ' You were not tired to begin with.' : ''}`;
     case 'woken': {
       const here = after.contestants[event.contestantId]?.position;
       const area = here ? quadrantName(here) : 'This area';
-      return `The dawn announcement wakes you. ${area} will be a danger zone next dawn.`;
+      return `The dawn announcement wakes you. ${area} will be a danger zone next dawn. ${describeSlept(event, before, after, events)}`;
     }
     case 'died':
       return DEATHS[event.cause] ?? 'You are dead.';

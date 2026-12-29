@@ -6,10 +6,12 @@ Where work stopped, so a new session can pick it up. The Game Designer updates t
 commit for each finished task.
 
 **Under way:** H1 is done. So is the peace offer: nothing is selected until the player picks. H1b, running and being chased in the hospital, is done too: `?scenario=hospital-attacked`, `hospital-chased`,
-`hospital-pursuit`, `hospital-companion`. V1, healing sleep, is with `sim-coder`, and `ui-coder` gives the doors clearer names. The fixes from the fifth game are committed, but not in `play/` yet.
+`hospital-pursuit`, `hospital-companion`. V1, healing sleep, is done.
+V2, taking up revenge and hunting, is with `sim-coder`. The fixes from the fifth game are committed, but not in `play/` yet.
 **Start here:** `doc/milestones/revenge.md`, then H2 in `doc/milestones/hospital.md`.
 To watch in the chase: at 40 health about 8 in 10 die before they get out of a fight, and by day 5 93% of attackers give chase (55% on day 1).
-Not seen in a browser yet: running with a companion, running from several people, slipping away by a door.
+Not seen in a browser yet: slipping away by a door, being woken from a healing sleep.
+Healing sleep hardly changes how many live: about 14 as day 7 ends, target 10. Balance only after revenge.
 Recordings from before H1 only play back up to `933b753`. Agreed: in the hospital, companions stay in the
 same room as their leader. Part of H1b. In ordinary buildings they still mostly wait outside.
 
@@ -40,7 +42,7 @@ their game. Runs are saved to `replays/`; P flags a moment, V mutes. Rule change
 
 - Met three people. Attacked one, who fled after 7 rounds and left the player on 32 health. Slept 12 hours later, was
   attacked asleep, died on day 3. Chose Attack every time "because it was fun".
-- Sleep heals nothing, so one bad fight nearly decides a run. Agreed: sleep heals only someone who isn't hungry.
+- Sleep healed nothing, so one bad fight nearly decided a run. Fixed: V1.
 - Being attacked in their sleep felt fine: keep surprise attacks as they are.
 - Wants to be able to chase someone who flees: in `doc/ideas.md`.
 - The user is making a short transition clip into battle, then battle music.
@@ -102,4 +104,3 @@ Older requests from ui-coder to sim-coder: `previewEat` and `previewSleep`; cras
 
 **Game Designer**
 - Joining by talking is agreed: see "Conversations" and "Local stories" in the design.
-- Small and agreed, so it can be built any time: healing sleep.

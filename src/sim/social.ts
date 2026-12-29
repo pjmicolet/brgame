@@ -325,7 +325,7 @@ function approach(draft: DraftState, id: ContestantId, otherId: ContestantId): b
     }
   }
 
-  if (isAsleep(other)) draft.contestants[otherId] = wake(draft.contestants[otherId] as Contestant, draft.time);
+  if (isAsleep(other)) draft.contestants[otherId] = wake(draft.contestants[otherId] as Contestant, draft.time).contestant;
   draft.meetings = draft.meetings.map((meeting) =>
     meeting.between.includes(id) && meeting.between.includes(otherId)
       ? { ...meeting, aware: meeting.between }
@@ -338,7 +338,7 @@ function approach(draft: DraftState, id: ContestantId, otherId: ContestantId): b
     side.filter((member) => others.some((one) => areKin(draft.contestants[member] as Contestant, one)));
   const deciding = [...kinOf(mine, theirs), ...kinOf(theirs, mine)];
   for (const member of deciding) {
-    draft.contestants[member] = wake(draft.contestants[member] as Contestant, draft.time);
+    draft.contestants[member] = wake(draft.contestants[member] as Contestant, draft.time).contestant;
   }
   const reasons = new Map([[id, wish.reasons]]);
   for (const member of [...theirs, ...mine]) {

@@ -42,9 +42,14 @@ A steel edge, lit from the top left, around openings for a picture or a navy pan
 - **Question before something deadly or useless** (`question.ts`): a box in the middle with two answers. Not doing it comes
   first and is selected. Enter does what is selected, Esc never goes through with it. For half a second after it opens,
   only Esc works, and a held key never counts. Pointing with the mouse selects nothing, a click answers.
-- **Doors of a room** (`doors.ts`): the same name in lists, in what is told and in the picture. Before the player has been
-  through one, it goes by where it is in the picture ("Far left door"), then by its room ("Ward"). The one they came in by
-  is "Back to the ward", with a turning arrow in amber on the door itself. The way outside is always "Way out".
+- **Sleep** (`sleepText.ts`): the box for the hours says what the sleep could do for their health: in grey, in amber if
+  hunger sets in meanwhile, in red if they are too hungry to heal at all. Only that last case asks a question of its own,
+  in red. Nothing is promised, as anyone may turn up. Afterwards what hunger cost is told along with what sleep gave.
+- **Doors of a room** (`doors.ts`): the same name in lists, in what is told and in the picture. Before the player has
+  been through one, it goes by its place among all doors of the room, from left to right: "Door" if it is the only one,
+  then "Left", "Middle" and "Right door", and from four on "First door", "Second door" and so on. After that it goes by
+  its room ("Ward"). The one they came in by is "Back to the ward", with a turning arrow in amber on the door itself.
+  The way outside is always "Way out".
 - **Running through a large place**: "Run", "Slip away" or "Leave" asks for a door. The room takes the place of the
   opponent, the doors are listed in the panel from left to right, and the selected one is outlined with its name over it.
   If the list is too long for the panel, it covers the table. Nothing is selected at first, but there is no wait. In the

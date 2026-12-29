@@ -314,7 +314,7 @@ describe('waking at the dawn announcement', () => {
   it('wakes a sleeper at dawn, rested for the hours they slept and free to act', () => {
     const result = step(at(tired), sleep(8));
     expect(eventsOf(result).slice(1)).toEqual([
-      { type: 'woken', contestantId: 0, cause: 'zone-announced' },
+      { type: 'woken', contestantId: 0, cause: 'zone-announced', healed: 0, blockedBy: 'full-health', endsStarving: true },
     ]);
     const state = accept(result);
     expect(state.time).toBe(DAY);

@@ -2,6 +2,7 @@ import {
   actionCost,
   companionsView,
   goalsView,
+  previewSleep,
   type Action,
   type Contestant,
   type GameState,
@@ -21,7 +22,7 @@ import { drawBox, drawFrame, drawGlass } from './frame.ts';
 import type { GoalMenu } from './goalMenu.ts';
 import { drawGoals } from './goalScreen.ts';
 import type { Ground } from './ground.ts';
-import { companionsNow, shortNameOf } from './companionText.ts';
+import { shortNameOf } from './companionText.ts';
 import { drawGroup } from './groupTable.ts';
 import { drawClickable, drawHints, WHOLE_SCREEN } from './hints.ts';
 import { drawIslandMap } from './islandMap.ts';
@@ -46,6 +47,7 @@ import { drawPlaceScreen, type PlaceModel } from './placeScreen.ts';
 import { drawStrip } from './strip.ts';
 import { LEFT, LINE, TEXT_WIDTH, textLines, UI } from './style.ts';
 import { formatDuration, formatTime, listItems, quadrantName } from './text.ts';
+import { describeSleepAhead } from './sleepText.ts';
 import { describeWaste, type Waste } from './waste.ts';
 
 type Context = CanvasRenderingContext2D;
@@ -84,7 +86,7 @@ export interface CompanyMenu {
   choice: number;
 }
 
-export const companionsToTalkTo = (state: GameState) => companionsNow(state).filter(({ canTalk }) => canTalk);
+export const companionsToTalkTo = (state: GameState) => companionsView(state).filter(({ canTalk }) => canTalk);
 
 export interface MapMenu {
   type: 'map';
@@ -157,7 +159,7 @@ function drawScreen(context: Context, clicks: Clicks, model: HudModel): void {
   if (menu?.type === 'help') drawHelp(context, clicks, model);
   if (menu?.type === 'sleep') drawSleep(context, clicks, state, player, menu.hours);
   if (menu?.type === 'danger') drawDanger(context, clicks, player, menu);
-  if (menu?.type === 'waste') drawWaste(context, clicks, player, menu);
+  if (menu?.type === 'waste') drawWaste(context, clicks, state, player, menu);
   if (menu?.type === 'sighting') drawSighting(context, clicks, menu.lines);
   if (menu?.type === 'news') drawNews(context, clicks, menu.title, menu.lines);
   if (menu?.type === 'company') drawCompany(context, clicks, state, menu);
@@ -319,10 +321,11 @@ function drawDanger(context: Context, clicks: Clicks, player: Contestant, { acti
   ]);
 }
 
-function drawWaste(context: Context, clicks: Clicks, player: Contestant, { action, waste, choice }: QuestionOf<'waste'>): void {
+function drawWaste(context: Context, clicks: Clicks, state: GameState, player: Contestant, { action, waste, choice }: QuestionOf<'waste'>): void {
+  const colour = waste === 'starving-asleep' ? UI.red : UI.white;
   drawDialog(context, clicks, [
-    ...describeWaste(waste, player).map(white),
-    ...answers(wasteLabels(action), choice, UI.white),
+    ...describeWaste(waste, player, state).map((text) => ({ text, colour })),
+    ...answers(wasteLabels(action), choice, colour),
   ]);
 }
 
@@ -353,6 +356,8 @@ function drawCompany(context: Context, clicks: Clicks, state: GameState, { choic
   drawHints(context, clicks, 'Enter to talk, Esc to go on', left, box.top + box.height - 14, UI.grey);
 }
 
+const FORECAST_COLOURS = { plain: UI.grey, warning: UI.amber, alarm: UI.red } as const;
+
 function drawSleep(context: Context, clicks: Clicks, state: GameState, player: Contestant, hours: number): void {
   const wakeTime = state.time + actionCost(player, { type: 'sleep', hours });
   const choice = `<  ${hours} ${hours === 1 ? 'hour' : 'hours'}  >`;
@@ -360,6 +365,7 @@ function drawSleep(context: Context, clicks: Clicks, state: GameState, player: C
     grey('Sleep for how long?'),
     { ...white(choice), sides: ['Left', 'Right'] },
     grey(`You would wake around ${formatTime(wakeTime)}`),
+    ...describeSleepAhead(previewSleep(player, state.time, hours)).map(({ text, tone }) => ({ text, colour: FORECAST_COLOURS[tone] })),
     grey('Enter to sleep, Esc to stay up'),
   ]);
 }

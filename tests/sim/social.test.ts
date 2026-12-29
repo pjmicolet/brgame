@@ -698,6 +698,7 @@ describe('what the UI can see', () => {
       nextActor: sim.nextActor(state),
       perception: sim.perception(someone, 0),
       previewRest: sim.previewRest(someone, 0),
+      previewSleep: sim.previewSleep(someone, 0, 8),
       quadrantAt: sim.quadrantAt(position),
       siteAt: sim.siteAt(state.sites, position),
       targetZoneCount: sim.targetZoneCount(state.map, 2),

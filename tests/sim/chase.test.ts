@@ -511,6 +511,47 @@ describe('the player giving chase', () => {
   });
 });
 
+describe('slipping away', () => {
+  const TIMES = 1500;
+  const NIGHT = 15 * HOUR;
+  /** How often person 1 notices, in percent. */
+  const noticed = (state: GameState, action: EncounterAction) => {
+    const seen = range(TIMES).filter((i) => take(roll(state, i), action).events.some((event) => event.type === 'encounter-over' && event.how === 'slipped-away'));
+    return 100 - (100 * seen.length) / TIMES;
+  };
+  const LOOKS = { traits: { bold: 5 }, items: [], mind: { value: 'no-killing' } } as const;
+  const through = (other: Changes, time = 2 * HOUR) => {
+    const state = inside('ward', [{ ...LOOKS, ...other }]);
+    return noticed(spotting({ ...state, time, contestants: state.contestants.map((one) => (one.id === 1 ? { ...one, activity: other.activity ?? resting({ ...state, time }) } : one)) }), {
+      type: 'slip-away', room: numberOf('front-corridor'),
+    });
+  };
+
+  it('through a door is noticed about half the time by someone awake, less when tired or at night, and never by a sleeper', () => {
+    const awake = through({});
+    expect(awake).toBeGreaterThan(45);
+    expect(awake).toBeLessThan(55);
+    const tired = through({ fatigue: ((CONFIG.sleep.tiredAfterHours + CONFIG.sleep.exhaustedAfterHours) / 2) * HOUR });
+    expect(tired).toBeGreaterThan(32);
+    expect(tired).toBeLessThan(43);
+    expect(through({}, NIGHT)).toBeLessThan(awake - 10);
+    expect(through({ activity: { action: { type: 'sleep', hours: 8 }, startedAt: HOUR, endsAt: 20 * HOUR } })).toBe(0);
+  });
+
+  it('is as hard as ever in an ordinary building, and so is hiding in any room', () => {
+    const { noticePercent, mostPercent, conspicuousPercent, openPercent } = CONFIG.contact;
+    const lot = FRONT_ONLY.sites.find(({ kind }) => kind === 'lot') as Site;
+    const at = { position: lot.position, location: { place: placeOfSite(lot), room: 0 } };
+    const house = noticed(spotting(inside('ward', [{ ...LOOKS, ...at }], at)), { type: 'slip-away' });
+    expect(Math.min(mostPercent, (noticePercent * conspicuousPercent.slippingAway * openPercent.room) / 10_000)).toBe(mostPercent);
+    expect(Math.abs(house - mostPercent)).toBeLessThan(3);
+
+    const state = spotting(inside('ward', [LOOKS]));
+    const hidden = range(TIMES).filter((i) => take(roll(state, i), { type: 'hide' }).events.some((event) => event.type === 'encounter-over' && event.how === 'hidden'));
+    expect(Math.abs(100 - (100 * hidden.length) / TIMES - (noticePercent * conspicuousPercent.hiding * openPercent.room) / 10_000)).toBeLessThan(5);
+  });
+});
+
 describe('companions in a large place', () => {
   const DOORS: readonly HospitalRoomKind[] = [
     'front-corridor', 'waiting-room', 'front-corridor', 'ward', 'front-corridor', 'pharmacy', 'front-corridor', 'back-corridor',
@@ -529,6 +570,30 @@ describe('companions in a large place', () => {
       const [one, other] = [state.contestants[id], state.contestants[leader]] as [Contestant, Contestant];
       return one.location?.place === other.location?.place && one.location?.room === other.location?.room && distance(one.position, other.position) === 0;
     });
+
+  it('are only beside the player, and there to talk to, in the same room', () => {
+    const together = (player: Location | null, companion: Location | null) => {
+      const { position } = locate(FRONT_ONLY, 'ward');
+      const draft = copyState(inside('ward', [{ location: companion, position }], { location: player }));
+      unite(draft, [0, 1]);
+      const [view] = companionsView(draft);
+      expect(step(draft, { type: 'talk-to', companion: 1 }).ok).toBe(view?.canTalk);
+      return view;
+    };
+    const [ward, xRay] = (['ward', 'x-ray-room'] as const).map((room) => locate(FRONT_ONLY, room).location) as [Location, Location];
+    const unseen = { condition: null, weapon: null, doing: null, direction: null, distance: null, canTalk: false };
+    expect(together(ward, ward)).toMatchObject({ distance: 0, condition: 'unhurt', canTalk: true });
+    // How someone came in makes no difference.
+    expect(together(ward, { ...ward, cameFrom: { room: xRay.room, at: 0 } })).toMatchObject({ distance: 0, canTalk: true });
+    expect(together(null, null)).toMatchObject({ distance: 0, canTalk: true });
+    expect(together(ward, xRay)).toMatchObject(unseen);
+    expect(together(ward, null)).toMatchObject(unseen);
+    expect(together(null, ward)).toMatchObject(unseen);
+    // The rooms of an ordinary house are close enough to call out to each other.
+    const lot = FRONT_ONLY.sites.find(({ kind }) => kind === 'lot') as Site;
+    const [front, back] = [0, 1].map((room) => ({ place: placeOfSite(lot), room })) as [Location, Location];
+    expect(together(front, back)).toMatchObject({ distance: 0, canTalk: true });
+  });
 
   it('are in the same room as the player at every turn, all through the building and out again', () => {
     let state: GameState = party();

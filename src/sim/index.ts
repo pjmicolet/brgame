@@ -1,4 +1,4 @@
-export { actionCost, previewRest } from './actions.ts';
+export { actionCost, previewRest, previewSleep } from './actions.ts';
 export { clockAt, type ClockTime } from './clock.ts';
 export { hasDeparted, hunger, isAlive, isExhausted, isStarving, perception, tiredness } from './condition.ts';
 export { companionsView } from './companions.ts';

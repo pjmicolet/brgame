@@ -227,10 +227,15 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
       : null;
   const foodWanted =
     outlook === 'give-up' ? 0 : temper.foodWanted + CONFIG.social.goals[goal.kind].foodWanted;
-  const isTiredAtNight = clockAt(time).isNight && awakeHours(me) >= temper.sleepyAfterHours;
+  const food = me.items.filter(({ kind }) => kind === 'food').length;
+  const isHurt = me.health * 100 < me.maxHealth * CONFIG.npc.restBelowHealthPercent;
+  // Sleep heals those who are not hungry.
+  const isAmongFriends = nearby.every(({ id }) => companions.some((companion) => companion.id === id));
+  const isRecovering = isHurt && food > 0 && !isStarving(me, time) && isAmongFriends && !mustLeave;
+  const sleepyAfter = temper.sleepyAfterHours - (isRecovering ? CONFIG.npc.hurtSleepsEarlierHours : 0);
+  const isTiredAtNight = clockAt(time).isNight && awakeHours(me) >= sleepyAfter;
 
   // Needs that will not wait.
-  const food = me.items.filter(({ kind }) => kind === 'food').length;
   const hoursFed = (me.nourishedUntil - time) / hoursToTicks(1);
   if (food > 0 && hoursFed <= CONFIG.npc.eatWhenHoursLeft) return act({ type: 'eat' });
 
@@ -357,7 +362,6 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
     }
   }
 
-  const isHurt = me.health * 100 < me.maxHealth * CONFIG.npc.restBelowHealthPercent;
   if (isHurt && food > 0 && !isStarving(me, time)) return act(REST);
 
   if (!isFed()) {

@@ -50,7 +50,8 @@ The game never states that escape is possible. It is only hinted at in the world
 - Walking covers 8 tiles per hour (tune). Searching, scanning and resting cost whole hours.
 - Injury makes actions slower, up to double the time at very low health. This is how health limits actions per day.
 - Sleep is needed. Sleeping contestants can be found and surprised.
-- A night's sleep restores some health (tune), but only for someone who isn't hungry. Not built yet.
+- A night's sleep restores up to 40 health (tune), as fast as resting does, but stops once someone is starving. It never
+  saves anyone from starving to death in their sleep, and the player is warned beforehand.
 - Going without sleep lowers perception (noticing people, scanning, searching) and makes actions slower, so
   fewer fit in a day. It gets steadily worse until the contestant collapses asleep where they stand.
 - A dawn announcement that names the quadrant someone is sleeping in wakes them, a full day before it closes.

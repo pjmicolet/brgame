@@ -23,7 +23,7 @@ const hasLiveCollar = (contestant: Contestant): boolean =>
  *
  * The announcement comes first and covers deaths since the last dawn, up to but not including this
  * moment. Then the new zones kill whoever is inside, so those names are read out a day later.
- * Last, sleepers in a quadrant that was just announced wake up, free to act at once.
+ * Sleepers in a quadrant that was just announced wake up after that: see `wakeEndangered`.
  */
 export function breakDawn(draft: DraftState): GameEvent[] {
   const { day } = clockAt(draft.time);
@@ -43,19 +43,22 @@ export function breakDawn(draft: DraftState): GameEvent[] {
 
   const events: GameEvent[] = [{ type: 'dawn', day, active, announced, dead, remaining }];
   for (const { id } of draft.contestants) events.push(...killIfInZone(draft, id));
-  events.push(...endIfDecided(draft, events));
-  if (draft.outcome === null) events.push(...wakeEndangered(draft));
-  return events;
+  return [...events, ...endIfDecided(draft, events)];
 }
 
-/** A sleep that ends at this very moment is left to finish by itself. */
-function wakeEndangered(draft: DraftState): GameEvent[] {
+/**
+ * Wake sleepers in a quadrant that has just been announced, free to act at once. Comes after `starve`, so
+ * that what the sleep gave them cannot save them. One that ends at this very moment is left to finish by itself.
+ */
+export function wakeEndangered(draft: DraftState): GameEvent[] {
   return draft.contestants.flatMap((contestant): GameEvent[] => {
     const { id, activity, position } = contestant;
     if (activity?.action.type !== 'sleep' || activity.endsAt === draft.time) return [];
     if (!isInAnnouncedZone(draft, position)) return [];
-    draft.contestants[id] = wake(contestant, draft.time);
-    return [{ type: 'woken', contestantId: id, cause: 'zone-announced' }];
+    const { contestant: woken, effect } = wake(contestant, draft.time);
+    if (!effect) return [];
+    draft.contestants[id] = woken;
+    return [{ type: 'woken', contestantId: id, cause: 'zone-announced', ...effect }];
   });
 }
 

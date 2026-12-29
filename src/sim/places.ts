@@ -180,6 +180,12 @@ export function doorsFrom(state: GameState, { location }: Contestant): Door[] | 
   return room?.floorPlan ? [...(room.canLeave ? ['outside' as const] : []), ...room.doors] : null;
 }
 
+/** Whether the walls of a large place are between two people. Its rooms all share a tile. */
+export function isInOtherRoom(state: GameState, a: Contestant, b: Contestant): boolean {
+  if (doorsFrom(state, a) === null && doorsFrom(state, b) === null) return false;
+  return a.location?.place !== b.location?.place || a.location?.room !== b.location?.room;
+}
+
 /** The rooms to pass through to get back to the entrance, which is the last. Empty in the entrance itself. */
 export function wayBack({ rooms }: Place, from: number): number[] {
   const next = new Map([[0, 0]]);

@@ -1,22 +1,22 @@
 import { visibleScene, type Contestant, type Door, type GameState, type Scene } from '../sim/index.ts';
-import { doorsAcross, type WallSlot } from './placeLayout.ts';
+import { doorsAcross } from './placeLayout.ts';
 import { roomName, theRoom } from './placeText.ts';
 import { visitTo, type Visits } from './visits.ts';
 
 /**
  * What to call the doors of a room, the same in lists, in what is told and in the picture. A room has a
- * name once the player has stood in it. Until then its door goes by where it is in the picture.
+ * name once the player has stood in it. Until then its door goes by where it comes among all
+ * doors of the room, from left to right, which never changes.
  */
 
-const SPOTS: Readonly<Record<WallSlot, string>> = {
-  'left-near': 'Near left door',
-  'left-far': 'Left door',
-  'far-left': 'Far left door',
-  'far-middle': 'Middle door',
-  'far-right': 'Far right door',
-  'right-far': 'Right door',
-  'right-near': 'Near right door',
-};
+const ORDER = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh'] as const;
+
+/** Such as "Left door", for the door at `index` from the left out of so many, whatever wall they are on. */
+export function placeInRow(index: number, count: number): string {
+  if (count === 1) return 'Door';
+  const words = count === 2 ? ['Left', 'Right'] : count === 3 ? ['Left', 'Middle', 'Right'] : ORDER;
+  return `${words[index]} door`;
+}
 
 export const WAY_OUT = 'Way out';
 
@@ -38,10 +38,10 @@ export const cameFrom = ({ contestants, playerId }: GameState): number | null =>
 export function nameDoors(scene: Scene, from: number | null, visits: Visits): (Way & { to: number })[] {
   const { rooms } = visitTo(visits, scene.place);
   const kinds = scene.doors.map((room) => rooms[room]?.kind);
-  return doorsAcross(scene).map(({ room, slot }) => {
+  return doorsAcross(scene).map(({ room }, index, { length }) => {
     const isBack = room === from;
     const kind = rooms[room]?.kind;
-    const spot = SPOTS[slot];
+    const spot = placeInRow(index, length);
     if (!kind || kind === 'outdoors') return { to: room, name: spot, phrase: `through the ${spot.toLowerCase()}`, isBack };
     const isShared = kinds.filter((other) => other === kind).length > 1;
     const which = isShared ? `, ${spot.toLowerCase()}` : '';

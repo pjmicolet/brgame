@@ -20,7 +20,7 @@ import {
 import { describePlace } from '../../src/sim/places.ts';
 import { Clicks, type KeyPress } from '../../src/ui/clicks.ts';
 import { layoutWays, rowsOf } from '../../src/ui/doorLayout.ts';
-import { WAY_OUT, waysFrom } from '../../src/ui/doors.ts';
+import { placeInRow, WAY_OUT, waysFrom } from '../../src/ui/doors.ts';
 import { answerEncounter, entriesOf, isDeciding, reopen, UNANSWERED_HINTS, writeStep, type EncounterMenu, type Written } from '../../src/ui/encounterMenu.ts';
 import { hasGlyph, textWidth, wrapText } from '../../src/ui/glyphs.ts';
 import { NO_MEMORY, rememberAction, rememberStart, type Memory } from '../../src/ui/memory.ts';
@@ -83,9 +83,28 @@ describe('the doors of a large place', () => {
         expect(isBack).toBe(from !== undefined && to === from);
         if (to === 'outside') expect(name).toBe(WAY_OUT);
         else if (seen[to]) expect(name).toMatch(isBack ? /^Back to the / : new RegExp(`^${roomName(seen[to].kind as never)}$`));
-        else expect(`${name} ${phrase}`).toMatch(/^((Near |Far )?(left|right)|Middle) door through the .* door$/i);
+        else expect(phrase).toBe(`through the ${name.toLowerCase()}`);
       }
     }
+  });
+
+  it('go by their place among all of them until then, whatever wall they are on', () => {
+    const rowOf = (count: number) => Array.from({ length: count }, (_, i) => placeInRow(i, count));
+    expect([1, 2, 3, 5].map(rowOf)).toEqual([
+      ['Door'],
+      ['Left door', 'Right door'],
+      ['Left door', 'Middle door', 'Right door'],
+      ['First door', 'Second door', 'Third door', 'Fourth door', 'Fifth door'],
+    ]);
+    const counts = new Set<number>();
+    for (const { state, visits } of LOOKS) {
+      const seen = visitTo(visits, hospitalOf(state)).rooms;
+      const doors = waysFrom(state, visits).filter(({ to }) => to !== 'outside');
+      counts.add(doors.length);
+      // Those with the name of a room still count.
+      doors.forEach(({ to, name }, i) => seen[to as number] || expect(name).toBe(placeInRow(i, doors.length)));
+    }
+    expect([...counts]).toEqual(expect.arrayContaining([1, 2, 5]));
   });
 
   it('are called the same in the picture, where they stand in the same order', () => {
@@ -363,6 +382,80 @@ describe('someone who runs from the player', () => {
     for (const one of out) expect(textOf(one.written)).toMatch(/(He|She) is out of the building\. You are too late\./);
     const let_ = act(starts[0] as GameState, { type: 'let-go' }, NO_MEMORY);
     expect(textOf(let_.written)).toMatch(/You let (him|her) go\./);
+  });
+});
+
+/** The same encounter, but in the back corridor of the hospital, with everyone who is there. */
+function moveInside(state: GameState): GameState {
+  const site = state.sites.find(({ kind }) => kind === 'hospital') as GameState['sites'][number];
+  const people = encounterView(state)?.fight?.people.map(({ id }) => id) ?? [];
+  const ids = new Set([state.playerId, state.encounter?.other, ...people]);
+  const location = { place: hospitalOf(state), room: 5 };
+  return { ...state, contestants: state.contestants.map((one) => (ids.has(one.id) ? { ...one, position: site.position, location } : one)) };
+}
+
+describe('getting away by a door', () => {
+  it('without being seen says so at once, and is not running', () => {
+    // Awake, they nearly always notice someone who crosses a room. Asleep, never.
+    const met = SEEDS.map((seed): GameState => {
+      const state = moveInside(createGame(seed, { contestants: 12, scenario: 'meet-unaware' }));
+      if (seed % 2) return state;
+      const activity = { action: { type: 'sleep', hours: 8 }, startedAt: state.time, endsAt: state.time + 1000 } as const;
+      return { ...state, contestants: state.contestants.map((one) => (one.id === state.encounter?.other ? { ...one, activity } : one)) };
+    });
+    const slips = met.map((state) => {
+      expect(entriesOf(state, false).filter(({ use }) => use === 'door').map(({ label }) => label)).toEqual(['Slip away']);
+      const choice = 0;
+      const answer = answerEncounter({ ...reopen(state), isPickingDoor: true, choice }, state, press('Enter'), 0);
+      const room = waysFrom(state, NO_VISITS)[choice]?.to as number;
+      expect(answer).toEqual({ type: 'act', action: { type: 'slip-away', room } });
+      return act(state, { type: 'slip-away', room }, rememberStart(state));
+    });
+    const away = slips.filter(({ after, events }) => !after.encounter && events.some((event) => event.type === 'encounter-over' && event.how === 'slipped-away'));
+    expect(away.length).toBeGreaterThan(5);
+    for (const { after, written, memory } of away) {
+      expect(sceneOf(after).room).not.toBe(5);
+      expect(written.screens).toEqual([]);
+      expect(written.message).toMatch(/^You slip away to the .* without being seen\./);
+      expect(written.message).not.toMatch(/footsteps|Stopping/i);
+      expect(memory.run).toBeNull();
+    }
+    // Being noticed after all goes on with whoever is there.
+    for (const { after, written, memory } of slips.filter(({ after }) => after.encounter)) {
+      expect(sceneOf(after).room).toBe(5);
+      expect(written.screens.at(-1)?.type).toBe('encounter');
+      expect(memory.run).toBeNull();
+    }
+  });
+
+  it('from several opponents says the same as from one, and remembers all of them', () => {
+    const played: Played[] = [];
+    for (const scenario of ['fight-two-each', 'fight-three-each'] as const) {
+      for (const seed of SEEDS) {
+        let state = moveInside(createGame(seed, { contestants: 12, scenario }));
+        for (let i = 0; i < 6 && encounterView(state)?.stage === 'fight'; i++) {
+          const entries = entriesOf(state, false);
+          expect(entries.filter(({ use }) => use === 'door').map(({ label }) => label)).toEqual(['Run']);
+          const one = act(state, { type: 'flee', room: waysFrom(state, NO_VISITS)[0]?.to as number }, rememberStart(state));
+          played.push(one);
+          state = one.after;
+          if (typesOf(one).includes('changed-room')) break;
+        }
+      }
+    }
+    const ran = played.filter((one) => typesOf(one).includes('changed-room') && !one.after.encounter && playerOf(one.after).health > 0);
+    expect(ran.length).toBeGreaterThan(5);
+    for (const { before, after, events, written, memory } of ran) {
+      const isHeard = events.some(({ type }) => type === 'heard-footsteps');
+      expect(written.message?.startsWith(describeRunning(after, isHeard)), written.message ?? '').toBe(true);
+      const foes = encounterView(before)?.fight?.people.filter(({ side }) => side === 'theirs').map(({ id }) => id) ?? [];
+      expect(foes.length).toBeGreaterThan(0);
+      expect([...(memory.run?.from ?? [])].sort()).toEqual([...foes].sort());
+      expect(textOf(written)).not.toMatch(/You get away/);
+    }
+    expect(ran.some(({ memory }) => (memory.run?.from.length ?? 0) > 1)).toBe(true);
+    const caughtByOne = played.filter((one) => typesOf(one).includes('changed-room') && one.events.some((event) => event.type === 'fight-started' && event.isSurprise));
+    for (const { written } of caughtByOne) expect(textOf(written)).toMatch(/You only get as far as the /);
   });
 });
 

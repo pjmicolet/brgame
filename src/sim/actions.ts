@@ -1,5 +1,5 @@
 import { hoursToTicks } from './clock.ts';
-import { injurySlowdown, isStarving, slowdown } from './condition.ts';
+import { hungerLosses, injurySlowdown, isStarving, slowdown } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { isWalkable, siteAt, terrainAt } from './map.ts';
 import { canTalkTo } from './companions.ts';
@@ -20,6 +20,7 @@ import type {
   Position,
   RejectionReason,
   RestEffect,
+  SleepEffect,
   Ticks,
 } from './types.ts';
 
@@ -256,8 +257,10 @@ export function completeAction(
       return [{ type: 'ate', contestantId, food }];
     }
     case 'sleep': {
-      update({ fatigue: Math.max(0, contestant.fatigue - sleepRecovery(action.hours)) });
-      return [{ type: 'slept', contestantId }];
+      const effect = sleepEffect(contestant, { hours: action.hours, startedAt, endsAt }, endsAt);
+      const fatigue = Math.max(0, contestant.fatigue - sleepRecovery(action.hours));
+      update({ fatigue, health: contestant.health + effect.healed });
+      return [{ type: 'slept', contestantId, ...effect }];
     }
     case 'slip-away':
     case 'flee': {
@@ -298,6 +301,41 @@ function restEffect(contestant: Contestant, endsAt: Ticks): RestEffect {
 export const previewRest = (contestant: Contestant, now: Ticks): RestEffect =>
   restEffect(contestant, now + actionCost(contestant, { type: 'rest' }));
 
+interface Sleep {
+  hours: number;
+  startedAt: Ticks;
+  endsAt: Ticks;
+}
+
+/**
+ * What a sleep has done for someone who wakes at `now`, with their health as it is by then. It is only
+ * added when they wake, after what hunger has cost them, so it never saves anyone from starving to
+ * death in their sleep. Nor does it make up for what they lose to hunger once it has stopped healing.
+ */
+function sleepEffect(contestant: Contestant, { hours, startedAt, endsAt }: Sleep, now: Ticks): SleepEffect {
+  const { health, maxHealth, nourishedUntil } = contestant;
+  const { healing, healingHours } = CONFIG.sleep;
+  const fedFor = Math.max(0, Math.min(now, nourishedUntil) - startedAt);
+  const gained = Math.floor((healing * hours * fedFor) / (healingHours * (endsAt - startedAt)));
+  const missing = maxHealth - (health + hungerLosses(contestant, startedAt, now));
+  const healed = Math.max(0, Math.min(gained, missing));
+  const endsStarving = isStarving(contestant, now);
+  if (healed > 0) return { healed, blockedBy: null, endsStarving };
+  if (fedFor > 0 && missing <= 0) return { healed, blockedBy: 'full-health', endsStarving };
+  return { healed, blockedBy: endsStarving ? 'starving' : 'too-short', endsStarving };
+}
+
+/**
+ * What a sleep would do for a contestant who starts one now, if nothing else happens to them. It heals
+ * nothing if they would starve to death before they wake.
+ */
+export function previewSleep(contestant: Contestant, now: Ticks, hours: number): SleepEffect {
+  const endsAt = now + actionCost(contestant, { type: 'sleep', hours });
+  const health = contestant.health - hungerLosses(contestant, now, endsAt);
+  if (health <= 0) return { healed: 0, blockedBy: 'starving', endsStarving: true };
+  return sleepEffect({ ...contestant, health }, { hours, startedAt: now, endsAt }, endsAt);
+}
+
 /** Pocket what a search turned up, and remember it. */
 function learnFrom(
   { items, discovered, mind }: Contestant,
@@ -320,39 +358,51 @@ export function collapse(contestant: Contestant, now: Ticks): Contestant {
 }
 
 /**
- * The contestant as they are if woken now, rested by the share of the sleep they got. The alarm
- * keeps even the most exhausted going for a while, so that they have a chance to get away.
+ * The contestant as they are if woken now, rested and healed by the share of the sleep they got. What
+ * hunger costs them at this moment must have been taken off already. The alarm keeps even the
+ * most exhausted going for a while, so that they have a chance to get away. No effect if they were awake.
  */
-export function wake(sleeper: Contestant, now: Ticks): Contestant {
-  const { activity, fatigue } = sleeper;
-  if (activity?.action.type !== 'sleep') return sleeper;
+export function wake(sleeper: Contestant, now: Ticks): { contestant: Contestant; effect: SleepEffect | null } {
+  const { activity, fatigue, health } = sleeper;
+  if (activity?.action.type !== 'sleep') return { contestant: sleeper, effect: null };
   const { action, startedAt, endsAt } = activity;
   const recovered = Math.floor(
     (sleepRecovery(action.hours) * (now - startedAt)) / (endsAt - startedAt),
   );
   const { exhaustedAfterHours, wokenGraceHours } = CONFIG.sleep;
   const most = hoursToTicks(exhaustedAfterHours - wokenGraceHours);
-  return {
+  const effect = sleepEffect(sleeper, { hours: action.hours, startedAt, endsAt }, now);
+  const contestant = {
     ...sleeper,
     activity: null,
     fatigue: Math.min(most, Math.max(0, fatigue - recovered)),
+    health: health + effect.healed,
   };
+  return { contestant, effect };
 }
 
 /**
- * The contestant as they are if someone cuts short what they are doing. A rest has healed them for
- * as long as it lasted, but anything else unfinished comes to nothing.
+ * The contestant as they are if someone cuts short what they are doing. A rest or sleep has
+ * healed them for as long as it lasted, but anything else unfinished comes to nothing.
  */
-export function interrupt(contestant: Contestant, now: Ticks): { contestant: Contestant; healed: number } {
+export function interrupt(
+  contestant: Contestant,
+  now: Ticks,
+): { contestant: Contestant; healed: number; blockedBy?: NonNullable<SleepEffect['blockedBy']> } {
   const { activity, mind } = contestant;
   if (!activity) return { contestant, healed: 0 };
   // Someone who was walking is no longer where their route thinks they are.
   const freed = { ...contestant, activity: null, mind: mind && { ...mind, route: '' } };
   const { action, startedAt, endsAt } = activity;
-  if (action.type === 'sleep') return { contestant: { ...wake(contestant, now), mind: freed.mind }, healed: 0 };
+  if (action.type === 'sleep') {
+    const { contestant: woken, effect } = wake(contestant, now);
+    return { contestant: { ...woken, mind: freed.mind }, healed: effect?.healed ?? 0, ...(effect?.blockedBy && { blockedBy: effect.blockedBy }) };
+  }
   if (action.type !== 'rest') {
     return { contestant: { ...freed, fatigue: freed.fatigue + (now - startedAt) }, healed: 0 };
   }
-  const healed = Math.floor((restEffect(contestant, now).healed * (now - startedAt)) / (endsAt - startedAt));
-  return { contestant: { ...freed, health: freed.health + healed }, healed };
+  const rest = restEffect(contestant, now);
+  const healed = Math.floor((rest.healed * (now - startedAt)) / (endsAt - startedAt));
+  const blockedBy = healed > 0 ? null : (rest.blockedBy ?? 'too-short');
+  return { contestant: { ...freed, health: freed.health + healed }, healed, ...(blockedBy && { blockedBy }) };
 }

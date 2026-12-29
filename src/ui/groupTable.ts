@@ -1,4 +1,5 @@
 import {
+  companionsView,
   hunger,
   isStarving,
   tiredness,
@@ -7,7 +8,7 @@ import {
   type GameState,
 } from '../sim/index.ts';
 import type { Clicks } from './clicks.ts';
-import { companionsNow, describeCompanion, shortNameOf } from './companionText.ts';
+import { describeCompanion, shortNameOf } from './companionText.ts';
 import { stateOf, type Fighters } from './fightText.ts';
 import { SHORT_CONDITIONS } from './encounterText.ts';
 import { drawText } from './font.ts';
@@ -42,7 +43,7 @@ export function drawGroup(
 ): void {
   const mates = (fighters ?? []).filter(({ side, isYou }) => side === 'yours' && !isYou);
   // Anyone who was too far away to take part is told of as usual.
-  const companions = companionsNow(state).filter(({ id }) => !mates.some((mate) => mate.id === id));
+  const companions = companionsView(state).filter(({ id }) => !mates.some((mate) => mate.id === id));
   const isArmed = hand !== undefined;
   const rows = isArmed ? 1 + mates.length + companions.length : tableRows(companions.length);
   let y = tableTop(rows);

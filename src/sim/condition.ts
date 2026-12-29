@@ -44,6 +44,13 @@ export function nextHungerLoss({ nourishedUntil }: Contestant, time: Ticks): Tic
   return nourishedUntil + (losses + 1) * interval;
 }
 
+/** How many points of health hunger costs after `from`, up to and including `to`. */
+export function hungerLosses({ nourishedUntil }: Contestant, from: Ticks, to: Ticks): number {
+  const interval = hoursToTicks(CONFIG.hunger.hoursPerHealthLost);
+  const until = (time: Ticks) => Math.floor(Math.max(0, time - nourishedUntil) / interval);
+  return until(to) - until(from);
+}
+
 /**
  * How well someone notices things, in percent. 100 is a rested contestant with average Survival
  * in daylight. It scales the odds and range of anything that depends on noticing.

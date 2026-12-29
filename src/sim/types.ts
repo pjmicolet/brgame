@@ -1438,6 +1438,16 @@ export interface RestEffect {
   blockedBy: 'starving' | 'full-health' | null;
 }
 
+/** What a sleep does for someone's health, up to the moment they wake. */
+export interface SleepEffect {
+  /** Points of health gained while they were not starving. What hunger cost them meanwhile is not taken off. */
+  healed: number;
+  /** Why it healed nothing, or null if it did. `too-short` if they woke before gaining a single point. */
+  blockedBy: 'starving' | 'full-health' | 'too-short' | null;
+  /** They are starving when they wake. If it healed them all the same, it stopped doing so along the way. */
+  endsStarving: boolean;
+}
+
 /** Something that happened to one contestant. */
 export type ContestantEvent = { contestantId: ContestantId } & (
   /** Sent out of the base. Not sent for whoever leaves at the very start of the run. */
@@ -1464,9 +1474,9 @@ export type ContestantEvent = { contestantId: ContestantId } & (
   | { type: 'ate'; food: Item }
   /** Fell asleep from exhaustion. `slept` or `woken` follows, as with any other sleep. */
   | { type: 'collapsed' }
-  | { type: 'slept' }
+  | ({ type: 'slept' } & SleepEffect)
   /** Sleep cut short because the dawn announcement named the quadrant they are in. */
-  | { type: 'woken'; cause: 'zone-announced' }
+  | ({ type: 'woken'; cause: 'zone-announced' } & SleepEffect)
   /** `by` and `weapon` as in `Death`. */
   | { type: 'died'; cause: DeathCause; by?: ContestantId; weapon?: ItemType | null }
   /**
@@ -1475,7 +1485,13 @@ export type ContestantEvent = { contestantId: ContestantId } & (
    */
   | { type: 'contact'; otherId: ContestantId; position: Position }
   /** Someone cut short what the player was doing. Only the hours of a rest or sleep still count. */
-  | { type: 'interrupted'; action: Action['type']; healed: number }
+  | {
+      type: 'interrupted';
+      action: Action['type'];
+      healed: number;
+      /** Only there if a rest or sleep healed nothing: why. */
+      blockedBy?: NonNullable<SleepEffect['blockedBy']>;
+    }
   /** Someone fired a gun, out of sight. Null for the same tile. */
   | { type: 'heard-shots'; direction: Compass | null; isNear: boolean }
   /** Someone is running after the player, who has just come from `room`. Hearing nothing does not mean that nobody is. */

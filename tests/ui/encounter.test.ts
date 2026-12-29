@@ -185,16 +185,22 @@ describe('encounters on screen', () => {
   });
 
   it('gives an attack nobody saw coming a page of its own, before the blow', () => {
-    const surprises = steps.filter(({ events }) =>
-      events.some((event) => event.type === 'fight-started' && event.by === 'them' && event.isSurprise),
+    const surprises = steps.flatMap((step) =>
+      step.events.flatMap((event) =>
+        event.type === 'fight-started' && event.by === 'them' && event.isSurprise ? [{ step, victim: event.between?.[1] ?? step.after.playerId }] : [],
+      ),
     );
-    expect(surprises.length).toBeGreaterThan(0);
-    for (const step of surprises) {
+    expect(surprises.some(({ step, victim }) => victim === step.after.playerId)).toBe(true);
+    for (const { step, victim } of surprises) {
+      const isPlayer = victim === step.after.playerId;
+      const { name, sex } = step.after.contestants[victim] as Contestant;
+      const whom = isPlayer ? 'you' : name.given;
+      const how = isPlayer ? '(in your sleep|before you see it coming)' : `before ${sex === 'female' ? 'she' : 'he'} sees it coming`;
       const pages = write(step).screens.filter(isEncounter).flatMap((menu) => menu.pages);
       const at = pages.findIndex(({ isAttack }) => isAttack);
       expect(pages[at]).toMatchObject({ screen: 'fight', figure: 'there', damage: 0 });
-      expect(pages[at]?.lines.map(({ text }) => text).join(' ')).toMatch(/attacks you (in your sleep|before you see it coming)!/);
-      expect(pages[at + 1]?.lines.map(({ text }) => text).join(' ')).toMatch(/attacks with .* misses|(hits|grazes) you/);
+      expect(pages[at]?.lines.map(({ text }) => text).join(' ')).toMatch(new RegExp(`attacks ${whom} ${how}!`));
+      expect(pages[at + 1]?.lines.map(({ text }) => text).join(' ')).toMatch(new RegExp(`attacks ${isPlayer ? '' : `${whom} `}with .* misses|(hits|grazes) ${whom}`));
     }
   });
 

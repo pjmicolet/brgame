@@ -20,6 +20,7 @@ import { deed } from './melee.ts';
 import type { Ending, Move, Turn } from './moves.ts';
 import { canSee, notices, type Showing } from './noticing.ts';
 import { fighterIn, foesOf, frontOf, haveJustFought, isIn, matesOf, muster, partyIn, passTurn, sideOf } from './sides.ts';
+import { doorsFrom } from './places.ts';
 import { impress, keepAway, kinAmong, leave, weighJoining, weighSharing } from './social.ts';
 import { goalToAskAbout } from './player-goals.ts';
 import { deriveRng, nextInt, RNG_STREAM } from './rng.ts';
@@ -163,9 +164,9 @@ function begin(draft: DraftState, otherId: ContestantId, how: EncounterStart): G
   const events: GameEvent[] = [];
   const player = playerIn(draft);
   if (player.activity) {
-    const { contestant, healed } = interrupt(player, draft.time);
+    const { contestant, ...gain } = interrupt(player, draft.time);
     draft.contestants[player.id] = contestant;
-    events.push({ type: 'interrupted', contestantId: player.id, action: player.activity.action.type, healed });
+    events.push({ type: 'interrupted', contestantId: player.id, action: player.activity.action.type, ...gain });
   }
   const cameToTalk = how === 'they-approached';
   draft.encounter = { other: otherId, stage: 'spotted', isWatched: false, cameToTalk, asked: [], fight: null };
@@ -273,8 +274,13 @@ export function respond(draft: DraftState, action: EncounterAction): GameEvent[]
   }
 }
 
-const isFoundOut = (draft: DraftState, seen: Showing): boolean =>
-  notices(draft, npcOf(draft, (draft.encounter as Encounter).other) as Npc, playerIn(draft), seen);
+function isFoundOut(draft: DraftState, seen: Showing): boolean {
+  const player = playerIn(draft);
+  // In a large place there is a door to go through, rather than a small room to cross.
+  const isByDoor = seen === 'slippingAway' && doorsFrom(draft, player) !== null;
+  const openness = isByDoor ? CONFIG.hospital.slipAwayOpenPercent : undefined;
+  return notices(draft, npcOf(draft, (draft.encounter as Encounter).other) as Npc, player, seen, openness);
+}
 
 /** The other person has noticed the player after all. */
 const discovered = (draft: DraftState): GameEvent[] => comeFaceToFace(draft, 'they-noticed-you');

@@ -125,7 +125,7 @@ describe('pointing', () => {
       return null;
     };
     expect(sceneOf(state).room).toBe(room);
-    expect(doorLabel()).toMatch(/^(Near |Far )?(left|right) door$|^Middle door$/i);
+    expect(doorLabel()).toMatch(/^((Left|Middle|Right|First|Second|Third|Fourth|Fifth) door|Door)$/);
     expect(doorLabel(rememberScene(NO_VISITS, sceneOf(next), null))).toBe(sceneName(sceneOf(next)));
   });
 

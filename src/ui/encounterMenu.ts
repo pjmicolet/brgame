@@ -25,6 +25,7 @@ import { describeFightEvent, describeOwnMove, fightersIn, FightTracker, foesIn, 
 import { textWidth, wrapText } from './glyphs.ts';
 import { describeEvent, describeNeeds, playerEvents } from './messages.ts';
 import { describeSighting } from './sighting.ts';
+import { describeCutShort } from './sleepText.ts';
 import { formatDuration } from './text.ts';
 import { TEXT_WIDTH, TEXT_LINES, textLines } from './style.ts';
 import { fitsWithChoices } from './talkLayout.ts';
@@ -605,9 +606,9 @@ const INTERRUPTED: Readonly<Partial<Record<Action['type'], string>>> = {
   flee: 'You do not get far.',
 };
 
-function describeInterruption({ action, healed }: Extract<ContestantEvent, { type: 'interrupted' }>): Said[] {
-  const text = INTERRUPTED[action] ?? 'You stop where you are.';
-  return [{ text: healed > 0 ? `${text} You got ${healed} health back.` : text, tone: 'alert' }];
+function describeInterruption(event: Extract<ContestantEvent, { type: 'interrupted' }>, ...step: [before: GameState, after: GameState, events: readonly GameEvent[]]): Said[] {
+  const text = INTERRUPTED[event.action] ?? 'You stop where you are.';
+  return [{ text: [text, describeCutShort(event, ...step)].filter(Boolean).join(' '), tone: 'alert' }];
 }
 
 const ENCOUNTER_EVENTS: Readonly<Record<EncounterEvent['type'], true>> = {
@@ -730,7 +731,7 @@ export function writeStep(
       if (hasEncounter) writer.add(event, [{ text, tone: 'alert' }]);
       else written.screens.push({ type: 'news', title: 'Your goals', lines: wrapText(text, NEWS_WIDTH) });
     } else if (event.type === 'interrupted') {
-      writer.add(event, describeInterruption(event));
+      writer.add(event, describeInterruption(event, before, after, own));
     } else if (event.type === 'contact') {
       if (met.has(event.otherId) || !isAlive(playerIn(after))) continue;
       const lines = describeSighting(after, event, hasEncounter);
@@ -741,7 +742,7 @@ export function writeStep(
       looked.push(describeEvent(event, before, after, visits));
       written.screens.push({ type: 'scanned', event });
     } else if (hasEncounter) {
-      const text = describeEvent(event, before, after, visits);
+      const text = describeEvent(event, before, after, visits, own);
       if (text) writer.add(event, [{ text, tone: event.type === 'died' ? 'hurt' : 'plain' }]);
     }
   }
@@ -750,7 +751,7 @@ export function writeStep(
     const isOut = run !== null && own.some(({ type }) => type === 'left') && isAlive(playerIn(after));
     if (!isFree && !isOut) return { screens: written.screens, message: null };
     const others = own.filter(({ type }) => type !== 'changed-room' && type !== 'heard-footsteps');
-    const more = others.map((event) => describeEvent(event, before, after, visits));
+    const more = others.map((event) => describeEvent(event, before, after, visits, own));
     return { screens: written.screens, message: [...(isOut ? ['You are out of the building.'] : [arrival, company]), ...more, describeNeeds(before, after, events)].filter(Boolean).join(' ') };
   }
 
@@ -848,7 +849,7 @@ export function openScene(state: GameState, wasAsleep: boolean, visits: Visits =
 
 /** Work back from how the player is now, so that each page shows what it cost them. */
 function setHealth(pages: Draft[], before: GameState, after: GameState, events: readonly ContestantEvent[]): void {
-  const healed = events.reduce((sum, event) => sum + (event.type === 'interrupted' ? event.healed : 0), 0);
+  const healed = events.reduce((sum, event) => sum + ('healed' in event ? event.healed : 0), 0);
   const most = Math.min(playerIn(after).maxHealth, playerIn(before).health + healed);
   let { health } = playerIn(after);
   for (const page of [...pages].reverse()) {

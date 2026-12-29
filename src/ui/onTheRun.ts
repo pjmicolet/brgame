@@ -1,4 +1,5 @@
 import {
+  companionsView,
   encounterView,
   isAlive,
   visibleScene,
@@ -7,7 +8,6 @@ import {
   type ContestantEvent,
   type GameState,
 } from '../sim/index.ts';
-import { companionsNow } from './companionText.ts';
 import { theRoom } from './placeText.ts';
 
 /**
@@ -76,8 +76,8 @@ export const describeRunning = (state: GameState, isHeard: boolean): string => `
 
 /** Which companions came along into another room, as far as the player can see. Those who keep up are only worth a word on the run. */
 export function describeCompany(before: GameState, after: GameState, isRunning: boolean): string {
-  const was = new Map(companionsNow(before).map((one) => [one.id, one.condition !== null]));
-  const now = companionsNow(after);
+  const was = new Map(companionsView(before).map((one) => [one.id, one.condition !== null]));
+  const now = companionsView(after);
   const nameOf = ({ id, name }: (typeof now)[number]) =>
     name?.given ?? (now.length === 1 ? 'Your companion' : `No. ${now.findIndex((one) => one.id === id) + 2}`);
   const isHere = (one: (typeof now)[number]) => one.condition !== null;

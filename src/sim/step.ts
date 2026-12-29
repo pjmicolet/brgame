@@ -9,7 +9,7 @@ import { dropGoal, followGoals } from './goals.ts';
 import { takeMatesAlong } from './getaway.ts';
 import { decide, viewOf } from './npc.ts';
 import { recordHiding } from './lives.ts';
-import { breakDawn, endIfDecided, killIfInZone, starve } from './run.ts';
+import { breakDawn, endIfDecided, killIfInZone, starve, wakeEndangered } from './run.ts';
 import { isFacingPlayer } from './sides.ts';
 import { considerOthers } from './social.ts';
 import type {
@@ -146,7 +146,8 @@ function checkTurn(
  * Move the clock until a living contestant is free or the run ends, stopping at every dawn, at every
  * departure from the base, and whenever hunger costs someone health.
  *
- * At any one moment the order is dawn, hunger, departures, then activities that end. Leaving a closing
+ * At any one moment the order is dawn, hunger, those the announcement wakes, departures, then activities
+ * that end. Sleep heals when it ends, so hunger comes first and can kill before it does. Leaving a closing
  * quadrant must therefore be finished before dawn, and a step that ends at dawn is judged by the
  * new day's zones. Activities ending together count as simultaneous when deciding the outcome.
  */
@@ -163,6 +164,7 @@ function advanceClock(draft: DraftState, events: GameEvent[]): void {
     draft.time = Math.min(nextDawn, ...next);
     if (draft.time === nextDawn) events.push(...breakDawn(draft));
     if (draft.outcome === null) events.push(...starve(draft));
+    if (draft.time === nextDawn && draft.outcome === null) events.push(...wakeEndangered(draft));
     if (draft.outcome === null) events.push(...departures(draft));
     if (draft.outcome === null) events.push(...finishActivities(draft));
   }

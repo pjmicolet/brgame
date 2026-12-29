@@ -58,11 +58,12 @@ function lookoutPercent(state: GameState, { id }: Contestant, other: Contestant)
   return isLookedFor ? CONFIG.goals.lookoutPercent : 100;
 }
 
-export function notices(draft: DraftState, observer: Contestant, other: Contestant, seen: Showing): boolean {
+/** `openness` is for where what they are doing is easier or harder to see than usual. See `contact.openPercent`. */
+export function notices(draft: DraftState, observer: Contestant, other: Contestant, seen: Showing, openness?: number): boolean {
   if (observer.activity?.action.type === 'sleep') return false;
   const { noticePercent, mostPercent, conspicuousPercent, openPercent } = CONFIG.contact;
   const terrain = terrainAt(draft.map, other.position);
-  const open = buildingOf(draft, other) !== null ? openPercent.room : openPercent[terrain];
+  const open = openness ?? (buildingOf(draft, other) !== null ? openPercent.room : openPercent[terrain]);
   const odds =
     (noticePercent * perception(observer, draft.time) * conspicuousPercent[seen] * open * lookoutPercent(draft, observer, other)) / 100_000_000;
   return nextInt(draft.rng, 10_000) < 100 * Math.min(mostPercent, odds);

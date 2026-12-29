@@ -103,6 +103,11 @@ export const CONFIG = {
     backDoorPercent: 50,
     /** Placeholder: companions this much slower than whoever leads them, as extra time, still keep up. */
     keepPacePercent: 25,
+    /**
+     * Placeholder: takes the place of `contact.openPercent.room` for someone who slips away through a door.
+     * With this, someone awake and rested by day, with average Survival, notices it half the time.
+     */
+    slipAwayOpenPercent: 143,
     /** Placeholder: running away from room to room. */
     chase: {
       /** Chance to be caught in each room, and what it changes if one is slowed down more than the other. */
@@ -151,6 +156,12 @@ export const CONFIG = {
   sleep: {
     /** Placeholder: hours of being awake that one hour of sleep makes up for. */
     recoveryPerHour: 2,
+    /**
+     * Placeholder: health regained by sleeping for `healingHours`, unless starving. For each hour that
+     * must not be less than what a rest gives.
+     */
+    healing: 40,
+    healingHours: 8,
     /** Placeholder: hours awake after which tiredness starts to show. */
     tiredAfterHours: 16,
     /** Placeholder: hours awake after which a contestant collapses asleep. */
@@ -886,6 +897,8 @@ export const CONFIG = {
     sleep: { minHours: 5, maxHours: 9 },
     /** Hours awake after which they sleep even by day. */
     sleepAnywayAfterHours: 24,
+    /** So much sooner they go to sleep at night when badly hurt, with something to eat and nobody around. */
+    hurtSleepsEarlierHours: 4,
     /** Hours awake after which they sleep when the friend they follow does. */
     sleepAlongAfterHours: 5,
     restBelowHealthPercent: 60,

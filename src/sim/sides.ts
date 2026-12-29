@@ -2,7 +2,7 @@ import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { companionsOf } from './groups.ts';
 import { distance } from './map.ts';
-import { buildingOf, doorsFrom } from './places.ts';
+import { buildingOf, isInOtherRoom } from './places.ts';
 import type { Contestant, ContestantId, Fight, Fighter, GameState, ItemType, Melee, Stance } from './types.ts';
 
 /** Who is in a fight, on which side, and who is next. The same for two people and for more. */
@@ -97,7 +97,7 @@ export function matesNearby(state: GameState, id: ContestantId): Contestant[] {
       distance(one.position, me.position) <= CONFIG.fighting.joinRange &&
       buildingOf(state, one) === buildingOf(state, me) &&
       // A large place keeps those in other rooms out of it.
-      (one.location?.room === me.location?.room || doorsFrom(state, me) === null),
+      !isInOtherRoom(state, one, me),
   );
 }
 

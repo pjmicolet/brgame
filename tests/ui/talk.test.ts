@@ -258,7 +258,7 @@ describe('companions', () => {
   it('cannot leave, steal or die unnoticed, whatever the player is doing', () => {
     const meeting = createGame(1, { contestants: 12, scenario: 'talk-friendly' });
     for (const what of ['parted', 'gone', 'stole-food', 'lost', 'died', 'argued', 'fought', 'hungry', 'brought'] as const) {
-      const slept: GameEvent = { type: 'slept', contestantId: base.playerId };
+      const slept: GameEvent = { type: 'slept', contestantId: base.playerId, healed: 0, blockedBy: 'full-health', endsStarving: false };
       const { screens, message } = writeStep(base, { type: 'sleep', hours: 8 }, base, [slept, news(what)], NO_VISITS);
       expect(screens).toEqual([{ type: 'news', title: 'Your companion', lines: [`News: ${what}.`] }]);
       expect(message).toBeNull();
