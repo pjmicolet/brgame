@@ -192,6 +192,42 @@ applies for now. All numbers (tune).
 - **Incapacitate**: take one item. They wake later and remember you.
 - **Kill**: take everything, lose sanity.
 
+### Guns
+
+Asked for by the user on 29 December 2026. Numbers to tune.
+
+- A **pistol** and an **automatic**. Nobody here has learned to shoot: they mostly miss, but a hit is usually critical.
+- The automatic fires a burst of three each turn, each bullet with a chance of its own, and is soon empty.
+- One shot or burst still never kills someone healthy, but it can come close. A second one does.
+- Shots are heard from far away and wake everyone near. There is no ammunition to be found yet.
+- They are the answer to the soldiers of the harbour later on.
+- An empty gun looks like a loaded one. That makes guns as useful for threatening as for shooting.
+
+### Turning on companions
+
+Asked for by the user on 29 December 2026: only one can live, so the player must be able to kill their own companions.
+
+- The player can attack a companion who is close by, awake or asleep, after a question that names them.
+- **Awake**: an ordinary fight. The player has left the group by it, and the others take sides by who they are.
+- **Asleep**: the first blow is far worse than any other, and may kill outright. This is the one exception to the rule that a blow
+  never kills someone healthy. The weapon decides: a blade most likely kills, bare hands don't. If they live, they wake and it is a fight.
+- Others asleep nearby may wake from it, each by chance, and always from a shot. Whoever is awake sees it.
+- **Unseen** is not unsuspected: those left find the body, and grow wary of whoever was there. The fewer were there, the
+  surer they are. They may say so, stop sleeping near the player, leave, or strike first, by character.
+- For now only the player can do this to companions. Whether companions may do it to the player is open.
+
+### Threatening
+
+Asked for by the user on 29 December 2026.
+
+- Face to face with someone, the player can demand food or their weapon.
+- **How threatening** the player is comes from the look of their weapon and how many are with them, against the same on the other side. Being visibly
+  hurt takes away from it, being known to have killed adds to it. A gun counts for most, loaded or not.
+- **What they do** follows from that and from who they are: hand it over, refuse, run, or attack. Someone starving clings to food.
+- The player can tell beforehand how the other looks at them, in words and never in numbers.
+- It is remembered: they are afraid, don't trust the player, and may come for revenge. Companions who care about fairness mind too.
+- Later: NPCs threaten the player and each other by the same rules.
+
 ## Persuasion (milestone 3)
 
 - Persona-style conversation to recruit someone or talk them down.
@@ -483,3 +519,5 @@ Every contestant is a person with their own reasons, in the spirit of Dwarf Fort
 - What does sanity do at low levels?
 - Overall tone: how dark, and how much humour?
 - Can NPCs lie to the player, and how would the player find out?
+- May companions kill the player in their sleep, as the player can kill them?
+- Can ammunition be found?
