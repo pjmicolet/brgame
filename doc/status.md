@@ -5,7 +5,9 @@ Where work stopped, so a new session can pick it up. The Game Designer updates t
 **Last updated:** 29 December 2026. Branch `milestone-1`, local only, nothing pushed. The user agreed to a local
 commit for each finished task.
 
-**Start here:** two lines of work that don't depend on each other.
+**First, a session about tokens and tooling:** `doc/usage.md`. The user asked for it before any more game work.
+
+**Then:** two lines of work that don't depend on each other.
 1. **Revenge**, `doc/milestones/revenge.md`. V1 to V4 are committed. Ask the user whether they ever felt hunted, then V5 (figures, `tuner`).
    With a player who attacks often, 24 of 150 runs earn a hunter. 13 of 44 talking players are warned before being found.
 2. **The hospital as a dungeon**, `doc/milestones/dungeon.md`. Ask the user what they thought of C1, settle the open points of C2 with
