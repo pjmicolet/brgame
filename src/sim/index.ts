@@ -9,6 +9,7 @@ export { DIRECTIONS, nextTile, turned } from './directions.ts';
 export { encounterChoices, encounterView, fightChoices } from './encounter-view.ts';
 export { createContestant, createGame, departureOrder, simulateGame, type GameOptions } from './game.ts';
 export { goalsView } from './goals.ts';
+export { gravesInSight } from './graves.ts';
 export { HOSPITAL } from './hospital-plan.ts';
 export { isWalkable, quadrantAt, siteAt, terrainAt, TERRAIN_CODES } from './map.ts';
 export {

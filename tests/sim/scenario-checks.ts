@@ -9,6 +9,7 @@ import {
   encounterChoices,
   encounterView,
   goalsView,
+  gravesInSight,
   isInAnnouncedZone,
   isWalkable,
   nextActor,
@@ -354,6 +355,18 @@ export const checks: Partial<Record<ScenarioId, (state: GameState) => void>> = {
     expect(place.things[thing]?.room).toBe(location?.room);
     const result = step(state, { type: 'inspect', thing });
     expect(result.ok && result.events).toContainEqual(expect.objectContaining({ type: 'learned-of-place', how: 'radar' }));
+  },
+  graves: (state) => {
+    expectOutdoorsAlone(state);
+    expect(clockAt(state.time).isNight).toBe(false);
+    const { position } = playerOf(state);
+    const seen = gravesInSight(state).map((grave) => ({ steps: distance(grave.position, position), causes: grave.dead.map(({ cause }) => cause) }));
+    expect(seen).toEqual([
+      { steps: 5, causes: ['hunger', 'kill-zone'] },
+      { steps: 3, causes: ['killed'] },
+    ]);
+    const isJustOutOfSight = (one: Contestant) => one.death !== null && distance(one.position, position) === 10;
+    expect(state.contestants.filter(isJustOutOfSight)).toHaveLength(1);
   },
   'hospital-companion': (state) => {
     expect(state.encounter).toBeNull();

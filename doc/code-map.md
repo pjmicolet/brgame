@@ -20,7 +20,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `run.ts`: dawn, hunger, kill zones, death and the end of the run. `zones.ts`: which quadrants close, and when.
 - `condition.ts`: effects of being hurt, tired or hungry.
 - `replay.ts`: recording and playing back. For any new input of the player.
-- `scenarios.ts`: the debug scenarios. `staging.ts`: tools to set them up. `staging-visitors.ts`: others in the hospital.
+- `scenarios.ts`: the debug scenarios. `staging.ts`: tools to set them up. `staging-visitors.ts`: others in the hospital. `staging-graves.ts`: graves around the player.
 
 **Island and places**
 - `island.ts`: generating the island, radars included. `map.ts`: terrain, quadrants and distance. `grid.ts`: tiles as flat indexes. `paths.ts`: walking routes.
@@ -29,6 +29,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `walking.ts`: the player on the tiles of a large place, and what they see of it (`walkView`). `ways.ts`: the turns and steps to a room, a thing or out, for scenarios and tests. `directions.ts`: north, east, south and west.
 - `doors.ts`: from room to room in a large place: the way out, or further in.
 - `search.ts`: scanning and inspecting. `items.ts`: making and drawing items. `knowledge.ts`: which sites someone knows about, and learning of large places.
+- `graves.ts`: the graves the player can see, worked out from who is dead.
 
 **People**
 - `cast.ts`: names, ages, ties and stats. `names.ts`: the lists of names. `character.ts`: traits, goals and first impressions.

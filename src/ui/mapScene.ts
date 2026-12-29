@@ -44,6 +44,7 @@ import { LONGEST_COMMENT } from './flagBox.ts';
 import { companionsToTalkTo, drawHud, linesShown, medicinesIn, MESSAGE_WIDTH, type MapMenu, type Menu, type QuestionMenu } from './hud.ts';
 import { tileAt } from './islandMap.ts';
 import { describeRunning } from './onTheRun.ts';
+import { readGrave } from './graves.ts';
 import { NO_MEMORY, rememberAction, rememberStart, type Memory } from './memory.ts';
 import { describeRejection, describeSigns, describeStep } from './messages.ts';
 import { draftFor, editDraft, saveDraft, typeKey } from './noteEditor.ts';
@@ -345,7 +346,7 @@ export class MapScene extends Phaser.Scene implements Witness {
   /** Start a run from the very beginning. */
   private begin(seed: number): void {
     this.createRun(seed, null);
-    this.show(this.session.state, NO_MEMORY);
+    this.show(this.session.state, rememberStart(this.session.state));
     this.openMenu({ type: 'opening', pages: writeOpening(this.state), page: 0 });
   }
 
@@ -439,7 +440,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     const { map } = state;
     this.world = {
       ground: paintGround(map),
-      scenery: placeScenery(map, visibleSites(state, state.playerId)),
+      scenery: placeScenery(map, visibleSites(state, state.playerId), memory.graves),
       closed: activeQuadrants(state),
     };
     this.night = this.isNight() ? 1 : 0;
@@ -489,7 +490,7 @@ export class MapScene extends Phaser.Scene implements Witness {
       const { run } = this.memory;
       // They are still running, whatever else was said and is gone again.
       const message = this.message.length === 0 && run && this.walked ? wrapText(describeRunning(state, run), MESSAGE_WIDTH) : this.message;
-      const { notes } = this.memory;
+      const { notes, graves } = this.memory;
       const { ground } = this.world;
       const { scenario } = this;
       drawHud(this.hud.context, this.clicks, {
@@ -501,6 +502,7 @@ export class MapScene extends Phaser.Scene implements Witness {
         walk: this.walked && { view: this.walked, seen: this.memory.seen, showsPlan: this.showsPlan, run, healthBefore: healthBefore(this.ahead ?? (this.walked ? encounterPage(this.queue[0] ?? null) : null)) },
         ground,
         notes,
+        graves,
         blink,
         flagging: this.flagging?.comment ?? null,
         toast: this.toasts[0] ?? null,
@@ -1519,12 +1521,15 @@ export class MapScene extends Phaser.Scene implements Witness {
     this.state = state;
     this.walked = walkView(state);
     this.world.closed = activeQuadrants(state);
-    if (this.player.discovered.length !== known) {
-      this.world.scenery = placeScenery(state.map, visibleSites(state, state.playerId));
-    }
+    const { graves } = this.memory;
+    const { text: epitaph } = readGrave(before, state, this.memory.isGraveUnread);
     const { screens, message: left } = writeStep(before, action, state, events, this.memory.visits, this.memory.run);
-    const message = left ?? describeStep(before, state, events, this.memory.visits);
+    // Last, so that nothing more urgent waits for it.
+    const message = [left ?? describeStep(before, state, events, this.memory.visits), epitaph].filter(Boolean).join(' ');
     this.memory = rememberAction(this.memory, before, action, { state, events });
+    if (this.player.discovered.length !== known || this.memory.graves !== graves) {
+      this.world.scenery = placeScenery(state.map, visibleSites(state, state.playerId), this.memory.graves);
+    }
     this.place.update(state);
     this.hudIsStale = true;
     // Nothing from before an encounter is still news after it.

@@ -374,6 +374,24 @@ export const PLAYER = {
   west: [mirrored(SIDE_STAND), mirrored(SIDE_STEP), mirrored(SIDE_STEP)],
 } as const;
 
+/** A weathered stone with a cross cut into it, on a little heaped earth. */
+const TOMBSTONE = fromText(
+  [
+    '...kkkk...',
+    '..kLLLLk..',
+    '.kLLddLLk.',
+    '.kLddddck.',
+    '.kLLddcck.',
+    '.kLLddcck.',
+    '.kLccccck.',
+    '.kLccccck.',
+    '.kccccccDk',
+    'mmkkkkkkmm',
+    'MMMMMMMMMM',
+  ],
+  { k: 'ink', L: 'concreteLight', c: 'concrete', d: 'steel', D: 'concreteDark', m: 'earth', M: 'earthDark' },
+);
+
 export const SCENERY = {
   trees: [broadleaf(11), broadleaf(23), conifer(31), broadleaf(47), conifer(53)],
   crags: [crag(60), crag(71), crag(83), crag(94)],
@@ -385,4 +403,5 @@ export const SCENERY = {
   base: BASE,
   cache: CACHE,
   food: FOOD,
+  tombstone: TOMBSTONE,
 } as const;

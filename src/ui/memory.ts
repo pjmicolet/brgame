@@ -8,6 +8,7 @@ import {
   type ContestantEvent,
   type GameEvent,
   type GameState,
+  type Grave,
   type PlaceKind,
   type Position,
   type Scene,
@@ -16,6 +17,7 @@ import {
   type VisibleSite,
 } from '../sim/index.ts';
 import { cameFrom } from './doors.ts';
+import { NO_GRAVES, readGrave, rememberGraves } from './graves.ts';
 import { playerEvents } from './messages.ts';
 import { NO_NOTES, noteAt, putNote, removeNote, type MapNotes, type SeenNote } from './notes.ts';
 import { followRun, type OnTheRun } from './onTheRun.ts';
@@ -30,8 +32,11 @@ export interface Memory {
   run: OnTheRun | null;
   /** Tiles of a large place that the player has seen. */
   seen: ReadonlySet<string>;
+  graves: readonly Grave[];
+  /** Set while something more urgent keeps them from reading the stone they stand on. */
+  isGraveUnread: boolean;
 }
-export const NO_MEMORY: Memory = { notes: NO_NOTES, visits: NO_VISITS, run: null, seen: new Set() };
+export const NO_MEMORY: Memory = { notes: NO_NOTES, visits: NO_VISITS, run: null, seen: new Set(), graves: NO_GRAVES, isGraveUnread: false };
 
 /** Where the player was when something happened, and what they can see afterwards. */
 export interface Moment {
@@ -49,7 +54,7 @@ export interface Moment {
  * anything that happened out of their sight.
  */
 export function remember(
-  { notes, visits, run, seen }: Memory,
+  { notes, visits, run, seen, ...graves }: Memory,
   events: readonly ContestantEvent[],
   moment: Moment,
 ): Memory {
@@ -68,7 +73,7 @@ export function remember(
     }
     if (event.type === 'inspected') notes = noteSearch(notes, visits, event, moment);
   }
-  return { notes, visits, run, seen };
+  return { ...graves, notes, visits, run, seen };
 }
 
 /** Add everything that came of one of the player's actions, taken in the state `before`. */
@@ -82,7 +87,9 @@ export function rememberAction(
   const player = before.contestants[playerId] as Contestant;
   const own = playerEvents(state, events);
   const run = followRun(memory.run, action, before, state, own);
-  return remember({ ...memory, run, seen: lookAround(memory.seen, state) }, own, {
+  const graves = rememberGraves(memory.graves, state);
+  const { isUnread: isGraveUnread } = readGrave(before, state, memory.isGraveUnread);
+  return remember({ ...memory, run, seen: lookAround(memory.seen, state), graves, isGraveUnread }, own, {
     place: player.position,
     // Anything after the action itself, such as a collapse, comes later than what was seen.
     time: before.time + actionCost(player, action),
@@ -98,13 +105,15 @@ export function rememberAction(
 export function rememberStart(state: GameState): Memory {
   const { playerId, time } = state;
   const scene = visibleScene(state, playerId);
-  if (!scene) return NO_MEMORY;
+  const graves = rememberGraves(NO_GRAVES, state);
+  if (!scene) return { ...NO_MEMORY, graves };
   const { position: place } = state.contestants[playerId] as Contestant;
   const from = cameFrom(state);
   const past = from === null ? null : sceneIn(state, from);
   const visits = rememberScene(past ? rememberScene(NO_VISITS, past, null) : NO_VISITS, scene, null);
   const run = past && encounterView(state) === null ? { hasReached: true, isHeard: false, from: [] } : null;
-  return { visits, notes: noteVisit(NO_NOTES, visits, { place, time, sites: [], scene }), run, seen: lookAround(NO_MEMORY.seen, state) };
+  const notes = noteVisit(NO_NOTES, visits, { place, time, sites: [], scene });
+  return { ...NO_MEMORY, visits, notes, run, seen: lookAround(NO_MEMORY.seen, state), graves };
 }
 
 /** What the player saw in another room of the place they are in. */

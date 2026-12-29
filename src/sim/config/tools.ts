@@ -11,6 +11,12 @@ export const scenarios = {
   beforeDawnAwakeHours: 2,
   /** Health of someone who carries medicine or came for it, in percent. */
   woundedPercent: 40,
+  /** How far the graves are from the player, in steps, and how long ago each person in them died. */
+  graves: {
+    near: { steps: 3, minutesAgo: 20 },
+    shared: { steps: 5, minutesAgo: [40, 30] },
+    outOfSight: { steps: 10, minutesAgo: 10 },
+  },
   /** How long the player has slept when they are attacked. */
   sleptHours: 3,
   /** How long someone who has not noticed the player has been busy. */

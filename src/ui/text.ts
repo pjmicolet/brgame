@@ -34,6 +34,9 @@ export const clockLine = (time: Ticks): string => `Day ${clockAt(time).day}  ${f
 export const formatDayAndTime = (time: Ticks): string =>
   `D${clockAt(time).day} ${formatTime(time)}`;
 
+/** Such as "day 2, 14:05", for use in a sentence. */
+export const clockAtText = (time: Ticks): string => `day ${clockAt(time).day}, ${formatTime(time)}`;
+
 /** Such as "8 min", "1 h" or "1 h 30 min". */
 export function formatDuration(ticks: Ticks): string {
   const minutes = Math.round((ticks * 60) / CONFIG.time.ticksPerHour);

@@ -694,6 +694,8 @@ describe('what the UI can see', () => {
     expect([sim.warningsView(warned), sim.accusersView(accused)]).toMatchObject([[{ person: null }], [{ isOver: false }]]);
     const chased = sim.createGame(4, { scenario: 'hospital-chased' });
     expect(sim.walkView(chased)).not.toBeNull();
+    const amongGraves = sim.createGame(4, { scenario: 'graves' });
+    expect(sim.gravesInSight(amongGraves)).toHaveLength(2);
     const results: Record<string, unknown> = {
       actionCost: sim.actionCost(someone, REST),
       clockAt: sim.clockAt(0),
@@ -704,6 +706,7 @@ describe('what the UI can see', () => {
       fightChoices: sim.fightChoices(inFight),
       departureOrder: sim.departureOrder(state),
       goalsView: sim.goalsView(inSearch),
+      gravesInSight: sim.gravesInSight(amongGraves),
       warningsView: [sim.warningsView(state), sim.warningsView(warned)],
       accusersView: sim.accusersView(accused),
       hasDeparted: sim.hasDeparted(someone, 0),

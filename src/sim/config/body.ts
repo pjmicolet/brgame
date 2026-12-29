@@ -60,8 +60,8 @@ export const sleep = {
 export const hunger = {
   /** Placeholder: hours that a contestant who is completely full lasts. Everyone starts full. */
   fullHours: 24,
-  /** Placeholder: hours that one item of food adds, up to being full. */
-  hoursPerFood: 10,
+  /** To tune: hours that one item of food adds, up to being full. */
+  hoursPerFood: 14,
   /** Placeholder: after that, hours it takes to lose each point of health. */
   hoursPerHealthLost: 1,
 } as const;

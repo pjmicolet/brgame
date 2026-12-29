@@ -82,9 +82,19 @@ The game never states that escape is possible. It is only hinted at in the world
 - Forests and fields can be foraged for small amounts of food, with odds based on Survival. A spot runs out for a while.
 - Finding food is a matter of judgement, not of clicking everything. Places show honest signs of whether they are worth
   the time, and higher Survival reads them better. Target: about 10 clicks per food found, indoors or out.
-- Hunger is a constant pressure that drives people into houses and into each other's path. The user played it and the
-  level felt right: keep it. Other people should be the main threat.
+- Hunger is a constant pressure that drives people into houses and into each other's path. Other people should be the main
+  threat. After the seventh game the user found food a bit too scarce, always starving in the end: one item now lasts
+  14 hours instead of 10 (tune). How much food there is, and how hard it is to find, stays the same.
 - Starving to death should feel like the result of choices. The player is warned early enough to change plans.
+
+## Graves
+
+- A tombstone stands where someone died, so that the island changes and shows where people have been. It is a sign for the
+  player, not something anyone builds. For a death inside a building it stands at that building.
+- The player sees it from 8 tiles away (tune), by day or night. Once seen it stays on the map, local and global.
+- Standing on it, the player reads the name, the day and time of death, and how they died, but never who killed them. This can
+  come before the dawn announcement. Several people on one tile share one stone, which lists them all.
+- Looking costs no time. Graves hold nothing, and other people don't react to them yet.
 
 ## Kill zones
 

@@ -203,3 +203,8 @@ export const sites = {
   /** Placeholder: tiles from which a large place can be seen. */
   largeSeenFrom: 8,
 } as const;
+
+export const graves = {
+  /** To tune: tiles from which a grave can be seen, by day or night. */
+  seenFrom: 8,
+} as const;

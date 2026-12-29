@@ -1,7 +1,7 @@
 import type { BuildingPlan, GridSpot, GridStance, PlanLink } from './building.ts';
 import type { Encounter, EncounterStage } from './encounters.ts';
-import type { Name, Sex } from './people.ts';
-import type { ContestantId, Item, ItemType, LootState, ThingKind } from './world.ts';
+import type { DeathCause, Name, Sex } from './people.ts';
+import type { ContestantId, Item, ItemType, LootState, Position, ThingKind, Ticks } from './world.ts';
 
 /** What the player knows of a large place while they are in it. The plan is the same object on every call. */
 export interface WalkView {
@@ -16,6 +16,20 @@ export interface WalkView {
   things: readonly { id: number; kind: ThingKind; at: GridSpot; isOpened: boolean }[];
   /** What wrappers, dust and the like say about the medicine left in the whole building. Always true, and seen from the entrance on. */
   signs: LootState;
+}
+
+/** A tile where people died, with what the stone says. Who killed them is left out, as the player must not learn it here. */
+export interface Grave {
+  position: Position;
+  /** In the order they died. */
+  dead: readonly {
+    id: ContestantId;
+    name: Name;
+    time: Ticks;
+    cause: DeathCause;
+    /** For `killed`: with what. Null is bare hands, and also stands for every other cause. */
+    weapon: ItemType | null;
+  }[];
 }
 
 /** The conversation the player is in, ready to show. */

@@ -25,6 +25,7 @@ import {
   standOutside,
   type Meeting,
 } from './staging.ts';
+import { standAmongGraves } from './staging-graves.ts';
 import { enterAmongVisitors } from './staging-visitors.ts';
 import { insistenceWith, mannerOf } from './facts.ts';
 import { copyState, step, takeTurn } from './step.ts';
@@ -431,6 +432,7 @@ const ALL = {
       return draft;
     },
   },
+  graves: { label: 'Graves', hours: RULES.dayHours, needs: 6, set: standAmongGraves },
   'hospital-attacked': attackedInHospital('Hospital: attacked'),
   'hospital-chased': { ...attackedInHospital('Hospital: chased'), then: runAndBeChased },
   'hospital-companion': {

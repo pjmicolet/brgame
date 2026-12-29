@@ -1,4 +1,4 @@
-import { CONFIG, isWalkable, terrainAt, type IslandMap, type VisibleSite } from '../sim/index.ts';
+import { CONFIG, isWalkable, terrainAt, type Grave, type IslandMap, type VisibleSite } from '../sim/index.ts';
 import { hash } from './noise.ts';
 import { TILE } from './screen.ts';
 import { SCENERY, type Sprite } from './sprites.ts';
@@ -24,16 +24,27 @@ export const SITE_SPRITES: Readonly<Record<VisibleSite['kind'], Sprite>> = {
 /** How far around a site nothing grows or rises that could hide it, in tiles each way. */
 const CLEARED: Partial<Readonly<Record<VisibleSite['kind'], number>>> = { base: 1, hospital: 2 };
 
+/**
+ * Where on its tile a stone stands: at the left edge, level with someone's feet. That is beside whoever stands there
+ * and at the corner of a building, not in front of either.
+ */
+const STONE_FOOT = { x: 0, y: 12 };
+/** Nothing grows or rises this close beside a stone, or in front of it, or a wood would hide it. In tiles. */
+const GLADE = { aside: 1, south: 2 };
+
 /** Tiles between the stakes that mark a quadrant boundary. */
 const STAKE_SPACING = 4;
 
-export function placeScenery(map: IslandMap, sites: readonly VisibleSite[]): Scenery {
+export function placeScenery(map: IslandMap, sites: readonly VisibleSite[], graves: readonly Grave[] = []): Scenery {
+  const buried = new Set(graves.map(({ position }) => position.y * map.width + position.x));
   const built = new Map(sites.map((site) => [site.position.y * map.width + site.position.x, site]));
   const isCleared = (x: number, y: number) =>
     sites.some(({ kind, position }) => {
       const reach = CLEARED[kind];
       return reach !== undefined && Math.max(Math.abs(position.x - x), Math.abs(position.y - y)) <= reach;
     });
+  const isGlade = (x: number, y: number) =>
+    graves.some(({ position }) => Math.abs(position.x - x) <= GLADE.aside && y >= position.y && y - position.y <= GLADE.south);
   return Array.from({ length: map.height }, (_, y) => {
     const row: Prop[] = [];
     for (let x = 0; x < map.width; x++) {
@@ -41,8 +52,11 @@ export function placeScenery(map: IslandMap, sites: readonly VisibleSite[]): Sce
       if (site) {
         // At the back of its tile, so someone on the tile stands in front of it.
         row.push({ x: x * TILE + 8, y: y * TILE + 9, sprite: SITE_SPRITES[site.kind] });
-      } else if (!isCleared(x, y)) {
+      } else if (!isCleared(x, y) && !isGlade(x, y)) {
         row.push(...wildScenery(map, x, y));
+      }
+      if (buried.has(y * map.width + x)) {
+        row.push({ x: x * TILE + STONE_FOOT.x, y: y * TILE + STONE_FOOT.y, sprite: SCENERY.tombstone });
       }
       row.push(...stakes(map, x, y));
     }

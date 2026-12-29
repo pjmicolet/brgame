@@ -3,6 +3,7 @@ import {
   visibleSites,
   type Contestant,
   type GameState,
+  type Grave,
   type Position,
   type SiteKind,
   type Ticks,
@@ -57,6 +58,7 @@ export interface IslandMapModel {
   player: Contestant;
   ground: Ground;
   notes: MapNotes;
+  graves: readonly Grave[];
   cursor: Position;
   /** Alternates, to pick out the player and the cursor. */
   blink: boolean;
@@ -64,7 +66,7 @@ export interface IslandMapModel {
 
 /** The whole island, as on an old monitor set in the frame. */
 export function drawIslandMap(context: Context, clicks: Clicks, model: IslandMapModel): void {
-  const { state, player, ground, notes, cursor, blink } = model;
+  const { state, player, ground, notes, graves, cursor, blink } = model;
   drawFrame(context, { picture: PAGE });
   context.fillStyle = UI.black;
   context.fillRect(PAGE.left, PAGE.top, PAGE.width, PAGE.height);
@@ -76,17 +78,21 @@ export function drawIslandMap(context: Context, clicks: Clicks, model: IslandMap
   for (const note of notes) {
     if (note.source === 'automatic' && note.kind === 'ground') drawSeen(context, note);
   }
-  for (const { kind, position } of visibleSites(state, player.id)) {
+  const sites = visibleSites(state, player.id);
+  for (const { kind, position } of sites) {
     const seen = noteAt(notes, position, 'automatic');
     if (seen) drawSeen(context, seen);
     else drawPlace(context, kind, toMap(position), false);
+  }
+  for (const { position } of graves) {
+    drawGrave(context, toMap(position), sites.some((site) => isSamePlace(site.position, position)));
   }
   const hunters = lastKnown(state);
   for (const { position } of hunters) drawLastKnown(context, position);
   drawPlayer(context, toMap(player.position), blink);
   for (const note of notes) if (note.source === 'player') drawPin(context, note);
   drawCursor(context, toMap(cursor), blink);
-  drawLegend(context, blink, hunters.length > 0);
+  drawLegend(context, blink, graves.length > 0, hunters.length > 0);
   drawKeys(context, clicks, noteAt(notes, cursor, 'player') !== null);
   drawFooter(context, model);
   clicks.add({ left: ORIGIN.x, top: ORIGIN.y, width: SIZE, height: SIZE }, { type: 'point-on-map' });
@@ -220,6 +226,23 @@ function drawPlace(
   });
 }
 
+/** A small cross, dimmer than any building. */
+const GRAVE_MARK = ['.#.', '###', '.#.', '.#.'];
+
+function drawGrave(context: Context, { x, y }: Position, isOnSite: boolean): void {
+  // Beside the mark of a building, which stays whole.
+  const left = x - 1 - (isOnSite ? 4 : 0);
+  const top = y - 2;
+  context.fillStyle = UI.black;
+  context.fillRect(left - 1, top - 1, 5, 6);
+  context.fillStyle = MIDDLE;
+  GRAVE_MARK.forEach((row, down) => {
+    for (let across = 0; across < row.length; across++) {
+      if (row[across] === '#') context.fillRect(left + across, top + down, 1, 1);
+    }
+  });
+}
+
 /** A framed picture on a stalk, clear of whatever is at the place itself. */
 function drawPin(context: Context, { icon, place }: PlayerNote): void {
   const { x, y } = toMap(place);
@@ -269,7 +292,7 @@ function drawPlayer(context: Context, { x, y }: Position, blink: boolean): void 
 const LEGEND_X = ORIGIN.x + SIZE + 5;
 const SWATCH = 12;
 
-function drawLegend(context: Context, blink: boolean, hasHeard: boolean): void {
+function drawLegend(context: Context, blink: boolean, hasGraves: boolean, hasHeard: boolean): void {
   const zones: readonly (readonly [ZoneStatus, string])[] = [
     ['active', 'until dawn'],
     ['announced', 'from dawn'],
@@ -281,9 +304,9 @@ function drawLegend(context: Context, blink: boolean, hasHeard: boolean): void {
   for (const [status, when] of zones) {
     drawSwatch(context, LEGEND_X, y, status);
     drawText(context, when, LEGEND_X + SWATCH + 4, y + 2, BRIGHT);
-    y += SWATCH + 2;
+    y += SWATCH + 1;
   }
-  y += 5;
+  y += 2;
   const middle = LEGEND_X + 4;
   drawPlayer(context, { x: middle, y: y + 4 }, blink);
   drawText(context, 'You', LEGEND_X + 13, y + 1, BRIGHT);
@@ -293,9 +316,15 @@ function drawLegend(context: Context, blink: boolean, hasHeard: boolean): void {
   drawText(context, 'Building', LEGEND_X + 13, y + 23, BRIGHT);
   drawPlace(context, 'lot', { x: middle, y: y + 37 }, true);
   drawText(context, 'Searched', LEGEND_X + 13, y + 34, BRIGHT);
+  let row = y + 44;
+  if (hasGraves) {
+    drawGrave(context, { x: middle, y: row + 3 }, false);
+    drawText(context, 'Grave', LEGEND_X + 13, row, BRIGHT);
+    row += 10;
+  }
   if (!hasHeard) return;
-  drawIcon(context, 'person', middle - (ICON_SIZE >> 1), y + 45, BRIGHT);
-  drawText(context, 'Last known', LEGEND_X + 13, y + 45, BRIGHT);
+  drawIcon(context, 'person', middle - (ICON_SIZE >> 1), row, BRIGHT);
+  drawText(context, 'Last known', LEGEND_X + 13, row, BRIGHT);
 }
 
 /** A small sample area, drawn by the same rule as the map itself. */

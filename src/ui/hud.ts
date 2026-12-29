@@ -7,6 +7,7 @@ import {
   type Action,
   type Contestant,
   type GameState,
+  type Grave,
   type MedicineType,
   type Position,
 } from '../sim/index.ts';
@@ -110,6 +111,8 @@ export interface HudModel {
   menu: Menu | null;
   ground: Ground;
   notes: MapNotes;
+  /** The graves the player remembers. */
+  graves: readonly Grave[];
   /** Alternates, for anything that flashes. */
   blink: boolean;
   /** The comment being typed for a flag, or null. */
