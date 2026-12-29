@@ -47,6 +47,10 @@ export interface Encounter {
   heading?: Direction;
   /** The player spoke to them while they were unaware, and they have not got over it. */
   startled?: Extract<Startled, 'backs-off' | 'raises-weapon'>;
+  /** What the player demanded, once they have called the bluff. */
+  demand?: Demand;
+  /** The player has fired a round, so they know that the gun is loaded. */
+  hasFired?: true;
   /** Null unless they are fighting. */
   fight: Fight | null;
   /** Only there while they talk. For the UI there is `conversationView`. */
@@ -73,6 +77,8 @@ export type EncounterStage =
   /** Both know of each other. */
   | 'face-off'
   | 'talk'
+  /** They have said that the player's gun is not loaded, and wait for an answer. */
+  | 'bluff'
   | 'fight'
   /** They are running from the player, who can go after them. See `EncounterView.runsTo`. */
   | 'chase'
@@ -81,6 +87,25 @@ export type EncounterStage =
 
 /** How someone who was unaware takes it when they are spoken to. */
 export type Startled = 'calms-down' | 'backs-off' | 'runs' | 'raises-weapon';
+
+export type Demand = 'food' | 'weapon';
+
+/** How someone looks at the player who might threaten them, by what can be seen. */
+export type Impression = 'unimpressed' | 'uneasy' | 'frightened';
+
+/** What someone does about a threat. The last three are about a gun that they thought was empty. */
+export type ThreatAnswer =
+  | 'gave-food'
+  | 'gave-weapon'
+  | 'refused'
+  /** They have no food. */
+  | 'has-none'
+  | 'ran'
+  | 'attacked'
+  | 'called-bluff'
+  | 'saw-back-down'
+  | 'attacks-empty'
+  | 'leaves-empty';
 
 export type Question = Extract<EncounterAction['type'], `ask-${string}`>;
 

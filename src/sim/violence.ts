@@ -3,6 +3,7 @@ import { slowdown } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { foodOf, fromFeelings, isAsleep, isHungry, nervesOf, type Npc } from './factors.ts';
 import { companionsInSight } from './groups.ts';
+import { asSeenBy } from './gun-looks.ts';
 import { isGun, isShooter } from './items.ts';
 import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
 import { weighBreakingOff, weighKilling } from './killers.ts';
@@ -67,9 +68,9 @@ function strengthOf(contestant: Contestant, weapon: ItemType | null, skill: numb
   return worth(contestant.items, weapon) * able * contestant.health;
 }
 
-/** How many times stronger they seem to be than the other, in doublings. Nobody can see skill. */
-export function advantageOver(me: Contestant, other: Contestant, mine = bestWeapon(me), theirs = bestWeapon(other)): number {
-  const ratio = strengthOf(me, mine, me.stats.fighting) / strengthOf(other, theirs, 5);
+/** How many times stronger they seem to be than the other, in doublings. Nobody can see skill, or whether a gun is loaded. */
+export function advantageOver(me: Contestant, other: Contestant, mine = bestWeapon(me), theirs = bestWeapon(asSeenBy(me, other))): number {
+  const ratio = strengthOf(me, mine, me.stats.fighting) / strengthOf(asSeenBy(me, other), theirs, 5);
   return Math.log2(ratio);
 }
 

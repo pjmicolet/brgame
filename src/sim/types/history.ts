@@ -139,6 +139,17 @@ export type Situation =
   /** `about` was there when a companion was killed or went missing, along with others or as the only one. */
   | 'was-there'
   | 'only-one-there'
+  /** `about` threatens them, or for a companion: was threatened by the player. */
+  | 'was-threatened'
+  | 'stands-ground'
+  | 'not-impressed'
+  | 'known-to-kill'
+  /** `about` has threatened them before. */
+  | 'asked-again'
+  /** They do not believe that the gun of `about` is loaded, have seen that it is, or that it is not. */
+  | 'doubts-the-gun'
+  | 'proved-loaded'
+  | 'gun-not-loaded'
   /** `about` leads them, and went somewhere else. */
   | 'went-with-leader';
 
@@ -192,6 +203,11 @@ export type DecisionKind =
   | 'gave-last-food'
   /** Would not give food to `with`, who had none. */
   | 'refused-food'
+  /** Handed something over to `with`, the player, who threatened them, or did not. */
+  | 'gave-in'
+  | 'stood-firm'
+  /** Told `with`, the player, that the gun was not loaded. */
+  | 'called-bluff'
   | 'changed-goal'
   /** Began to see to their wounds. */
   | 'used-medicine'
@@ -304,6 +320,10 @@ export type HappeningKind =
   | 'promised-to-look'
   | 'brought-word'
   | 'gave-up-looking'
+  /** Things the player did to threaten `with`. No reasons are known. */
+  | 'demanded-food'
+  | 'demanded-weapon'
+  | 'backed-down'
   /** Found `with`, the person they sought, and the player was there. */
   | 'found-each-other'
   | SoloKind;

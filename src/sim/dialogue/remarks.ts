@@ -35,6 +35,7 @@ export const HAPPENINGS = {
     { if: { about: 'food' }, text: '{Who} stops. "We have nothing to eat. Is this your plan?"' },
     { if: { about: 'unequal' }, text: '{Who} stops. "Some of us have more than others. I can count, you know."' },
     { if: { about: 'days' }, text: '{Who} stops. "There are not many days left. You know what that means."' },
+    { if: { about: 'threats' }, text: '{Who} stops. "Threatening people. Is that what we do now?"' },
     { if: { about: 'slow' }, text: '{Who} stops. "We are too slow like this. We will all pay for it."' },
     { text: '{Who} stops. "This isn\'t working. I want you to know that."' },
   ],
@@ -63,7 +64,7 @@ export type Unwilling = 'distrust' | 'fear' | 'dislike' | 'survival' | 'refuse' 
 
 /** What the player did to them, rather than something that passed between the two. */
 const WRONGS: ReadonlySet<MemoryKind> = new Set([
-  'attacked', 'attacked-companion', 'killed-companion', 'killed-dear', 'attacked-dear', 'needless-attack', 'stole-food', 'refused-food',
+  'attacked', 'attacked-companion', 'killed-companion', 'killed-dear', 'attacked-dear', 'needless-attack', 'stole-food', 'threatened', 'robbed-by', 'refused-food',
   'slipped-away', 'gave-away', 'let-down', 'left-alone', 'left-with-nothing',
 ]);
 

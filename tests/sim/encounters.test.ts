@@ -51,7 +51,7 @@ describe('noticing someone', () => {
   it('is a face-off if both notice', () => {
     const { state, events } = arrive(scene([person(1, STILL)]), 0, noticed(0, 1));
     expect(events.at(-1)).toMatchObject({ type: 'encounter', how: 'both-noticed' });
-    expect(encounterChoices(state)).toEqual([{ type: 'talk' }, { type: 'attack' }, { type: 'flee' }]);
+    expect(encounterChoices(state)).toEqual([{ type: 'talk' }, { type: 'demand-food' }, { type: 'attack' }, { type: 'flee' }]);
     // They stop what they were doing.
     expect(state.contestants[1]?.activity).toBeNull();
   });
@@ -316,7 +316,7 @@ describe('what the player can make out', () => {
     draft.encounter = { other: 1, stage: 'face-off', isWatched: false, cameToTalk: false, asked: [], fight: null };
     expect(encounterView(draft)).toEqual({
       stage: 'face-off', otherId: 1, sex: 'male', apparentAge: 30, name: null, hasMet: false, condition: 'badly-hurt',
-      weapon: 'bat', doing: 'facing-you', attention: null, hasAccused: false, accusation: null, warnedOf: [], companions: [{ sex: 'female', apparentAge: 70 }], direction: 'east', distance: 1, fight: null, spoils: [],
+      weapon: 'bat', doing: 'facing-you', attention: null, hasAccused: false, accusation: null, warnedOf: [], companions: [{ sex: 'female', apparentAge: 70 }], direction: 'east', distance: 1, impression: 'unimpressed', fight: null, spoils: [],
     });
   });
 

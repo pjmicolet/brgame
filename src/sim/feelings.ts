@@ -13,6 +13,12 @@ export const firstFeeling = ({ feelings }: Mind, id: ContestantId): Feeling =>
 export const strengthOf = ({ kind, time, count }: Memory, now: Ticks): number =>
   count * 0.5 ** ((now - time) / hoursToTicks(CONFIG.memories.kinds[kind].halfLifeHours));
 
+/** The same for what someone did, and 0 if they did not. */
+export function memoryStrength({ memories }: Mind, kind: MemoryKind, id: ContestantId, now: Ticks): number {
+  const memory = memories.find((one) => one.kind === kind && one.who === id);
+  return memory ? strengthOf(memory, now) : 0;
+}
+
 /** What a memory still does to feelings. */
 export function effectOf(memory: Memory, now: Ticks): Feeling {
   const effect = CONFIG.memories.kinds[memory.kind];

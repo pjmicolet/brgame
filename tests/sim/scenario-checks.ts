@@ -298,6 +298,25 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
     expect(state.encounter?.fight).toMatchObject({ between: [otherIn(state).id, 0], turns: 0, isSurprise: false });
     expect(state.history.at(-1)).toMatchObject({ who: otherIn(state).id, type: 'attacked', with: [0] });
   },
+  'threat-gun': (state) => {
+    expectFaceOff(state);
+    expect(playerOf(state).items).toContainEqual(expect.objectContaining({ type: 'pistol', shots: 6 }));
+    expect(encounterChoices(state)).toEqual(expect.arrayContaining([{ type: 'demand-food' }, { type: 'demand-weapon' }]));
+    expect(otherIn(state).items.some(({ kind }) => kind === 'food')).toBe(true);
+  },
+  'threat-empty-gun': (state) => {
+    expectFaceOff(state);
+    expect(playerOf(state).items).toContainEqual(expect.objectContaining({ type: 'pistol', shots: 0 }));
+    for (const type of ['demand-food', 'demand-weapon'] as const) {
+      expect(encounterView(accept(step(state, { type })))?.stage).toBe('bluff');
+    }
+  },
+  'threat-group': (state) => {
+    expectFaceOff(state);
+    expect(companionsView(state)).toHaveLength(2);
+    expect(playerOf(state).items.some(({ type }) => type === 'pistol' || type === 'automatic')).toBe(false);
+    expect(encounterView(state)?.impression).not.toBe('unimpressed');
+  },
   'companions-asleep': (state) => {
     expect(companionsView(state)).toMatchObject([{ canAttack: true, canTalk: false }, { canAttack: true, canTalk: false }]);
     expect(playerOf(state).items.map(({ type }) => type)).toContain('knife');

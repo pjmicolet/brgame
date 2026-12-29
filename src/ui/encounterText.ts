@@ -272,6 +272,12 @@ export function describeEncounterEvent(event: EncounterEvent, telling: Telling, 
       return plain(event.question === 'ask-name' ? `${He} will not give you a name.` : `${He} will not tell you anything.`);
     case 'gave-food':
       return plain(`You give ${him} ${itemName(event.food.type)}.`);
+    case 'threat-answered':
+      return plain(`${Who}: "${event.text}"`, ...event.items.map(({ type }) => `You get ${itemName(type)}.`));
+    case 'fired-round':
+      return alert('You fire a round.');
+    case 'gun-clicked':
+      return alert('Click. The gun is empty.');
     case 'gave-weapon':
       return plain(`You give ${him} ${itemName(event.item.type)}.`);
     case 'got-food':

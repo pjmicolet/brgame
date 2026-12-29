@@ -337,6 +337,14 @@ function labelOf(action: EncounterAction, view: EncounterView, { items }: Contes
       return 'Protect';
     case 'hold-back':
       return 'Stand back';
+    case 'demand-food':
+      return 'Demand food';
+    case 'demand-weapon':
+      return 'Demand weapon';
+    case 'fire-round':
+      return 'Fire a round';
+    case 'back-down':
+      return 'Back down';
     case 'walk-away':
       // Turning away from a companion is not the end of anything.
       return view.stage === 'spoils' ? 'Leave body' : isCompanion ? 'Go on' : 'Say goodbye';
@@ -655,6 +663,9 @@ const ENCOUNTER_EVENTS: Readonly<Record<EncounterEvent['type'], true>> = {
   'gave-weapon': true,
   'got-food': true,
   'no-food-given': true,
+  'threat-answered': true,
+  'fired-round': true,
+  'gun-clicked': true,
   'fight-started': true,
   struck: true,
   'changed-weapon': true,

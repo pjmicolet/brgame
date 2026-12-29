@@ -6,6 +6,7 @@ import { isAsleep, npcOf } from '../factors.ts';
 import { carryOn, concludeFight, fightItOut, startFight, takeFightTurn } from '../fight.ts';
 import { flightOf, hasJustFled } from '../getaway.ts';
 import { areCompanions, companionsInSight, record } from '../groups.ts';
+import type { Factor } from '../judge.ts';
 import type { Ending, Turn } from '../moves.ts';
 import { canSee } from '../noticing.ts';
 import { personIn } from '../player-goals.ts';
@@ -73,10 +74,10 @@ const isWarned = (draft: DraftState, of: ContestantId): boolean =>
 // Being attacked
 
 /** Someone who knows that the player is there attacks them, or has no wish to. Null if not. */
-export function considerAttack(draft: DraftState, id: ContestantId, isSurprise: boolean): GameEvent[] | null {
+export function considerAttack(draft: DraftState, id: ContestantId, isSurprise: boolean, more: readonly Factor[] = []): GameEvent[] | null {
   // Nobody lays a hand on the company of their partner or family.
   if (kinAmong(draft, id, draft.playerId)) return null;
-  const verdict = weighAttacking(draft, npcIn(draft, id), playerIn(draft));
+  const verdict = weighAttacking(draft, npcIn(draft, id), playerIn(draft), more);
   return verdict.isYes ? attackPlayer(draft, id, isSurprise, verdict.reasons) : null;
 }
 

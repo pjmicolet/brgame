@@ -1,5 +1,6 @@
 import { slowdown } from './condition.ts';
 import { CONFIG } from './config.ts';
+import { noticeEmpty } from './gun-looks.ts';
 import { isGun } from './items.ts';
 import { between, nextInt, type Rng } from './rng.ts';
 import type { Contestant, ContestantId, DraftState, Fight, Item, ItemType } from './types.ts';
@@ -42,6 +43,7 @@ export function strike(draft: DraftState, by: ContestantId, foe: ContestantId, w
   const victim = someone(draft, foe);
   const { tries, criticalPercent, ...usual } = profileOf(me.items, weapon);
   const shotsLeft = fire(draft, by, weapon, tries);
+  if (isGun(weapon) && !shotsLeft) noticeEmpty(draft, foe, by);
   const odds = hitOddsOf(me, victim, usual.hit, firstBlow);
   const chance = firstBlow === 'critical' || firstBlow === 'asleep' ? 100 : criticalPercent;
   const criticalDamage = firstBlow === 'asleep' ? RULES.asleep.damagePercent : RULES.critical.damagePercent;
@@ -61,7 +63,7 @@ export function strike(draft: DraftState, by: ContestantId, foe: ContestantId, w
 }
 
 /** Use up shots, and say how many are left. Null if there were none to fire. */
-function fire(draft: DraftState, by: ContestantId, weapon: ItemType | null, count: number): number | null {
+export function fire(draft: DraftState, by: ContestantId, weapon: ItemType | null, count: number): number | null {
   const me = someone(draft, by);
   const item = itemInHand(me.items, weapon);
   if (!item?.shots) return null;

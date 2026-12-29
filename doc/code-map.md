@@ -10,7 +10,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 
 **Shared**
 - `types/`: `world`, `actions`, `people`, `memories`, `history`, `revenge`, `mind`, `encounters`, `talk`, `goals`, `fights`, `views`, `state`, `events`. `types.ts` says what is in each.
-- `config/`: `world`, `body`, `people`, `encounters`, `violence`, `revenge`, `killers`, `npc`, `tools`. `config.ts` says which has each section of `CONFIG`.
+- `config/`: `world`, `body`, `people`, `encounters`, `violence`, `revenge`, `killers`, `threats`, `npc`, `tools`. `config.ts` says which has each section of `CONFIG`.
 - `rng.ts`: the seeded generator and its streams. `judge.ts`: adding up points and reasons in decisions of NPCs.
 - `clock.ts`: hours, days and ticks. `fingerprint.ts`: a short code for equal data.
 - `assert.ts`: `assert` for what must never happen, and `required` for a value that can never be missing.
@@ -20,7 +20,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `run.ts`: dawn, hunger, kill zones, death and the end of the run. `zones.ts`: which quadrants close, and when.
 - `condition.ts`: effects of being hurt, tired or hungry.
 - `replay.ts`: recording and playing back. For any new input of the player.
-- `scenarios.ts`: the debug scenarios. `staging.ts`: tools to set them up. `staging-visitors.ts`: others in the hospital. `staging-graves.ts`: graves around the player. `staging-companions.ts`: companions asleep beside the player.
+- `scenarios.ts`: the debug scenarios. `staging.ts`: tools to set them up. `staging-visitors.ts`: others in the hospital. `staging-graves.ts`: graves around the player. `staging-companions.ts`: companions asleep beside the player. `staging-threats.ts`: someone worth threatening.
 
 **Island and places**
 - `island.ts`: generating the island, radars included. `map.ts`: terrain, quadrants and distance. `grid.ts`: tiles as flat indexes. `paths.ts`: walking routes.
@@ -47,6 +47,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `groups.ts`: who travels with whom, and changes to minds and history.
 - `violence.ts`: whether to attack, stop or accept a truce. `talking.ts`: whether to talk and answer.
 - `revenge.ts`: taking up revenge, finding someone, and how it ends.
+- `threats.ts`: how threatening the player looks to someone, and whether they give in, doubt the gun or run. `gun-looks.ts`: other people's guns seem loaded until they click.
 - `killers.ts`: who the killers are, whom they attack, and what the player knows of them. `prowling.ts`: how they learn where people are.
 - `suspicion.ts`: finding out that a companion was killed while they slept, and whom they suspect.
 
@@ -54,7 +55,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `encounters.ts`: only `respond`, with one line for each choice, and what other files may use. The rest is in `encounters/`:
   - `basics`: what all of them share. `beginning`: putting someone in front of the player, and their first words.
   - `course`: meeting someone, being attacked, the fight going on, spoils and the end. These lead to one another, so they are together.
-  - `facing`: watching, hiding, getting away, sneaking past. `startling`: speaking to someone unaware. `fighting`: the player attacks or takes a turn. `pursuit`: chases in large places. `betrayal`: turning on a companion, awake or asleep, and striking first out of suspicion.
+  - `facing`: watching, hiding, getting away, sneaking past. `startling`: speaking to someone unaware. `fighting`: the player attacks or takes a turn. `pursuit`: chases in large places. `betrayal`: turning on a companion, awake or asleep, and striking first out of suspicion. `threatening`: demanding food or a weapon, and calling the bluff.
   - `talk`: how a conversation starts and ends. `lines`: what a line does and where it leads. `answers`: names and what they have seen. `sharing`: food and weapons.
 - `encounter-view.ts`: what the player sees of an encounter and can choose.
 - `contacts.ts`: who is near and noticed. `looks.ts`: when people in a large place look up and may notice the player. `noticing.ts`: who can see whom. `sightings.ts`: when someone was last seen.
@@ -70,4 +71,4 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `conversation.ts`: moving through dialogue, and its effects. `facts.ts`: conditions in dialogue, and words for gaps.
 - `goals.ts`: goals taken on for others, and how they move on. `player-goals.ts`: questions about them.
 - `warnings.ts`: being told that someone is asking about the player.
-- `dialogue/`: the words. `stranger`, `companion` and `hunter` are trees, `goals` is shared by trees, and `remarks` and `warnings` are outside them. `types.ts` is the format, and `check.ts` finds mistakes. Read `doc/dialogue.md` first.
+- `dialogue/`: the words. `stranger`, `companion` and `hunter` are trees, `goals` is shared by trees, and `remarks`, `warnings` and `threats` are outside them. `types.ts` is the format, and `check.ts` finds mistakes. Read `doc/dialogue.md` first.

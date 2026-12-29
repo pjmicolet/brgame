@@ -141,6 +141,7 @@ const aboutOf = (reason: Reason | null): Facts['about'] => {
   if (reason === null) return 'none';
   if (reason.type === 'need') return 'food';
   if (reason.type === 'situation' && reason.situation === 'has-more-food') return 'unequal';
+  if (reason.type === 'situation' && reason.situation === 'was-threatened') return 'threats';
   if (reason.type === 'situation' && reason.situation === 'days-running-out') return 'days';
   if (reason.type === 'situation' && (reason.situation === 'looked-for' || reason.situation === 'familiar-face')) return 'someone';
   return reason.type === 'situation' && reason.situation === 'slowed-down' ? 'slow' : 'other';

@@ -4,6 +4,7 @@ import { linesThatApply } from '../../src/sim/conversation.ts';
 import { checkText, checkTree, LIMITS } from '../../src/sim/dialogue/check.ts';
 import { COMPANION } from '../../src/sim/dialogue/companion.ts';
 import { GOAL_TEXTS } from '../../src/sim/dialogue/goals.ts';
+import { THREAT_ANSWERS } from '../../src/sim/dialogue/threats.ts';
 import { CLEAR_HINTS, HAPPENINGS, INTRODUCTIONS, NO_HINT, PRESENTATIONS, unwillingFor, VAGUE_HINTS, WILL_NOT_TALK } from '../../src/sim/dialogue/remarks.ts';
 import { ACCUSATIONS, AGAIN, HUNTER } from '../../src/sim/dialogue/hunter.ts';
 import { ADMISSIONS, CALLS_OUT, TAKES_ASIDE, WARNINGS } from '../../src/sim/dialogue/warnings.ts';
@@ -82,7 +83,7 @@ const VALUES: { readonly [K in keyof Facts]: readonly Facts[K][] } = {
   content: [true, false],
   leaving: [true, false],
   wary: [true, false],
-  about: ['none', 'food', 'unequal', 'days', 'slow', 'someone', 'other'],
+  about: ['none', 'food', 'unequal', 'days', 'slow', 'threats', 'someone', 'other'],
 };
 const rng = createRng(1, 50);
 /** Someone at random. As in the game, only someone who seeks a person has a goal to match. */
@@ -105,7 +106,7 @@ describe('the dialogue as written', () => {
   });
 
   it('has something to say outside of conversations as well', () => {
-    const all: (readonly Says[])[] = [...Object.values(CLEAR_HINTS), ...Object.values(VAGUE_HINTS), [{ text: NO_HINT }], ...Object.values(HAPPENINGS), ...Object.values(WILL_NOT_TALK), ...Object.values(ACCUSATIONS), AGAIN, WARNINGS, ADMISSIONS, TAKES_ASIDE, CALLS_OUT];
+    const all: (readonly Says[])[] = [...Object.values(CLEAR_HINTS), ...Object.values(VAGUE_HINTS), [{ text: NO_HINT }], ...Object.values(HAPPENINGS), ...Object.values(WILL_NOT_TALK), ...Object.values(ACCUSATIONS), AGAIN, WARNINGS, ADMISSIONS, TAKES_ASIDE, CALLS_OUT, ...Object.values(THREAT_ANSWERS)];
     expect(Object.values(GOAL_TEXTS).flatMap((text) => checkText(text.replace(/\{\w+\}/g, ''), undefined, LIMITS.says))).toEqual([]);
     for (const says of all) {
       expect(says.some((one) => one.if === undefined)).toBe(true);

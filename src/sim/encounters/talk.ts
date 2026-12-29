@@ -37,7 +37,7 @@ export function startTalking(draft: DraftState): GameEvent[] {
 }
 
 /** A killer says a few words at most, and then goes for the player, unless too strong for them. */
-function speakColdly(draft: DraftState, id: ContestantId, reasons: readonly Reason[]): GameEvent[] {
+export function speakColdly(draft: DraftState, id: ContestantId, reasons: readonly Reason[]): GameEvent[] {
   const words = tell(draft, id, { type: 'would-not-talk', text: word(WILL_NOT_TALK[unwillingFor(reasons)], draft, id, null) });
   const attack = weighAttacking(draft, npcIn(draft, id), playerIn(draft));
   return [words, ...(attack.isYes ? attackPlayer(draft, id, false, attack.reasons) : walkOff(draft, id))];

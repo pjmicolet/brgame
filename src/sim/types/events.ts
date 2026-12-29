@@ -1,5 +1,5 @@
 import type { Action } from './actions.ts';
-import type { Question, Startled } from './encounters.ts';
+import type { Question, Startled, ThreatAnswer } from './encounters.ts';
 import type { GoalStatus } from './goals.ts';
 import type { DeathCause, Name } from './people.ts';
 import type { GameState, Outcome } from './state.ts';
@@ -164,6 +164,10 @@ export type EncounterEvent = { otherId: ContestantId } & (
   | { type: 'gave-weapon'; item: Item }
   | { type: 'got-food'; food: Item }
   | { type: 'no-food-given'; why: 'has-none' | 'will-not-share' }
+  /** `text` is what they say, and `items` what they hand over. After running or attacking, more events follow. */
+  | { type: 'threat-answered'; answer: ThreatAnswer; text: string; items: readonly Item[] }
+  | { type: 'fired-round'; weapon: ItemType }
+  | { type: 'gun-clicked'; weapon: ItemType }
   /**
    * With surprise on their side, whoever attacked has struck already, and a `struck` follows. Only when
    * the player has caught up with someone (`you-caught-up`) is that first move still up to them.

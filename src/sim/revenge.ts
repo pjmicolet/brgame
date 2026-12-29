@@ -129,7 +129,7 @@ export function considerAvenging(draft: DraftState, id: ContestantId, victim: Co
   if (isYes) takeUp(draft, id, by, wrong, reasons);
 }
 
-/** Someone found out that `by` stole their food. */
+/** `by` took their food, in their sleep or by threat. */
 export function avengeTheft(draft: DraftState, id: ContestantId, by: ContestantId, reason: Reason): void {
   const { position } = someone(draft, id);
   const wrong: Wrong = { kind: 'stole-food', victim: null, harm: 0, wasAttacked: false, time: draft.time, position, toldBy: null };
@@ -226,7 +226,7 @@ const isReallyArmed = (me: Contestant): boolean => profileOf(me.items, bestWeapo
 export function grudgeOf({ mind }: Npc): Reason {
   const { target } = mind.goal;
   const kinds: Record<WrongKind, readonly string[]> = {
-    'stole-food': ['stole-food'],
+    'stole-food': ['stole-food', 'robbed-by'],
     hurt: [],
     'killed-companion': ['killed-companion', 'killed-dear'],
     'killed-kin': ['killed-companion', 'killed-dear'],

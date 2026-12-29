@@ -55,7 +55,7 @@ export function weighApproval(state: GameState, me: Npc, attackerId: ContestantI
 }
 
 const ODDS: ReadonlySet<string> = new Set(['easy-target', 'outmatched', 'strength-in-numbers', 'asleep']);
-const WRONGS: ReadonlySet<string> = new Set(['attacked', 'attacked-companion', 'killed-companion', 'suspected', 'stole-food', 'attacked-dear']);
+const WRONGS: ReadonlySet<string> = new Set(['attacked', 'attacked-companion', 'killed-companion', 'suspected', 'stole-food', 'threatened', 'robbed-by', 'attacked-dear']);
 
 /** Whether to strike at someone on the other side. */
 export function weighStriking(state: GameState, fight: Fight, me: Npc, targetId: ContestantId): Verdict {

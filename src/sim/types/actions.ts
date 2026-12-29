@@ -88,6 +88,12 @@ export type EncounterAction =
   /** In a fight: to get them to stop. They only get it if they do. `target` as for `attack`. */
   | { type: 'give-food'; target?: ContestantId }
   | { type: 'ask-food' }
+  /** Face to face with someone who is not a companion: hand it over, or else. */
+  | { type: 'demand-food' }
+  | { type: 'demand-weapon' }
+  /** They say the gun is not loaded. Firing a round uses up a shot, and an empty gun only clicks. */
+  | { type: 'fire-round' }
+  | { type: 'back-down' }
   /** End the conversation, or leave the body. */
   | { type: 'walk-away' };
 
