@@ -6,6 +6,7 @@ import { CONFIG } from './config.ts';
 import { nearbyContestants } from './contacts.ts';
 import { feelingToward, firstFeeling, isFondOf, scariestMemory, worstMemory } from './feelings.ts';
 import { THINGS } from './furniture.ts';
+import { wayToLeader } from './getaway.ts';
 import { companionsInSight, groupOf, spotsRemembered } from './groups.ts';
 import { distance, quadrantAt, siteAt, terrainAt } from './map.ts';
 import { directionOf, explore, nearest, type Reach } from './paths.ts';
@@ -61,6 +62,8 @@ export interface View {
   /** Those they travel with, as long as they are in sight, and whom of them they follow. */
   companions: readonly Companion[];
   leader: ContestantId | null;
+  /** How to stay with the leader inside a large place. See `wayToLeader` in getaway.ts. */
+  wayToLeader: ReturnType<typeof wayToLeader>;
   /** The player leads, and has promised to look for the person they are seeking. */
   isHelped: boolean;
   /** The room or spot they are searching, if they are in one. */
@@ -92,6 +95,7 @@ export function viewOf(state: GameState, id: ContestantId): View {
       isInside: companion.location !== null,
     })),
     leader: groupOf(state, id)?.leader ?? null,
+    wayToLeader: wayToLeader(state, id),
     isHelped: state.goals.some(({ asker, ending }) => asker === id && ending === null),
     scene: visibleScene(state, id),
     wayBack: me.location ? wayBack(describePlace(state, me.location.place), me.location.room) : [],
@@ -525,14 +529,14 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
   }
 
   /** Go through what nobody has opened, room by room. Null once there is nothing left to try. */
-  function searchOn({ place, room, doors, things }: Scene): Decision | null {
+  function searchOn(here: Scene): Decision | null {
+    const { place, room, doors } = here;
     const site = siteAt(sites, me.position);
     // They came here for wild food, and have just noticed that there is more to it.
     if (site && isOpenGround(place)) return goOut();
 
-    const promising = things.filter(({ kind, isOpened }) => !isOpened && THINGS[kind].suits.length > 0);
-    const pick = promising[promising.length > 0 ? nextInt(rng, promising.length) : 0];
-    if (pick) return act({ type: 'inspect', thing: pick.id });
+    const pick = unopenedIn(here);
+    if (pick !== null) return act({ type: 'inspect', thing: pick });
 
     mind.finishedRooms = [...mind.finishedRooms, room];
     const onward = doors.find((door) => !mind.finishedRooms.includes(door));
@@ -575,6 +579,8 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
   /** Stay close to the leader, doing much the same as they do. */
   function followLeader({ position, activity, hasFood, isPlayer }: Companion): Decision | null {
     mind.route = '';
+    const inside = stayInRoom(activity);
+    if (inside) return inside;
     const doing = activity?.action;
     // Someone hungry with nothing left stays close to whoever may share with them.
     const isBegging = food === 0 && hoursFed <= CONFIG.npc.eatWhenHoursLeft && hasFood && !isPlayer;
@@ -602,6 +608,22 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
       return walk();
     }
     return sleepAlong(activity) ?? workHere() ?? act(REST);
+  }
+
+  /** Inside a large place, be in the same room as the leader. There, they only look through what is in it. */
+  function stayInRoom(activity: Activity | null): Decision | null {
+    const { wayToLeader: way } = view;
+    if (way === null) return null;
+    if (way === 'enter') return goSearching();
+    if (way !== 'stay') return act(way === 'outside' ? LEAVE : { type: 'go', room: way });
+    const thing = scene && !isFed() ? unopenedIn(scene) : null;
+    return sleepAlong(activity) ?? (thing === null ? act(REST) : act({ type: 'inspect', thing }));
+  }
+
+  /** Something in the room that may be worth a look, or null. */
+  function unopenedIn({ things }: Scene): number | null {
+    const promising = things.filter(({ kind, isOpened }) => !isOpened && THINGS[kind].suits.length > 0);
+    return promising[promising.length > 0 ? nextInt(rng, promising.length) : 0]?.id ?? null;
   }
 
   /** Sleep for as long as a companion does, so that they are all awake at the same time. */

@@ -2,9 +2,11 @@ import { CONFIG } from './config.ts';
 import { canSay, newTalk, weighAsking } from './conversation.ts';
 import { STRANGER } from './dialogue/stranger.ts';
 import type { Line, Manner, Node } from './dialogue/types.ts';
+import { encounterChoices } from './encounter-view.ts';
 import { weighAnswering, weighTalking } from './encounters.ts';
 import type { Npc } from './factors.ts';
 import { ROOMS } from './furniture.ts';
+import { weighChasing } from './getaway.ts';
 import { HOSPITAL_ROOMS } from './hospital.ts';
 import { deriveRng, RNG_STREAM, type Rng } from './rng.ts';
 import { weighJoining } from './social.ts';
@@ -19,7 +21,7 @@ import {
   type Meeting,
 } from './staging.ts';
 import { insistenceWith, mannerOf } from './facts.ts';
-import { copyState, takeTurn } from './step.ts';
+import { copyState, step, takeTurn } from './step.ts';
 import type { Action, BuildingRoomKind, Contestant, DraftState, GameState, HospitalRoomKind, Traits } from './types.ts';
 import { bestWeapon, weighAttacking } from './violence.ts';
 
@@ -106,6 +108,29 @@ const fight = (label: string, healthPercent: number): Scenario =>
 
 const LOYAL = { traits: { loyal: 90, generous: 50, bold: 70, calm: 65, trusting: 65, honest: 65 }, value: 'fairness', goal: { kind: 'company', target: null } } as const;
 const TIMID = { traits: { loyal: 35, generous: 50, bold: 10, calm: 20, trusting: 55, honest: 50 }, value: 'own-life', goal: { kind: 'home', target: null } } as const;
+
+/** Someone attacks the player deep inside the hospital, in a room with two doors. */
+const attackedInHospital = (label: string): Scenario =>
+  encounter(label, RULES.dayHours, {
+    room: 'basement-corridor',
+    healthPercent: 100,
+    playerNeeds: 'knife',
+    suits: (state, stranger) =>
+      attacks(state, stranger, playerIn(state)) && weighChasing(state, stranger, playerIn(state), 1, true).isYes,
+    characters: [KILLER, ...AGGRESSIVE],
+    isRight: ({ encounter }) => encounter?.fight?.isSurprise === false,
+  });
+
+/** The player runs for the stairs, and whoever attacked them comes after them. */
+function runAndBeChased(state: GameState): GameState {
+  const flee = encounterChoices(state).find(({ type, ...rest }) => type === 'flee' && 'room' in rest && rest.room === HOSPITAL_ROOMS.indexOf('stairs')) as Action;
+  for (let i = 0; i < RULES.attempts; i++) {
+    const attempt = step({ ...state, rng: deriveRng(state.seed, RNG_STREAM.scenarios, 3, i) }, flee);
+    const isChased = attempt.state.flights?.some(({ runner, pursuer }) => runner === state.playerId && pursuer !== null) ?? false;
+    if (attempt.ok && isChased && attempt.state.encounter === null) return attempt.state;
+  }
+  throw new Error(`Seed ${state.seed}: nobody came after the player`);
+}
 
 /** The same with companions. Nobody has done anything yet. */
 const groupFight = (label: string, company: NonNullable<Meeting['company']>): Scenario => ({
@@ -333,6 +358,29 @@ const ALL = {
   },
   ...roomScenarios,
   ...hospitalScenarios,
+  'hospital-attacked': attackedInHospital('Hospital: attacked'),
+  'hospital-chased': { ...attackedInHospital('Hospital: chased'), then: runAndBeChased },
+  'hospital-companion': {
+    ...encounter('Hospital: companion', RULES.dayHours, {
+      room: 'entrance-hall',
+      suits: (state, stranger) =>
+        isPeaceful(state, stranger) && talks(state, stranger) && weighAsking(state, stranger, newTalk('stranger')).isYes,
+      characters: [{ traits: { ...TRUSTING, loyal: 90 }, value: 'fairness', goal: { kind: 'company', target: null } }],
+      isRight: isFaceOff,
+    }),
+    then: (state) => askAlong(act(state, { type: 'talk' })),
+  },
+  /** Someone who will not talk makes off by one of the doors. */
+  'hospital-pursuit': {
+    ...encounter('Hospital: they run', RULES.dayHours, {
+      room: 'stairs',
+      strangerNeeds: 'tinned-food',
+      suits: (state, stranger) => isPeaceful(state, stranger) && !talks(state, stranger) && !joins(state, stranger),
+      characters: [{ traits: FEARFUL, value: 'no-killing', goal: { kind: 'survive', target: null } }],
+      isRight: isFaceOff,
+    }),
+    then: (state) => act(state, { type: 'talk' }),
+  },
   night: { label: 'Night, outdoors', hours: RULES.nightHours, set: outside },
   'before-dawn': {
     label: 'Just before dawn',

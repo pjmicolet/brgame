@@ -40,6 +40,7 @@ const SHOWS: Partial<Record<Action['type'], Showing>> = {
   hide: 'hiding',
   'slip-away': 'slippingAway',
   flee: 'walking',
+  chase: 'walking',
 };
 
 export const showing = ({ activity }: Contestant): Showing =>

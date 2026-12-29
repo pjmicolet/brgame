@@ -49,6 +49,10 @@ export function drawPeople(target: Uint32Array, page: EncounterPage, palette: Pa
   put(target, figureOf(view, isDown), middle, ground, height, palette);
 }
 
+/** Someone running from the player, seen from behind. */
+export const drawRunner = (target: Uint32Array, view: EncounterView, middle: number, feet: number, tall: number, palette: Palette): void =>
+  put(target, { ...figureOf(view, false), pose: 'away' }, middle, feet, tall, palette);
+
 /** Two or three opponents side by side, the dead on the ground and those who ran gone. */
 function drawCrowd(target: Uint32Array, { fighters }: EncounterPage, palette: Palette): void {
   const foes = foesIn(fighters ?? []);

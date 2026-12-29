@@ -21,7 +21,7 @@ import { drawBox, drawFrame, drawGlass } from './frame.ts';
 import type { GoalMenu } from './goalMenu.ts';
 import { drawGoals } from './goalScreen.ts';
 import type { Ground } from './ground.ts';
-import { shortNameOf } from './companionText.ts';
+import { companionsNow, shortNameOf } from './companionText.ts';
 import { drawGroup } from './groupTable.ts';
 import { drawClickable, drawHints, WHOLE_SCREEN } from './hints.ts';
 import { drawIslandMap } from './islandMap.ts';
@@ -84,7 +84,7 @@ export interface CompanyMenu {
   choice: number;
 }
 
-export const companionsToTalkTo = (state: GameState) => companionsView(state).filter(({ canTalk }) => canTalk);
+export const companionsToTalkTo = (state: GameState) => companionsNow(state).filter(({ canTalk }) => canTalk);
 
 export interface MapMenu {
   type: 'map';
@@ -137,7 +137,7 @@ function drawScreen(context: Context, clicks: Clicks, model: HudModel): void {
     case 'end':
       return drawEnd(context, clicks, state, player, menu);
     case 'encounter':
-      return drawEncounter(context, clicks, state, player, menu, blink);
+      return drawEncounter(context, clicks, state, player, menu, blink, place?.ways);
     case 'goal-list':
       return drawGoals(context, clicks, state, menu);
     case 'resume':
@@ -145,7 +145,7 @@ function drawScreen(context: Context, clicks: Clicks, model: HudModel): void {
   }
   const map = menu?.type === 'note' ? menu.back : menu?.type === 'map' ? menu : null;
   if (menu?.type === 'danger' && menu.back) {
-    drawEncounter(context, clicks, state, player, menu.back, blink);
+    drawEncounter(context, clicks, state, player, menu.back, blink, place?.ways);
   } else if (map) {
     drawIslandMap(context, clicks, { ...model, cursor: map.cursor });
   } else if (place) {

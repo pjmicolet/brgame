@@ -4,15 +4,15 @@ import { escapeOdds, handOver, someone, strike } from './blows.ts';
 import { CONFIG } from './config.ts';
 import { compassTo } from './encounter-view.ts';
 import { isAsleep, npcOf, type Npc } from './factors.ts';
-import { getAway } from './getaway.ts';
-import { companionsOf, record, tellPlayer } from './groups.ts';
+import { answerFlight, flightOf, getAway } from './getaway.ts';
+import { companionsOf, groupOf, record, tellPlayer } from './groups.ts';
 import { undergo } from './lives.ts';
 import { distance } from './map.ts';
 import { gather, judgeAttack, takeMeleeTurn, takeNpcMeleeTurn, tellWitnesses } from './melee.ts';
 import { moveAgainst, type Decision, type Ending, type Move, type Turn } from './moves.ts';
 import { nextInt } from './rng.ts';
 import { kill } from './run.ts';
-import { isIn, opponentOf, partyIn, passTurn, sideOf } from './sides.ts';
+import { foesOf, frontOf, isIn, opponentOf, partyIn, passTurn, sideOf } from './sides.ts';
 import type { ContestantId, DraftState, Fight, GameEvent } from './types.ts';
 import { bestWeapon, weighTruce } from './violence.ts';
 
@@ -96,7 +96,7 @@ export function takeFightTurn(
       return after(null, { inHand: replaceAt(fight.inHand, side, move.weapon) });
     case 'flee': {
       if (nextInt(draft.rng, 100) < escapeOdds(someone(draft, by), someone(draft, foe))) {
-        getAway(draft, by, foe, 'flee');
+        getAway(draft, by, foe, 'flee', move.room);
         return after({ end: 'flight', by });
       }
       tell({ type: 'flee-failed' });
@@ -161,7 +161,23 @@ export function carryOn(draft: DraftState, { fight, ending }: Turn, from: Contes
 
 /** What is left to do once a fight is over, whoever was in it. */
 export function concludeFight(draft: DraftState, fight: Fight, ending: Ending): void {
-  if (fight.melee) return concludeMelee(draft, fight, ending);
+  if (fight.melee) concludeMelee(draft, fight, ending);
+  else concludeDuel(draft, fight, ending);
+  if (ending.end !== 'flight') return;
+  // One of those they ran from decides for all whether to go after them.
+  const by = ownLeader(draft, fight, ending.by) ?? ending.by;
+  const leader = groupOf(draft, frontOf(fight, by))?.leader;
+  const answering = leader !== undefined && foesOf(fight, by).includes(leader) ? leader : frontOf(fight, by);
+  answerFlight(draft, by, answering, sideOf(fight, answering) === 0);
+}
+
+/** Whoever leads someone, if they have run from this fight as well. They are the one to go after. */
+function ownLeader(draft: DraftState, fight: Fight, id: ContestantId): ContestantId | undefined {
+  const leader = groupOf(draft, id)?.leader;
+  return partyIn(fight, sideOf(fight, id)).find((one) => one === leader && flightOf(draft, one)?.pursuer === null);
+}
+
+function concludeDuel(draft: DraftState, fight: Fight, ending: Ending): void {
   const { end, by } = ending;
   const foe = opponentOf(fight, by);
   const { between, isSurprise, turns } = fight;

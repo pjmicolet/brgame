@@ -110,7 +110,7 @@ describe('pointing', () => {
     }
   });
 
-  it('names a doorway only once the player has been through it', () => {
+  it('says where a doorway is, and names it only once the player has been through it', () => {
     const state = STATES.find((candidate) => sceneOf(candidate).doors.length > 0) as GameState;
     const { place, room } = (state.contestants[0] as Contestant).location as { place: PlaceId; room: number };
     const next = inside(place, sceneOf(state).doors[0] as number);
@@ -125,10 +125,8 @@ describe('pointing', () => {
       return null;
     };
     expect(sceneOf(state).room).toBe(room);
-    expect(doorLabel()).toBe('Doorway');
-    expect(doorLabel(rememberScene(NO_VISITS, sceneOf(next), null))).toBe(
-      `Door: ${sceneName(sceneOf(next)).toLowerCase()}`,
-    );
+    expect(doorLabel()).toMatch(/^(Near |Far )?(left|right) door$|^Middle door$/i);
+    expect(doorLabel(rememberScene(NO_VISITS, sceneOf(next), null))).toBe(sceneName(sceneOf(next)));
   });
 
   it('moves with the keys, faster when held, and stays in the window', () => {

@@ -19,6 +19,7 @@ import type {
   BuildingRoomKind,
   Contestant,
   ContestantId,
+  Door,
   DraftState,
   GameState,
   Item,
@@ -170,6 +171,13 @@ function spotsOn(surface: Spot['surface']): Spot[] {
   );
   // There is no wall between the viewer and the room.
   return spots.filter(({ side, depth }) => surface === 'floor' || side !== 'middle' || depth === 'far');
+}
+
+/** Every way out of the room of a large place that someone is in, or null if they are anywhere else. */
+export function doorsFrom(state: GameState, { location }: Contestant): Door[] | null {
+  if (!location || isOpenGround(location.place)) return null;
+  const room = describePlace(state, location.place).rooms[location.room];
+  return room?.floorPlan ? [...(room.canLeave ? ['outside' as const] : []), ...room.doors] : null;
 }
 
 /** The rooms to pass through to get back to the entrance, which is the last. Empty in the entrance itself. */

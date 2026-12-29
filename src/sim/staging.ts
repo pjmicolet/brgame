@@ -182,14 +182,17 @@ export interface Meeting {
   seeks?: { min: number; max: number } | null;
   /** The player asked the stranger to come along a while ago, and they said no. */
   hasRefused?: true;
+  /** The room of the hospital that they are both in. Outdoors if left out. */
+  room?: HospitalRoomKind;
   /** Who travels with the player and with the stranger. They are unhurt, armed and close by. */
   company?: { player: Meeting['characters']; stranger: Meeting['characters'] };
 }
 
-/** Bring the player and a stranger together outdoors. Returns the state as they meet. */
+/** Bring the player and a stranger together. Returns the state as they meet. */
 export function meetStranger(draft: DraftState, rng: Rng, meeting: Meeting): DraftState {
   const { playerId } = draft;
-  standOutside(draft, rng);
+  if (meeting.room) standAtHospital(draft, rng, meeting.room);
+  else standOutside(draft, rng);
   const { playerNeeds } = meeting;
   if (playerNeeds) provide(draft, playerId, playerNeeds, ({ type }) => type === playerNeeds);
   if (meeting.sleptHours !== undefined) {
@@ -220,17 +223,19 @@ function castStranger(draft: DraftState, rng: Rng, meeting: Meeting): { staged: 
     const isClose = (id: ContestantId) => draft.contestants[id]?.ties.some(({ kind }) => CLOSE.has(kind));
     people.sort((a, b) => Number(isClose(b)) - Number(isClose(a)));
   }
-  const { x, y } = playerIn(draft).position;
+  const { position: here, location } = playerIn(draft);
+  const { x, y } = here;
   const beside = neighbours(y * draft.map.width + x)
     .map(toPosition)
     .filter((position) => isWalkable(terrainAt(draft.map, position)));
-  const position = beside[nextInt(rng, beside.length)] as Position;
+  const position = location ? here : (beside[nextInt(rng, beside.length)] as Position);
 
   for (const character of [null, ...meeting.characters]) {
     for (const id of people) {
       const staged = copyState(draft);
       if (character) giveCharacter(staged, id, character);
       placeStranger(staged, id, position, meeting);
+      if (location) change(staged, id, { location });
       if (meeting.isMourning) bereave(staged, id);
       if (meeting.company && !accompany(staged, id, people, meeting.company)) continue;
       const { seeks } = meeting;

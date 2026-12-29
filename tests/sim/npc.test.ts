@@ -4,8 +4,6 @@ import {
   CONFIG,
   createContestant,
   createGame,
-  isAlive,
-  isWalkable,
   quadrantAt,
   simulateGame,
   step,
@@ -129,16 +127,6 @@ describe('playing the NPCs', () => {
     expect(end.contacts.length).toBeGreaterThan(0);
   });
 
-  it('only ever takes legal actions over whole runs', { timeout: 60_000 }, () => {
-    // An illegal choice throws.
-    for (let seed = 100; seed < 110; seed++) {
-      const end = simulateGame(seed);
-      expect(end.outcome).not.toBeNull();
-      expect(end.contestants.every((c) => isAlive(c) === (c.death === null))).toBe(true);
-      expect(end.contestants.every((c) => isWalkable(terrainAt(end.map, c.position)))).toBe(true);
-    }
-  });
-
   it('carries on after the player dies only if told to', { timeout: 30_000 }, () => {
     const start = setUpGame(1);
     const contestants = start.contestants.map((c) =>
@@ -160,7 +148,7 @@ describe('what an NPC knows', () => {
     const state = accept(step(game, { type: 'sleep', hours: 10 }));
     for (const { id, position } of state.contestants) {
       const view = viewOf(state, id);
-      expect(Object.keys(view).sort()).toEqual(['companions', 'isHelped', 'leader', 'map', 'me', 'nearby', 'scene', 'sites', 'time', 'wayBack', 'zones']);
+      expect(Object.keys(view).sort()).toEqual(['companions', 'isHelped', 'leader', 'map', 'me', 'nearby', 'scene', 'sites', 'time', 'wayBack', 'wayToLeader', 'zones']);
       expect(view.sites).toEqual(visibleSites(state, id));
       expect(view.scene).toEqual(visibleScene(state, id));
       for (const other of view.nearby) {

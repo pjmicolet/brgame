@@ -2,7 +2,7 @@ import type { RoomKind, Scene } from '../sim/index.ts';
 import { INK, PALETTE_SIZE, SHADE_LEVELS } from './palette.ts';
 import { layOut, ROOM, type Fixture, type Target } from './placeLayout.ts';
 import { roomInk, wildLook, type Surface, type WildKind } from './placeSurfaces.ts';
-import { SCREEN, WINDOW, type Point } from './screen.ts';
+import { SCREEN, WINDOW, type Box, type Point } from './screen.ts';
 import type { Sprite } from './sprites.ts';
 import { pictureOf, THING_ART } from './thingArt.ts';
 
@@ -241,6 +241,25 @@ const NEARBY = [[0, 0], [-2, 0], [2, 0], [0, -2], [0, 2]] as const;
 export interface Mark {
   point: Point;
   top: number;
+}
+
+/** How far down in the window the floor is at some distance, and how tall something is there. */
+export const floorAt = (z: number): number => VANISH.y + (ROOM.eye * FOCAL) / z;
+export const sizeAt = (height: number, z: number): number => (height * FOCAL) / z;
+
+/** What shows of one target, in pixels of the window. Null if nothing does. */
+export function boundsOf({ owners }: PlaceView, target: number): Box | null {
+  const edge = { left: Number(WIDTH), top: Number(HEIGHT), right: -1, bottom: -1 };
+  owners.forEach((owner, i) => {
+    if (owner !== target) return;
+    const [x, y] = [i % WIDTH, Math.floor(i / WIDTH)];
+    edge.left = Math.min(edge.left, x);
+    edge.top = Math.min(edge.top, y);
+    edge.right = Math.max(edge.right, x);
+    edge.bottom = Math.max(edge.bottom, y);
+  });
+  const { left, top, right, bottom } = edge;
+  return right < 0 ? null : { left, top, width: right - left + 1, height: bottom - top + 1 };
 }
 
 /** For each target, the visible pixel nearest to the middle of what shows of it. */

@@ -2,6 +2,7 @@ import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { companionsOf } from './groups.ts';
 import { distance } from './map.ts';
+import { doorsFrom } from './places.ts';
 import { canSee } from './noticing.ts';
 import { fighterIn, foesOf, handOf, matesOf, sideOf } from './sides.ts';
 import { bestWeapon, itemInHand } from './violence.ts';
@@ -48,7 +49,8 @@ export function encounterView(state: GameState): EncounterView | null {
     hasMet: known !== undefined,
     condition: isClear ? conditionOf(other) : null,
     weapon: isClear ? ((theirs === undefined ? bestWeapon(other) : theirs) ?? 'none') : null,
-    doing: !isAlive(other) ? 'dead' : encounter.stage === 'spotted' ? doingOf(other) : 'facing-you',
+    doing: !isAlive(other) ? 'dead' : encounter.stage === 'spotted' ? doingOf(other) : encounter.stage === 'chase' ? 'running-away' : 'facing-you',
+    ...(encounter.stage === 'chase' && { runsTo: roomAhead(other) as number }),
     companions: companionsOf(state, other.id).filter((one) => one.id !== playerId && isInSight(one)).map(appearanceOf),
     direction: compassTo(me.position, other.position),
     distance: distance(me.position, other.position),
@@ -117,7 +119,7 @@ export function conditionOf({ health, maxHealth }: Contestant): NonNullable<Enco
   return percent >= badlyHurtFrom ? 'badly-hurt' : 'barely-standing';
 }
 
-export function doingOf({ activity }: Contestant): Exclude<EncounterView['doing'], 'facing-you'> {
+export function doingOf({ activity }: Contestant): Exclude<EncounterView['doing'], 'facing-you' | 'running-away'> {
   switch (activity?.action.type) {
     case undefined:
       // They have only just arrived.
@@ -129,6 +131,7 @@ export function doingOf({ activity }: Contestant): Exclude<EncounterView['doing'
       return 'searching';
     case 'rest':
     case 'scan':
+    case 'hide':
       return 'resting';
     case 'eat':
       return 'eating';
@@ -137,6 +140,13 @@ export function doingOf({ activity }: Contestant): Exclude<EncounterView['doing'
     default:
       return 'walking';
   }
+}
+
+/** The room that someone on the run is about to come into, or null if they are not going into one. */
+export function roomAhead({ activity }: Contestant): number | null {
+  const action = activity?.action;
+  if (action?.type === 'go') return action.room;
+  return (action?.type === 'flee' || action?.type === 'slip-away') && typeof action.room === 'number' ? action.room : null;
 }
 
 /** Null for the same tile. */
@@ -158,17 +168,21 @@ export function encounterChoices(state: GameState): EncounterAction[] {
   const me = state.contestants[playerId] as Contestant;
   const { stage, isWatched, asked, fight } = encounter;
   const hasFood = me.items.some(({ kind }) => kind === 'food');
+  const doors = doorsFrom(state, me);
+  const away = (type: 'slip-away' | 'flee'): EncounterAction[] => doors?.map((room) => ({ type, room })) ?? [{ type }];
   switch (stage) {
     case 'spotted':
       return [
         ...(isWatched ? [] : [{ type: 'watch' } as const]),
         { type: 'hide' },
-        { type: 'slip-away' },
+        ...away('slip-away'),
         { type: 'approach' },
         { type: 'attack' },
       ];
     case 'face-off':
-      return [{ type: 'talk' }, { type: 'attack' }, { type: 'flee' }];
+      return [{ type: 'talk' }, { type: 'attack' }, ...away('flee')];
+    case 'chase':
+      return [{ type: 'chase' }, { type: 'let-go' }];
     case 'talk':
       return [
         ...(['ask-name', 'ask-seen'] as const).filter((type) => !asked.includes(type)).map((type) => ({ type })),
@@ -186,7 +200,7 @@ export function encounterChoices(state: GameState): EncounterAction[] {
           .map((weapon) => ({ type: 'use-weapon', weapon }) as const),
         ...(hasFood ? [{ type: 'give-food' } as const] : []),
         { type: 'talk' },
-        { type: 'flee' },
+        ...away('flee'),
         ...(fight?.offer ? [{ type: 'accept-truce' } as const] : []),
         ...(fight?.melee ? [{ type: 'hold-back' } as const] : []),
       ];

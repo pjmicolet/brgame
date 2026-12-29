@@ -195,7 +195,7 @@ export function takeMeleeTurn(draft: DraftState, before: Fight, by: ContestantId
         tellOwn({ type: 'flee-failed' }, { deed: 'flee-failed' });
         return after(patchFighter(fight, by, { stance: 'runs', about: null }), by);
       }
-      getAway(draft, by, chaser, 'flee');
+      getAway(draft, by, chaser, 'flee', move.room);
       if (by !== playerId) tell({ deed: 'fled' });
       return after(takeOut(fight, by, 'fled'), by, 'flight');
     }

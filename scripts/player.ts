@@ -66,6 +66,8 @@ export const carefulPolicy: Policy = (state, choices, rng) => {
       return pick(choices, 'accept-truce', isHurt ? 'flee' : 'attack');
     case 'spoils':
       return pick(choices, 'take', 'walk-away');
+    case 'chase':
+      return pick(choices, 'let-go');
   }
 };
 

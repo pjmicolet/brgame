@@ -14,6 +14,7 @@ import {
   type RejectionReason,
   type VisibleSite,
 } from '../sim/index.ts';
+import { describeCompany } from './onTheRun.ts';
 import { describeArrival, describeSearching } from './placeText.ts';
 import { formatTime, isSamePlace, itemName, quadrantName } from './text.ts';
 import { hasFood, isFull, isRested } from './waste.ts';
@@ -90,7 +91,8 @@ export function describeEvent(
     case 'changed-room': {
       const scene = visibleScene(after, event.contestantId);
       if (!scene) return '';
-      return `${describeArrival(scene)} ${TRACES[tracesIn(visits, scene)]}`.trim();
+      const company = event.type === 'changed-room' ? describeCompany(before, after, false) : '';
+      return [describeArrival(scene), TRACES[tracesIn(visits, scene)], company].filter(Boolean).join(' ');
     }
     case 'left':
       return '';

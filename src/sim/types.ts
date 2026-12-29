@@ -161,6 +161,8 @@ export interface Spot {
 export interface Location {
   place: PlaceId;
   room: number;
+  /** In a large place: the room they came from, and when. Not there for whoever has only just come in. */
+  cameFrom?: { room: number; at: Ticks };
 }
 
 /** What people have done to a place. Not for the UI, which has `visibleScene`. */
@@ -277,12 +279,18 @@ export type EncounterAction =
   | { type: 'watch' }
   /** Stay out of sight until they are gone. */
   | { type: 'hide' }
-  /** Get away before they notice. */
-  | { type: 'slip-away' }
+  /** Get away before they notice. `room` as for `flee`. */
+  | { type: 'slip-away'; room?: Door }
   /** Walk up to them openly. */
   | { type: 'approach' }
-  /** Turn and go, although they have seen you. Out of a fight, this can fail. */
-  | { type: 'flee' }
+  /**
+   * Turn and go, although they have seen you. Out of a fight, this can fail. In a large place there
+   * is one choice for each door, with `room`, and it is not there anywhere else.
+   */
+  | { type: 'flee'; room?: Door }
+  /** Someone is running from the player in a large place: go after them, or do not. */
+  | { type: 'chase' }
+  | { type: 'let-go' }
   /** In a fight: ask them to stop. */
   | { type: 'talk' }
   /** Start a fight, or strike a blow in one. In a fight: at `target`, or else at whoever is in front. */
@@ -305,6 +313,9 @@ export type EncounterAction =
   | { type: 'ask-food' }
   /** End the conversation, or leave the body. */
   | { type: 'walk-away' };
+
+/** A way out of a room in a large place: into another room, by its number as for `go`, or out of the building. */
+export type Door = number | 'outside';
 
 /** What a contestant is busy with. Its effects apply when it ends, so it can be interrupted. */
 export interface Activity {
@@ -569,7 +580,16 @@ export type Situation =
   | 'good-news'
   | 'bad-news'
   /** The player gave up looking for `about`. */
-  | 'given-up';
+  | 'given-up'
+  /** `about` is running from them, and is slower or faster than they are, by the look of it. */
+  | 'easy-to-catch'
+  | 'hard-to-catch'
+  /** They have been running after `about` for some time. */
+  | 'long-chase'
+  /** Someone else came between them and `about`. */
+  | 'someone-else-there'
+  /** The area closes soon. */
+  | 'area-closing';
 
 export type Clash = Extract<Situation, `wanted-${string}`>;
 
@@ -648,6 +668,11 @@ export type DecisionKind =
   | 'offered-peace'
   /** Agreed to that. */
   | 'made-peace'
+  /** Went after `with`, who ran from them in a large place, or did not. */
+  | 'gave-chase'
+  | 'let-go'
+  /** Gave up on it on the way. */
+  | 'stopped-chasing'
   /** Asked the player to look for someone. `with` is the player and whom they seek, as in the next four. */
   | 'asked-to-look'
   /** Said they would stay around for word from the player, or that they could not. */
@@ -668,6 +693,10 @@ export type HappeningKind =
   | 'killed'
   /** Fought `with` until neither could go on. */
   | 'broke-off'
+  /** How it ended when they chased `with`, unless they gave up. `got-out` is about the one who ran. */
+  | 'caught-up'
+  | 'lost-them'
+  | 'got-out'
   /** How they behaved towards companions `with` in a fight, looking back. */
   | 'stood-up-for'
   | 'left-alone'
@@ -762,6 +791,22 @@ export interface Mind {
 export interface Waiting {
   position: Position;
   until: Ticks;
+}
+
+/** Someone on the run inside a large place, from room to room. */
+export interface Flight {
+  runner: ContestantId;
+  /** Whom they ran from. */
+  from: ContestantId;
+  /**
+   * Who is after them, always one room behind while the runner is in a room. Null if nobody is. The
+   * player must not be told.
+   */
+  pursuer: ContestantId | null;
+  /** How many rooms they have run into. */
+  rooms: number;
+  /** Why the pursuer went after them. */
+  reasons: readonly Reason[];
 }
 
 /** Two contestants coming within `CONFIG.contact.distance`. One approach is recorded once. */
@@ -1032,7 +1077,7 @@ export interface CompanionView extends Appearance {
   /** The rest is null while they are out of sight. */
   condition: EncounterView['condition'];
   weapon: EncounterView['weapon'];
-  doing: Exclude<EncounterView['doing'], 'facing-you'> | null;
+  doing: Exclude<EncounterView['doing'], 'facing-you' | 'running-away'> | null;
   /** Null also if they are on the same tile. */
   direction: Compass | null;
   distance: number | null;
@@ -1137,6 +1182,8 @@ export type EncounterStage =
   | 'face-off'
   | 'talk'
   | 'fight'
+  /** They are running from the player, who can go after them. See `EncounterView.runsTo`. */
+  | 'chase'
   /** They are dead, and the player can take what they carried. */
   | 'spoils';
 
@@ -1177,7 +1224,9 @@ export interface EncounterView extends Appearance {
   condition: 'unhurt' | 'hurt' | 'badly-hurt' | 'barely-standing' | null;
   /** Null as for `condition`. */
   weapon: ItemType | 'none' | null;
-  doing: 'walking' | 'searching' | 'resting' | 'eating' | 'sleeping' | 'facing-you' | 'dead';
+  doing: 'walking' | 'searching' | 'resting' | 'eating' | 'sleeping' | 'facing-you' | 'running-away' | 'dead';
+  /** The room they are running into. Only there in the `chase` stage. */
+  runsTo?: number;
   /** Who is with them, as far as the player can see. */
   companions: readonly Appearance[];
   /** Null if they are on the same tile, or in the same room. */
@@ -1315,6 +1364,8 @@ export interface GameState {
   fights: readonly FightRecord[];
   /** Not for the UI: it tells who noticed the player. */
   meetings: readonly Meeting[];
+  /** Those on the run inside a large place. Only there if there are any. Not for the UI: it tells who is after the player. */
+  flights?: readonly Flight[];
   /** Null while the player is free to go about their business. For the UI there is `encounterView`. */
   encounter: Encounter | null;
   /** Others the player has noticed and still has to deal with, in order. */
@@ -1427,6 +1478,8 @@ export type ContestantEvent = { contestantId: ContestantId } & (
   | { type: 'interrupted'; action: Action['type']; healed: number }
   /** Someone fired a gun, out of sight. Null for the same tile. */
   | { type: 'heard-shots'; direction: Compass | null; isNear: boolean }
+  /** Someone is running after the player, who has just come from `room`. Hearing nothing does not mean that nobody is. */
+  | { type: 'heard-footsteps'; room: number }
   | EncounterEvent
   | ConversationEvent
   /**
@@ -1467,7 +1520,10 @@ export type EncounterEvent = { otherId: ContestantId } & (
   | { type: 'gave-food'; food: Item }
   | { type: 'got-food'; food: Item }
   | { type: 'no-food-given'; why: 'has-none' | 'will-not-share' }
-  /** With surprise on their side, whoever attacked has struck already. A `struck` follows. */
+  /**
+   * With surprise on their side, whoever attacked has struck already, and a `struck` follows. Only when
+   * the player has caught up with someone (`you-caught-up`) is that first move still up to them.
+   */
   | {
       type: 'fight-started';
       /** The side of the attacker. With companions, that need not be the player or `otherId` themselves. */
@@ -1503,6 +1559,8 @@ export type EncounterEvent = { otherId: ContestantId } & (
   /** In a fight with companions: what someone did, if it was not between the player and an opponent. */
   | ({ type: 'deed'; by: ContestantId } & Deeds)
   | { type: 'took'; item: Item }
+  /** They are running from the player into `room`. The choices are `chase` and `let-go`. Again after every room. */
+  | { type: 'ran-off'; room: number }
   /** The player can go on. Unless it was the player who left, the other person is still close. */
   | { type: 'encounter-over'; how: EncounterEnd }
 );
@@ -1544,7 +1602,9 @@ export type EncounterStart =
   | 'they-approached'
   | 'you-approached'
   /** They noticed the player, who was trying to stay unseen. */
-  | 'they-noticed-you';
+  | 'they-noticed-you'
+  /** The player ran after them and has got hold of them. A `fight-started` follows, and the player has the first move. */
+  | 'you-caught-up';
 
 export type EncounterEnd =
   /** The player hid, and was not found. */
@@ -1561,6 +1621,12 @@ export type EncounterEnd =
   /** The player got out of a fight, or they did. */
   | 'fled'
   | 'they-fled'
+  /** The player did not go after them, or stopped doing so. */
+  | 'let-go'
+  /** The player went after them, but there is no telling where they went. */
+  | 'lost-them'
+  /** The player went after them, but they are out of the building. */
+  | 'they-got-out'
   | 'truce'
   /** Neither could go on fighting. */
   | 'broke-off'

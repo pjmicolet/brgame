@@ -101,6 +101,34 @@ export const CONFIG = {
   hospital: {
     /** Placeholder: chance that there is a back door. */
     backDoorPercent: 50,
+    /** Placeholder: companions this much slower than whoever leads them, as extra time, still keep up. */
+    keepPacePercent: 25,
+    /** Placeholder: running away from room to room. */
+    chase: {
+      /** Chance to be caught in each room, and what it changes if one is slowed down more than the other. */
+      caught: { percent: 24, slowedPercent: 50, least: 5, most: 85 },
+      /** Chance to be lost in the first room. In the second it is twice that, and so on. */
+      lostPercent: 7,
+      /** Nobody runs after someone for longer than this. */
+      mostRooms: 8,
+      /** Chance to hear someone who is after them in each room, for ordinary perception. */
+      hearPercent: 55,
+      /** Someone who lets go of it stays where they are for so long, rather than walk into the other after all. */
+      pauseMinutes: 5,
+      /** Nobody goes after anyone, or takes a way round, when their area closes within this time. */
+      closingHours: 2,
+      /** Whether to go after someone. Comes on top of `violence.attack`, and as there, zero or more means yes. */
+      weigh: {
+        reluctance: -8,
+        /** Of the health they have lost below `violence.stop.hurtBelow`. */
+        hurtPercent: -130,
+        /** Of what fear does as in `social.feelingPercent`. */
+        fearPercent: 100,
+        /** If only the other is as slowed down as can be, or only they are. */
+        slowed: 30,
+        perRoom: -5,
+      },
+    },
   },
   scan: {
     /** Placeholder: tiles. */

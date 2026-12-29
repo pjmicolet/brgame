@@ -112,6 +112,8 @@ const ENCOUNTER_ACTIONS: Readonly<Record<EncounterAction['type'], true>> = {
   'slip-away': true,
   approach: true,
   flee: true,
+  chase: true,
+  'let-go': true,
   talk: true,
   'ask-name': true,
   'ask-seen': true,
@@ -175,8 +177,11 @@ function baseCost(action: Action): Ticks {
       return hoursToTicks(watchMinutes / 60);
     case 'hide':
       return hoursToTicks(hideMinutes / 60);
+    case 'chase':
+      return hoursToTicks(moveMinutes / 60);
     case 'slip-away':
     case 'flee':
+      if (typeof action.room === 'number') return hoursToTicks(moveMinutes / 60);
       return (getAwaySteps * hoursToTicks(1)) / walkTilesPerHour;
     default:
       // Words take no time worth counting.
@@ -211,7 +216,7 @@ export function completeAction(
     }
     case 'go': {
       const { room } = action;
-      update({ location: contestant.location && { ...contestant.location, room }, fatigue });
+      update({ location: intoRoom(draft, contestant, room), fatigue });
       return [{ type: 'changed-room', contestantId, room }];
     }
     case 'leave':
@@ -256,6 +261,11 @@ export function completeAction(
     }
     case 'slip-away':
     case 'flee': {
+      const { room } = action;
+      if (typeof room === 'number') {
+        update({ location: intoRoom(draft, contestant, room), fatigue });
+        return [{ type: 'changed-room', contestantId, room }];
+      }
       const from = contestant.position;
       const to = awayTo ?? from;
       update({ position: to, location: null, fatigue });
@@ -265,6 +275,15 @@ export function completeAction(
       update({ fatigue });
       return [];
   }
+}
+
+/** Where someone is after going through a door. */
+export function intoRoom(state: GameState, { location }: Contestant, room: number): Contestant['location'] {
+  if (!location) return null;
+  const { place, room: from } = location;
+  if (room === from) return location;
+  const isLarge = describePlace(state, place).rooms[from]?.floorPlan !== null;
+  return { place, room, ...(isLarge && { cameFrom: { room: from, at: state.time } }) };
 }
 
 /** What a rest that ends at `endsAt` does. */

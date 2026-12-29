@@ -1,17 +1,20 @@
-import { encounterView, type Contestant, type GameState, type ItemType } from '../sim/index.ts';
+import { companionsView, encounterChoices, encounterView, type Contestant, type GameState, type ItemType } from '../sim/index.ts';
 import type { Clicks } from './clicks.ts';
 import { drawCrowd, drawCrowdChoices } from './crowdScreen.ts';
 import { CHOICES_WIDTH, entriesOf, isCrowd, isDeciding, isUnanswered, LOOKS_WIDTH, ROWS, UNANSWERED_HINTS, type EncounterMenu, type EncounterPage, type Entry } from './encounterMenu.ts';
+import { layoutWays, rowsOf } from './doorLayout.ts';
 import { foesIn, nameAll, noteOn } from './fightText.ts';
-import { listLooks, nameInHand, TONE_COLOURS } from './encounterText.ts';
+import { describeLook, listLooks, nameInHand, TONE_COLOURS } from './encounterText.ts';
 import { drawText } from './font.ts';
 import { drawFrame, drawGlass } from './frame.ts';
 import { textWidth } from './glyphs.ts';
 import { drawGroup, drawLines } from './groupTable.ts';
 import { drawClickable, drawHints, WHOLE_SCREEN } from './hints.ts';
 import { HINT_Y, TEXT_PANEL, WINDOW } from './screen.ts';
+import type { PlacedWay } from './placeMode.ts';
+import { drawDoorChoice } from './placeScreen.ts';
 import { drawStrip } from './strip.ts';
-import { LEFT, LINE, PANEL, UI } from './style.ts';
+import { LEFT, LINE, PANEL, TEXT_LINES, textLines, UI } from './style.ts';
 import { drawTalk } from './talkScreen.ts';
 
 type Context = CanvasRenderingContext2D;
@@ -24,6 +27,7 @@ export function drawEncounter(
   player: Contestant,
   menu: EncounterMenu,
   blink: boolean,
+  ways: readonly PlacedWay[] = [],
 ): void {
   const page = menu.pages[menu.page] as EncounterPage;
   if (page.screen === 'talk') return drawTalk(context, clicks, state, player, menu);
@@ -35,16 +39,23 @@ export function drawEncounter(
   const round = isGroup && page.view?.fight && !page.isAttack ? { about: `Round ${page.view.fight.round}` } : {};
   const isChoosing = isDeciding(menu, state);
   const isWaiting = isUnanswered(menu, state);
+  const isPicking = isChoosing && menu.isPickingDoor === true;
+  const isChase = page.view?.stage === 'chase';
   // Several opponents have it over the head of whoever offers.
-  const offer = isWaiting && !isGroup ? { end: 'Peace is offered' } : {};
-  const top = drawStrip(context, state, player, { ...alarm, ...round, ...offer });
+  const offer = isWaiting && !isGroup && !isChase ? { end: 'Peace is offered' } : {};
+  // Their looks would cover the door that they take.
+  const looks = isChase && page.figure === 'there' ? { end: describeLook(page.view) } : {};
+  const top = isPicking ? 0 : drawStrip(context, state, player, { ...alarm, ...round, ...offer, ...looks });
 
   if (!isChoosing) clicks.add(WHOLE_SCREEN, { type: 'press', key: 'Enter' });
-  if (isGroup) {
+  if (isPicking) {
+    const away = encounterChoices(state).find((one) => (one.type === 'flee' || one.type === 'slip-away') && one.room === (ways[menu.choice ?? 0]?.to));
+    if (away) drawDoorChoice(context, clicks, state, player, ways, menu.choice, away);
+  } else if (isGroup) {
     drawCrowd(context, clicks, state, menu, isChoosing);
     if (isChoosing) drawCrowdChoices(context, clicks, state, menu);
   } else {
-    if (page.view && page.figure !== 'gone') drawLooks(context, page, top);
+    if (page.view && page.figure !== 'gone' && !isChase) drawLooks(context, page, top);
     if (isChoosing) drawChoices(context, clicks, entriesOf(state, menu.isArming, menu.aim), menu, top);
   }
 
@@ -56,15 +67,20 @@ export function drawEncounter(
   const lines = page.lines.map(({ text, tone }) => ({ text, colour: TONE_COLOURS[tone] }));
   const hint = !isChoosing
     ? page.fighters && menu.page < menu.pages.length - 1 ? 'Enter: go on   Esc: skip   P: flag' : 'Enter: go on   P: flag'
+    : isPicking
+      ? isWaiting ? UNANSWERED_HINTS.door : 'Left, right: which door   Enter: run   Esc: back'
     : isWaiting
-      ? UNANSWERED_HINTS[isGroup ? 'group' : 'single']
+      ? UNANSWERED_HINTS[isChase ? 'chase' : isGroup ? 'group' : 'single']
     : isGroup
       ? 'Left, right: whom   Up, down: what   Enter: do it'
     : menu.isArming
       ? 'Up, down: choose   Enter: do it   Esc: back'
       : 'Up, down: choose   Enter: do it   P: flag';
-  drawLines(context, lines);
-  drawGroup(context, clicks, state, { contestant, ...hand, fighters: page.fighters }, blink);
+  if (!isPicking) drawLines(context, lines);
+  // The table makes way for a long list of doors, as it does for a conversation.
+  const rows = isPicking ? rowsOf(layoutWays(ways)) : 0;
+  const isCovered = rows > (isFight ? TEXT_LINES : textLines(companionsView(state).length));
+  if (!isCovered) drawGroup(context, clicks, state, { contestant, ...hand, fighters: page.fighters }, blink);
   drawHints(context, clicks, hint, LEFT, HINT_Y, isWaiting ? (blink ? UI.white : UI.amber) : UI.grey);
 }
 

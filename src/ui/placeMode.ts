@@ -1,10 +1,11 @@
-import { visibleScene, type Action, type Direction, type GameState, type PlaceId, type Scene } from '../sim/index.ts';
+import { visibleScene, type Action, type Direction, type Door, type GameState, type Scene } from '../sim/index.ts';
+import { cameFrom, nameDoors, waysFrom, type Way } from './doors.ts';
 import { createRoomPalette } from './palette.ts';
-import type { Target } from './placeLayout.ts';
-import { roomName, thingName } from './placeText.ts';
-import { drawPlace, marksOf, paintPlace, targetAt, type Mark, type PlaceView } from './placeView.ts';
-import { STRIP_HEIGHT, WINDOW, type Box, type Point } from './screen.ts';
-import { isWayOut, visitTo, type Visits } from './visits.ts';
+import { depthOf, doorsAcross, type Target } from './placeLayout.ts';
+import { thingName } from './placeText.ts';
+import { boundsOf, drawPlace, floorAt, marksOf, paintPlace, sizeAt, targetAt, type Mark, type PlaceView } from './placeView.ts';
+import { SCREEN, STRIP_HEIGHT, WINDOW, type Box, type Point } from './screen.ts';
+import { isWayOut, type Visits } from './visits.ts';
 
 /** Pointing at things inside a place. It says what the player means to do; the scene does it. */
 
@@ -31,6 +32,15 @@ export interface Choice {
   mark: Mark;
 }
 
+/** A way out of the room and where it is in the picture. */
+export interface PlacedWay extends Way {
+  mark: Mark;
+  /** What shows of it, in pixels of the window. */
+  box: Box;
+}
+
+const PERSON_HEIGHT = 0.86;
+
 const EXIT_MARK: Mark = {
   point: { x: EXIT_SIGN.left + EXIT_SIGN.width / 2, y: 6 },
   top: EXIT_SIGN.height + 14,
@@ -47,6 +57,7 @@ export class PlaceMode {
   private isByMouse = false;
   private view: PlaceView | null = null;
   private marks: readonly Mark[] = [];
+  private from: number | null = null;
   private seen = '';
   private pointed: number | null = null;
   private heldFor = 0;
@@ -54,9 +65,13 @@ export class PlaceMode {
   private colours = createRoomPalette(0);
   private night = 0;
 
-  /** Catch up with the game. Coming into a room puts the pointer back in the middle. */
-  update(state: GameState): void {
+  /**
+   * Catch up with the game. Coming into a room puts the pointer back in the middle. On the run it points at nothing
+   * there until it is moved, as a key pressed once too often would go straight through the door behind it.
+   */
+  update(state: GameState, isRunning = false): void {
     const before = this.scene;
+    this.from = cameFrom(state);
     this.scene = visibleScene(state, state.playerId);
     const { scene } = this;
     const seen = scene ? JSON.stringify(scene) : '';
@@ -65,10 +80,12 @@ export class PlaceMode {
     this.drawn = '';
     this.view = scene && paintPlace(scene);
     this.marks = this.view ? marksOf(this.view) : [];
-    if (before?.place !== scene?.place || before?.room !== scene?.room) {
+    const isElsewhere = before?.place !== scene?.place || before?.room !== scene?.room;
+    if (isElsewhere) {
       this.pointer = this.isByMouse && this.mouse ? this.mouse : START;
     }
     this.point(this.pointer);
+    if (isElsewhere && isRunning) this.pointed = null;
   }
 
   /** Go where the mouse is. Nothing happens if the mouse did not move, so keys can take over. */
@@ -111,14 +128,16 @@ export class PlaceMode {
     return this.point({ x, y });
   }
 
-  /** Jump to the next thing from left to right, or back with -1. The exit comes last. */
-  jump(by: 1 | -1): boolean {
+  /** Jump to the next thing from left to right, or back with -1. The exit comes last. On the run only doors count. */
+  jump(by: 1 | -1, isRunning = false): boolean {
     this.isByMouse = false;
     const order = this.marks
       .map((mark, index) => ({ index, ...mark.point }))
       .sort((a, b) => a.x - b.x || a.y - b.y)
-      .map(({ index }) => index);
+      .map(({ index }) => index)
+      .filter((index) => !isRunning || this.isWay(index));
     if (this.scene?.canLeave) order.push(EXIT);
+    if (order.length === 0) return false;
     const from = this.pointed === null ? -1 : order.indexOf(this.pointed);
     const next = from < 0 && by < 0 ? order.length - 1 : (from + by + order.length) % order.length;
     const index = order[next] as number;
@@ -134,17 +153,66 @@ export class PlaceMode {
     const mark = this.marks[pointed] as Mark;
     if (target.type === 'door') {
       const { room } = target;
-      return { label: doorName(visits, scene.place, room), action: { type: 'go', room }, mark };
+      const name = nameDoors(scene, this.from, visits).find(({ to }) => to === room)?.name ?? 'Doorway';
+      return { label: name, action: { type: 'go', room }, mark };
     }
     const { kind, id } = target.thing;
     if (isWayOut(kind)) return { label: `${thingName(kind)}: go out`, action: { type: 'leave' }, mark };
     return { label: thingName(kind), action: { type: 'inspect', thing: id }, mark };
   }
 
+  private isWay(index: number): boolean {
+    const target = this.view?.targets[index];
+    return target?.type === 'door' || (target?.type === 'thing' && isWayOut(target.thing.kind));
+  }
+
+  /** Which target a way out is, or null for one that is only a sign. */
+  private targetOf(to: Door): number | null {
+    const index = this.view?.targets.findIndex((target) => (target.type === 'door' ? target.room === to : to === 'outside' && isWayOut(target.thing.kind)));
+    return index === undefined || index < 0 ? null : index;
+  }
+
+  /** Every way out of the room, in the order of `waysFrom`. */
+  ways(state: GameState, visits: Visits): PlacedWay[] {
+    const { view } = this;
+    if (!view) return [];
+    return waysFrom(state, visits).map((way) => {
+      const index = this.targetOf(way.to);
+      const [mark, box] = index === null ? [] : [this.marks[index], boundsOf(view, index)];
+      return { ...way, mark: mark ?? EXIT_MARK, box: box ?? EXIT_SIGN };
+    });
+  }
+
+  /** Draw someone in a doorway, behind whatever stands in front of it. `put` gets the middle, the feet and the height, on the screen. */
+  drawInDoorway(target: Uint32Array, to: Door, put: (middle: number, feet: number, tall: number) => void): void {
+    const { view, scene } = this;
+    const index = this.targetOf(to);
+    const slot = scene && doorsAcross(scene).find(({ room }) => room === to)?.slot;
+    const box = view && index !== null && boundsOf(view, index);
+    if (!view || !slot || !box) return;
+    const z = depthOf(slot);
+    const without = target.slice();
+    put(WINDOW.left + box.left + Math.round(box.width / 2), Math.round(WINDOW.top + floorAt(z)) + 2, sizeAt(PERSON_HEIGHT, z));
+    view.owners.forEach((owner, i) => {
+      if (view.targets[owner]?.type !== 'thing') return;
+      const at = (WINDOW.top + Math.floor(i / WINDOW.width)) * SCREEN.width + WINDOW.left + (i % WINDOW.width);
+      target[at] = without[at] as number;
+    });
+  }
+
+  /** Draw the place with one of its doors outlined, or none. */
+  drawWay(target: Uint32Array, night: number, to: Door | null): void {
+    this.forgetDrawing();
+    this.drawLit(target, night, to === null ? null : this.targetOf(to));
+  }
+
   /** Draw the place if anything changed since the last time. Returns whether it did. */
   draw(target: Uint32Array, night: number, showsPointed: boolean): boolean {
+    return this.drawLit(target, night, showsPointed && this.pointed !== EXIT ? this.pointed : null);
+  }
+
+  private drawLit(target: Uint32Array, night: number, lit: number | null): boolean {
     if (!this.view) return false;
-    const lit = showsPointed && this.pointed !== EXIT ? this.pointed : null;
     const key = `${night}/${lit}`;
     if (key === this.drawn) return false;
     this.drawn = key;
@@ -158,10 +226,4 @@ export class PlaceMode {
   forgetDrawing(): void {
     this.drawn = '';
   }
-}
-
-/** A doorway is only a dark opening until the player has been through it. */
-function doorName(visits: Visits, place: PlaceId, room: number): string {
-  const kind = visitTo(visits, place).rooms[room]?.kind;
-  return kind && kind !== 'outdoors' ? `Door: ${roomName(kind).toLowerCase()}` : 'Doorway';
 }

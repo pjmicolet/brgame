@@ -27,12 +27,16 @@ export type Fixture = {
   high: number;
   /** How far it sticks out of a wall. */
   depth: number;
+  /** Where on the walls of a room it is. Not there for anything else. */
+  slot?: WallSlot;
 } & (
   | { faces: 'viewer'; left: number; right: number; z: number }
   | { faces: 'left-wall' | 'right-wall'; near: number; away: number }
 );
 
-type WallSlot = 'left-near' | 'left-far' | 'far-left' | 'far-middle' | 'far-right' | 'right-far' | 'right-near';
+/** Parts of the walls, from left to right in the picture. */
+export const WALL_SLOTS = ['left-near', 'left-far', 'far-left', 'far-middle', 'far-right', 'right-far', 'right-near'] as const;
+export type WallSlot = (typeof WALL_SLOTS)[number];
 
 const SIDE_SLOTS = { near: { near: 1.12, away: 1.56 }, far: { near: 1.66, away: 2.08 } } as const;
 const FAR_SLOTS = { 'far-left': -0.68, 'far-middle': 0, 'far-right': 0.68 } as const;
@@ -75,6 +79,20 @@ interface Hanging {
   low: number;
   high: number;
   depth: number;
+}
+
+/** How far away something in this part of the walls is. */
+export function depthOf(slot: WallSlot): number {
+  if (slot === 'far-left' || slot === 'far-middle' || slot === 'far-right') return ROOM.far;
+  const { near, away } = SIDE_SLOTS[slot.endsWith('near') ? 'near' : 'far'];
+  return (near + away) / 2;
+}
+
+/** The doors of a room and where they are in the picture, from left to right. */
+export function doorsAcross(scene: Scene): { room: number; slot: WallSlot }[] {
+  return layOut(scene)
+    .flatMap(({ target, slot }) => (target.type === 'door' && slot ? [{ room: target.room, slot }] : []))
+    .sort((a, b) => WALL_SLOTS.indexOf(a.slot) - WALL_SLOTS.indexOf(b.slot));
 }
 
 function layOutRoom({ things, doors }: Scene): Fixture[] {
@@ -146,7 +164,7 @@ function tallestAtBack(things: readonly VisibleThing[]): VisibleThing[] {
 }
 
 function onWall(slot: WallSlot, { target, width, low, high, depth }: Hanging): Fixture {
-  const common = { target, low, high, depth };
+  const common = { target, low, high, depth, slot };
   if (slot === 'far-left' || slot === 'far-middle' || slot === 'far-right') {
     const x = FAR_SLOTS[slot];
     // There is less room beside the middle than in it.

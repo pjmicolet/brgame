@@ -5,13 +5,13 @@ import { bestFit, factsOf, fill, insistenceWith, knowledgeOf, word } from './fac
 import { hoursToTicks } from './clock.ts';
 import { isAlive, isStarving } from './condition.ts';
 import { CONFIG } from './config.ts';
-import { appearanceOf } from './encounter-view.ts';
+import { appearanceOf, roomAhead } from './encounter-view.ts';
 import { handOver, moveItem } from './blows.ts';
 import { isForPlayer, shareSpoils } from './aftermath.ts';
 import { foodOf, fromFeelings, fromPressure, isAsleep, npcOf, readiness, type Npc } from './factors.ts';
 import { carryOn, concludeFight, fightItOut, startFight, takeFightTurn } from './fight.ts';
 import { actOnGoal, pointTo } from './goals.ts';
-import { getAway, startActivity } from './getaway.ts';
+import { answerFlight, flightOf, getAway, giveChase, startActivity, stopChase, takeMatesAlong } from './getaway.ts';
 import { areCompanions, companionsInSight, partyOf, record } from './groups.ts';
 import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
 import { isVisibleTo } from './knowledge.ts';
@@ -102,7 +102,7 @@ function considerAttack(draft: DraftState, id: ContestantId, isSurprise: boolean
   return verdict.isYes ? attackPlayer(draft, id, isSurprise, verdict.reasons) : null;
 }
 
-function attackPlayer(draft: DraftState, id: ContestantId, isSurprise: boolean, reasons: readonly Reason[]): GameEvent[] {
+export function attackPlayer(draft: DraftState, id: ContestantId, isSurprise: boolean, reasons: readonly Reason[]): GameEvent[] {
   record(draft, id, 'attacked', [draft.playerId], reasons);
   return standUp(draft, id, [id, draft.playerId], isSurprise);
 }
@@ -193,7 +193,7 @@ function face(draft: DraftState): void {
   change(draft, { stage: 'face-off' });
 }
 
-function end(draft: DraftState, how: EncounterEnd): GameEvent[] {
+export function end(draft: DraftState, how: EncounterEnd): GameEvent[] {
   const { other } = draft.encounter as Encounter;
   draft.encounter = null;
   if (!draft.acquaintances.some(({ id }) => id === other)) {
@@ -227,15 +227,27 @@ export function respond(draft: DraftState, action: EncounterAction): GameEvent[]
       return end(draft, 'hidden');
     case 'slip-away':
       if (isFoundOut(draft, 'slippingAway')) return discovered(draft);
-      getAway(draft, playerId, otherId, 'slip-away');
+      getAway(draft, playerId, otherId, 'slip-away', action.room);
+      takeMatesAlong(draft, playerId);
       return end(draft, 'slipped-away');
     case 'approach':
       return comeFaceToFace(draft, 'you-approached');
     case 'attack':
       return attack(draft);
     case 'flee':
-      getAway(draft, playerId, otherId, 'flee');
+      getAway(draft, playerId, otherId, 'flee', action.room);
+      takeMatesAlong(draft, playerId);
+      answerFlight(draft, playerId, otherId, false);
       return end(draft, 'left');
+    case 'chase':
+      giveChase(draft, playerId, otherId);
+      return [];
+    case 'let-go': {
+      const isChasing = flightOf(draft, otherId)?.pursuer === playerId;
+      record(draft, playerId, isChasing ? 'stopped-chasing' : 'let-go', [otherId]);
+      if (isChasing) stopChase(draft, otherId);
+      return end(draft, 'let-go');
+    }
     case 'talk':
       return startTalking(draft);
     case 'ask-name':
@@ -348,7 +360,8 @@ function finishFight(draft: DraftState, fight: Fight, ending: Ending, facing: Co
   if (!isLast || dead.length === 0) {
     const how = { flight: 'they-fled', death: 'they-fled', truce: 'truce', 'broke-off': 'broke-off' } as const;
     for (const id of dead) events.push(...inherit(draft, id));
-    events.push(...end(draft, hasFled ? 'fled' : how[ending.end]));
+    if (isLast && ending.end === 'flight') events.push(...letRun(draft, other, 'they-fled'));
+    else events.push(...end(draft, hasFled ? 'fled' : how[ending.end]));
     return;
   }
   if (isMine) events.push(tell(draft, other, { type: 'you-killed', weapon: draft.contestants[other]?.death?.weapon ?? null }));
@@ -402,8 +415,34 @@ function startTalking(draft: DraftState): GameEvent[] {
   }
   record(draft, otherId, 'refused-talk', [draft.playerId], verdict.reasons);
   const text = partingWords(draft, otherId, verdict.reasons);
-  getAway(draft, otherId, draft.playerId, 'flee');
-  return [tell(draft, otherId, { type: 'would-not-talk', ...(text !== null && { text }) }), ...end(draft, 'they-left')];
+  return [tell(draft, otherId, { type: 'would-not-talk', ...(text !== null && { text }) }), ...walkOff(draft, otherId)];
+}
+
+/** Someone leaves the player standing, and takes whoever is with them. */
+function walkOff(draft: DraftState, id: ContestantId): GameEvent[] {
+  getAway(draft, id, draft.playerId, 'flee');
+  takeMatesAlong(draft, id);
+  return letRun(draft, id, 'they-left');
+}
+
+/** Someone has gone, and that is the end of it. But inside a large place, the player can still go after them. */
+function letRun(draft: DraftState, id: ContestantId, how: EncounterEnd): GameEvent[] {
+  return flightOf(draft, id)?.pursuer === null ? seeThemRun(draft, id) : end(draft, how);
+}
+
+/** The player sees by which door someone gets away, and can go after them. */
+export function seeThemRun(draft: DraftState, id: ContestantId): GameEvent[] {
+  draft.encounter = { ...IN_FIGHT, other: id, stage: 'chase', fight: null };
+  return [tell(draft, id, { type: 'ran-off', room: roomAhead(draft.contestants[id] as Contestant) as number })];
+}
+
+/** The player has caught up with someone. The first move is theirs, and a blow comes as a surprise. */
+export function runDown(draft: DraftState, id: ContestantId): GameEvent[] {
+  const events = begin(draft, id, 'you-caught-up');
+  record(draft, draft.playerId, 'attacked', [id]);
+  const fight = startFight(draft, draft.playerId, id, true);
+  change(draft, { ...IN_FIGHT, stage: 'fight', fight });
+  return [...events, ...opening(draft, id, fight)];
 }
 
 /** What someone says who will not talk. Null if they leave without a word. */
@@ -690,8 +729,7 @@ function finishTalk(draft: DraftState, outcome: TalkOutcome, reasons: readonly R
       return [over, ...attackPlayer(draft, other, false, reasons)];
     case 'leaves':
       record(draft, other, 'walked-off', [playerId], reasons);
-      getAway(draft, other, playerId, 'flee');
-      return [over, ...end(draft, 'they-left')];
+      return [over, ...walkOff(draft, other)];
     case 'parts':
       leave(draft, other, 'parted', [because('they-ended-it', playerId)]);
       undergo(draft, other, 'turned-away', playerId);

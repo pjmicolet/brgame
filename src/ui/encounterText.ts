@@ -86,6 +86,7 @@ const DOING: Readonly<Record<EncounterView['doing'], string>> = {
   eating: 'is eating',
   sleeping: 'is asleep',
   'facing-you': 'is looking at you',
+  'running-away': 'is running away',
   dead: 'is dead',
 };
 
@@ -139,6 +140,8 @@ export interface Telling {
   after: GameState;
   /** The player was asleep when it happened. */
   wasAsleep: boolean;
+  /** They were on the run, and got no further than this room. `isSame` if it is someone they ran from. */
+  caught?: { where: string; isSame: boolean };
 }
 
 /** The view that has this person in it. The later one, as it knows more. */
@@ -163,7 +166,8 @@ export function viewOfKiller(state: GameState): EncounterView | null {
 const plain = (...sentences: string[]): Said[] => [{ text: sentences.filter(Boolean).join(' '), tone: 'plain' }];
 const alert = (...sentences: string[]): Said[] => [{ text: sentences.filter(Boolean).join(' '), tone: 'alert' }];
 
-export function describeEncounterEvent(event: EncounterEvent, telling: Telling): Said[] {
+/** `runsTo` says where someone on the run is going, such as "through the left door". */
+export function describeEncounterEvent(event: EncounterEvent, telling: Telling, runsTo = ''): Said[] {
   const { action, before, after } = telling;
   const view = viewWith(event.otherId, telling);
   const { who, he, him, his } = personOf(view);
@@ -192,8 +196,15 @@ export function describeEncounterEvent(event: EncounterEvent, telling: Telling):
     case 'no-food-given':
       return plain(event.why === 'has-none' ? `${He} has no food either.` : `${He} has food, but will not share it.`);
     case 'fight-started': {
+      // The blow is still to come.
+      if (event.by === 'you' && action.type === 'chase') return alert(`You catch up with ${him}. The first move is yours.`);
       if (event.by === 'you') return plain(event.isSurprise ? `You attack before ${he} sees you.` : `You attack ${him}.`);
       if (!event.isSurprise) return alert(`${view ? capital(introduce(view)) : Who} attacks you!`);
+      if (telling.caught) {
+        const { where, isSame } = telling.caught;
+        const attacks = 'attacks you before you see it coming!';
+        return alert(`You only get as far as ${where}.`, isSame ? `${Who} catches up with you, and ${attacks}` : `${view ? capital(introduce(view)) : Who} ${attacks}`);
+      }
       const how = telling.wasAsleep ? 'in your sleep!' : 'before you see it coming!';
       return alert(`${view ? capital(introduce(view)) : Who} attacks you ${how}`);
     }
@@ -223,12 +234,20 @@ export function describeEncounterEvent(event: EncounterEvent, telling: Telling):
       return [];
     case 'took':
       return plain(`You take ${itemName(event.item.type)}.`);
+    case 'ran-off':
+      return [
+        ...alert(`${action.type === 'chase' ? He : Who} runs${action.type === 'chase' ? ' on' : ''} ${runsTo || 'from you'}.`),
+        ...plain(view && view.companions.length > 0 ? `${He} is not alone.` : '', action.type === 'chase' ? '' : warnOfChase(him)).filter(({ text }) => text !== ''),
+      ];
     case 'encounter-over': {
       const wasOffered = action.type === 'accept-truce' && encounterView(before)?.fight?.offer === 'food';
       return plain(describeEnd(event.how, Who, he, after), wasOffered ? `${He} hands you the food.` : '');
     }
   }
 }
+
+/** The player should know what they are getting into: catching someone starts a fight. */
+const warnOfChase = (him: string): string => `If you catch ${him}, you attack.`;
 
 function describeStart(
   { how, asksForFood }: Pick<Extract<EncounterEvent, { type: 'encounter' }>, 'how' | 'asksForFood'>,
@@ -253,6 +272,7 @@ function describeStart(
       return plain(`You walk up to ${him}. ${He} stops and looks at you.`);
     case 'they-noticed-you':
       return alert(`${Who} has noticed you!`);
+    case 'you-caught-up':
     case 'they-attacked':
       // The start of the fight says it.
       return [];
@@ -286,8 +306,11 @@ export function describeOutcome(outcome: TalkOutcome, otherId: number, telling: 
 }
 
 /** The encounter that a run starts in, for which there are no events. */
-export function describeScene(state: GameState, wasAsleep: boolean): Said[] {
+export function describeScene(state: GameState, wasAsleep: boolean, runsTo = ''): Said[] {
   const view = encounterView(state);
+  if (view?.stage === 'chase') {
+    return [...alert(`${capital(introduce(view))} runs from you, ${runsTo}.`), ...plain(view.companions.length > 0 ? `${capital(personOf(view).he)} is not alone.` : '', warnOfChase(personOf(view).him))];
+  }
   if (view?.stage === 'spotted') return describeStart({ how: 'you-noticed', asksForFood: false }, view);
   if (view?.stage === 'face-off') return describeStart({ how: 'both-noticed', asksForFood: false }, view);
   if (view?.stage === 'talk') {
@@ -337,6 +360,7 @@ function describeTheirBlow({ weapon, result, damage, isEmpty }: Blow, Who: strin
 }
 
 function describeEnd(how: EncounterEnd, Who: string, he: string, after: GameState): string {
+  const him = he === 'she' ? 'her' : he === 'he' ? 'him' : 'them';
   switch (how) {
     case 'hidden':
       return 'You keep out of sight. Nobody finds you.';
@@ -345,7 +369,7 @@ function describeEnd(how: EncounterEnd, Who: string, he: string, after: GameStat
     case 'left':
       return 'You turn and go.';
     case 'lost-sight':
-      return `${Who} has moved on. You have lost sight of ${he === 'she' ? 'her' : he === 'he' ? 'him' : 'them'}.`;
+      return `${Who} has moved on. You have lost sight of ${him}.`;
     case 'they-left':
       return `${Who} turns and goes.`;
     case 'parted':
@@ -354,6 +378,12 @@ function describeEnd(how: EncounterEnd, Who: string, he: string, after: GameStat
       return `You get away. You have ${after.contestants[after.playerId]?.health ?? 0} health left.`;
     case 'they-fled':
       return `${Who} breaks off and runs. The fight is over.`;
+    case 'let-go':
+      return `You let ${him} go.`;
+    case 'lost-them':
+      return `There is nobody here. You have lost ${him}.`;
+    case 'they-got-out':
+      return `${capital(he)} is out of the building. You are too late.`;
     case 'truce':
       return 'You both stop. The fight is over.';
     case 'broke-off':
@@ -433,5 +463,6 @@ export const SHORT_DOING: Readonly<Record<EncounterView['doing'], string>> = {
   eating: 'Eating',
   sleeping: 'Asleep',
   'facing-you': 'Facing you',
+  'running-away': 'Running',
   dead: 'Dead',
 };

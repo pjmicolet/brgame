@@ -255,7 +255,14 @@ function describeBlow(blow: FightBlow, nameOf: (id: number) => Named, { before, 
   );
 }
 
-function describeStart({ between, isSurprise }: Pick<FightStart, 'isSurprise'> & { between: readonly [number, number] }, fighters: Fighters, nameOf: (id: number) => Named, wasAsleep: boolean): Told[] {
+type Circumstances = Pick<Telling, 'wasAsleep' | 'caught'> & { isRunDown?: boolean };
+
+function describeStart(
+  { between, isSurprise }: Pick<FightStart, 'isSurprise'> & { between: readonly [number, number] },
+  fighters: Fighters,
+  nameOf: (id: number) => Named,
+  { wasAsleep, caught, isRunDown = false }: Circumstances,
+): Told[] {
   const [attacker, victim] = [nameOf(between[0]), nameOf(between[1])];
   const foes = foesIn(fighters);
   const mates = fighters.filter(({ side, isYou }) => side === 'yours' && !isYou);
@@ -270,9 +277,12 @@ function describeStart({ between, isSurprise }: Pick<FightStart, 'isSurprise'> &
     : !isTheirs ? ` before ${victim.he} sees it coming.` : wasAsleep && victim.isYou ? ' in your sleep!' : ` before ${victim.he} ${victim.isYou ? 'see' : 'sees'} it coming!`;
   const others = foes.filter(({ id }) => id !== front?.id).map(({ id }) => nameOf(id).who);
   const company = front && others.length > 0 ? `${capital(list(others))} ${others.length === 1 ? 'is' : 'are'} with ${nameOf(front.id).him}.` : '';
+  const joined = company ? tell('plain', company) : [];
+  if (isRunDown && attacker.isYou) return [...news('alert', `You catch up with ${victim.who}. The first move is yours.`), ...joined];
+  const cut = caught ? `You only get as far as ${caught.where}.` : '';
   return [
-    ...news('alert', woken, `${capital(who)} ${attacker.isYou ? 'attack' : 'attacks'} ${victim.who}${how}`),
-    ...(company ? tell('plain', company) : []),
+    ...news('alert', cut, woken, `${capital(who)} ${attacker.isYou ? 'attack' : 'attacks'} ${victim.who}${how}`),
+    ...joined,
   ];
 }
 
@@ -282,12 +292,12 @@ export function describeStandoff(view: EncounterView, wasAsleep: boolean): Told[
   const [victim, attacker] = people;
   const fighters = fightersIn(view);
   if (!fighters || !victim || !attacker) return [];
-  return describeStart({ between: [attacker.id, victim.id], isSurprise: false }, fighters, nameAll(fighters), wasAsleep);
+  return describeStart({ between: [attacker.id, victim.id], isSurprise: false }, fighters, nameAll(fighters), { wasAsleep });
 }
 
 /** What one event in a fight of several people comes to. Null for those that are told as anywhere else. */
 export function describeFightEvent(event: ContestantEvent, fighters: Fighters, telling: Telling): Told[] | null {
-  const { before, after, action, wasAsleep } = telling;
+  const { before, after, action, wasAsleep, caught } = telling;
   const nameOf = nameAll(fighters);
   const { playerId } = after;
   const blow = blowOf(event, playerId);
@@ -296,7 +306,7 @@ export function describeFightEvent(event: ContestantEvent, fighters: Fighters, t
   const actor = (by: number | 'you' | 'them', otherId: number) => nameOf(by === 'you' ? playerId : by === 'them' ? otherId : by);
   switch (event.type) {
     case 'fight-started':
-      return event.between ? describeStart({ ...event, between: event.between }, fighters, nameOf, wasAsleep) : null;
+      return event.between ? describeStart({ ...event, between: event.between }, fighters, nameOf, { wasAsleep, ...(caught && { caught }), isRunDown: action.type === 'chase' }) : null;
     case 'you-killed':
       return describeKill(nameOf(event.otherId), YOU, false);
     case 'changed-weapon':

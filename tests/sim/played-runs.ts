@@ -4,12 +4,13 @@ import { CONFIG, playReplay, recordAction, startReplay } from '../../src/sim/ind
 import { playerOf } from './helpers.ts';
 
 const SEEDS = Array.from({ length: 12 }, (_, i) => 20 + i);
-/** Replaying costs far more than playing, so only some are. */
-const REPLAYED = SEEDS.slice(0, 3);
+/** Replaying costs far more than playing, so only some are, most of them in a test file of their own. */
+const REPLAYED_APART = [20, 21];
+const REPLAYED = [22];
 
 /**
  * Whole runs with a stand-in for the player: they never get stuck in a fight, never die healthy of
- * one blow, and replay exactly. Each policy has its own test file, so that they run at the same time.
+ * one blow, and replay exactly. Each policy has its own test files, so that they run at the same time.
  */
 export function checkPlayedRuns(policy: Policy): void {
   let fights = 0;
@@ -27,12 +28,20 @@ export function checkPlayedRuns(policy: Policy): void {
       if (wasHealthy) expect(blows.length).toBeGreaterThan(1);
     }
     expect(steps.at(-1)?.after.outcome).not.toBeNull();
-    if (!REPLAYED.includes(seed)) continue;
-    let replay = startReplay({ commit: 'x', isDirty: false }, seed, {}, (steps[0] as PlayedStep).before);
-    for (const { action, after } of steps) replay = recordAction(replay, action, after);
-    const playback = playReplay(replay);
-    expect(playback.divergence).toBeNull();
-    expect(playback.state).toStrictEqual(steps.at(-1)?.after);
+    if (REPLAYED.includes(seed)) checkReplay(seed, steps);
   }
   expect(fights).toBeGreaterThan(5);
+}
+
+/** The other runs that have to replay exactly. */
+export function checkReplays(policy: Policy): void {
+  for (const seed of REPLAYED_APART) checkReplay(seed, [...playRun(seed, { policy })]);
+}
+
+function checkReplay(seed: number, steps: readonly PlayedStep[]): void {
+  let replay = startReplay({ commit: 'x', isDirty: false }, seed, {}, (steps[0] as PlayedStep).before);
+  for (const { action, after } of steps) replay = recordAction(replay, action, after);
+  const playback = playReplay(replay);
+  expect(playback.divergence).toBeNull();
+  expect(playback.state).toStrictEqual(steps.at(-1)?.after);
 }

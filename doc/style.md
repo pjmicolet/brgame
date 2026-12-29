@@ -42,6 +42,19 @@ A steel edge, lit from the top left, around openings for a picture or a navy pan
 - **Question before something deadly or useless** (`question.ts`): a box in the middle with two answers. Not doing it comes
   first and is selected. Enter does what is selected, Esc never goes through with it. For half a second after it opens,
   only Esc works, and a held key never counts. Pointing with the mouse selects nothing, a click answers.
+- **Doors of a room** (`doors.ts`): the same name in lists, in what is told and in the picture. Before the player has been
+  through one, it goes by where it is in the picture ("Far left door"), then by its room ("Ward"). The one they came in by
+  is "Back to the ward", with a turning arrow in amber on the door itself. The way outside is always "Way out".
+- **Running through a large place**: "Run", "Slip away" or "Leave" asks for a door. The room takes the place of the
+  opponent, the doors are listed in the panel from left to right, and the selected one is outlined with its name over it.
+  If the list is too long for the panel, it covers the table. Nothing is selected at first, but there is no wait. In the
+  next room "Running" is on amber in the bottom left corner of the picture until the player stops for something. The
+  panel always says which room it is, whether they hear footsteps (all in amber if so), and that stopping costs time.
+  Nothing is pointed at yet, and Tab only goes through the doors. The screen never shows whether someone is following
+  unheard: `state.flights` must not be read.
+- **Someone runs from the player**: the edge stays red, but the picture is the room, with them in the door that they take.
+  How they look is at the end of the strip. Nothing is selected at first, as catching them starts a fight. After that,
+  Enter goes on.
 - **Peace is offered**: nothing is selected and all choices are white, until the player picks one. The keys blink in amber
   and say to choose. Against a single opponent the strip says "Peace is offered". Enter and pointing with the mouse do nothing
   yet. For half a second after it opens no key or click counts, and a held key never does.

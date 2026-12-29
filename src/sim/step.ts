@@ -1,10 +1,12 @@
 import { actionCost, checkAction, collapse, completeAction, isEncounterAction } from './actions.ts';
+import { arrive, closeIn, isAfterSomeone, keepUp } from './chase.ts';
 import { clockAt, startOfDay } from './clock.ts';
 import { hasDeparted, isAlive, isExhausted, nextHungerLoss } from './condition.ts';
 import { updateContacts } from './contacts.ts';
 import { finishWatching, respond, say, talkToCompanion } from './encounters.ts';
 import { tellCompanionNews } from './companions.ts';
 import { dropGoal, followGoals } from './goals.ts';
+import { takeMatesAlong } from './getaway.ts';
 import { decide, viewOf } from './npc.ts';
 import { recordHiding } from './lives.ts';
 import { breakDawn, endIfDecided, killIfInZone, starve } from './run.ts';
@@ -122,6 +124,7 @@ function act(
     ...actor,
     activity: { action: { ...action }, startedAt: draft.time, endsAt },
   };
+  takeMatesAlong(draft, id);
   advanceClock(draft, events);
   return null;
 }
@@ -149,6 +152,10 @@ function checkTurn(
  */
 function advanceClock(draft: DraftState, events: GameEvent[]): void {
   while (draft.outcome === null && nextActor(draft) === null) {
+    if (draft.flights) {
+      events.push(...keepUp(draft));
+      if (nextActor(draft) !== null) return;
+    }
     const nextDawn = startOfDay(clockAt(draft.time).day + 1);
     const next = draft.contestants
       .filter(isAlive)
@@ -177,10 +184,15 @@ function finishActivities(draft: DraftState): GameEvent[] {
   for (const { id } of draft.contestants) {
     const contestant = draft.contestants[id];
     if (!contestant || !isAlive(contestant) || contestant.activity?.endsAt !== draft.time) continue;
+    if (isAfterSomeone(draft, id)) {
+      events.push(...closeIn(draft, id));
+      continue;
+    }
     const { activity } = contestant;
     const freed = { ...contestant, activity: null };
     draft.contestants[id] = freed;
     events.push(...completeAction(draft, freed, activity), ...killIfInZone(draft, id));
+    if (draft.flights) events.push(...arrive(draft, id));
     if (CHANGES_PLACE.has(activity.action.type)) events.push(...updateContacts(draft, id));
     if (activity.action.type === 'watch') events.push(...finishWatching(draft));
 

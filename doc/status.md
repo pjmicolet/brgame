@@ -5,12 +5,14 @@ Where work stopped, so a new session can pick it up. The Game Designer updates t
 **Last updated:** 29 December 2026. Branch `milestone-1`, local only, nothing pushed. The user agreed to a local
 commit for each finished task.
 
-**Under way:** H1 is done. So is the peace offer: nothing is selected until the player picks. H1b is with `sim-coder`. The fixes from the fifth game are committed, but not in `play/` yet.
-**Start here:** H1b in `doc/milestones/hospital.md`.
-Recordings from before H1 only play back up to `933b753`. Ask the user: should companions follow from room to room in the hospital?
-Today they mostly wait outside buildings.
+**Under way:** H1 is done. So is the peace offer: nothing is selected until the player picks. H1b, running and being chased in the hospital, is done too: `?scenario=hospital-attacked`, `hospital-chased`,
+`hospital-pursuit`, `hospital-companion`. V1, healing sleep, is with `sim-coder`, and `ui-coder` gives the doors clearer names. The fixes from the fifth game are committed, but not in `play/` yet.
+**Start here:** `doc/milestones/revenge.md`, then H2 in `doc/milestones/hospital.md`.
+To watch in the chase: at 40 health about 8 in 10 die before they get out of a fight, and by day 5 93% of attackers give chase (55% on day 1).
+Not seen in a browser yet: running with a companion, running from several people, slipping away by a door.
+Recordings from before H1 only play back up to `933b753`. Agreed: in the hospital, companions stay in the
+same room as their leader. Part of H1b. In ordinary buildings they still mostly wait outside.
 
-Agreed: in the hospital you walk out, and fleeing means running through its rooms (H1b). The chase rules are in the design.
 Agreed: revenge, right after H1b and before H2. Tasks in `doc/milestones/revenge.md`, rules in the design.
 
 ## Playable now

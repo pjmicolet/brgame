@@ -114,6 +114,13 @@ export const describeSearching = (kind: ThingKind): string => THINGS[kind][1];
 export const placeName = (kind: PlaceKind): string => PLACES[kind];
 export const roomName = (kind: Exclude<RoomKind, 'outdoors'>): string => ROOMS[kind];
 
+/** For the middle of a sentence, such as "the ward" or "the X-ray room". */
+export const theRoom = (kind: Exclude<RoomKind, 'outdoors'>): string => {
+  if (kind === 'records') return 'the records room';
+  const name = ROOMS[kind];
+  return `the ${name.charAt(1) === '-' ? name : name.toLowerCase()}`;
+};
+
 type Where = Pick<Scene, 'placeKind' | 'roomKind'>;
 
 /** Where the player is, in a word or two. */

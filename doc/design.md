@@ -256,6 +256,8 @@ Agreed with the user on 28 December 2026. It gives a playthrough something to st
   - Differences between runs: the plan can be mirrored, rooms along the same corridor swap places, furniture varies a
     little, and some runs have a back door in the back corridor.
   - You walk out the way you came in, or by the back door, never straight from a room deep inside. Agreed with the user.
+- Companions stay in the same room as whoever leads them, the player included. They come in, move on, run and leave together,
+  and don't split off to search other rooms.
 - **Running away inside it** means running through its rooms, not appearing outside. The tension the user wants: will they
   come after me before I reach the door? Agreed rules:
   - Whoever flees picks a door, towards the way out or deeper in. The other decides by character and condition whether to

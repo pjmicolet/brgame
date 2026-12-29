@@ -450,24 +450,22 @@ describe('companions at the hospital', () => {
   const chosen = (state: GameState) =>
     decide(viewOf(state, 1), state.contestants[1]?.mind ?? mindOf('bold'), createRng(1, 0)).action;
 
-  it('go in after the player and look around as in any building, but not without them', () => {
+  it('go in after the player, and look around only in the same room', () => {
     expect(chosen(together(numberOf('ward'), {}))).toEqual({ type: 'enter' });
     expect(chosen(together(null, {}))).toEqual(REST);
     const place = placeOfSite(hospitalOf(soloGame(5)));
-    expect(chosen(together(numberOf('ward'), { location: { place, room: 0 } })).type).toBe('inspect');
+    expect(chosen(together(numberOf('ward'), { location: { place, room: numberOf('ward') } })).type).toBe('inspect');
+    expect(chosen(together(numberOf('ward'), { location: { place, room: 0 } }))).toEqual(go(numberOf('front-corridor')));
   });
 
-  it('go through every room, and then stay until the player moves on', () => {
+  it('go through the room that the player is in, and then stay there', () => {
     let state = { ...together(0, {}), time: 0 };
-    const rooms = new Set<number>();
     for (let quarter = 0; quarter < 44; quarter++) {
       state = accept(step(state, inspectAgain(state)));
-      const { location } = state.contestants[1] as Contestant;
-      if (location) rooms.add(location.room);
+      expect(state.contestants[1]?.location?.room).toBe(0);
     }
-    expect(rooms.size).toBe(HOSPITAL_ROOMS.length);
-    expect(state.contestants[1]?.mind?.finishedSites).toContain(hospitalOf(state).id);
-    expect(state.contestants[1]?.location).not.toBeNull();
+    const isSearched = ({ isOpened, canHide }: Scene['things'][number]) => isOpened || !canHide;
+    expect(sceneOf(state).things.filter(isSearched).length).toBeGreaterThan(1);
   });
 
   it('come out again from the deepest room when the player walks away, and catch up', () => {

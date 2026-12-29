@@ -28,7 +28,9 @@ import { describeSighting } from './sighting.ts';
 import { formatDuration } from './text.ts';
 import { TEXT_WIDTH, TEXT_LINES, textLines } from './style.ts';
 import { fitsWithChoices } from './talkLayout.ts';
-import type { Visits } from './visits.ts';
+import { waysFrom } from './doors.ts';
+import { describeCompany, describeRun, describeRunning, facing, hereIn, isThroughDoor, type OnTheRun } from './onTheRun.ts';
+import { NO_VISITS, type Visits } from './visits.ts';
 
 /** What happened in an encounter, a page at a time, and then what the player can do about it. */
 
@@ -66,14 +68,17 @@ export interface EncounterMenu {
   pages: readonly EncounterPage[];
   page: number;
   /**
-   * Index into `entriesOf`. Only means something on the last page, and only if there are any. Null while peace is
-   * offered and the player has not selected anything, so that a quick key press never turns it down.
+   * Index into `entriesOf`, or into `waysFrom` while choosing a door. Only means something on the last page, and only
+   * if there are any. Null while the player has not selected anything, so that a quick key press never turns down
+   * peace, goes after someone or takes a door.
    */
   choice: number | null;
   /** The first entry that shows, for a list too long for the screen. */
   first: number;
   /** Choosing between weapons. */
   isArming: boolean;
+  /** Choosing a door to run through, with the room in the picture. */
+  isPickingDoor?: boolean;
   /** Which of several opponents the player is aiming at. Null for whoever they are facing. */
   aim: number | null;
 }
@@ -107,10 +112,15 @@ export const isUnanswered = (menu: EncounterMenu, state: GameState): boolean => 
 export const UNANSWERED_HINTS = {
   single: 'Choose an answer: up, down   P: flag',
   group: 'Choose an answer: up, down   Left, right: whom',
+  chase: 'Go after them? Up, down: choose   P: flag',
+  door: 'Left, right: which door   Esc: back',
 } as const;
 
 /** What is selected when the choices come up. */
-const firstChoice = (state: GameState): number | null => (encounterView(state)?.fight?.offer ? null : 0);
+const firstChoice = (state: GameState): number | null => {
+  const view = encounterView(state);
+  return view?.fight?.offer || view?.stage === 'chase' ? null : 0;
+};
 
 /** Point at another entry, keeping it on screen. */
 export function choose(menu: EncounterMenu, choice: number): EncounterMenu {
@@ -158,6 +168,7 @@ export type EncounterAnswer =
  */
 export function answerEncounter(menu: EncounterMenu, state: GameState, { code, repeat }: KeyPress, waitFor: number): EncounterAnswer | null {
   if (repeat) return null;
+  if (menu.isPickingDoor) return answerDoor(menu, state, code);
   const page = menu.pages[menu.page];
   const entries = entriesOf(state, menu.isArming, menu.aim);
   const { length } = entries;
@@ -188,22 +199,51 @@ export function answerEncounter(menu: EncounterMenu, state: GameState, { code, r
   const use = entries[choice]?.use;
   if (use === 'arm') return show({ ...choose(menu, 0), isArming: true });
   if (use === 'back') return close();
+  if (use === 'door') return show({ ...menu, choice: null, isPickingDoor: true });
   return use ? { type: 'act', action: use } : null;
 }
 
+/**
+ * Choosing a door. Nothing is selected at first, so that Enter from the choice before never takes one, and there is
+ * no need to wait either: selecting a door and running is as fast as the player can press two keys.
+ */
+function answerDoor(menu: EncounterMenu, state: GameState, code: string): EncounterAnswer | null {
+  const ways = waysFrom(state, NO_VISITS);
+  const { choice } = menu;
+  const pick = (next: number): EncounterAnswer => ({ type: 'menu', menu: { ...menu, choice: next } });
+  const direction = directionOf(code);
+  const digit = Number(/^(?:Digit|Numpad)([1-9])$/.exec(code)?.[1] ?? 0);
+  if (direction || code === 'Tab') {
+    const isBack = direction === 'north' || direction === 'west';
+    return pick(((choice ?? (isBack ? 0 : -1)) + (isBack ? -1 : 1) + ways.length) % ways.length);
+  }
+  if (digit > 0 && digit <= ways.length) return pick(digit - 1);
+  if (code === 'Escape') {
+    const back = entriesOf(state, false, menu.aim).findIndex(({ use }) => use === 'door');
+    return { type: 'menu', menu: choose({ ...menu, isPickingDoor: false }, Math.max(0, back)) };
+  }
+  const to = isConfirmKey(code) && choice !== null ? ways[choice]?.to : undefined;
+  const action = to === undefined ? undefined : encounterChoices(state).find((one) => isByDoor(one) && one.room === to);
+  return action ? { type: 'act', action } : null;
+}
+
 // Choices
+
+/** Getting away from someone in a large place, where there is one of these for each door. */
+const isByDoor = (action: EncounterAction): action is Extract<EncounterAction, { type: 'flee' | 'slip-away' }> =>
+  (action.type === 'flee' || action.type === 'slip-away') && action.room !== undefined;
 
 export interface Entry {
   label: string;
   /** How long it takes. Empty if no time worth counting. */
   cost: string;
-  /** What it does. The other two open and close the list of weapons. */
-  use: EncounterAction | SayAction | 'arm' | 'back';
+  /** What it does. The others open the list of weapons, close it, or have the player choose a door. */
+  use: EncounterAction | SayAction | 'arm' | 'back' | 'door';
 }
 
 type Weapon = Extract<EncounterAction, { type: 'use-weapon' }>;
 
-/** Everything the sim offers, with a label. Weapons have a list of their own. */
+/** Everything the sim offers, with a label. Weapons and doors have lists of their own. */
 export function entriesOf(state: GameState, isArming: boolean, aim: number | null = null): Entry[] {
   const view = encounterView(state);
   if (!view || !isOngoing(state)) return [];
@@ -213,11 +253,12 @@ export function entriesOf(state: GameState, isArming: boolean, aim: number | nul
   const fighters = fightersIn(view);
   const aimed = aimOf({ aim }, state);
   const all = fighters ? fightChoices(state).filter((choice) => !('target' in choice) || choice.target === aimed) : encounterChoices(state);
-  const choices = all.filter((choice) => !isCovered(choice, talk, view));
+  const ownDoor = all.find(isByDoor);
+  const choices = all.filter((choice) => !isCovered(choice, talk, view) && (!isByDoor(choice) || choice === ownDoor));
   const entry = (action: EncounterAction): Entry => {
     const cost = actionCost(player, action);
     const label = (fighters && labelInFight(action, view, fighters)) ?? labelOf(action, view, player, talk?.isCompanion ?? false);
-    return { label, cost: cost > 0 ? formatDuration(cost) : '', use: action };
+    return { label, cost: cost > 0 ? formatDuration(cost) : '', use: isByDoor(action) ? 'door' : action };
   };
   const weapons = choices.filter((choice): choice is Weapon => choice.type === 'use-weapon');
   if (isArming && weapons.length > 0) return [...weapons.map(entry), { label: 'Back', cost: '', use: 'back' }];
@@ -266,6 +307,10 @@ function labelOf(action: EncounterAction, view: EncounterView, { items }: Contes
       return inFight ? 'Ask to stop' : 'Talk';
     case 'flee':
       return inFight ? 'Run' : 'Leave';
+    case 'chase':
+      return 'Go after';
+    case 'let-go':
+      return 'Let go';
     case 'use-weapon': {
       const { weapon } = action;
       const same = items.filter(({ type }) => type === weapon);
@@ -312,6 +357,8 @@ class PageWriter {
   private hasSaid = false;
   private isTalkOver = false;
   private hasNews = false;
+  /** What is told from here on needs a page of its own. */
+  private isElsewhere = false;
   /** Null outside of fights with several people. */
   private tracker: FightTracker | null = null;
   private readonly events: readonly ContestantEvent[];
@@ -342,12 +389,13 @@ class PageWriter {
   }
 
   private get page(): Draft | undefined {
-    return this.pages.at(-1);
+    return this.isElsewhere ? undefined : this.pages.at(-1);
   }
 
   private startPage(): Draft {
     const page: Draft = { ...this.scene, lines: [], health: 0, damage: 0 };
     this.pages.push(page);
+    this.isElsewhere = false;
     return page;
   }
 
@@ -357,6 +405,13 @@ class PageWriter {
     if (!this.page) return;
     if (isSamePage) Object.assign(this.page, this.scene);
     else this.startPage();
+  }
+
+  /** The player has run into another room, so whatever comes next is somewhere else. */
+  runOff(): void {
+    this.tracker = null;
+    this.scene = { ...this.scene, screen: 'sight', speech: null, view: null, figure: 'there', fighters: null, isAttack: false, isOver: false };
+    if (this.page) this.isElsewhere = true;
   }
 
   add(event: ContestantEvent, said: readonly Said[]): void {
@@ -457,8 +512,13 @@ class PageWriter {
       const view = viewWith(event.otherId, this.telling);
       const isSame = !this.scene.isOver && this.scene.view?.otherId === event.otherId;
       // The pictures of an attack come with the start of the fight.
-      if (event.how === 'they-attacked') this.scene = { ...this.scene, view, figure: 'there', isOver: false };
+      if (event.how === 'they-attacked' || event.how === 'you-caught-up') this.scene = { ...this.scene, view, figure: 'there', isOver: false };
       else this.set({ screen: 'sight', speech: null, view, figure: 'there', fighters: null, isOver: false }, canJoin || isSame);
+    } else if (event.type === 'ran-off') {
+      // The room, with the door they take, on the page that says which one the player has just come into.
+      this.tracker = null;
+      const isSamePage = this.telling.action.type === 'chase';
+      this.set({ screen: 'fight', speech: null, view: viewWith(event.otherId, this.telling), figure: 'there', fighters: null, isAttack: false, isOver: false }, isSamePage);
     } else if (event.type === 'agreed-to-talk') {
       const speech = this.speechNow(conversationView(this.telling.after)?.says);
       if (speech) this.set({ screen: 'talk', speech, view: viewWith(event.otherId, this.telling), figure: 'there', isOver: false }, false);
@@ -572,6 +632,7 @@ const ENCOUNTER_EVENTS: Readonly<Record<EncounterEvent['type'], true>> = {
   'you-killed': true,
   deed: true,
   took: true,
+  'ran-off': true,
   'encounter-over': true,
 };
 const isEncounterEvent = (event: ContestantEvent): event is Extract<ContestantEvent, EncounterEvent> =>
@@ -601,9 +662,25 @@ export function writeStep(
   after: GameState,
   events: readonly GameEvent[],
   visits: Visits,
+  run: OnTheRun | null = null,
 ): Written {
   const own = playerEvents(after, events);
+  const hasMoved = own.some((event) => event.type === 'changed-room');
+  const isChasing = action.type === 'chase';
+  /** The player got away by a door, or ran on through the next. */
+  const isRunning = hasMoved && (isThroughDoor(action) || (run !== null && action.type === 'go'));
+  const started = own.find((event) => event.type === 'fight-started');
+  const isCaught = isRunning && started?.by === 'them' && started.isSurprise;
   const telling: Telling = { action, before, after, wasAsleep: own.some((event) => event.type === 'interrupted' && event.action === 'sleep') };
+  if (isCaught) {
+    const from = isThroughDoor(action) ? facing(before) : (run?.from ?? []);
+    telling.caught = { where: hereIn(after), isSame: from.includes(started.otherId) };
+  }
+  /** What to say about the new room, if there is nobody there to deal with. */
+  const isFree = isRunning && !isOngoing(after) && isAlive(playerIn(after));
+  const isHeard = own.some((event) => event.type === 'heard-footsteps');
+  const company = describeCompany(before, after, isRunning);
+  const arrival = action.type === 'slip-away' ? `You slip away to ${hereIn(after)} without being seen.` : describeRunning(after, isHeard);
   const met = new Set(own.flatMap((event) => (event.type === 'encounter' ? [event.otherId] : [])));
   const hasEncounter = encounterView(before) !== null || encounterView(after) !== null || own.some(isEncounterEvent);
   const writer = new PageWriter(telling, own);
@@ -625,7 +702,18 @@ export function writeStep(
       continue;
     }
     if (!('contestantId' in event) || event.contestantId !== after.playerId) continue;
-    if (isEncounterEvent(event)) {
+    if (isRunning && event.type === 'encounter-over' && (event.how === 'fled' || event.how === 'left' || event.how === 'slipped-away')) {
+      writer.runOff();
+    } else if (event.type === 'changed-room' && (isRunning || isChasing)) {
+      if (isFree || isCaught || (isChasing && started)) continue;
+      const text = isRunning && action.type !== 'slip-away' ? describeRun(after, isHeard) : isRunning ? arrival : `You reach ${hereIn(after)}.`;
+      writer.add(event, [{ text: [text, company].filter(Boolean).join(' '), tone: isHeard ? 'alert' : 'plain' }]);
+    } else if (event.type === 'heard-footsteps' && isRunning) {
+      // Told along with the room.
+      continue;
+    } else if (event.type === 'ran-off') {
+      writer.add(event, describeEncounterEvent(event, telling, runsTo(after, event.room, visits)));
+    } else if (isEncounterEvent(event)) {
       // Leaving without a word has been told by then.
       const isTold = event.type === 'encounter-over' && own.some((one) => one.type === 'would-not-talk' && one.text === undefined);
       writer.add(event, isTold ? [] : describeEncounterEvent(event, telling));
@@ -658,7 +746,13 @@ export function writeStep(
     }
   }
   flush();
-  if (!hasEncounter) return { screens: written.screens, message: null };
+  if (!hasEncounter) {
+    const isOut = run !== null && own.some(({ type }) => type === 'left') && isAlive(playerIn(after));
+    if (!isFree && !isOut) return { screens: written.screens, message: null };
+    const others = own.filter(({ type }) => type !== 'changed-room' && type !== 'heard-footsteps');
+    const more = others.map((event) => describeEvent(event, before, after, visits));
+    return { screens: written.screens, message: [...(isOut ? ['You are out of the building.'] : [arrival, company]), ...more, describeNeeds(before, after, events)].filter(Boolean).join(' ') };
+  }
 
   setHealth(written.pages, before, after, own);
   if (isOngoing(after)) {
@@ -679,8 +773,16 @@ export function writeStep(
       Object.assign(shown, { view: now, fighters: fightersIn(now) });
       written.screens[written.screens.length - 1] = withRoomForChoices(last, after);
     }
+    // Whoever is after someone already goes on by just pressing Enter.
+    const decision = written.screens.at(-1);
+    if (isChasing && now?.stage === 'chase' && decision?.type === 'encounter') written.screens[written.screens.length - 1] = { ...decision, choice: 0 };
   }
-  return { screens: written.screens, message: [...looked, describeNeeds(before, after, events)].filter(Boolean).join(' ') };
+  return { screens: written.screens, message: [...(isFree ? [arrival, company] : []), ...looked, describeNeeds(before, after, events)].filter(Boolean).join(' ') };
+}
+
+/** Where someone goes who runs from the player, such as "through the left door". */
+function runsTo(state: GameState, room: number, visits: Visits): string {
+  return waysFrom(state, visits).find(({ to }) => to === room)?.phrase ?? 'from you';
 }
 
 /** Conversations and big fights have their choices where the news is, so these may have to wait for the next page. */
@@ -692,7 +794,7 @@ function withRoomForChoices(menu: EncounterMenu, state: GameState): EncounterMen
 }
 
 const screenFor = (view: EncounterView | null): EncounterPage['screen'] =>
-  view?.stage === 'fight' || view?.stage === 'spoils' ? 'fight' : view?.stage === 'talk' ? 'talk' : 'sight';
+  view?.stage === 'fight' || view?.stage === 'spoils' || view?.stage === 'chase' ? 'fight' : view?.stage === 'talk' ? 'talk' : 'sight';
 
 const menuOf = (pages: readonly EncounterPage[], state: GameState): EncounterMenu => ({
   type: 'encounter',
@@ -730,11 +832,12 @@ export function reopen(state: GameState, isNext = false): EncounterMenu {
 }
 
 /** The encounter that a run starts in. Null if it starts without one. */
-export function openScene(state: GameState, wasAsleep: boolean): EncounterMenu | null {
+export function openScene(state: GameState, wasAsleep: boolean, visits: Visits = NO_VISITS): EncounterMenu | null {
   if (!isOngoing(state)) return null;
   const menu = reopen(state);
   const page = menu.pages[0] as EncounterPage;
-  const said = describeScene(state, wasAsleep);
+  const to = encounterView(state)?.runsTo;
+  const said = describeScene(state, wasAsleep, to === undefined ? '' : runsTo(state, to, visits));
   const lines = said.flatMap(({ text, tone }) => wrapText(text, TEXT_WIDTH).map((line) => ({ text: line, tone })));
   const pages: EncounterPage[] = [];
   for (let i = 0; i < lines.length; i += PAGE_LINES) {
