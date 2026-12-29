@@ -30,7 +30,8 @@ import { weighAttacking } from './violence.ts';
 
 /**
  * Conversations: where the player is in a tree of dialogue, and what the other person makes of it.
- * The texts are in `dialogue/`. What a conversation leads to is in encounters.ts.
+ * The texts are in `dialogue/`. What a line does and where it leads is in
+ * encounters/lines.ts, and how a conversation ends in encounters/talk.ts.
  */
 
 const RULES = CONFIG.encounters.conversation;

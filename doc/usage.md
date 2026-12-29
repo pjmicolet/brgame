@@ -31,7 +31,15 @@ Over 12 `sim-coder` agents, `config.ts` and `types.ts` were about 8% of all tool
 
 ## Next in the code
 
-`encounters.ts` (902 lines) mixes meetings, fights and conversations: split it by subject. Then `social.ts` (789), and the large files in `src/ui`.
+`encounters.ts` is split too, into `src/sim/encounters/`. In order:
+1. `src/sim/assert.ts`, which the comment rule in `sim-coder.md` refers to, and import `weighTalking` from `talking.ts` in `conversation.ts`:
+   that takes the encounters out of a circle of 19 files that import each other.
+2. `Ticks` as a distinct type, so that hours and ticks can't be mixed up. Now it is only another name for `number`.
+3. `social.ts` (789 lines), then the large files in `src/ui`.
+
+Agreed with the user on 29 December: no comments by default. A type first, then an assertion, then a test, and a comment only for a reason or a
+trap. Only in code that a task touches, not as a cleanup of its own.
+
 To check a refactor: `node .scratch/same.ts save` before, `node .scratch/same.ts` after (18 s, 44 whole runs with every event; not in git).
 The full suite takes 3 minutes and already uses nearly every core. Only a faster simulation or fewer whole runs would shorten it.
 
