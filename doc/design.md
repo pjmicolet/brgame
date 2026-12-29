@@ -199,7 +199,8 @@ Asked for by the user on 29 December 2026. Numbers to tune.
 - A **pistol** and an **automatic**. Nobody here has learned to shoot: they mostly miss, but a hit is usually critical.
 - The automatic fires a burst of three each turn, each bullet with a chance of its own, and is soon empty.
 - One shot or burst still never kills someone healthy, but it can come close. A second one does.
-- Shots are heard from far away and wake everyone near. There is no ammunition to be found yet.
+- Shots are heard from far away and wake everyone near.
+- Ammunition can be found (agreed on 29 December 2026), but is scarce. Pistol and automatic use the same.
 - They are the answer to the soldiers of the harbour later on.
 - An empty gun looks like a loaded one. That makes guns as useful for threatening as for shooting.
 
@@ -214,7 +215,10 @@ Asked for by the user on 29 December 2026: only one can live, so the player must
 - Others asleep nearby may wake from it, each by chance, and always from a shot. Whoever is awake sees it.
 - **Unseen** is not unsuspected: those left find the body, and grow wary of whoever was there. The fewer were there, the
   surer they are. They may say so, stop sleeping near the player, leave, or strike first, by character.
-- For now only the player can do this to companions. Whether companions may do it to the player is open.
+- **Companions can do it to the player too**, and to each other (agreed on 29 December 2026), by the same rules. The player may die of it
+  without waking. It always follows from who they are and what happened, and mostly comes late in the week.
+  - What they say and do beforehand hints at it, so that remarks about only one surviving are a real threat. Every hint is true.
+  - Someone awake and loyal keeps watch, and makes it much less likely.
 
 ### Threatening
 
@@ -226,7 +230,22 @@ Asked for by the user on 29 December 2026.
 - **What they do** follows from that and from who they are: hand it over, refuse, run, or attack. Someone starving clings to food.
 - The player can tell beforehand how the other looks at them, in words and never in numbers.
 - It is remembered: they are afraid, don't trust the player, and may come for revenge. Companions who care about fairness mind too.
+- **Calling the bluff** (the user's idea, 29 December 2026): some, mostly the bold and calm, say that the gun isn't loaded. Then the player can:
+  - fire a round to prove it, which costs a shot, is heard from far away, and makes most people give in;
+  - back down, which loses all respect;
+  - or attack. With an empty gun there is nothing to prove it with, and the other may well strike.
 - Later: NPCs threaten the player and each other by the same rules.
+
+### The killers
+
+Asked for by the user on 29 December 2026: too few people die without the player, and there should be a threat that is known.
+
+- One to three of the 50 (1 to 5%) are out to kill everyone, as in the film. They search for people instead of avoiding them, start well armed, and never
+  tire of it. They are dangerous but not invincible: they need food and sleep, and can be shot.
+- They can't be won over, or hardly ever. Nor do they accept a truce. Threats don't impress them.
+- **Everyone knows who they are.** Proposed: they are pointed out at the base before anyone leaves, and have a look of their own, so that the player knows
+  them on sight. People talk about them and where they were seen, truthfully.
+- They kill other people as well as the player, and that is meant to bring down the number alive by day 7 (about 16 now, target 10).
 
 ## Persuasion (milestone 3)
 
@@ -519,5 +538,3 @@ Every contestant is a person with their own reasons, in the spirit of Dwarf Fort
 - What does sanity do at low levels?
 - Overall tone: how dark, and how much humour?
 - Can NPCs lie to the player, and how would the player find out?
-- May companions kill the player in their sleep, as the player can kill them?
-- Can ammunition be found?
