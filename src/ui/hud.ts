@@ -1,11 +1,13 @@
 import {
   actionCost,
   companionsView,
+  CONFIG,
   goalsView,
   previewSleep,
   type Action,
   type Contestant,
   type GameState,
+  type MedicineType,
   type Position,
 } from '../sim/index.ts';
 import type { Clicks } from './clicks.ts';
@@ -48,7 +50,7 @@ import { drawPlaceScreen, type PlaceModel } from './placeScreen.ts';
 import { drawWalkScreen, type WalkModel } from './walkScreen.ts';
 import { drawStrip } from './strip.ts';
 import { LEFT, LINE, TEXT_WIDTH, textLines, UI } from './style.ts';
-import { formatDuration, formatTime, listItems, quadrantName } from './text.ts';
+import { formatDuration, formatTime, itemLabel, listItems, quadrantName } from './text.ts';
 import { describeSleepAhead } from './sleepText.ts';
 import { describeWaste, type Waste } from './waste.ts';
 
@@ -57,7 +59,8 @@ type Context = CanvasRenderingContext2D;
 export type Menu =
   | { type: 'help' }
   | { type: 'sleep'; hours: number }
-  | { type: 'bag' }
+  /** `choice` is among the kinds of medicine in it. */
+  | { type: 'bag'; choice: number }
   | QuestionMenu
   | EncounterMenu
   /** The player noticed someone. */
@@ -169,7 +172,7 @@ function drawScreen(context: Context, clicks: Clicks, model: HudModel): void {
   if (menu?.type === 'sighting') drawSighting(context, clicks, menu.lines);
   if (menu?.type === 'news') drawNews(context, clicks, menu.title, menu.lines);
   if (menu?.type === 'company') drawCompany(context, clicks, state, menu);
-  if (menu?.type === 'bag') drawBag(context, clicks, player);
+  if (menu?.type === 'bag') drawBag(context, clicks, player, menu.choice);
 }
 
 /** Everything around and over the world view. */
@@ -241,7 +244,7 @@ function drawHelp(context: Context, clicks: Clicks, { state, player, place, walk
     ['R', 'Rest', cost({ type: 'rest' })],
     ['T', 'Sleep', 'you choose'],
     ['C', 'Eat', cost({ type: 'eat' })],
-    ['B', 'Look in your bag', 'no time'],
+    ['B', medicinesIn(player).length > 0 ? 'Bag, and medicine' : 'Look in your bag', 'no time'],
     ['M', 'Look at the map', 'no time'],
     ['N', 'Write a note', 'no time'],
     ['J', 'Look at your goals', 'no time'],
@@ -385,12 +388,32 @@ function drawSleep(context: Context, clicks: Clicks, state: GameState, player: C
   ]);
 }
 
-function drawBag(context: Context, clicks: Clicks, player: Contestant): void {
-  const items = listItems(player.items);
+function drawBag(context: Context, clicks: Clicks, player: Contestant, choice: number): void {
+  const medicines = medicinesIn(player);
+  const { health, maxHealth, items } = player;
+  const others = listItems(items.filter(({ type }) => !medicines.some((medicine) => medicine === type)));
+  const isHurt = health < maxHealth;
+  const options = medicines.map((medicine, index): DialogLine => {
+    const count = items.filter(({ type }) => type === medicine).length;
+    const name = `${itemLabel(medicine)}${count > 1 ? ` x${count}` : ''}`;
+    const takes = formatDuration(actionCost(player, { type: 'use-medicine', medicine }));
+    return {
+      text: `${name}: heals ${CONFIG.medicine[medicine].healing}, ${takes}`,
+      colour: !isHurt ? UI.grey : index === choice ? UI.white : UI.grey,
+      option: { index, isChosen: index === choice },
+    };
+  });
   drawDialog(context, clicks, [
     grey('Your bag'),
-    ...(items.length > 0 ? items.map(white) : [white('Empty')]),
-    grey('B to close'),
+    ...(items.length > 0 ? others.map(white) : [white('Empty')]),
+    ...(medicines.length > 0
+      ? [...options, { text: isHurt ? `Your health: ${health} of ${maxHealth}` : 'You are not hurt.', colour: isHurt ? UI.amber : UI.grey }]
+      : []),
+    grey(medicines.length > 0 && isHurt ? 'Enter: use it   B: close' : 'B to close'),
   ]);
-  clicks.add(WHOLE_SCREEN, { type: 'press', key: 'B' });
+  if (medicines.length === 0) clicks.add(WHOLE_SCREEN, { type: 'press', key: 'B' });
 }
+
+/** The kinds of medicine carried, in the order the bag lists them. */
+export const medicinesIn = ({ items }: Contestant): MedicineType[] =>
+  (Object.keys(CONFIG.medicine) as MedicineType[]).filter((medicine) => items.some(({ type }) => type === medicine));

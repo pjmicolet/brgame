@@ -5,11 +5,13 @@ import {
   tiredness,
   visibleScene,
   visibleSites,
+  walkView,
   type Contestant,
   type ContestantEvent,
   type DeathCause,
   type GameEvent,
   type GameState,
+  type LootState,
   type Position,
   type RejectionReason,
   type VisibleSite,
@@ -95,7 +97,9 @@ export function describeEvent(
       const scene = visibleScene(after, event.contestantId);
       if (!scene) return '';
       const company = event.type === 'changed-room' ? describeCompany(before, after, false) : '';
-      return [describeArrival(scene), TRACES[tracesIn(visits, scene)], company].filter(Boolean).join(' ');
+      // Once a visit, as the way in is by the entrance hall.
+      const signs = event.type === 'entered' ? describeSigns(after) : '';
+      return [describeArrival(scene), signs, TRACES[tracesIn(visits, scene)], company].filter(Boolean).join(' ');
     }
     case 'left':
       return '';
@@ -113,6 +117,10 @@ export function describeEvent(
       const food = itemName(event.food.type);
       return isFull(was, before) ? `You eat ${food}, but you were not hungry.` : `You eat ${food}.`;
     }
+    case 'used-medicine':
+      return describeTreatment(event, after.contestants[event.contestantId] as Contestant);
+    case 'interrupted':
+      return event.action === 'use-medicine' ? TREATMENT_CUT_SHORT : '';
     case 'collapsed':
       return 'You collapse from exhaustion.';
     case 'slept':
@@ -149,6 +157,30 @@ function describeRest(
   const { health, maxHealth } = player;
   const isWell = health >= maxHealth;
   return `You rest and get ${healed} health back. ${isWell ? 'You are at full health.' : `You have ${health} of ${maxHealth}.`}`;
+}
+
+function describeTreatment(
+  { medicine, healed }: Extract<ContestantEvent, { type: 'used-medicine' }>,
+  { health, maxHealth }: Contestant,
+): string {
+  const how = medicine === 'bandages' ? 'You dress your wounds with bandages' : 'You treat your wounds with the medicine kit';
+  const now = health >= maxHealth ? 'You are at full health.' : `You have ${health} of ${maxHealth}.`;
+  return `${how} and get ${healed} health back. ${now}`;
+}
+
+export const TREATMENT_CUT_SHORT = 'You stop treating your wounds. The medicine is not used up.';
+
+/** What the entrance of a place shows of what is left in it. Something seen, so never a label. */
+const SIGNS: Readonly<Record<LootState, string>> = {
+  full: 'Thick dust lies on everything. The cupboards are all closed.',
+  'partly-emptied': 'Some torn wrappers lie on the floor. Someone has been at the shelves.',
+  stripped: 'Cupboards hang open and empty. Torn wrappers are everywhere.',
+};
+
+/** Empty anywhere but in a place that shows such signs. */
+export function describeSigns(state: GameState): string {
+  const signs = walkView(state)?.signs;
+  return signs ? SIGNS[signs] : '';
 }
 
 const TRACES: Readonly<Record<Traces, string>> = {
@@ -242,6 +274,10 @@ export function describeRejection(reason: RejectionReason): string {
       return 'You cannot reach that from here.';
     case 'no-food':
       return 'You have nothing to eat.';
+    case 'no-medicine':
+      return 'You have nothing of that kind to treat yourself with.';
+    case 'full-health':
+      return 'You are not hurt. Keep it for when you are.';
     case 'inside':
       return 'You are still inside. Wait for your turn to leave.';
     case 'dead':

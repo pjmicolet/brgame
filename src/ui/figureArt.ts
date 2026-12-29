@@ -10,7 +10,8 @@ export interface Figure {
   id: number;
   sex: Sex;
   apparentAge: number;
-  pose: 'standing' | 'away' | 'low' | 'lying';
+  /** `busy` is crouched over a bag, seen from behind. `wary` holds up a hand, and `threaten` the weapon. */
+  pose: 'standing' | 'away' | 'low' | 'lying' | 'busy' | 'wary' | 'threaten';
   /** Null for nothing that can be seen. */
   weapon: ItemType | null;
 }
@@ -106,25 +107,54 @@ function paint({ id, sex, apparentAge, pose, weapon }: Figure): Sprite {
   const skin: Shades = pick([['skin', 'skin', 'skinDark'], ['skin', 'skinDark', 'wood']] as const, 4);
   const isLongHaired = sex === 'female' ? hash(id, 5, 77) % 4 !== 0 : hash(id, 5, 77) % 6 === 0;
   const shoulders = sex === 'female' ? 12 : 15;
-  const isAway = pose === 'away';
-  const isLow = pose === 'low';
+  const isBusy = pose === 'busy';
+  const isAway = pose === 'away' || isBusy;
+  const isLow = pose === 'low' || isBusy;
+  const isWary = pose === 'wary';
+  const isThreat = pose === 'threaten';
+  /** How far the head is bowed. */
+  const bow = isBusy ? 5 : 0;
   const height = isLow ? 92 : HEIGHT;
   // The hand on the left of the picture holds the weapon.
-  const hand = weapon ? { x: CENTRE - 17, y: 50 } : { x: CENTRE - shoulders - 5, y: 66 };
+  const hand = isThreat
+    ? { x: CENTRE - shoulders - 6, y: 34 }
+    : weapon
+      ? { x: CENTRE - 17, y: 50 }
+      : { x: CENTRE - shoulders - 5, y: 66 };
+  // The other one hangs, unless it is held up or reaches into the bag.
+  const other = isWary
+    ? { elbow: { x: CENTRE + shoulders + 5, y: 42 }, hand: { x: CENTRE + shoulders + 8, y: 22 } }
+    : isBusy
+      ? { elbow: { x: CENTRE + shoulders + 6, y: 52 }, hand: { x: CENTRE + 20, y: 72 } }
+      : { elbow: { x: CENTRE + shoulders + 3, y: 48 }, hand: { x: CENTRE + shoulders + 4, y: 63 } };
+  // Both are up for someone with empty hands who backs off.
+  const isOpen = isWary && !weapon;
+  if (isOpen) Object.assign(hand, { x: 2 * CENTRE - other.hand.x, y: other.hand.y });
 
   const inkAt = (px: number, y: number): ColourName | null => {
     const x = px - CENTRE;
+    if (isBusy) {
+      // The bag they are going through, on the ground beside them and in front of the arm.
+      const [bx, by] = [px - (CENTRE + 19), y - 81];
+      if (Math.abs(bx) <= 8 && by >= -7 && by <= 8) return by < -4 ? 'woodLight' : bx === -3 || bx === 3 ? 'woodDeep' : bx < 2 ? 'wood' : 'woodDark';
+    }
     if (weapon) {
       const ink = weaponInk(weapon, px - hand.x, y - hand.y);
       if (ink) return ink;
     }
     if (Math.hypot(px - hand.x, y - hand.y) < 4) return shade(skin, (px - hand.x) / 4);
-    const elbow = weapon ? { x: CENTRE - shoulders - 5, y: 49 } : { x: CENTRE - shoulders - 3, y: 48 };
+    const elbow = isOpen
+      ? { x: 2 * CENTRE - other.elbow.x, y: other.elbow.y }
+      : isThreat
+        ? { x: CENTRE - shoulders - 6, y: 47 }
+        : weapon
+          ? { x: CENTRE - shoulders - 5, y: 49 }
+          : { x: CENTRE - shoulders - 3, y: 48 };
     const upper = limb(px, y, CENTRE - shoulders + 1, 34, elbow.x, elbow.y, 5);
     const lower = limb(px, y, elbow.x, elbow.y, hand.x, hand.y - 2, 4);
-    if (lower !== null && weapon) return shade(clothes, lower);
+    if (lower !== null && (weapon || isOpen)) return shade(clothes, lower);
 
-    const head = (x / 8) ** 2 + ((y - 14) / 10.5) ** 2;
+    const head = (x / 8) ** 2 + ((y - bow - 14) / 10.5) ** 2;
     if (head <= 1) {
       const isHair = isAway || y < 8 || (Math.abs(x) > 6 && y < (isLongHaired ? 25 : 14)) || (y < 10 && x > -3 + (id % 3) * 2);
       if (isHair) return shade(hair, x / 8);
@@ -154,12 +184,12 @@ function paint({ id, sex, apparentAge, pose, weapon }: Figure): Sprite {
     }
     if (upper !== null) return shade(clothes, upper);
     if (lower !== null) return shade(clothes, lower);
+    if (Math.hypot(px - other.hand.x, y - other.hand.y - (isWary ? 0 : 3)) < 4) return shade(skin, 0.6);
     const [otherUpper, otherLower] = [
-      limb(px, y, CENTRE + shoulders - 1, 34, CENTRE + shoulders + 3, 48, 5),
-      limb(px, y, CENTRE + shoulders + 3, 48, CENTRE + shoulders + 4, 63, 4),
+      limb(px, y, CENTRE + shoulders - 1, 34, other.elbow.x, other.elbow.y, 5),
+      limb(px, y, other.elbow.x, other.elbow.y, other.hand.x, other.hand.y, 4),
     ];
     if (otherUpper !== null || otherLower !== null) return shade(clothes, (otherUpper ?? otherLower ?? 0) + 0.3);
-    if (Math.hypot(x - shoulders - 4, y - 66) < 4) return shade(skin, 0.6);
 
     for (const side of [-1, 1]) {
       if (isLow) {

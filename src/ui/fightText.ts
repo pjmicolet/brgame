@@ -147,6 +147,7 @@ interface FightBlow {
   result: 'missed' | 'light' | 'solid' | 'heavy';
   damage: number | null;
   isEmpty: boolean;
+  isCritical: boolean;
 }
 
 /** A blow, whichever of the two events it comes as. */
@@ -154,11 +155,11 @@ function blowOf(event: ContestantEvent, playerId: number): FightBlow | null {
   if (event.type === 'struck') {
     const { otherId, weapon, result, damage, isEmpty, meantFor } = event;
     const [by, target] = event.by === 'you' ? [playerId, otherId] : [otherId, playerId];
-    return { by, target, weapon, result, damage, isEmpty, meantFor };
+    return { by, target, weapon, result, damage, isEmpty, meantFor, isCritical: event.isCritical === true };
   }
   if (event.type !== 'deed' || event.deed !== 'struck') return null;
   const { by, target, weapon, result, isEmpty, meantFor } = event;
-  return { by, target, weapon, result, damage: null, isEmpty, meantFor };
+  return { by, target, weapon, result, damage: null, isEmpty, meantFor, isCritical: event.isCritical === true };
 }
 
 // Names
@@ -230,6 +231,7 @@ const HITS = {
 
 function describeBlow(blow: FightBlow, nameOf: (id: number) => Named, { before, after }: Telling): Told[] {
   const { result, weapon, damage, isEmpty, meantFor } = blow;
+  const isCritical = blow.isCritical && result !== 'missed';
   const [by, target] = [nameOf(blow.by), nameOf(blow.target)];
   const [own, other, how] = HITS[result];
   const guarded = meantFor === undefined ? '' : `${capital(target.who)} ${target.isYou ? 'step' : 'steps'} in for ${nameOf(meantFor).who}.`;
@@ -242,8 +244,9 @@ function describeBlow(blow: FightBlow, nameOf: (id: number) => Named, { before, 
   const cost = damage ? `: ${damage} health lost.` : '.';
   const last = isEmpty ? `That was ${by.isYou ? 'your' : by.his} last shot.` : '';
   return tell(
-    target.isYou && result !== 'missed' ? 'hurt' : 'plain',
+    target.isYou && result !== 'missed' ? 'hurt' : isCritical ? 'alert' : 'plain',
     guarded,
+    isCritical ? 'A critical blow!' : '',
     `${capital(by.who)} ${by.isYou ? own : other} ${whom}${how} with ${what}${cost}`,
     last,
   );
