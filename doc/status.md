@@ -11,8 +11,9 @@ next is under "Next in the code" in `doc/usage.md`. The next `ui-coder` task is 
 **Then:** two lines of work that don't depend on each other.
 1. **Revenge**, `doc/milestones/revenge.md`. V1 to V4 are committed. Ask the user whether they ever felt hunted, then V5 (figures, `tuner`).
    With a player who attacks often, 24 of 150 runs earn a hunter. 13 of 44 talking players are warned before being found.
-2. **The hospital as a dungeon**, `doc/milestones/dungeon.md`. Ask the user what they thought of C1, settle the open points of C2 with
-   them, then C2 and C4 side by side. After C3 come H2 to H5 and H7 in `doc/milestones/hospital.md`.
+2. **The hospital as a dungeon**, `doc/milestones/dungeon.md`. The user approved C1: "exactly what I want to see". People become random
+   encounters, and the user draws the final art. Now: C2, on branch `crawler` in its worktree, so that the game here keeps working until
+   C3 is done. Then C2b, C3, and H2 to H5 and H7 in `doc/milestones/hospital.md`. C4 needs its open points settled with the user first.
 
 **Built on 29 December:** H1 and H1b (hospital, running and being chased), nothing selected when peace is offered, healing sleep, revenge.
 Scenarios (`?scenario=`): `hospital-attacked`, `hospital-chased`, `hospital-pursuit`, `hospital-companion`, `hunted-far`, `hunted-near`, `hunted-met`,
@@ -35,7 +36,7 @@ Scenarios (`?scenario=`): `hospital-attacked`, `hospital-chased`, `hospital-purs
 
 - Explored the hospital. Doors in a picture are confusing: make it a dungeon crawler to walk through, with recognisable walls.
 - Special buildings must not be obvious on the map at once. Finding a radar reveals them. They need a look of their own.
-- Plan and everything known about it: `doc/milestones/dungeon.md`. C1, a rough one to try, is built. Waiting for what the user says.
+- Plan and everything known about it: `doc/milestones/dungeon.md`. C1 is approved.
 
 ## Ways of working, learned on 29 December
 

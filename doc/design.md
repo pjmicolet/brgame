@@ -239,7 +239,11 @@ Agreed with the user on 28 December 2026. It gives a playthrough something to st
 - Other contestants are drawn to these places for the same reasons.
 - **They are explored as a dungeon crawler** (agreed): the player walks through real corridors and rooms in first person, as in
   Shin Megami Tensei, rather than picking doors in a picture. Walls differ enough to know where one is. This replaces the
-  room-by-room version of H1. Proposed: step by step on a grid with quarter turns. Ordinary houses stay as they are.
+  room-by-room version of H1. Step by step on a grid with quarter turns (agreed). Ordinary houses stay as they are.
+- **People there are random encounters** (agreed): they aren't seen standing in the corridors. Proposed: always someone who really
+  is in that part of the building.
+- **Seeing someone first** (agreed) lets the player sneak past, strike for critical damage, or talk, which may startle them.
+  Proposed: the same for everyone, so the player can be ambushed too. Details: C2 and C2b in `doc/milestones/dungeon.md`.
 - They are explored in first person. The rooms of each are designed with the user before they are built.
 
 ### The harbour
