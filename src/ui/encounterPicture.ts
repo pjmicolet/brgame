@@ -22,11 +22,14 @@ const PLACES = [
   { height: 38, feet: 88 },
 ] as const;
 
+const BACKED_OFF = { height: 80, feet: 112 } as const;
+const LYING_FEET = 103;
+
 /** Everything that decides how the picture looks, to know when to draw it again. */
 export const pictureKey = ({ view, figure, screen, fighters }: EncounterPage): string =>
   fighters ? JSON.stringify([screen, figure, foesIn(fighters).map(({ id, doing, weapon }) => [id, doing === 'dead' || doing === 'fled' ? doing : '', weapon])]) :
   view && figure !== 'gone'
-    ? JSON.stringify([screen, figure, view.otherId, view.stage, view.doing, view.weapon, view.distance, view.companions])
+    ? JSON.stringify([screen, figure, view.otherId, view.stage, view.doing, view.attention, view.startled, view.weapon, view.distance, view.companions])
     : screen;
 
 export function drawPeople(target: Uint32Array, page: EncounterPage, palette: Palette): void {
@@ -36,8 +39,12 @@ export function drawPeople(target: Uint32Array, page: EncounterPage, palette: Pa
   const view = page.view && foe ? { ...page.view, weapon: foe.weapon, companions: [] } : page.view;
   if (!view || figure === 'gone') return;
   const isClose = view.stage !== 'spotted';
-  const { height, feet } = PLACES[isClose ? 0 : Math.min(view.distance, PLACES.length - 1)] as (typeof PLACES)[number];
   const isDown = figure === 'body';
+  const isBackingAway = view.startled === 'backs-off' && !isDown;
+  const place = isBackingAway ? BACKED_OFF : (PLACES[isClose ? 0 : Math.min(view.distance, PLACES.length - 1)] as (typeof PLACES)[number]);
+  const { height } = place;
+  // Someone asleep lies above the line of text along the bottom.
+  const feet = view.attention === 'asleep' ? Math.min(place.feet, LYING_FEET) : place.feet;
   // In a conversation their words are beside them.
   const middle = screen === 'talk' ? PORTRAIT.left + PORTRAIT.width / 2 : MIDDLE;
   const ground = WINDOW.top + feet;
@@ -71,15 +78,15 @@ function drawCrowd(target: Uint32Array, { fighters }: EncounterPage, palette: Pa
 
 function figureOf(view: EncounterView, isDown: boolean): Figure {
   const { otherId: id, sex, apparentAge, doing } = view;
-  const pose =
-    isDown || doing === 'sleeping'
-      ? 'lying'
-      : doing === 'resting' || doing === 'eating' || doing === 'searching'
-        ? 'low'
-        : view.stage === 'spotted'
-          ? 'away'
-          : 'standing';
-  return { id, sex, apparentAge, pose, weapon: view.weapon === 'none' ? null : view.weapon };
+  return { id, sex, apparentAge, pose: isDown ? 'lying' : poseOf(view, doing), weapon: view.weapon === 'none' ? null : view.weapon };
+}
+
+function poseOf({ attention, startled }: EncounterView, doing: EncounterView['doing']): Figure['pose'] {
+  if (attention === 'asleep' || doing === 'sleeping') return 'lying';
+  if (attention === 'turned-away') return 'away';
+  if (attention === 'busy') return 'busy';
+  if (startled) return startled === 'backs-off' ? 'wary' : 'threaten';
+  return doing === 'resting' || doing === 'eating' || doing === 'searching' ? 'low' : 'standing';
 }
 
 function put(target: Uint32Array, figure: Figure, middle: number, feet: number, tall: number, palette: Palette): void {

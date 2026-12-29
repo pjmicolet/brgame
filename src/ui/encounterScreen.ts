@@ -1,4 +1,4 @@
-import { encounterView, type Contestant, type GameState, type ItemType } from '../sim/index.ts';
+import { encounterView, type Action, type Contestant, type GameState, type ItemType } from '../sim/index.ts';
 import type { Clicks } from './clicks.ts';
 import { drawCrowd, drawCrowdChoices } from './crowdScreen.ts';
 import { CHOICES_WIDTH, entriesOf, isCrowd, isDeciding, isUnanswered, LOOKS_WIDTH, ROWS, unansweredHint, type EncounterMenu, type EncounterPage, type Entry } from './encounterMenu.ts';
@@ -31,7 +31,11 @@ export function drawEncounter(
   // A red edge, so that a fight is never taken for anything else.
   drawFrame(context, { picture: WINDOW, panel: TEXT_PANEL, ...(isFight ? { accent: PANEL.alarm } : accentFor(page)) });
   const isGroup = isCrowd(page);
-  const alarm = page.isAttack ? { isAlarm: true, end: page.fighters ? 'Your group is under attack!' : 'You are under attack!' } : {};
+  const alarm = page.isAttack
+    ? { isAlarm: true, end: page.fighters ? 'Your group is under attack!' : 'You are under attack!' }
+    : page.isCritical
+      ? { isAlarm: true, end: 'Critical blow!' }
+      : {};
   const round = isGroup && page.view?.fight && !page.isAttack ? { about: `Round ${page.view.fight.round}` } : {};
   const isChoosing = isDeciding(menu, state);
   const isWaiting = isUnanswered(menu, state);
@@ -49,6 +53,7 @@ export function drawEncounter(
   } else {
     if (page.view && page.figure !== 'gone' && !isChase) drawLooks(context, state, page, top);
     if (isChoosing) drawChoices(context, clicks, entriesOf(state, menu.isArming, menu.aim), menu, top);
+    if (isChoosing && page.view?.stage === 'spotted') drawMeaning(context, entriesOf(state, menu.isArming, menu.aim)[menu.choice ?? -1]);
   }
 
   // Only a fight has someone's weapon in the state, and only while it lasts.
@@ -88,6 +93,26 @@ function drawLooks(context: Context, state: GameState, { view: latest, fighters,
   lines.forEach(({ text, isDim, isAlert }, i) =>
     drawText(context, text, WINDOW.left + 4, top + 2 + i * LINE, isAlert ? UI.amber : isDim ? UI.grey : UI.white),
   );
+}
+
+/** What the choices mean for someone who has not noticed the player, who has to know before choosing. */
+const MEANINGS: Readonly<Partial<Record<Action['type'], string>>> = {
+  watch: 'Learn more about them, without being seen.',
+  hide: 'Stay put, out of sight, until they are gone.',
+  'slip-away': 'Back the way you came. The safest way out.',
+  'sneak-past': 'Go on past them. Riskier than slipping away.',
+  approach: 'Walk up to them. Up close, they startle more.',
+  talk: 'Speak from here. They may be startled.',
+  attack: 'Strike before they know: a far heavier blow.',
+};
+
+/** Along the bottom of the picture, under the choice that is selected. */
+function drawMeaning(context: Context, entry: Entry | undefined): void {
+  const text = typeof entry?.use === 'object' ? MEANINGS[entry.use.type] : undefined;
+  if (!text) return;
+  const top = WINDOW.top + WINDOW.height - LINE - 3;
+  drawGlass(context, { left: WINDOW.left, top, width: WINDOW.width, height: LINE + 3 });
+  drawText(context, text, WINDOW.left + Math.round((WINDOW.width - textWidth(text)) / 2), top + 3, UI.white);
 }
 
 function drawChoices(

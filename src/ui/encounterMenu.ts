@@ -22,10 +22,10 @@ import {
 import type { KeyPress } from './clicks.ts';
 import { directionOf, isConfirmKey } from './controls.ts';
 import { orderOf } from './crowdLayout.ts';
-import { describeEncounterEvent, describeGuess, describeOutcome, describeScene, describeSpeaker, describeTestimony, lookAt, nameSpoil, personOf, nameWeapon, viewWith, type Said, type Telling, type Tone } from './encounterText.ts';
+import { describeEncounterEvent, describeGuess, describeOutcome, describeScene, describeSpeaker, describeStartled, describeTestimony, lookAt, nameSpoil, personOf, nameWeapon, viewWith, type Said, type Telling, type Tone } from './encounterText.ts';
 import { describeFightEvent, describeOwnMove, fightersIn, FightTracker, foesIn, gatherFighters, isOut, nameAll, type Fighters, type Told } from './fightText.ts';
 import { textWidth, wrapText } from './glyphs.ts';
-import { describeEvent, describeNeeds, playerEvents } from './messages.ts';
+import { describeEvent, describeNeeds, playerEvents, TREATMENT_CUT_SHORT } from './messages.ts';
 import { describeSighting } from './sighting.ts';
 import { describeCutShort } from './sleepText.ts';
 import { formatDuration } from './text.ts';
@@ -51,6 +51,8 @@ export interface EncounterPage {
   isNews: boolean;
   /** Says so in large letters. */
   isAttack: boolean;
+  /** A critical blow lands on it, given or taken. */
+  isCritical: boolean;
   /** Someone who is after the player says why, before anything else happens. */
   isReunion: boolean;
   /** Someone calls out to the player that they were asked about them, before anything can be chosen. */
@@ -299,13 +301,14 @@ function labelOf(action: EncounterAction, view: EncounterView, { items }: Contes
     case 'slip-away':
       return 'Slip away';
     case 'sneak-past':
-      return 'Sneak by';
+      return 'Go past';
     case 'approach':
       return 'Walk up';
     case 'attack':
       return 'Attack';
     case 'talk':
-      return inFight ? 'Ask to stop' : 'Talk';
+      // From where they stand, someone who has not noticed them has to be called to.
+      return inFight ? 'Ask to stop' : view.stage === 'spotted' ? 'Call out' : 'Talk';
     case 'flee':
       return inFight ? 'Run' : 'Leave';
     case 'chase':
@@ -342,6 +345,9 @@ function labelOf(action: EncounterAction, view: EncounterView, { items }: Contes
 
 // Pages
 
+/** Whether this is a blow that should feel like it. */
+const isCriticalBlow = (event: ContestantEvent): boolean => event.type === 'struck' && event.isCritical === true && event.result !== 'missed';
+
 type Draft = { -readonly [K in keyof EncounterPage]: EncounterPage[K] } & {
   lines: { text: string; tone: Tone }[];
   /** The encounter on it is over, so another one needs a new page. */
@@ -353,7 +359,7 @@ class PageWriter {
   private readonly telling: Telling;
   private pages: Draft[] = [];
   /** What the next page starts from. */
-  private scene: Omit<Draft, 'lines' | 'health' | 'damage'>;
+  private scene: Omit<Draft, 'lines' | 'health' | 'damage' | 'isCritical'>;
   /** The player said one of the lines, so the answer is in the reply. */
   private hasSaid = false;
   private isTalkOver = false;
@@ -415,7 +421,7 @@ class PageWriter {
   }
 
   private startPage(): Draft {
-    const page: Draft = { ...this.scene, lines: [], health: 0, damage: 0 };
+    const page: Draft = { ...this.scene, lines: [], health: 0, damage: 0, isCritical: false };
     this.pages.push(page);
     this.isElsewhere = false;
     return page;
@@ -444,6 +450,7 @@ class PageWriter {
       this.scene = { ...this.scene, fighters: this.tracker.now };
       if (event.type === 'died') this.showKiller();
       this.tell(told ?? said);
+      if (isCriticalBlow(event) && this.page) this.page.isCritical = true;
       if (event.type === 'fight-started') this.scene = { ...this.scene, isAttack: false };
       if (event.type === 'struck' && event.damage && this.page) this.page.damage += event.damage;
       if (event.type === 'encounter-over') {
@@ -455,6 +462,7 @@ class PageWriter {
     // Their words are worth a page, even with nothing else to tell.
     if (this.scene.screen === 'talk' && !this.page) this.startPage();
     for (const one of this.scene.screen === 'talk' ? this.inTalk(event, said) : said) this.write(one);
+    if (isCriticalBlow(event) && this.page) this.page.isCritical = true;
     if (event.type === 'struck' && event.damage && this.page) this.page.damage += event.damage;
     if (event.type === 'you-killed') this.set({ figure: 'body' }, true);
     if (event.type === 'encounter-over') this.finish(event);
@@ -624,6 +632,8 @@ const INTERRUPTED: Readonly<Partial<Record<Action['type'], string>>> = {
   leave: 'You stop on your way out.',
   hide: 'Your hiding place is no good any more.',
   'slip-away': 'You do not get far.',
+  'sneak-past': 'You do not get far.',
+  'use-medicine': TREATMENT_CUT_SHORT,
   flee: 'You do not get far.',
 };
 
@@ -842,7 +852,7 @@ function withRoomForChoices(menu: EncounterMenu, state: GameState): EncounterMen
   const last = menu.pages.at(-1) as EncounterPage;
   if (isCrowd(last)) return last.lines.length === 0 ? menu : { ...menu, pages: [...menu.pages, ...reopen(state).pages] };
   if (last.screen !== 'talk' || last.lines.length === 0 || fitsWithChoices(last, entriesOf(state, false))) return menu;
-  return { ...menu, pages: [...menu.pages, { ...last, lines: [], damage: 0 }] };
+  return { ...menu, pages: [...menu.pages, { ...last, lines: [], damage: 0, isCritical: false }] };
 }
 
 const screenFor = (view: EncounterView | null): EncounterPage['screen'] =>
@@ -867,7 +877,8 @@ export function reopen(state: GameState, isNext = false): EncounterMenu {
   const atBody = isNext
     ? isMate ? 'The next body is that of your companion.' : 'You go on to the next body.'
     : isMate ? 'This was your companion. What do you take?' : 'What do you take?';
-  const question = view?.stage === 'spoils' ? atBody : 'What do you do?';
+  const startled = view && describeStartled(view);
+  const question = view?.stage === 'spoils' ? atBody : startled ? `${startled} What do you do?` : 'What do you do?';
   const page: EncounterPage = {
     screen: screenFor(view),
     speech: talk && { says: talk.says, hint: talk.hint, ...noticeFor(state) },
@@ -878,9 +889,10 @@ export function reopen(state: GameState, isNext = false): EncounterMenu {
     isAttack: false,
     isReunion: false,
     isCallOut: false,
-    lines: talk || isCrowd({ fighters }) ? [] : [{ text: question, tone: 'plain' }],
+    lines: talk || isCrowd({ fighters }) ? [] : wrapText(question, TEXT_WIDTH).map((text) => ({ text, tone: startled ? 'alert' : 'plain' })),
     health: playerIn(state).health,
     damage: 0,
+    isCritical: false,
   };
   return menuOf([page], state);
 }

@@ -41,11 +41,11 @@ import { listEntries, steerGoals, type GoalMenu } from './goalMenu.ts';
 import { paintGround } from './ground.ts';
 import { wrapText } from './glyphs.ts';
 import { LONGEST_COMMENT } from './flagBox.ts';
-import { companionsToTalkTo, drawHud, linesShown, MESSAGE_WIDTH, type MapMenu, type Menu, type QuestionMenu } from './hud.ts';
+import { companionsToTalkTo, drawHud, linesShown, medicinesIn, MESSAGE_WIDTH, type MapMenu, type Menu, type QuestionMenu } from './hud.ts';
 import { tileAt } from './islandMap.ts';
 import { describeRunning } from './onTheRun.ts';
 import { NO_MEMORY, rememberAction, rememberStart, type Memory } from './memory.ts';
-import { describeRejection, describeStep } from './messages.ts';
+import { describeRejection, describeSigns, describeStep } from './messages.ts';
 import { draftFor, editDraft, saveDraft, typeKey } from './noteEditor.ts';
 import type { Loudness, Music } from './music.ts';
 import { putNote, removeNote, type MapNotes } from './notes.ts';
@@ -93,6 +93,11 @@ const INSPECT_MS = 260;
 /** How long the screen flashes when the player is hit, and when a fight breaks out. */
 const HIT_MS = 220;
 const ALARM_MS = 320;
+const CRITICAL_MS = 420;
+const JOLT_MS = 40;
+const JOLTS = 8;
+const HURT_FLASH = 0xe04840;
+const STRIKE_FLASH = 0xf0f0e0;
 const MESSAGE_MS = 5000;
 /** Time to take in what happened before the end screen covers it. */
 const END_PAUSE_MS = 1800;
@@ -192,6 +197,12 @@ function encounterPage(menu: Menu | null): EncounterPage | null {
 
 /** Talking to someone happens where they were met, so nothing slides shut in between. */
 const stageOf = (page: EncounterPage | null): 'sight' | 'fight' | null => (page?.screen === 'talk' ? 'sight' : (page?.screen ?? null));
+
+/** Whether this is an encounter that starts with the player being attacked. */
+const isAttack = (menu: Menu | null): boolean => menu?.type === 'encounter' && (menu.pages[0]?.isAttack ?? false);
+
+/** The player's health before whatever a page tells of. Null without one. */
+const healthBefore = (page: EncounterPage | null): number | null => page && page.health + page.damage;
 
 /** The same screen on its next page, or null after the last. */
 function nextPage<T extends { page: number; pages: readonly unknown[] }>(menu: T): T | null {
@@ -295,7 +306,7 @@ export class MapScene extends Phaser.Scene implements Witness {
         .setScale(0, 1),
     );
 
-    this.flash = this.add.rectangle(0, 0, SCREEN.width, SCREEN.height, 0xe04840).setOrigin(0).setAlpha(0);
+    this.flash = this.add.rectangle(0, 0, SCREEN.width, SCREEN.height, HURT_FLASH).setOrigin(0).setAlpha(0);
 
     const keyboard = this.input.keyboard;
     keyboard?.on('keydown', (event: KeyboardEvent) => this.onKeyDown(event));
@@ -380,7 +391,12 @@ export class MapScene extends Phaser.Scene implements Witness {
     const { run } = this.memory;
     if (run) this.say(describeRunning(state, run));
     else if (this.place.scene) this.say(describeArrival(this.place.scene));
-    else if (this.walked) this.say(describeArrival(visibleScene(state, state.playerId) as Scene));
+    else if (this.walked) {
+      const arrival = describeArrival(visibleScene(state, state.playerId) as Scene);
+      // Signs are for whoever has just come in.
+      const signs = id.startsWith('hospital-') ? describeSigns(state) : '';
+      this.say([arrival, signs].filter(Boolean).join(' '));
+    }
     else if (companionsView(state).length > 0) this.say('You are not alone. Press G to talk to whoever is with you.');
   }
 
@@ -482,7 +498,7 @@ export class MapScene extends Phaser.Scene implements Witness {
         message: message.slice(0, this.linesShown()),
         menu,
         place: this.place.scene && { scene: this.place.scene, choice: this.choice(), back: this.place.backMark() },
-        walk: this.walked && { view: this.walked, seen: this.memory.seen, showsPlan: this.showsPlan, run, healthBefore: this.ahead && this.ahead.health + this.ahead.damage },
+        walk: this.walked && { view: this.walked, seen: this.memory.seen, showsPlan: this.showsPlan, run, healthBefore: healthBefore(this.ahead ?? (this.walked ? encounterPage(this.queue[0] ?? null) : null)) },
         ground,
         notes,
         blink,
@@ -1054,7 +1070,7 @@ export class MapScene extends Phaser.Scene implements Witness {
       this.onKeyPress(pressOf('Enter'));
     } else if (menu?.type === 'goal-list') {
       this.openMenu({ ...menu, choice: click.choice, page: 0 });
-    } else if (menu?.type === 'company') {
+    } else if (menu?.type === 'company' || menu?.type === 'bag') {
       this.menu = { ...menu, choice: click.choice };
       this.onKeyPress(pressOf('Enter'));
     } else if (menu?.type === 'danger' || menu?.type === 'waste') {
@@ -1090,7 +1106,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     const action = ACTION_KEYS[key];
     if (action) this.attempt(action);
     else if (key === 'H') this.openMenu({ type: 'help' });
-    else if (key === 'B') this.openMenu({ type: 'bag' });
+    else if (key === 'B') this.openMenu({ type: 'bag', choice: 0 });
     else if (key === 'M') this.openMenu({ type: 'map', cursor: this.player.position });
     else if (key === 'N') this.writeNote(this.player.position, null);
     else if (key === 'G') this.turnToCompany();
@@ -1206,6 +1222,17 @@ export class MapScene extends Phaser.Scene implements Witness {
     } else if (menu.type === 'end') {
       if (direction) this.openMenu({ type: 'end', choice: (menu.choice + 1) % END_CHOICES.length });
       else if (isConfirm) this.playOn(menu.choice === 0);
+    } else if (menu.type === 'bag' && (direction || isConfirm)) {
+      const medicines = medicinesIn(this.player);
+      const medicine = medicines[menu.choice];
+      if (!medicine) return;
+      if (direction) {
+        const by = direction === 'north' || direction === 'west' ? medicines.length - 1 : 1;
+        this.openMenu({ type: 'bag', choice: (menu.choice + by) % medicines.length });
+      } else if (this.player.health < this.player.maxHealth) {
+        this.openMenu(null);
+        this.attempt({ type: 'use-medicine', medicine });
+      }
     } else if (menu.type === 'company' && direction) {
       const { length } = companionsToTalkTo(this.state);
       this.openMenu({ type: 'company', choice: (menu.choice + (direction === 'north' || direction === 'west' ? length - 1 : 1)) % length });
@@ -1312,11 +1339,15 @@ export class MapScene extends Phaser.Scene implements Witness {
   private openNext(): void {
     const next = this.queue.shift() ?? null;
     const [from, to] = [this.menu, next].map((menu) => stageOf(encounterPage(menu)));
-    const isHit = (encounterPage(next)?.damage ?? 0) > 0;
+    const page = encounterPage(next);
+    const hit = () => {
+      if (page?.isCritical) this.jolt(page.damage > 0);
+      else if ((page?.damage ?? 0) > 0) this.flashFor(HIT_MS);
+    };
     if (from === to) {
       this.openMenu(next);
       this.newScreenFor = Math.max(this.newScreenFor, NEW_SCREEN_MS);
-      if (isHit) this.flashFor(HIT_MS);
+      hit();
       return;
     }
     this.setBusy(true);
@@ -1326,15 +1357,31 @@ export class MapScene extends Phaser.Scene implements Witness {
         () => {
           this.setBusy(false);
           this.newScreenFor = Math.max(this.newScreenFor, NEW_SCREEN_MS);
-          if (isHit) this.flashFor(HIT_MS);
+          hit();
         },
       );
     if (to === 'fight') this.flashFor(ALARM_MS, wipe);
     else wipe();
   }
 
-  private flashFor(duration: number, onComplete: () => void = () => {}): void {
-    this.flash.setAlpha(0.7);
+  /** A critical blow: a longer flash, red if the player took it, and the screen shakes. */
+  private jolt(isTaken: boolean): void {
+    this.flashFor(CRITICAL_MS, () => {}, isTaken ? HURT_FLASH : STRIKE_FLASH);
+    const camera = this.cameras.main;
+    let left: number = JOLTS;
+    this.time.addEvent({
+      delay: JOLT_MS,
+      repeat: JOLTS - 1,
+      // Whole pixels, ending where it began.
+      callback: () => {
+        left--;
+        camera.setScroll(left === 0 ? 0 : (left % 2 === 0 ? 1 : -1) * Math.ceil(left / 2), 0);
+      },
+    });
+  }
+
+  private flashFor(duration: number, onComplete: () => void = () => {}, colour: number = HURT_FLASH): void {
+    this.flash.setFillStyle(colour).setAlpha(0.7);
     this.tweens.add({ targets: this.flash, alpha: 0, duration, ease: 'Stepped', easeParams: [4], onComplete });
   }
 
@@ -1565,7 +1612,8 @@ export class MapScene extends Phaser.Scene implements Witness {
     if (this.queue.length === 0) return;
     // In a large place they are first seen from where the player stands.
     const next = encounterPage(this.queue[0] ?? null);
-    if (this.walked && next?.view && next.view.stage !== 'chase' && next !== this.ahead) {
+    // Whoever takes the player by surprise is not seen standing there first.
+    if (this.walked && next?.view && next.view.stage !== 'chase' && next !== this.ahead && !isAttack(this.queue[0] ?? null)) {
       this.ahead = next;
       this.hudIsStale = true;
       this.queuePause = APPEAR_MS;

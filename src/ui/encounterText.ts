@@ -93,6 +93,26 @@ const DOING: Readonly<Record<EncounterView['doing'], string>> = {
   dead: 'is dead',
 };
 
+/** How someone who has not noticed the player is, after their name or "he". */
+const UNAWARE: Readonly<Record<NonNullable<EncounterView['attention']>, (his: string) => string>> = {
+  'turned-away': (his) => `has ${his} back to you`,
+  busy: () => 'is busy, and does not look up',
+  asleep: () => 'lies asleep',
+};
+
+const SHORT_UNAWARE: Readonly<Record<NonNullable<EncounterView['attention']>, string>> = {
+  'turned-away': 'Back turned',
+  busy: 'Busy',
+  asleep: 'Asleep',
+};
+
+/** What someone is still doing about having been startled. Empty if nothing. */
+export function describeStartled(view: EncounterView): string {
+  if (!view.startled) return '';
+  const { he, his } = personOf(view);
+  return view.startled === 'backs-off' ? `${capital(he)} is backing away.` : `${capital(his)} weapon is up.`;
+}
+
 const CONDITIONS: Readonly<Record<NonNullable<EncounterView['condition']>, string>> = {
   unhurt: 'unhurt',
   hurt: 'hurt',
@@ -236,7 +256,7 @@ export function describeEncounterEvent(event: EncounterEvent, telling: Telling, 
     case 'watched':
       return plain(`You watch ${him} for a while without being seen.`, view ? describeCloser(view, He) : '').concat(view ? alert(describeNewSuspicion(view, before, after)).filter(({ text }) => text !== '') : []);
     case 'startled':
-      return plain(`${Who} ${STARTLED[event.reaction]}.`);
+      return alert(`${Who} ${STARTLED[event.reaction](view?.weapon && view.weapon !== 'none' ? itemName(view.weapon) : 'a weapon')}.`);
     case 'agreed-to-talk':
       return plain(`${Who} is willing to talk.`);
     case 'would-not-talk':
@@ -312,10 +332,10 @@ export function describeEncounterEvent(event: EncounterEvent, telling: Telling, 
 }
 
 const STARTLED = {
-  'calms-down': 'is startled, but calms down',
-  'backs-off': 'is startled, and backs away from you',
-  runs: 'is startled, and runs',
-  'raises-weapon': 'is startled, and raises a weapon',
+  'calms-down': () => 'starts, then calms down',
+  'backs-off': () => 'starts, and warily backs away from you',
+  runs: () => 'starts, and runs',
+  'raises-weapon': (weapon: string) => `starts, and raises ${weapon} at you`,
 } as const;
 
 /** The player should know what they are getting into: catching someone starts a fight. */
@@ -335,8 +355,8 @@ function describeStart(
   const company = view && view.companions.length > 0 ? `${He} is not alone.` : '';
   switch (how) {
     case 'you-noticed': {
-      const doing = view ? `${He} ${DOING[view.doing]}.` : '';
-      const unseen = view?.doing === 'sleeping' ? '' : 'You do not think you were seen.';
+      const doing = !view ? '' : view.attention ? `${He} ${UNAWARE[view.attention](personOf(view).his)}.` : `${He} ${DOING[view.doing]}.`;
+      const unseen = view?.attention === 'asleep' ? '' : 'You have not been seen.';
       return alert(`You see ${someone}${where}.`, doing, company, unseen, suspicion);
     }
     case 'both-noticed':
@@ -421,7 +441,7 @@ const HITS_ON_YOU = { light: 'grazes you', solid: 'hits you', heavy: 'hits you h
 const HITS = { light: 'a light hit', solid: 'a solid hit', heavy: 'a heavy hit' } as const;
 type Blow = Extract<EncounterEvent, { type: 'struck' }>;
 
-function describeOwnBlow({ weapon, result, isEmpty }: Blow, before: GameState, after: GameState): Said[] {
+function describeOwnBlow({ weapon, result, isEmpty, isCritical }: Blow, before: GameState, after: GameState): Said[] {
   const [had, left] = [before, after].map((state) => shotsFor(state.contestants[state.playerId] as Contestant, weapon));
   const isShot = isEmpty || (had ?? 0) > (left ?? 0);
   const isSpent = !isShot && (weapon === 'gun' || weapon === 'crossbow');
@@ -430,15 +450,19 @@ function describeOwnBlow({ weapon, result, isEmpty }: Blow, before: GameState, a
     : isSpent
       ? `You swing the empty ${itemLabel(weapon).toLowerCase()}`
       : `You attack with ${withWeapon(weapon)}`;
-  return plain(`${what}${result === 'missed' ? ' and miss' : `: ${HITS[result]}`}.`, isEmpty ? 'That was the last shot!' : '');
+  const last = isEmpty ? 'That was the last shot!' : '';
+  if (result === 'missed') return plain(`${what} and miss.`, last);
+  if (isCritical) return alert(`Caught unready! ${what}: a critical hit!`, last);
+  return plain(`${what}: ${HITS[result]}.`, last);
 }
 
 /** The sim does not say whether they fired a gun or struck with it, so neither does this. */
-function describeTheirBlow({ weapon, result, damage, isEmpty }: Blow, Who: string, his: string): Said[] {
+function describeTheirBlow({ weapon, result, damage, isEmpty, isCritical }: Blow, Who: string, his: string): Said[] {
   const last = isEmpty ? `That was ${his} last shot.` : '';
   if (result === 'missed') return plain(`${Who} attacks with ${withWeapon(weapon)} and misses.`, last);
   const cost = `${damage ?? 0} health lost.`;
-  return [{ text: `${Who} ${HITS_ON_YOU[result]} with ${withWeapon(weapon)}: ${cost} ${last}`.trim(), tone: 'hurt' }];
+  const blow = isCritical ? 'A critical blow! ' : '';
+  return [{ text: `${blow}${Who} ${HITS_ON_YOU[result]} with ${withWeapon(weapon)}: ${cost} ${last}`.trim(), tone: 'hurt' }];
 }
 
 function describeEnd(how: EncounterEnd, Who: string, he: string, after: GameState): string {
@@ -551,8 +575,9 @@ export function listLooks(view: EncounterView, suspicion: ReturnType<typeof susp
     const more = body?.left ? [clear(`${body.left} more ${body.left === 1 ? 'body' : 'bodies'}`)] : [];
     return [...lines, clear('Dead'), ...(body?.isCompanion ? [clear('Your companion')] : []), ...more];
   }
+  if (view.startled) lines.push({ text: view.startled === 'backs-off' ? 'Backing away' : 'Weapon raised', isDim: false, isAlert: true });
   if (stage === 'spotted') {
-    lines.push(clear(SHORT_DOING[doing]));
+    lines.push(clear(view.attention ? SHORT_UNAWARE[view.attention] : SHORT_DOING[doing]));
     if (direction) lines.push(clear(`${distance} ${distance === 1 ? 'step' : 'steps'} away`));
   }
   lines.push(condition ? clear(capital(CONDITIONS[condition])) : unclear('Hurt? Unclear'));

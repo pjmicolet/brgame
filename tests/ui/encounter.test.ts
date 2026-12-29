@@ -244,7 +244,7 @@ describe('what the player can make out', () => {
   const read = (changes: Partial<EncounterView>) => listLooks({ ...view, ...changes }).map(({ text }) => text).join(', ');
 
   it('says when something cannot be told yet', () => {
-    expect(read({})).toBe('Woman, about 30, Walking, 2 steps away, Hurt? Unclear, Armed? Unclear');
+    expect(read({})).toBe('Woman, about 30, Back turned, 2 steps away, Hurt? Unclear, Armed? Unclear');
     expect(read({ condition: 'hurt', weapon: 'none' })).toMatch(/Hurt, No weapon seen/);
   });
 

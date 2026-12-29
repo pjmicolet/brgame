@@ -22,7 +22,8 @@ export function drawDialog(
   lines: readonly DialogLine[],
 ): void {
   clicks.clear();
-  const width = Math.max(...lines.map(({ text }) => textWidth(text))) + 24;
+  // Room for the mark beside the longest of a list to choose from.
+  const width = Math.max(...lines.map(({ text, option }) => textWidth(text) + (option ? 8 : 0))) + 24;
   const height = lines.length * LINE + 18;
   const left = Math.round((SCREEN.width - width) / 2);
   const top = Math.round((SCREEN.height - height) / 2) - 12;
