@@ -23,12 +23,12 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `scenarios.ts`: the debug scenarios. `staging.ts`: tools to set them up.
 
 **Island and places**
-- `island.ts`: generating the island. `map.ts`: terrain, quadrants and distance. `grid.ts`: tiles as flat indexes. `paths.ts`: walking routes.
+- `island.ts`: generating the island, radars included. `map.ts`: terrain, quadrants and distance. `grid.ts`: tiles as flat indexes. `paths.ts`: walking routes.
 - `places.ts`: rooms, doors and things of a place. `furniture.ts`: which kinds there are. `spots.ts`: where in a room things stand.
 - `hospital.ts`: rooms, doors and things of the hospital, taken from its plan. `hospital-plan.ts`: the plan itself, drawn by hand. `building.ts`: a building on tiles.
 - `walking.ts`: the player on the tiles of a large place, and what they see of it (`walkView`). `ways.ts`: the turns and steps to a room, a thing or out, for scenarios and tests. `directions.ts`: north, east, south and west.
 - `doors.ts`: from room to room in a large place: the way out, or further in.
-- `search.ts`: scanning and inspecting. `items.ts`: making and drawing items. `knowledge.ts`: which sites someone knows about.
+- `search.ts`: scanning and inspecting. `items.ts`: making and drawing items. `knowledge.ts`: which sites someone knows about, and learning of large places.
 
 **People**
 - `cast.ts`: names, ages, ties and stats. `names.ts`: the lists of names. `character.ts`: traits, goals and first impressions.

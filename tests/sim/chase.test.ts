@@ -61,9 +61,10 @@ const [FRONT_ONLY, WITH_BACK_DOOR] = [false, true].map((hasBackDoor) =>
 ) as [GameState, GameState];
 
 const placeIn = (game: GameState) => describePlace(game, placeOfSite(siteOf(game)));
-const locate = (game: GameState, room: HospitalRoomKind): { position: Contestant['position']; location: Location } => ({
+const locate = (game: GameState, room: HospitalRoomKind): Pick<Contestant, 'position' | 'location' | 'discovered'> & { location: Location } => ({
   position: siteOf(game).position,
   location: { place: placeOfSite(siteOf(game)), room: numberOf(room) },
+  discovered: [siteOf(game).id],
 });
 
 /** The player and others, all in one room of a hospital with only the front door, unless told otherwise. */

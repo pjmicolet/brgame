@@ -41,9 +41,10 @@ export type ItemType =
   | 'binoculars'
   | 'torch'
   | 'rope'
-  | 'whistle';
+  | 'whistle'
+  | 'radar';
 
-/** All food is worth the same. Weapons matter in a fight. Tools have no effect yet. */
+/** All food is worth the same. Weapons matter in a fight. Of the tools, only the radar has an effect yet. */
 export interface Item {
   kind: ItemKind;
   type: ItemType;

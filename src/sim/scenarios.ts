@@ -18,6 +18,7 @@ import {
   playerIn,
   setHunter,
   standAtHospital,
+  standByRadar,
   standInRoom,
   standOutside,
   type Meeting,
@@ -391,6 +392,14 @@ const ALL = {
   },
   ...roomScenarios,
   ...hospitalScenarios,
+  radar: {
+    label: 'Radar',
+    hours: RULES.dayHours,
+    set: (draft, rng) => {
+      standByRadar(draft, rng);
+      return draft;
+    },
+  },
   'hospital-attacked': attackedInHospital('Hospital: attacked'),
   'hospital-chased': { ...attackedInHospital('Hospital: chased'), then: runAndBeChased },
   'hospital-companion': {

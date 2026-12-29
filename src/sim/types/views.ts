@@ -5,7 +5,7 @@ import type { ContestantId, Item, ItemType, ThingKind } from './world.ts';
 
 /** What the player knows of a large place while they are in it. The plan is the same object on every call. */
 export interface WalkView {
-  plan: BuildingPlan;
+  floorPlan: BuildingPlan;
   stance: GridStance;
   /** Id of the thing right in front of the player, for the `inspect` action. */
   facedThing: number | null;

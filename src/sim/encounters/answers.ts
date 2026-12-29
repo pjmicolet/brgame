@@ -4,7 +4,7 @@ import { CONFIG } from '../config.ts';
 import { appearanceOf } from '../encounter-view.ts';
 import type { Npc } from '../factors.ts';
 import { companionsInSight, record } from '../groups.ts';
-import { isVisibleTo } from '../knowledge.ts';
+import { isVisibleTo, learnOf } from '../knowledge.ts';
 import { goalToAskAbout, personIn } from '../player-goals.ts';
 import { weighAnswering } from '../talking.ts';
 import type { Contact, ContestantId, DraftState, GameEvent, Question, Reason, Talk, Testimony } from '../types.ts';
@@ -73,7 +73,7 @@ function showHiddenPlace(draft: DraftState, me: Npc): Testimony | null {
     (site) => me.discovered.includes(site.id) && !me.mind.finishedSites.includes(site.id) && !isVisibleTo(player, site),
   );
   if (!place) return null;
-  draft.contestants[player.id] = { ...player, discovered: [...player.discovered, place.id] };
+  learnOf(draft, player.id, place);
   return { kind: 'hidden-place', site: place.id, siteKind: place.kind, position: place.position };
 }
 

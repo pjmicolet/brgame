@@ -41,7 +41,7 @@ export function generateIsland(seed: number): Island {
   const base = placeBase(rng, terrain, walkable);
   const sites = placeSites(rng, walkable, base);
   const hospital = placeHospital(seed, walkable, sites, base);
-  return { map, sites: [...sites, hospital], start: base };
+  return { map, sites: [...hideRadars(seed, sites, base), hospital], start: base };
 }
 
 /**
@@ -214,6 +214,22 @@ function placeHospital(seed: number, tiles: readonly number[], sites: readonly S
   }
   throw new Error('No room for the hospital');
 }
+
+/**
+ * Add radars to random lots and caches, one each, with random numbers of their own. None are in the
+ * quadrant of the base, which closes too soon. They come last, so that all else lies where it did.
+ */
+function hideRadars(seed: number, sites: readonly Site[], base: Position): Site[] {
+  const rng = createRng(seed, RNG_STREAM.radars);
+  const suitable = sites.filter((site) => canHoldRadar(site) && !isSameQuadrant(site.position, base));
+  shuffle(rng, suitable);
+  const chosen = suitable.slice(0, CONFIG.sites.radars);
+  return sites.map((site) => (chosen.includes(site) ? { ...site, items: [...site.items, createItem('radar')] } : site));
+}
+
+/** A full lot may have nothing left to keep it in. */
+export const canHoldRadar = ({ kind, items }: Site): boolean =>
+  (kind === 'lot' || kind === 'cache') && items.length < CONFIG.sites.lotItems.max;
 
 function isSameQuadrant(a: Position, b: Position): boolean {
   const [one, other] = [quadrantAt(a), quadrantAt(b)];

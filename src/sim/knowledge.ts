@@ -1,8 +1,12 @@
+import { required } from './assert.ts';
+import { hasDeparted, isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { distance } from './map.ts';
 import type {
   Contestant,
   ContestantId,
+  DraftState,
+  GameEvent,
   GameState,
   Position,
   Site,
@@ -10,16 +14,46 @@ import type {
   VisibleSite,
 } from './types.ts';
 
-const ALWAYS_VISIBLE: Readonly<Record<SiteKind, boolean>> = {
-  base: true,
-  lot: true,
-  cache: false,
-  food: false,
-  hospital: true,
+/** Large places are seen from nearby or shown by a radar. Hidden sites have to be searched for. */
+const SORTS: Readonly<Record<SiteKind, 'always-known' | 'hidden' | 'large'>> = {
+  base: 'always-known',
+  lot: 'always-known',
+  cache: 'hidden',
+  food: 'hidden',
+  hospital: 'large',
 };
 
+export const isHidden = ({ kind }: Site): boolean => SORTS[kind] === 'hidden';
+
 export const isVisibleTo = ({ discovered }: Contestant, { id, kind }: Site): boolean =>
-  ALWAYS_VISIBLE[kind] || discovered.includes(id);
+  SORTS[kind] === 'always-known' || discovered.includes(id);
+
+export function learnOf(draft: DraftState, id: ContestantId, site: Site): void {
+  const contestant = required(draft.contestants[id], `No contestant ${id} to learn of site ${site.id}`);
+  if (isVisibleTo(contestant, site)) return;
+  draft.contestants[id] = { ...contestant, discovered: [...contestant.discovered, site.id] };
+}
+
+/** Let everyone who is close to a large place, or carries a radar, know of it from now on. */
+export function noticeLargePlaces(draft: DraftState): GameEvent[] {
+  const events: GameEvent[] = [];
+  for (const site of draft.sites.filter(({ kind }) => SORTS[kind] === 'large')) {
+    for (const contestant of draft.contestants) {
+      const { id } = contestant;
+      if (!isAlive(contestant) || !hasDeparted(contestant, draft.time) || isVisibleTo(contestant, site)) continue;
+      const how = howTheyNotice(contestant, site);
+      if (how === null) continue;
+      learnOf(draft, id, site);
+      events.push({ type: 'learned-of-place', contestantId: id, site: site.id, how });
+    }
+  }
+  return events;
+}
+
+function howTheyNotice({ position, items }: Contestant, site: Site): 'saw' | 'radar' | null {
+  if (distance(position, site.position) <= CONFIG.sites.largeSeenFrom) return 'saw';
+  return items.some(({ type }) => type === 'radar') ? 'radar' : null;
+}
 
 /** The sites a contestant knows about. What is inside is left out, since nobody knows that. */
 export function visibleSites(state: GameState, id: ContestantId): VisibleSite[] {

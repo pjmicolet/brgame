@@ -85,7 +85,7 @@ export function walkView(state: GameState): WalkView | null {
     thing.room === room && thing.at ? [{ id, kind: thing.kind, at: thing.at, isOpened: opened.includes(id) }] : [],
   );
   return {
-    plan,
+    floorPlan: plan,
     stance,
     facedThing: thingAhead(place, stance),
     isFacingExit: stepTo(buildingIn(place), stance, 'forward') === 'outside',

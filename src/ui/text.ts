@@ -62,6 +62,7 @@ const ITEMS: Readonly<Record<string, readonly [label: string, phrase: string]>> 
   torch: ['Torch', 'a torch'],
   rope: ['Rope', 'a length of rope'],
   whistle: ['Whistle', 'a whistle'],
+  radar: ['Radar', 'a radar'],
 };
 
 export const itemName = (type: ItemType): string => ITEMS[type]?.[1] ?? 'something';

@@ -20,6 +20,7 @@ const KINDS: Readonly<Record<ItemType, ItemKind>> = {
   torch: 'tool',
   rope: 'tool',
   whistle: 'tool',
+  radar: 'tool',
 };
 
 /** `owner` is whose starting bag it came from. Things found on the island have none. */

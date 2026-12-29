@@ -676,6 +676,7 @@ describe('what the UI can see', () => {
     // Whole states and contestants hold hidden fields, which src/ui must leave alone: see below.
     const RETURNS_STATE = ['createContestant', 'createGame', 'simulateGame', 'step', 'takeTurn', 'playReplay'];
     const NOT_ABOUT_STATE = ['CONFIG', 'TERRAIN_CODES', 'REPLAY_FORMAT', 'parseReplay', 'startReplay', 'recordAction', 'SCENARIOS', 'isScenario', 'checkScenario'];
+    const FLOOR_PLAN = ['beside', 'Building', 'isSameSpot', 'spotKey', 'DIRECTIONS', 'nextTile', 'turned', 'HOSPITAL'];
     const state = sim.createGame(4);
     const someone = state.contestants[7] as Contestant;
     const position = someone.position;
@@ -691,6 +692,8 @@ describe('what the UI can see', () => {
     const warned = sim.createGame(4, { scenario: 'meet-warner' });
     const accused = sim.createGame(4, { scenario: 'hunter-talks' });
     expect([sim.warningsView(warned), sim.accusersView(accused)]).toMatchObject([[{ person: null }], [{ isOver: false }]]);
+    const chased = sim.createGame(4, { scenario: 'hospital-chased' });
+    expect(sim.walkView(chased)).not.toBeNull();
     const results: Record<string, unknown> = {
       actionCost: sim.actionCost(someone, REST),
       clockAt: sim.clockAt(0),
@@ -724,11 +727,12 @@ describe('what the UI can see', () => {
       tiredness: sim.tiredness(someone),
       visibleScene: state.contestants.map(({ id }) => sim.visibleScene(state, id)),
       visibleSites: sim.visibleSites(state, 7),
+      walkView: sim.walkView(chased),
       wouldDieInZone: sim.wouldDieInZone(state, someone, REST),
     };
     // A new export has to be put in one of these lists on purpose.
     expect(Object.keys(sim).sort()).toEqual(
-      [...Object.keys(results), ...RETURNS_STATE, ...NOT_ABOUT_STATE].sort(),
+      [...Object.keys(results), ...RETURNS_STATE, ...NOT_ABOUT_STATE, ...FLOOR_PLAN].sort(),
     );
     expect(hiddenKeys(results)).toEqual([]);
   });
