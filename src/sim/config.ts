@@ -1,6 +1,6 @@
 import { actions, contestant, forage, hunger, injury, medicine, perception, rest, sleep } from './config/body.ts';
 import { contact, encounters, goals } from './config/encounters.ts';
-import { npc, social } from './config/npc.ts';
+import { npc, social, visits } from './config/npc.ts';
 import { cast, character, lives, memories } from './config/people.ts';
 import { revenge } from './config/revenge.ts';
 import { replay, scenarios } from './config/tools.ts';
@@ -39,6 +39,7 @@ export const CONFIG = {
   revenge, // revenge.ts: taking up revenge, hunting, and how it ends
   social, // npc.ts: how NPCs decide about each other
   npc, // npc.ts: how NPCs behave otherwise
+  visits, // npc.ts: why NPCs go to the hospital, and how long they stay
   contestant, // body.ts: the player, and stats and health to start with
   scenarios, // tools.ts: the debug scenarios
   replay, // tools.ts: limits on replay files

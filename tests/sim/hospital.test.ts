@@ -7,7 +7,6 @@ import {
   isInActiveZone,
   isWalkable,
   quadrantAt,
-  simulateGame,
   step,
   targetZoneCount,
   terrainAt,
@@ -118,11 +117,15 @@ describe('the rest of the island', () => {
       const { inquiries, warnings, accusations, rumours, seenDead, killings, ...rest } = state;
       expect([inquiries, warnings, accusations, rumours, seenDead, killings]).toEqual([[], [], [], [], [], []]);
       const people = state.contestants.map((one) => {
-        const { revenge: none, ...mind } = one.mind as Mind;
-        expect(none).toBeNull();
+        const { revenge: none, visit, ...mind } = one.mind as Mind;
+        expect([none, visit]).toEqual([null, null]);
         return { ...one, mind };
       });
-      expect(fingerprint({ ...rest, contestants: people } as unknown as GameState), `seed ${seed}`).toBe(before);
+      // Who took what was not kept track of.
+      const traces = Object.fromEntries(
+        Object.entries(rest.traces).map(([place, trace]) => [place, { ...trace, taken: trace.taken.map(({ item }) => item) }]),
+      );
+      expect(fingerprint({ ...rest, traces, contestants: people } as unknown as GameState), `seed ${seed}`).toBe(before);
     }
   });
 });
@@ -237,7 +240,7 @@ describe('the layout of the hospital', () => {
 function at(seed: number, room: number | null, changes: Partial<Contestant> = {}): GameState {
   const state = soloGame(seed);
   const hospital = hospitalOf(state);
-  const location = room === null ? null : playerInRoom(describePlace(state, placeOfSite(hospital)), room);
+  const location = room === null ? null : playerInRoom(state, describePlace(state, placeOfSite(hospital)), room);
   return patchContestant(state, 0, { position: hospital.position, location, discovered: [hospital.id], ...WELL_FED, ...changes });
 }
 const sceneOf = (state: GameState, id = 0) => visibleScene(state, id) as Scene;
@@ -390,17 +393,6 @@ describe('NPCs in the hospital', () => {
     expect(choose(deepest, urgentAt + inside - MINUTE)).toEqual(go(numberOf('basement-corridor')));
     expect(choose(0, urgentAt + inside - MINUTE)).toEqual(REST);
     expect(choose(0, urgentAt - MINUTE)).toEqual(LEAVE);
-  });
-
-  it('do not go there of their own accord yet', { timeout: 60_000 }, () => {
-    for (const seed of range(3)) {
-      const end = simulateGame(200 + seed);
-      const start = setUpGame(200 + seed);
-      const place = placeOfSite(hospitalOf(end));
-      expect(end.outcome).not.toBeNull();
-      expect(end.contestants.filter(({ mind }) => mind?.entered.includes(place))).toEqual([]);
-      expect(end.traces[place]).toEqual(start.traces[place]);
-    }
   });
 });
 

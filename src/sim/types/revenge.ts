@@ -1,11 +1,12 @@
-import type { Reason } from './history.ts';
+import type { Reason, VisitKind } from './history.ts';
 import type { Name } from './people.ts';
 import type { Appearance, EncounterView } from './views.ts';
 import type { ContestantId, ItemType, Position, Ticks } from './world.ts';
 
 export type Deed =
   | { type: 'hid'; who: ContestantId; reasons: readonly Reason[] }
-  | { type: 'holed-up' };
+  | { type: 'holed-up' }
+  | { type: 'headed-for-hospital' | 'left-hospital'; visit: VisitKind; reasons: readonly Reason[] };
 
 export type WrongKind =
   | 'stole-food'

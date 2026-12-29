@@ -1,4 +1,4 @@
-import type { Clash, Reason } from './history.ts';
+import type { Clash, Reason, VisitKind } from './history.ts';
 import type { Memory, Outlook } from './memories.ts';
 import type { Feeling, Goal, Past, Traits, Value } from './people.ts';
 import type { Deed, Revenge } from './revenge.ts';
@@ -31,6 +31,8 @@ export interface Mind {
   plan: { type: 'slipped-away' | 'stole-food'; reasons: readonly Reason[] } | null;
   /** The last day on which each concern made them think again. */
   weighed: Readonly<Partial<Record<Concern, number>>>;
+  /** Their last visit to the hospital. */
+  visit: Visit | null;
   /** What they disagree with the leader about, until they have weighed it. */
   clash: Clash | null;
   /** Why they last kept away from someone. */
@@ -78,6 +80,15 @@ export interface Mind {
   companionSeenAt: Position | null;
   /** Since when no companion has been in sight. Null while one is. */
   outOfSightSince: Ticks | null;
+}
+
+export interface Visit {
+  kind: VisitKind;
+  stage: 'on-the-way' | 'inside' | 'over';
+  /** When this stage began. */
+  since: Ticks;
+  /** Why they are on their way out. Null while they mean to stay. */
+  ending: Reason | null;
 }
 
 export interface Waiting {

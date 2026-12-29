@@ -67,19 +67,19 @@ export function inspect(
   const index = hoards.findIndex(
     (hoard, i) =>
       hoard.thing === thing &&
-      !trace.taken.includes(i) &&
+      !trace.taken.some(({ item }) => item === i) &&
       (!hoard.isWellHidden || notices(draft, contestant, wellHiddenFindPercent)),
   );
   const found = hoards[index]?.item ?? null;
   if (found) {
-    trace.taken.push(index);
+    trace.taken.push({ item: index, by: contestant.id });
     if (isWild) useUpGround(draft, contestant.position);
   }
   return { found, discovered, pickedClean, wasOpened };
 }
 
 /** Put a fresh copy of a place's trace in the draft, and return it to be added to. */
-function leaveTrace(draft: DraftState, place: PlaceId): { opened: number[]; taken: number[] } {
+function leaveTrace(draft: DraftState, place: PlaceId): { opened: number[]; taken: Trace['taken'][number][] } {
   const old: Trace | null = traceOf(draft, place);
   const trace = {
     opened: [...(old?.opened ?? [])],

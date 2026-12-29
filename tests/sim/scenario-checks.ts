@@ -357,6 +357,16 @@ export const checks: Partial<Record<ScenarioId, (state: GameState) => void>> = {
     expect(flight).toMatchObject({ pursuer: expect.any(Number), rooms: 1 });
     expect(state.contestants[flight?.pursuer as number]?.location?.room).toBe(HOSPITAL_ROOMS.indexOf('basement-corridor'));
   },
+  'hospital-visitors': (state) => {
+    expect(state.encounter).toBeNull();
+    expect(visibleScene(state, 0)?.roomKind).toBe('entrance-hall');
+    const visitors = state.contestants.flatMap(({ mind, location, health, maxHealth }) =>
+      mind?.visit?.stage === 'inside' ? [{ kind: mind.visit.kind, room: HOSPITAL_ROOMS[location?.room ?? -1], isHurt: health * 2 < maxHealth }] : [],
+    );
+    expect(visitors).toHaveLength(2);
+    expect(visitors).toContainEqual({ kind: 'medicine', room: 'ward', isHurt: true });
+    expect(visitors).toContainEqual({ kind: 'ambush', room: 'pharmacy', isHurt: false });
+  },
   'hospital-pursuit': (state) => {
     expect(encounterView(state)).toMatchObject({ stage: 'chase', doing: 'running-away' });
     expect(visibleScene(state, 0)?.roomKind).toBe('stairs');

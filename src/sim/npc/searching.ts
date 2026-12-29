@@ -38,7 +38,7 @@ export function hasWork(ctx: Context, tile: Position): boolean {
   const { view, mind, leader } = ctx;
   const { me, map, sites, scene } = view;
   const site = siteAt(sites, tile);
-  // For now, the hospital is only of interest to someone who followed their leader into it.
+  // The hospital has no food, so without a leader inside it takes a reason of its own to go there.
   const isWithLeader = leader !== undefined && leader.isInside && distance(leader.position, tile) === 0;
   if (site?.kind === 'hospital' && !isWithLeader) return false;
   if (site) return site.kind !== 'base' && !mind.finishedSites.includes(site.id);

@@ -9,7 +9,7 @@ export const scenarios = {
   /** How long before the dawn of day 2, and how long the player has been up by then. */
   beforeDawnMinutes: 10,
   beforeDawnAwakeHours: 2,
-  /** Health of the player who carries medicine, in percent. */
+  /** Health of someone who carries medicine or came for it, in percent. */
   woundedPercent: 40,
   /** How long the player has slept when they are attacked. */
   sleptHours: 3,

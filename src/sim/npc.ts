@@ -2,6 +2,7 @@ import { CONFIG } from './config.ts';
 import { findCompanions, linger, sneakUp, stayTogether } from './npc/company.ts';
 import { createContext, type Decision } from './npc/context.ts';
 import { goWarn, keepWaiting, passTime, pursueGoal, scatter } from './npc/errands.ts';
+import { continueVisit, followVisit, lookForOthersOrAnswers, seekMedicine } from './npc/hospital.ts';
 import { avoidOthers } from './npc/hiding.ts';
 import { takeRevenge } from './npc/hunting.ts';
 import { eat, leaveInTime, recover, sleep, treatWounds } from './npc/needs.ts';
@@ -23,6 +24,7 @@ export { viewOf, type View } from './npc/view.ts';
  */
 export function decide(view: View, current: Mind, rng: Rng): Decision {
   const ctx = createContext(view, current, rng);
+  followVisit(ctx);
   return (
     // Needs that will not wait.
     eat(ctx) ??
@@ -40,6 +42,8 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
     walk(ctx) ??
     scatter(ctx) ??
     avoidOthers(ctx) ??
+    continueVisit(ctx) ??
+    seekMedicine(ctx) ??
     recover(ctx) ??
     findFood(ctx) ??
     // Nothing pressing, so there is time for what they are here for.
@@ -47,6 +51,7 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
     // For a while they go back to where they last saw the player, whom they want to warn.
     goWarn(ctx, CONFIG.revenge.warn.seekSteps) ??
     keepWaiting(ctx) ??
+    lookForOthersOrAnswers(ctx) ??
     pursueGoal(ctx) ??
     passTime(ctx)
   );

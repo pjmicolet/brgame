@@ -173,14 +173,16 @@ export interface Location {
   cameFrom?: { room: number; at: Ticks };
   /** In a large place, only for the player: NPCs are in a room, but nowhere in particular. */
   stance?: GridStance;
+  /** In the hospital: what it looked like when they came in. */
+  signs?: LootState;
 }
 
 /** What people have done to a place. Not for the UI, which has `visibleScene`. */
 export interface Trace {
   /** Ids of things that were opened. */
   opened: readonly number[];
-  /** Which of the items were taken, as indexes. */
-  taken: readonly number[];
+  /** Which of the items were taken, as indexes, and by whom. */
+  taken: readonly { item: number; by: ContestantId }[];
   /** When the first thing was opened. Open ground recovers some time after. */
   since: Ticks;
 }

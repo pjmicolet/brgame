@@ -2,7 +2,7 @@ import { required } from './assert.ts';
 import { spotKey, type Building } from './building.ts';
 import { turned } from './directions.ts';
 import { roomNumberAt } from './hospital.ts';
-import { signsIn } from './hospital-loot.ts';
+import { signsFor } from './hospital-loot.ts';
 import { describePlace, traceOf, wayBack, type Place } from './places.ts';
 import type { Contestant, Direction, GameState, GridSpot, GridStance, Location, StepWay, WalkView } from './types.ts';
 
@@ -70,8 +70,9 @@ function entryBy(building: Building, spot: GridSpot, side: Direction): { from: n
 }
 
 /** The player's location in a room of a large place, just inside the door on the side of the entrance. */
-export function playerInRoom(place: Place, room: number): Location {
-  return { place: place.id, room, stance: justInside(place, room, wayBack(place, room)[0] ?? null) };
+export function playerInRoom(state: GameState, place: Place, room: number): Location {
+  const stance = justInside(place, room, wayBack(place, room)[0] ?? null);
+  return { place: place.id, room, stance, signs: signsFor(state, state.playerId, place) };
 }
 
 /** What the player can see of the tiles around them, or null if they are not in a large place. */
@@ -92,6 +93,6 @@ export function walkView(state: GameState): WalkView | null {
     isFacingExit: stepTo(buildingIn(place), stance, 'forward') === 'outside',
     exits: plan.links.filter(({ kind }) => kind === 'outside'),
     things,
-    signs: signsIn(state, place),
+    signs: required(location.signs, `The player saw no signs in ${place.id}`),
   };
 }

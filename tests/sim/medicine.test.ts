@@ -22,7 +22,7 @@ import {
 import { shareSpoils } from '../../src/sim/aftermath.ts';
 import { setUpGame } from '../../src/sim/game.ts';
 import { HOSPITAL_ROOMS } from '../../src/sim/hospital.ts';
-import { signsIn } from '../../src/sim/hospital-loot.ts';
+import { signsFor } from '../../src/sim/hospital-loot.ts';
 import { createItem } from '../../src/sim/items.ts';
 import { decide, viewOf } from '../../src/sim/npc.ts';
 import { describePlace, hoardsIn, placeOfSite } from '../../src/sim/places.ts';
@@ -111,17 +111,36 @@ describe('the signs in the hospital', () => {
   });
 
   it('match what is there on every island', () => {
-    for (const game of GAMES) expect(signsIn(game, placeIn(game))).toBe(hospitalOf(game).loot);
+    for (const game of GAMES) expect(signsFor(game, 0, placeIn(game))).toBe(hospitalOf(game).loot);
   });
 
-  it('follow what is taken during the run', () => {
+  /** With so many of the items taken by someone, and the rest by nobody. */
+  const takenBy = (game: GameState, by: number, count: number): GameState => {
+    const taken = Array.from({ length: count }, (_, item) => ({ item, by }));
+    return { ...game, traces: { [placeIn(game).id]: { opened: [], taken, since: 0 } } };
+  };
+
+  it('follow what others took before', () => {
     const game = gamesWith('full')[0] as GameState;
-    const place = placeIn(game);
-    const all = hospitalOf(game).items.map((_, i) => i);
-    const after = (taken: number[]): GameState => ({ ...game, traces: { [place.id]: { opened: [], taken, since: 0 } } });
-    expect(signsIn(after([0]), place)).toBe('partly-emptied');
-    expect(signsIn(after(all.slice(1)), place)).toBe('partly-emptied');
-    expect(signsIn(after(all), place)).toBe('stripped');
+    const all = hospitalOf(game).items.length;
+    const signsAfter = (count: number) => signsFor(takenBy(game, 1, count), 0, placeIn(game));
+    expect([1, all - 1, all].map(signsAfter)).toEqual(['partly-emptied', 'partly-emptied', 'stripped']);
+  });
+
+  it('do not show what the visitor took themselves', () => {
+    const game = gamesWith('full')[0] as GameState;
+    const state = takenBy(game, 0, hospitalOf(game).items.length);
+    expect(signsFor(state, 0, placeIn(game))).toBe('full');
+    expect(signsFor(state, 1, placeIn(game))).toBe('stripped');
+  });
+
+  it('stay the same during a visit, and are new on the next', () => {
+    const start = inEntrance(3, 'hospital-full');
+    const emptied = takenBy(start, 1, hospitalOf(start).items.length);
+    const { state } = perform(emptied, { type: 'go', room: HOSPITAL_ROOMS.indexOf('waiting-room') });
+    expect(walkView(state)?.signs).toBe('full');
+    const outside = perform(perform(state, { type: 'go', room: 0 }).state, { type: 'leave' }).state;
+    expect(walkView(perform(outside, { type: 'enter' }).state)?.signs).toBe('stripped');
   });
 
   it('are not known to those who only see it from outside', () => {
