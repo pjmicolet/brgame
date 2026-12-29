@@ -18,25 +18,30 @@ export const SITE_SPRITES: Readonly<Record<VisibleSite['kind'], Sprite>> = {
   base: SCENERY.base,
   cache: SCENERY.cache,
   food: SCENERY.food,
-  // For now it looks like any other building.
-  hospital: SCENERY.lot,
+  hospital: SCENERY.hospital,
 };
+
+/** How far around a site nothing grows or rises that could hide it, in tiles each way. */
+const CLEARED: Partial<Readonly<Record<VisibleSite['kind'], number>>> = { base: 1, hospital: 2 };
 
 /** Tiles between the stakes that mark a quadrant boundary. */
 const STAKE_SPACING = 4;
 
 export function placeScenery(map: IslandMap, sites: readonly VisibleSite[]): Scenery {
   const built = new Map(sites.map((site) => [site.position.y * map.width + site.position.x, site]));
-  const base = sites.find(({ kind }) => kind === 'base')?.position;
+  const isCleared = (x: number, y: number) =>
+    sites.some(({ kind, position }) => {
+      const reach = CLEARED[kind];
+      return reach !== undefined && Math.max(Math.abs(position.x - x), Math.abs(position.y - y)) <= reach;
+    });
   return Array.from({ length: map.height }, (_, y) => {
     const row: Prop[] = [];
     for (let x = 0; x < map.width; x++) {
       const site = built.get(y * map.width + x);
-      const isByBase = base && Math.max(Math.abs(base.x - x), Math.abs(base.y - y)) <= 1;
       if (site) {
         // At the back of its tile, so someone on the tile stands in front of it.
         row.push({ x: x * TILE + 8, y: y * TILE + 9, sprite: SITE_SPRITES[site.kind] });
-      } else if (!isByBase) {
+      } else if (!isCleared(x, y)) {
         row.push(...wildScenery(map, x, y));
       }
       row.push(...stakes(map, x, y));

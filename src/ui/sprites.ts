@@ -160,6 +160,28 @@ const LOT = fromText(
   },
 );
 
+/** The hospital: white, with a raised middle that carries a red cross, and two rows of windows. */
+const HOSPITAL = fromShape(40, 31, (x, y) => {
+  const inMiddle = x >= 13 && x <= 26;
+  if (inMiddle && y < 12) {
+    if (y === 0 || x === 13 || x === 26) return 'ink';
+    const across = Math.abs(x - 19.5);
+    const down = Math.abs(y - 6);
+    return (across < 2 && down <= 4) || (across < 5 && down <= 1) ? 'stakeRed' : 'sheet';
+  }
+  if (y < 10) return null;
+  if (x === 0 || x === 39 || y === 10 || y === 30) return 'ink';
+  if (y < 13) return 'concreteDark';
+  // The way in, under a red board.
+  if (inMiddle && y >= 21) {
+    if (y < 23) return 'stakeRed';
+    return x === 13 || x === 26 ? 'wallLight' : x === 19 || x === 20 || y === 23 ? 'ink' : 'hole';
+  }
+  const inWindowRow = (y >= 15 && y <= 18) || (y >= 23 && y <= 26);
+  if (inWindowRow && x % 6 >= 2 && x % 6 <= 4 && x < 38) return 'hole';
+  return x > 33 ? 'wall' : 'wallLight';
+});
+
 /** The organisers' base: a big concrete block with barred windows, a flag and a wire fence. */
 const BASE = fromShape(58, 38, (x, y) => {
   const wing = x < 14 ? x : x >= 44 ? 57 - x : null;
@@ -359,6 +381,7 @@ export const SCENERY = {
   stake: STAKE,
   alarmStake: ALARM_STAKE,
   lot: LOT,
+  hospital: HOSPITAL,
   base: BASE,
   cache: CACHE,
   food: FOOD,

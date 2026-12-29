@@ -178,6 +178,42 @@ const LOT = fromShape(100, 88, (x, y) => {
   return noise(x / 7, y / 2, 12) + x / 300 > 0.62 ? 'wall' : 'wallLight';
 });
 
+/** The hospital: long left empty, but its red cross still shows from far off. */
+const HOSPITAL = fromShape(180, 140, (x, y) => {
+  const weeds = 136 - (hash(x >> 1, 0, 21) % 8);
+  if (y >= weeds && hash(x, 1, 21) % 3 > 0) return y % 3 === 0 ? 'leafLight' : 'leafDark';
+
+  const inMiddle = x >= 58 && x <= 121;
+  if (inMiddle && y < 54) {
+    if (y < 2 || x < 60 || x > 119) return 'ink';
+    const across = Math.abs(x - 89.5);
+    const down = Math.abs(y - 27);
+    const inCross = (across < 7 && down <= 20) || (across < 20 && down <= 6);
+    return inCross ? 'stakeRed' : noise(x / 6, y / 14, 22) > 0.78 ? 'sheetDark' : 'sheet';
+  }
+  if (y < 44) return null;
+  if (x < 2 || x > 177 || y > 137) return 'ink';
+  if (y < 54) return y < 46 ? 'ink' : y > 51 ? 'concreteDark' : 'concrete';
+  // The way in: a red board over two glass doors.
+  if (inMiddle && y >= 96) {
+    if (y < 106) return y === 96 || y === 105 || x === 58 || x === 121 ? 'ink' : 'stakeRed';
+    if (x < 64 || x > 115) return 'wallDark';
+    if (y < 109 || Math.abs(x - 89.5) < 2 || x < 67 || x > 112) return 'ink';
+    return (x + y) % 23 < 3 ? 'glass' : 'hole';
+  }
+  const column = x % 26;
+  const isWindowRow = (y >= 62 && y <= 82) || (y >= 106 && y <= 126);
+  if (isWindowRow && column >= 8 && column <= 22 && x < 174) {
+    const edge = column === 8 || column === 22 || y === 62 || y === 82 || y === 106 || y === 126;
+    if (edge || column === 15) return 'concreteDark';
+    // Some panes are broken, others still catch the sky.
+    return hash(x >> 3, y >> 4, 23) % 3 === 0 ? 'glass' : 'hole';
+  }
+  if (y === 94 || y === 95) return 'concrete';
+  if (noise(x / 3, y / 24, 24) > 0.78) return 'wall';
+  return x > 156 ? 'wall' : 'wallLight';
+});
+
 /** The organisers' base, behind wire. It must be recognisable at any distance. */
 const BASE = fromShape(232, 152, (x, y) => {
   const wing = x < 56 ? x : x >= 176 ? 231 - x : null;
@@ -268,6 +304,7 @@ const CLOSE_UPS: ReadonlyMap<Sprite, CloseUp> = new Map([
   [SCENERY.stake, { sprite: STAKE, width: 3, height: 10 }],
   [SCENERY.alarmStake, { sprite: ALARM_STAKE, width: 5, height: 16 }],
   [SCENERY.lot, { sprite: LOT, width: 44, height: 39 }],
+  [SCENERY.hospital, { sprite: HOSPITAL, width: 68, height: 50 }],
   [SCENERY.base, { sprite: BASE, width: 122, height: 80 }],
   [SCENERY.cache, { sprite: CACHE, width: 18, height: 11 }],
   [SCENERY.food, { sprite: FOOD, width: 20, height: 13 }],
