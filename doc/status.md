@@ -5,27 +5,47 @@ Where work stopped, so a new session can pick it up. The Game Designer updates t
 **Last updated:** 29 December 2026. Branch `milestone-1`, local only, nothing pushed. The user agreed to a local
 commit for each finished task.
 
-**Under way:** H1 is done. So is the peace offer: nothing is selected until the player picks. H1b, running and being chased in the hospital, is done too: `?scenario=hospital-attacked`, `hospital-chased`,
-`hospital-pursuit`, `hospital-companion`. V1, healing sleep, is done.
-V2, taking up revenge and hunting, is done: `?scenario=hunted-far`, `hunted-near`, `hunted-met`. V3, the words, is done: `hunter-talks`, `hunter-asks`,
-`warned-stranger`, `warned-companion`. V3b (warnings hardly ever reach the player: 2 of 160 runs) is with `sim-coder`, V4 (screens) with `ui-coder`.
-Of 60 runs: 7 take up revenge per run, 2.5 set out, 42% of those find the person. A player who stays put is found within 2 days by 17 of 40
-hunters from far away and 31 of 40 from nearby. If the user finds it too rare: help more of them recover and set out, not more knowledge.
-To look at later: word of who killed someone hardly spreads. The user was told to update `play/` to `1cd65be`. The fixes from the fifth game are committed, but not in `play/` yet.
-**Start here:** `doc/milestones/revenge.md`, then H2 in `doc/milestones/hospital.md`.
-To watch in the chase: at 40 health about 8 in 10 die before they get out of a fight, and by day 5 93% of attackers give chase (55% on day 1).
-Not seen in a browser yet: slipping away by a door, being woken from a healing sleep.
-Healing sleep hardly changes how many live: about 14 as day 7 ends, target 10. Balance only after revenge.
-Recordings from before H1 only play back up to `933b753`. Agreed: in the hospital, companions stay in the
-same room as their leader. Part of H1b. In ordinary buildings they still mostly wait outside.
+**First, the code for cheaper reading:** types, config, `npc.ts` and `encounters.ts` are split, with a map in `doc/code-map.md`. What comes
+next is under "Next in the code" in `doc/usage.md`. The next `ui-coder` task is the trial on Sonnet: tell the user how it compares.
 
-Agreed: revenge, right after H1b and before H2. Tasks in `doc/milestones/revenge.md`, rules in the design.
+**Then:** two lines of work that don't depend on each other.
+1. **Revenge**, `doc/milestones/revenge.md`. V1 to V4 are committed. Ask the user whether they ever felt hunted, then V5 (figures, `tuner`).
+   With a player who attacks often, 24 of 150 runs earn a hunter. 13 of 44 talking players are warned before being found.
+2. **The hospital as a dungeon**, `doc/milestones/dungeon.md`. The user approved C1: "exactly what I want to see". People become random
+   encounters, and the user draws the final art. Now: C2, on branch `crawler` in its worktree, so that the game here keeps working until
+   C3 is done. Then C2b, C3, and H2 to H5 and H7 in `doc/milestones/hospital.md`. C4 needs its open points settled with the user first.
+
+**Built on 29 December:** H1 and H1b (hospital, running and being chased), nothing selected when peace is offered, healing sleep, revenge.
+Scenarios (`?scenario=`): `hospital-attacked`, `hospital-chased`, `hospital-pursuit`, `hospital-companion`, `hunted-far`, `hunted-near`, `hunted-met`,
+`hunter-talks`, `hunter-asks`, `warned-stranger`, `warned-companion`.
+
+**Figures to keep in mind**
+- Revenge, per run: 7 take it up, 2.5 set out, 42% of those find the person. A player who stays put is found within 2 days by 17 of 40
+  hunters from far away and 31 of 40 from nearby. If the user finds it too rare: help more of them recover and set out, not know more.
+- At 40 health about 8 in 10 die before they get out of a fight. By day 5, 93% of attackers give chase (55% on day 1).
+- About 14 live as day 7 ends, target 10. Balance only after revenge has been played.
+- Word of who killed someone hardly spreads, so killing unseen is nearly safe. The user was asked whether rumours should travel.
+
+**Other**
+- Recordings from before H1 only play back up to `933b753`, and any rule change since breaks older ones.
+- In ordinary buildings companions still mostly wait outside. The user was told, and has not asked to change it.
+- Not seen in a browser: slipping away by a door, being woken from a healing sleep, a reunion with a hunter in a group fight or asleep,
+  peace with a hunter.
 
 ## From the user's sixth game (29 December, `1cd65be`, seed 2976653153)
 
 - Explored the hospital. Doors in a picture are confusing: make it a dungeon crawler to walk through, with recognisable walls.
 - Special buildings must not be obvious on the map at once. Finding a radar reveals them. They need a look of their own.
-- Tasks C1 to C4 in `doc/milestones/hospital.md`. C1, a rough one to try, is under way in `.claude/worktrees/crawler`.
+- Plan and everything known about it: `doc/milestones/dungeon.md`. C1 is approved.
+
+## Ways of working, learned on 29 December
+
+- The user finds the cycle slow. Run two lines at once: rules, and screens or art. Each in a worktree of its own, unless their files don't
+  touch: `git worktree add .claude/worktrees/<name> -b <name>`, then link `node_modules` into it. There is no remote, so branch from here.
+  Never add that link to git, and use `vite build` with `vite preview` there: the dev server would share its cache with the main folder.
+- Three agents at once worked. Only the Game Designer runs the full suite (about 2.5 minutes, one at a time).
+- Usage: on 29 December one agent that was kept for five tasks used about a third of the session. Rules for this are in `CLAUDE.md`.
+- After each batch, give the user two or three things to try, with the scenario to start from, and the questions with it.
 
 ## Playable now
 
@@ -90,7 +110,7 @@ The user chose to get a playable version first and tighten it after playing.
 2. **Now:** the tasks in `doc/milestones/people.md`. Done: P1, P2 (`?debug`), P3, P5, P5b, P6, P7. P8 (companions in fights,
    rules only) is done too. P9, its screen, is done too. P10 waits for the user to say which rooms look messiest. P4 waits for the first sprite: the user is learning Pixelorama and draws the
    people at 64x64 (`art/people/`).
-   **Next: the hospital**, tasks in `doc/milestones/hospital.md`. H1 is built: `?scenario=hospital-outside`. It is still empty, and looks like an ordinary house from outside until H6.
+   The hospital and revenge: see the top.
    Run full test suites one at a time: two at once make tests time out. Recordings from before P5 (`80916d3`) and P6
    (`eeef839`) only play back on the commit they were made with.
 3. Music, once the user has exported `music/battle_start.wav` (a 1-2 s transition) and `music/battle_music.wav`: get the

@@ -1,7 +1,7 @@
 import { hunger, isStarving, previewRest, previewSleep, type Action, type Contestant, type GameState } from '../sim/index.ts';
 
-/** Why an action would cost time and do nothing for the player. Sleeping while starving can even kill them. */
-export type Waste = 'full-health' | 'starving' | 'starving-asleep' | 'full' | 'not-tired';
+/** Why an action would cost time and do nothing for the player, or even kill them: `starve-to-death` is to sleep until they do. */
+export type Waste = 'full-health' | 'starving' | 'starving-asleep' | 'starve-to-death' | 'full' | 'not-tired';
 
 /** Below this the hunger bar looks empty, and food would add next to nothing. */
 const FULL_BELOW = 0.04;
@@ -21,7 +21,8 @@ export function wasteOf(state: GameState, player: Contestant, action: Action): W
     case 'eat':
       return hasFood(player) && isFull(player, state) ? 'full' : null;
     case 'sleep': {
-      const { healed, blockedBy } = previewSleep(player, state.time, action.hours);
+      const { healed, blockedBy, diesOfHunger } = previewSleep(player, state.time, action.hours);
+      if (diesOfHunger) return 'starve-to-death';
       if (blockedBy === 'starving') return 'starving-asleep';
       return isRested(player) && healed === 0 ? 'not-tired' : null;
     }
@@ -39,14 +40,15 @@ export function describeWaste(waste: Waste, player: Contestant, state: GameState
     case 'starving':
       return ['You are too hungry to recover.', eatFirst(player)];
     case 'starving-asleep':
-      // The sim does not say whether they would live to wake up.
       return [
         isStarving(player, state.time) ? 'You are starving.' : 'You will be starving in your sleep.',
         'Sleep will not heal you, and hunger',
-        'costs you health. It can kill you.',
+        'costs you health.',
         `You have ${player.health} of ${player.maxHealth} health left.`,
         eatFirst(player),
       ];
+    case 'starve-to-death':
+      return ['You would starve to death', 'before you wake.', `You have ${player.health} of ${player.maxHealth} health left.`, eatFirst(player)];
     case 'full':
       return ['You are not hungry.', 'Eating now would waste the food.'];
     case 'not-tired':

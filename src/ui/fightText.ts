@@ -9,7 +9,7 @@ import {
   type GameState,
   type ItemType,
 } from '../sim/index.ts';
-import { countShots, introduce, personOf, type Person, type Said, type Telling, type Tone } from './encounterText.ts';
+import { AFTER_YOU, countShots, introduce, lookAt, personOf, type Person, type Said, type Telling, type Tone } from './encounterText.ts';
 import { itemLabel, itemName } from './text.ts';
 
 /** Words for fights with companions on either side: who did what to whom, one short line each. */
@@ -32,12 +32,6 @@ const inOrder = (people: Fighters): Fighters => [
   ...people.filter(({ isYou, side }) => !isYou && side === 'yours').sort((a, b) => a.id - b.id),
   ...people.filter(({ side }) => side === 'theirs'),
 ];
-
-/** Someone as the player would see them face to face. The sim only has a view of one person at a time. */
-export function lookAt(state: GameState, id: number): EncounterView | null {
-  const encounter = { other: id, stage: 'face-off', isWatched: true, cameToTalk: false, asked: [], fight: null } as const;
-  return encounterView({ ...state, encounter });
-}
 
 /**
  * Everyone in a fight that starts in this step, as they were before it. A fight that is over by the end of
@@ -447,7 +441,7 @@ export function stateOf({ doing, about }: FighterView, playerId: number): string
 }
 
 /** Over an opponent, if they are doing anything but fighting. */
-export function noteOn({ id, sex, doing, about }: FighterView, nameOf: (id: number) => Named, view: EncounterView | null): { text: string; isOffer: boolean } | null {
+export function noteOn({ id, sex, doing, about }: FighterView, nameOf: (id: number) => Named, view: EncounterView | null, isAfterYou = false): { text: string; isOffer: boolean } | null {
   const offer = view?.fight?.offeredBy;
   if (offer?.id === id) return { text: offer.isForAll ? 'Peace for all?' : `Peace with ${sex === 'female' ? 'her' : 'him'}?`, isOffer: true };
   const note = (text: string) => ({ text, isOffer: false });
@@ -455,5 +449,6 @@ export function noteOn({ id, sex, doing, about }: FighterView, nameOf: (id: numb
   if (doing === 'asking-to-stop') return note('Wants peace');
   if (doing === 'holding-back') return note('Keeps out');
   if (doing === 'stopped') return note('Stopped');
-  return doing === 'trying-to-run' ? note('Tries to run') : null;
+  if (doing === 'trying-to-run') return note('Tries to run');
+  return isAfterYou && doing !== 'dead' && doing !== 'fled' ? note(AFTER_YOU) : null;
 }

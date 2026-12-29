@@ -30,14 +30,15 @@ import type {
   Wrong,
   WrongKind,
 } from './types.ts';
-import { looksNow } from './warnings.ts';
-import { bestWeapon, fromHostility, isAtBase, lossOf, profileOf, refusal, situation } from './violence.ts';
+import { lastSighting } from './sightings.ts';
+import { looksNow, passOn } from './warnings.ts';
+import { bestWeapon, fromHostility, lossOf, profileOf, refusal, situation } from './violence.ts';
 
 /**
  * Getting even with someone: who takes it up, getting ready, finding them, and how it ends. Nobody is
  * told where the other is. What a hunter goes by is in `Mind.revenge`, and only `lookForThem` puts
  * anything there: one of four directions while the other is far off, and close by what was really seen.
- * Where they walk is decided in npc.ts, from that alone.
+ * Where they walk is decided in npc/hunting.ts, from that alone.
  */
 
 const RULES = CONFIG.revenge;
@@ -338,21 +339,13 @@ export function noteFound(draft: DraftState, id: ContestantId, otherId: Contesta
 
 // Asking others
 
-/** The last time someone noticed another person, not long ago. Everyone saw everyone leave the base. */
-function lastSighting(state: GameState, id: ContestantId, of: ContestantId): { position: Position; time: number } | undefined {
-  const since = state.time - hoursToTicks(CONFIG.encounters.newsHours);
-  return state.contacts.findLast(
-    ({ between, noticedBy, position, time }) =>
-      noticedBy.includes(id) && between.includes(of) && time >= since && !isAtBase(state, position),
-  );
-}
-
 /** Two people have met, and nobody attacked. Whoever is after someone asks, and the bereaved may learn who did it. */
 export function exchangeNews(draft: DraftState, id: ContestantId, otherId: ContestantId): void {
   const other = npcOf(draft, otherId);
   if (!other || !npcOf(draft, id) || isAsleep(other)) return;
   learnWhoDidIt(draft, id, otherId);
   askAfterTarget(draft, id, otherId);
+  passOn(draft, id, otherId);
 }
 
 /** Someone is spoken to by a person whom they may not have noticed yet. */

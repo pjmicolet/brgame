@@ -152,12 +152,17 @@ describe('messages', () => {
     expect(ahead({})).toEqual([{ text: 'You are at full health already', tone: 'plain' }]);
     expect(tones({ ...hurt, nourishedUntil: 4 * HOUR })).toEqual(['plain', 'warning', 'warning']);
     expect(tones({ nourishedUntil: 4 * HOUR })).toEqual(['plain', 'warning', 'warning']);
-    expect(tones({ ...hurt, nourishedUntil: 0 })).toEqual(['alarm', 'alarm']);
+    expect(tones({ ...hurt, nourishedUntil: 0 })).toEqual(['warning', 'warning']);
+    expect(ahead({ ...hurt, health: 2, nourishedUntil: HOUR })[0]?.text).toBe('You would starve to death');
     expect(tones({ ...hurt, health: 2, nourishedUntil: HOUR })).toEqual(['alarm', 'alarm']);
     for (const nourishedUntil of [0, HOUR]) {
       const state = game({ health: 2, maxHealth: 100, nourishedUntil });
       const lines = describeWaste('starving-asleep', state.contestants[0] as Contestant, state);
-      expect(lines.join(' ')).toMatch(/will not heal you.* It can kill you\. You have 2 of 100/);
+      expect(lines.join(' ')).toMatch(/will not heal you.* costs you health\. You have 2 of 100/);
+      expect(lines.join(' ')).not.toMatch(/kill|death|die/);
+      const deadly = describeWaste('starve-to-death', state.contestants[0] as Contestant, state);
+      expect(deadly.join(' ')).toMatch(/^You would starve to death before you wake\. You have 2 of 100/);
+      for (const text of deadly) expect(textWidth(text)).toBeLessThanOrEqual(TEXT_WIDTH - 24);
       expect(lines[0]).toBe(nourishedUntil > 0 ? 'You will be starving in your sleep.' : 'You are starving.');
       for (const text of [...lines, ...ahead({ ...hurt, nourishedUntil }).map((one) => one.text)]) expect(textWidth(text)).toBeLessThanOrEqual(TEXT_WIDTH - 24);
     }
@@ -182,7 +187,7 @@ describe('messages', () => {
     for (const fatigue of [0, 9 * HOUR]) {
       expect(waste({ ...hurt, fatigue, nourishedUntil: 0 }, { type: 'sleep', hours: 1 })).toBe('starving-asleep');
       // Not starving yet, but dead before they would wake.
-      expect(waste({ ...hurt, fatigue, health: 2, nourishedUntil: HOUR }, { type: 'sleep', hours: 8 })).toBe('starving-asleep');
+      expect(waste({ ...hurt, fatigue, health: 2, nourishedUntil: HOUR }, { type: 'sleep', hours: 8 })).toBe('starve-to-death');
     }
     expect(waste({ fatigue: HOUR }, { type: 'sleep', hours: 8 })).toBeNull();
     expect(waste({}, { type: 'scan' })).toBeNull();

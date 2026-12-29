@@ -20,6 +20,16 @@ A 2D, 16-bit style survival game inspired by the *Battle Royale* novel/film.
 - Large batches go to `tuner` (Haiku), which reports the figures. The Game Designer decides what they mean and what changes.
 - Run agents in parallel only when their tasks don't depend on each other or touch the same files.
 
+**Keep usage low.** Every step sends the whole context again, so long contexts are what costs most.
+- One task per agent. For the next task start a fresh one.
+- Resume an agent only within 5 minutes of its last step, and only to fix its own work: after that its whole context is paid for
+  again. For a later fix start a fresh agent, with a brief that names the files and what is wrong.
+- After an hour's pause the same goes for the main session: update `doc/status.md` if needed and suggest clearing before going on.
+- A brief names the files and sections to read. Collect small follow-ups into one round.
+- Agents report in 30 lines at most. The Game Designer reads the summary and the riskiest file, not whole diffs, and looks at 2 or 3 pictures.
+- Run the full test suite once per commit. In between, only the test files that matter, with short output.
+- After each finished batch, update `doc/status.md` and suggest that the user clears the session.
+
 **Subagents** follow their own file in `.claude/agents/`. They report to the Game Designer and return
 design questions rather than deciding them.
 

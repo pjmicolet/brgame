@@ -2,6 +2,7 @@ import type { Action } from '../sim/index.ts';
 import type { KeyPress } from './clicks.ts';
 import { directionOf, isConfirmKey } from './controls.ts';
 import type { Risk } from './danger.ts';
+import type { Waste } from './waste.ts';
 
 /**
  * Asking whether to go through with something that would kill the player, or do nothing for them.
@@ -76,7 +77,8 @@ export function dangerLabels(action: Action, risk: Risk): Labels {
   }
 }
 
-export function wasteLabels({ type }: Action): Labels {
+export function wasteLabels({ type }: Action, waste: Waste): Labels {
+  if (waste === 'starve-to-death') return ['Stay up', 'Sleep and die'];
   if (type === 'rest') return ['Do not rest', 'Rest anyway'];
   if (type === 'eat') return ['Keep the food', 'Eat anyway'];
   if (type === 'sleep') return ['Stay up', 'Sleep anyway'];

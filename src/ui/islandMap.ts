@@ -16,6 +16,7 @@ import { textWidth } from './glyphs.ts';
 import { TERRAINS, type Ground } from './ground.ts';
 import { drawClickable } from './hints.ts';
 import { PAGE, STRIP_HEIGHT, type Point } from './screen.ts';
+import { describeLastKnown, lastKnown } from './hunters.ts';
 import { drawStrip } from './strip.ts';
 import { LEFT, RIGHT, UI } from './style.ts';
 import { drawIcon, ICON_NAMES, ICON_SIZE } from './noteIcons.ts';
@@ -80,10 +81,12 @@ export function drawIslandMap(context: Context, clicks: Clicks, model: IslandMap
     if (seen) drawSeen(context, seen);
     else drawPlace(context, kind, toMap(position), false);
   }
+  const hunters = lastKnown(state);
+  for (const { position } of hunters) drawLastKnown(context, position);
   drawPlayer(context, toMap(player.position), blink);
   for (const note of notes) if (note.source === 'player') drawPin(context, note);
   drawCursor(context, toMap(cursor), blink);
-  drawLegend(context, blink);
+  drawLegend(context, blink, hunters.length > 0);
   drawKeys(context, clicks, noteAt(notes, cursor, 'player') !== null);
   drawFooter(context, model);
   clicks.add({ left: ORIGIN.x, top: ORIGIN.y, width: SIZE, height: SIZE }, { type: 'point-on-map' });
@@ -230,6 +233,16 @@ function drawPin(context: Context, { icon, place }: PlayerNote): void {
   drawIcon(context, icon, left + 2, top + 2, UI.black);
 }
 
+/**
+ * Someone was asking about the player in this area, as they were told. They know no more than the area, so it is in the
+ * middle of it. It is a note of what was true then, and stays where it is.
+ */
+function drawLastKnown(context: Context, position: Position): void {
+  const middleOf = (at: number) => (Math.floor(at / quadrantTiles) + 0.5) * CELL;
+  const [x, y] = [ORIGIN.x + middleOf(position.x), ORIGIN.y + middleOf(position.y)];
+  drawIcon(context, 'person', x - (ICON_SIZE >> 1), y - (ICON_SIZE >> 1), BRIGHT, UI.black);
+}
+
 const PLAYER_MARK = [
   '...kkk...',
   '..kkwkk..',
@@ -256,7 +269,7 @@ function drawPlayer(context: Context, { x, y }: Position, blink: boolean): void 
 const LEGEND_X = ORIGIN.x + SIZE + 5;
 const SWATCH = 12;
 
-function drawLegend(context: Context, blink: boolean): void {
+function drawLegend(context: Context, blink: boolean, hasHeard: boolean): void {
   const zones: readonly (readonly [ZoneStatus, string])[] = [
     ['active', 'until dawn'],
     ['announced', 'from dawn'],
@@ -280,6 +293,9 @@ function drawLegend(context: Context, blink: boolean): void {
   drawText(context, 'Building', LEGEND_X + 13, y + 23, BRIGHT);
   drawPlace(context, 'lot', { x: middle, y: y + 37 }, true);
   drawText(context, 'Searched', LEGEND_X + 13, y + 34, BRIGHT);
+  if (!hasHeard) return;
+  drawIcon(context, 'person', middle - (ICON_SIZE >> 1), y + 45, BRIGHT);
+  drawText(context, 'Last known', LEGEND_X + 13, y + 45, BRIGHT);
 }
 
 /** A small sample area, drawn by the same rule as the map itself. */
@@ -356,6 +372,13 @@ function drawFooter(context: Context, { state, player, notes, cursor }: IslandMa
     drawText(context, note.text || ICON_NAMES[note.icon], LEFT + 11, y, UI.white);
     dated(note.seenAt);
   }
+
+  // For the whole area, so it can wait until the cursor is off a place with notes of its own.
+  const hunter = lastKnown(state).find(({ position }) => quadrantName(position) === quadrantName(cursor));
+  if (!hunter || (note && (seen || site))) return;
+  if (note) y -= FOOTER_LINE;
+  drawText(context, describeLastKnown(hunter), LEFT, y, BRIGHT);
+  dated(hunter.time);
 }
 
 function drawCursor(context: Context, { x, y }: Position, blink: boolean): void {

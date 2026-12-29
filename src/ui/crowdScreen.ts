@@ -1,8 +1,8 @@
-import type { EncounterView, FighterView, GameState } from '../sim/index.ts';
+import type { FighterView, GameState } from '../sim/index.ts';
 import type { Clicks } from './clicks.ts';
 import { layoutCrowd, plateLine, standsFor, type Stand } from './crowdLayout.ts';
 import { aimOf, entriesOf, type EncounterMenu, type EncounterPage } from './encounterMenu.ts';
-import { SHORT_CONDITIONS } from './encounterText.ts';
+import { lookAt, SHORT_CONDITIONS } from './encounterText.ts';
 import { foesIn, nameAll, noteOn, type Fighters, type Named } from './fightText.ts';
 import { drawText } from './font.ts';
 import { drawGlass } from './frame.ts';
@@ -25,7 +25,7 @@ export function drawCrowd(context: Context, clicks: Clicks, state: GameState, me
     const isAimedAt = foe.id === aim;
     drawPlate(context, foe, nameOf(foe.id), stand, isAimedAt);
     // What was offered is only sure once the round is over.
-    drawNote(context, foe, nameOf, isChoosing ? view : null, stand);
+    drawNote(context, noteOn(foe, nameOf, isChoosing ? view : null, lookAt(state, foe.id)?.accusation != null), stand);
     if (isAimedAt) drawAim(context, stand);
     if (isChoosing && foe.doing !== 'dead') clicks.add(stand.column, { type: 'aim', target: foe.id });
   });
@@ -49,8 +49,7 @@ function drawPlate(context: Context, foe: FighterView, named: Named, { plate }: 
   centred(weapon === 'none' ? 'Bare hands' : itemLabel(weapon), 2, UI.white);
 }
 
-function drawNote(context: Context, foe: FighterView, nameOf: (id: number) => Named, view: EncounterView | null, { column }: Stand): void {
-  const note = foe.doing === 'dead' ? null : noteOn(foe, nameOf, view);
+function drawNote(context: Context, note: ReturnType<typeof noteOn>, { column }: Stand): void {
   if (!note) return;
   const width = textWidth(note.text) + 6;
   const left = column.left + Math.round((column.width - width) / 2);

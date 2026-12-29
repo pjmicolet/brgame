@@ -1,0 +1,38 @@
+/** Placeholder: the debug scenarios in scenarios.ts. */
+export const scenarios = {
+  /** What companions feel for each other after some time together. */
+  companionship: { affection: 40, trust: 45, fear: 0 },
+  /** Hours after the start of the run. */
+  dayHours: 8,
+  nightHours: 16,
+  asleepHours: 20,
+  /** How long before the dawn of day 2, and how long the player has been up by then. */
+  beforeDawnMinutes: 10,
+  beforeDawnAwakeHours: 2,
+  /** How long the player has slept when they are attacked. */
+  sleptHours: 3,
+  /** How long someone who has not noticed the player has been busy. */
+  busyMinutes: 20,
+  /** How far off the person is whom someone looks for, in steps, and how long ago the player promised to help. */
+  soughtFar: { min: 12, max: 25 },
+  soughtNear: { min: 5, max: 9 },
+  promisedHoursAgo: 3,
+  /** How long ago someone turned the player down. */
+  refusedHoursAgo: 1,
+  /** How long ago the player hurt someone who is after them now, how badly in percent, and how many hours the others are out by then. */
+  grudge: { hoursAgo: 10, harmPercent: 45, hours: 13 },
+  /** How long ago someone was last seen whom a hunter asks about. */
+  sightingHoursAgo: 2,
+  /** How far off that person is, in steps. If they are far, it is also further than `revenge.nearQuadrants`. */
+  huntedFar: { min: 33, max: 80 },
+  huntedNear: { min: 10, max: 24 },
+  /** Short of joining a stranger by this much at most, someone will after a good conversation. */
+  nearlyJoins: -12,
+  /** Tries to get two people to notice each other in the way that was asked for. */
+  attempts: 2000,
+} as const;
+
+export const replay = {
+  /** Placeholder: a replay file that asks for more contestants than this is refused. */
+  maxContestants: 200,
+} as const;

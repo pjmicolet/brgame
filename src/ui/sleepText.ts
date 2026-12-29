@@ -1,4 +1,4 @@
-import { isAlive, type Contestant, type ContestantEvent, type GameEvent, type GameState, type SleepEffect } from '../sim/index.ts';
+import { isAlive, type Contestant, type ContestantEvent, type GameEvent, type GameState, type SleepEffect, type SleepForecast } from '../sim/index.ts';
 import { hasFood } from './waste.ts';
 
 /** Words for what sleep does for the player's health, before and after. */
@@ -11,8 +11,9 @@ export interface Forecast {
 const said = (tone: Forecast['tone'], ...lines: string[]): Forecast[] => lines.map((text) => ({ text, tone }));
 
 /** What to expect of a sleep that nothing disturbs, which nobody can count on. */
-export function describeSleepAhead({ healed, blockedBy, endsStarving }: SleepEffect): Forecast[] {
-  if (blockedBy === 'starving') return said('alarm', 'Too hungry: it will not heal you,', 'and hunger will cost you health.');
+export function describeSleepAhead({ healed, blockedBy, endsStarving, diesOfHunger }: SleepForecast): Forecast[] {
+  if (diesOfHunger) return said('alarm', 'You would starve to death', 'before you wake.');
+  if (blockedBy === 'starving') return said('warning', 'Too hungry: it will not heal you,', 'and hunger will cost you health.');
   const gain =
     healed > 0 ? said('plain', `It could give you ${healed} health back`)
     : blockedBy === 'full-health' ? said('plain', 'You are at full health already')

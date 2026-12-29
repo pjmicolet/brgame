@@ -1,0 +1,88 @@
+import type { ContestantId, ItemType, Position, Ticks } from './world.ts';
+
+export type Direction = 'north' | 'east' | 'south' | 'west';
+
+export type Action =
+  /** Walk one tile. */
+  | { type: 'move'; direction: Direction }
+  /** Go into the place on this tile, to search it: a building, or a spot outdoors. */
+  | { type: 'enter' }
+  /** Look through one thing in this room. See `visibleScene`. */
+  | { type: 'inspect'; thing: number }
+  /** Go through a door to another room. */
+  | { type: 'go'; room: number }
+  /** Back out onto the map. In a large place, only from a room with a way out: see `Scene.canLeave`. */
+  | { type: 'leave' }
+  /** Look for hidden sites from a distance. */
+  | { type: 'scan' }
+  | { type: 'rest' }
+  /** Use up one item of food. */
+  | { type: 'eat' }
+  /** `hours` is how long it would take at full health. */
+  | { type: 'sleep'; hours: number }
+  /** Speak to someone who travels with the player and is close by. See `companionsView`. */
+  | { type: 'talk-to'; companion: ContestantId }
+  /** Stop pursuing one of the player's goals, by its id in `goalsView`. Takes no time. */
+  | { type: 'drop-goal'; goalId: number }
+  | EncounterAction
+  | SayAction;
+
+/** In a conversation: say one of the lines of `conversationView`. */
+export interface SayAction {
+  type: 'say';
+  /** The id of the line, which stays the same when its text is rewritten. */
+  line: string;
+}
+
+/** What the player can do about someone. See `encounterChoices` for what is possible when. */
+export type EncounterAction =
+  /** Take a few minutes to make out more about them. */
+  | { type: 'watch' }
+  /** Stay out of sight until they are gone. */
+  | { type: 'hide' }
+  /** Get away before they notice. `room` as for `flee`. */
+  | { type: 'slip-away'; room?: Door }
+  /** Walk up to them openly. */
+  | { type: 'approach' }
+  /**
+   * Turn and go, although they have seen you. Out of a fight, this can fail. In a large place there
+   * is one choice for each door, with `room`, and it is not there anywhere else.
+   */
+  | { type: 'flee'; room?: Door }
+  /** Someone is running from the player in a large place: go after them, or do not. */
+  | { type: 'chase' }
+  | { type: 'let-go' }
+  /** In a fight: ask them to stop. */
+  | { type: 'talk' }
+  /** Start a fight, or strike a blow in one. In a fight: at `target`, or else at whoever is in front. */
+  | { type: 'attack'; target?: ContestantId }
+  /** In a fight with companions: step in the way of blows meant for one of them. */
+  | { type: 'protect'; companion: ContestantId }
+  /** In a fight with companions: stay out of it for now. */
+  | { type: 'hold-back' }
+  /** Take a weapon you carry in hand, which costs a turn. Null is bare hands. */
+  | { type: 'use-weapon'; weapon: ItemType | null }
+  /** Stop fighting, as they have asked. */
+  | { type: 'accept-truce' }
+  /** Take one thing from someone you killed, by its index in `EncounterView.spoils`. */
+  | { type: 'take'; item: number }
+  | { type: 'ask-name' }
+  /** Ask what they have seen. */
+  | { type: 'ask-seen' }
+  /** In a fight: to get them to stop. They only get it if they do. `target` as for `attack`. */
+  | { type: 'give-food'; target?: ContestantId }
+  | { type: 'ask-food' }
+  /** End the conversation, or leave the body. */
+  | { type: 'walk-away' };
+
+/** A way out of a room in a large place: into another room, by its number as for `go`, or out of the building. */
+export type Door = number | 'outside';
+
+/** What a contestant is busy with. Its effects apply when it ends, so it can be interrupted. */
+export interface Activity {
+  action: Action;
+  startedAt: Ticks;
+  endsAt: Ticks;
+  /** Where getting away from someone takes them. */
+  to?: Position;
+}

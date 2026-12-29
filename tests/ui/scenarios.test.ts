@@ -95,7 +95,7 @@ describe('the start of a scenario', () => {
       expect(isDeciding(menu, state)).toBe(menu.pages.length === 1);
       for (const page of menu.pages) {
         expect(page.lines.length).toBeLessThanOrEqual(PAGE_LINES);
-        expect(page.screen).toBe(isTalk ? 'talk' : isMeeting ? 'sight' : 'fight');
+        expect(page.screen).toBe(isTalk || page.isReunion || page.isCallOut ? 'talk' : isMeeting ? 'sight' : 'fight');
         for (const { text } of page.lines) expect(textWidth(text)).toBeLessThanOrEqual(TEXT_WIDTH);
       }
       const text = menu.pages.flatMap(({ lines }) => lines.map((line) => line.text)).join(' ');

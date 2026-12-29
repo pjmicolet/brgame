@@ -25,6 +25,7 @@ import { distance } from './map.ts';
 import { beSpokenTo, confront, exchangeNews, haveHadItOut, isAfter, noteFound, pursueRevenge, wantsToConfront } from './revenge.ts';
 import { deriveRng, RNG_STREAM } from './rng.ts';
 import { weighAttacking } from './violence.ts';
+import { lookOutForPlayer } from './warnings.ts';
 import type {
   Concern,
   Contestant,
@@ -579,6 +580,7 @@ export function considerOthers(draft: DraftState, id: ContestantId): void {
   reflect(draft, id);
   missFood(draft, id);
   pursueRevenge(draft, id);
+  lookOutForPlayer(draft, id);
   if (!groupOf(draft, id)) return;
   if (hasLostThem(draft, id)) {
     const ids = companionsOf(draft, id).map((other) => other.id);

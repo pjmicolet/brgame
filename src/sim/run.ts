@@ -104,6 +104,7 @@ export function kill(
   if (cause !== 'detonation') loseToDeath(draft, id);
   const died: GameEvent = { type: 'died', contestantId: id, cause, ...killer };
   const { encounter, playerId } = draft;
+  if (encounter?.other === id && isAlive(draft.contestants[playerId] as Contestant)) draft.seenDead = [...draft.seenDead, id];
   if (encounter === null || (encounter.other !== id && id !== playerId)) return [died];
   draft.encounter = null;
   // What follows a fight is up to whoever won it.

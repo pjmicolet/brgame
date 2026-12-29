@@ -4,15 +4,16 @@ import { HUNTER } from './dialogue/hunter.ts';
 import { CLEAR_HINTS, NO_HINT, VAGUE_HINTS, type Mood } from './dialogue/remarks.ts';
 import { STRANGER } from './dialogue/stranger.ts';
 import type { Facts, Line, Node, Tree } from './dialogue/types.ts';
-import { weighTalking } from './encounters.ts';
+import { appearanceOf } from './encounter-view.ts';
 import { isAsleep, npcOf, type Npc } from './factors.ts';
-import { applies, bestFit, factsOf, fill, insistenceWith, mannerOf, stateOf, word } from './facts.ts';
-import { partyOf, record, updateMind } from './groups.ts';
+import { applies, bestFit, factsOf, fill, insistenceWith, mannerOf, preyOf, stateOf, word } from './facts.ts';
+import { areCompanions, partyOf, record, updateMind } from './groups.ts';
 import { because, fromTrait, type Factor, type Verdict } from './judge.ts';
 import { answerOf, goalAbout } from './player-goals.ts';
 import { nextInt } from './rng.ts';
 import { weighPeace } from './revenge.ts';
 import { impress, joinUp, kinAmong, leave, recentDeath, weighJoining, weighStaying } from './social.ts';
+import { weighTalking } from './talking.ts';
 import type {
   Contestant,
   ContestantId,
@@ -29,7 +30,8 @@ import { weighAttacking } from './violence.ts';
 
 /**
  * Conversations: where the player is in a tree of dialogue, and what the other person makes of it.
- * The texts are in `dialogue/`. What a conversation leads to is in encounters.ts.
+ * The texts are in `dialogue/`. What a line does and where it leads is in
+ * encounters/lines.ts, and how a conversation ends in encounters/talk.ts.
  */
 
 const RULES = CONFIG.encounters.conversation;
@@ -81,13 +83,29 @@ export function conversationView(state: GameState): ConversationView | null {
       .slice(0, RULES.mostLines)
       .map(({ id, text }) => ({ id, text: fill(text, state, other, talk) })),
     exchanges: talk.said.length,
+    ...(talk.tree === 'stranger' && talk.node === 'asks' && askedAbout(state, other)),
   };
+}
+
+/** Whom someone asks the player about, by what they say of them, and whom the player knows that it might be. */
+function askedAbout(state: GameState, asker: ContestantId): Pick<ConversationView, 'asksAbout'> {
+  const { playerId, contestants, acquaintances } = state;
+  const prey = preyOf(npcOf(state, asker) as Npc, playerId);
+  if (prey === null) return {};
+  const looks = appearanceOf(contestants[prey] as Contestant);
+  const known = acquaintances.flatMap(({ id, isNamed }) => {
+    const one = contestants[id] as Contestant;
+    const { sex, apparentAge } = appearanceOf(one);
+    const isFitting = id !== asker && sex === looks.sex && apparentAge === looks.apparentAge;
+    return isFitting ? [{ id, name: isNamed ? one.name : null, isCompanion: areCompanions(state, id, playerId) }] : [];
+  });
+  return { asksAbout: { ...looks, known } };
 }
 
 // What it does to them
 
 const sum = ({ affection, trust, fear }: Feeling): number => affection + trust - fear;
-const add = (a: Feeling, b: Feeling, percent = 100): Feeling => ({
+export const addFeelings = (a: Feeling, b: Feeling, percent = 100): Feeling => ({
   affection: a.affection + (b.affection * percent) / 100,
   trust: a.trust + (b.trust * percent) / 100,
   fear: a.fear + (b.fear * percent) / 100,
@@ -108,7 +126,7 @@ export function moveFeelings(draft: DraftState, id: ContestantId, by: Feeling): 
     ...mind,
     feelings: mind.feelings.map((feeling) => {
       if (feeling.toward !== draft.playerId) return feeling;
-      const { affection, trust, fear } = add(feeling, by);
+      const { affection, trust, fear } = addFeelings(feeling, by);
       return {
         ...feeling,
         affection: within(affection, -100, 100),
@@ -122,7 +140,7 @@ export function moveFeelings(draft: DraftState, id: ContestantId, by: Feeling): 
 /** Everything the player has said to them, which counts for less once it is a while ago. */
 function saidTo(state: GameState, id: ContestantId, talk: Talk): Feeling {
   const earlier = state.talks.filter((one) => one.with === id);
-  return earlier.reduce((total, { moved }) => add(total, moved, RULES.earlierPercent), talk.moved);
+  return earlier.reduce((total, { moved }) => addFeelings(total, moved, RULES.earlierPercent), talk.moved);
 }
 
 /** Whether to join a stranger who asks. What was said counts for a lot. */
@@ -318,7 +336,7 @@ export function insist(draft: DraftState, id: ContestantId, talk: Talk): Insiste
   moveFeelings(draft, id, by);
   if (!isWarned) return { ...answer, outcome: 'refuses', insisted: 'warned', by };
   const me = npcOf(draft, id) as Npc;
-  const after = { ...talk, moved: add(talk.moved, by) };
+  const after = { ...talk, moved: addFeelings(talk.moved, by) };
   const attack = weighLashingOut(draft, me, after);
   if (attack.isYes) return { ...answer, outcome: 'attacks', reasons: dueToAsking(attack.reasons, playerId), insisted: 'again', by };
   const { isYes, reasons } = weighBearingIt(draft, me, after);

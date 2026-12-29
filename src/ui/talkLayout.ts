@@ -1,4 +1,4 @@
-import type { Entry, EncounterPage } from './encounterMenu.ts';
+import type { Entry, EncounterPage, Speech } from './encounterMenu.ts';
 import { textWidth, wrapText } from './glyphs.ts';
 import { STRIP_HEIGHT, WINDOW, type Box } from './screen.ts';
 import { LEFT, LINE, RIGHT, TEXT_WIDTH } from './style.ts';
@@ -17,6 +17,12 @@ export const SPEECH: Box = { ...PORTRAIT, left: PORTRAIT.left + PORTRAIT.width, 
 export const SPEECH_WIDTH = SPEECH.width - 8;
 /** Lines that fit there, the name included. */
 export const SPEECH_LINES = 9;
+
+/** Whether there is room for how they are taking it. Their words matter more, and so does what an answer would do. */
+export function hasRoomForHint(heading: string, { says, hint, notice = '' }: Speech): boolean {
+  const lines = [heading, says, hint ?? '', notice].flatMap((text) => wrapText(text, SPEECH_WIDTH));
+  return lines.length <= SPEECH_LINES;
+}
 
 /** Lines that fit in the panel, down to the keys. */
 export const TALK_LINES = 7;

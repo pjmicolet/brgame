@@ -7,6 +7,7 @@ import { couldBe } from './player-goals.ts';
 import { isAfter } from './revenge.ts';
 import { nextInt } from './rng.ts';
 import type { Action, Contestant, DraftState, GameState } from './types.ts';
+import { wantsToWarn } from './warnings.ts';
 
 /** Who can see whom, and whether they do. */
 
@@ -47,9 +48,10 @@ const SHOWS: Partial<Record<Action['type'], Showing>> = {
 export const showing = ({ activity }: Contestant): Showing =>
   (activity && SHOWS[activity.action.type]) ?? 'resting';
 
-/** The player, and whoever they help and travel with, keep an eye out for the person they look for. So does anyone out for revenge. */
+/** The player, and whoever they help and travel with, keep an eye out for the person they look for. So does anyone out for revenge, or with a warning for the player. */
 function lookoutPercent(state: GameState, { id, mind }: Contestant, other: Contestant): number {
   if (mind && isAfter(mind, other.id)) return CONFIG.goals.lookoutPercent;
+  if (mind && other.id === state.playerId && wantsToWarn(state, id)) return CONFIG.goals.lookoutPercent;
   const isLookedFor = state.goals.some(
     (goal) =>
       goal.ending === null &&

@@ -113,8 +113,8 @@ describe('the rest of the island', () => {
       });
       const { state } = playNpcs({ ...start, rng, sites, zones, contestants, outlivesPlayer: true });
       // What there was to keep track of then.
-      const { inquiries, warnings, accusations, killings, ...rest } = state;
-      expect([inquiries, warnings, accusations, killings]).toEqual([[], [], [], []]);
+      const { inquiries, warnings, accusations, rumours, seenDead, killings, ...rest } = state;
+      expect([inquiries, warnings, accusations, rumours, seenDead, killings]).toEqual([[], [], [], [], [], []]);
       const people = state.contestants.map((one) => {
         const { revenge: none, ...mind } = one.mind as Mind;
         expect(none).toBeNull();

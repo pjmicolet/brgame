@@ -10,6 +10,7 @@ import { weighChasing } from './getaway.ts';
 import { HOSPITAL_ROOMS } from './hospital.ts';
 import { wantsToAsk, wantsWords } from './revenge.ts';
 import { deriveRng, RNG_STREAM, type Rng } from './rng.ts';
+import { wantsToWarn } from './warnings.ts';
 import { weighJoining } from './social.ts';
 import {
   buildUntilThereIs,
@@ -97,6 +98,12 @@ const encounter = (label: string, hours: number, meeting: Meeting, awakeHours?: 
   needs: 2,
   set: (draft, rng) => meetStranger(draft, rng, meeting),
 });
+
+/** Someone would call out their warning as they meet. Here they keep it for later. */
+function unsaid(state: GameState): GameState {
+  const { called: _, ...met } = state.encounter as NonNullable<GameState['encounter']>;
+  return { ...state, encounter: met, warnings: [], history: state.history.filter(({ type }) => type !== 'warned') };
+}
 
 /** They attack, but the player has seen it coming and moves first. */
 const fight = (label: string, healthPercent: number): Scenario =>
@@ -430,10 +437,24 @@ const ALL = {
       suits: (state, stranger) =>
         isPeaceful(state, stranger) && talks(state, stranger) && mannerOf(stranger, state.time) === 'friendly',
       characters: [{ traits: TRUSTING, value: 'fairness', goal: { kind: 'company', target: null } }],
-      isRight: isFaceOff,
+      isRight: ({ encounter }) => encounter?.stage === 'face-off',
     }),
     needs: 3,
-    then: (state) => act(state, { type: 'talk' }),
+    then: (state) => act(unsaid(state), { type: 'talk' }),
+  },
+  /** They call out to the player as they meet. */
+  'meet-warner': {
+    ...encounter('Warned: called out to', RULES.grudge.hours, {
+      healthPercent: 100,
+      wasAsked: true,
+      suits: (state, stranger) => isPeaceful(state, stranger) && wantsToWarn(state, stranger.id) !== null,
+      characters: [
+        { traits: TRUSTING, value: 'fairness', goal: { kind: 'company', target: null } },
+        { traits: { ...TRUSTING, bold: 90, calm: 95, generous: 100, trusting: 100, honest: 100 }, value: 'no-killing', goal: { kind: 'company', target: null } },
+      ],
+      isRight: ({ encounter }) => encounter?.stage === 'face-off' && encounter.called !== undefined,
+    }),
+    needs: 3,
   },
   /** They say it as soon as the player has done anything. */
   'warned-companion': {
@@ -443,10 +464,10 @@ const ALL = {
       suits: (state, stranger) =>
         isPeaceful(state, stranger) && talks(state, stranger) && weighAsking(state, stranger, newTalk('stranger')).isYes,
       characters: [{ traits: { ...TRUSTING, loyal: 90 }, value: 'fairness', goal: { kind: 'company', target: null } }],
-      isRight: isFaceOff,
+      isRight: ({ encounter }) => encounter?.stage === 'face-off',
     }),
     needs: 3,
-    then: (state) => askAlong(act(state, { type: 'talk' })),
+    then: (state) => askAlong(act(unsaid(state), { type: 'talk' })),
   },
   night: { label: 'Night, outdoors', hours: RULES.nightHours, set: outside },
   'before-dawn': {

@@ -1,6 +1,9 @@
 ---
 name: ui-coder
 description: Implements rendering, input, menus and HUD in src/ui using Phaser, on top of the src/sim API.
+model: sonnet
+tools: Bash, Read, Edit, Write, TaskStop
+autoCompactWindow: 200000
 ---
 
 You implement the interface for brgame. Read `CLAUDE.md`, `doc/design.md` and your assigned task first.
