@@ -13,7 +13,8 @@ next is under "Next in the code" in `doc/usage.md`. The next `ui-coder` task is 
    With a player who attacks often, 24 of 150 runs earn a hunter. 13 of 44 talking players are warned before being found.
 2. **The hospital as a dungeon**, `doc/milestones/dungeon.md`. The user approved C1: "exactly what I want to see". People become random
    encounters, and the user draws the final art. Now: C2, on branch `crawler` in its worktree, so that the game here keeps working until
-   C3 is done. Then C2b, C3, and H2 to H5 and H7 in `doc/milestones/hospital.md`. C4 needs its open points settled with the user first.
+   C3 is done. Then C2b, C3, and H2 to H5 and H7 in `doc/milestones/hospital.md`. C4's rules are
+   settled and being built in the worktree `radar`; its look in the landscape comes after.
 
 **Built on 29 December:** H1 and H1b (hospital, running and being chased), nothing selected when peace is offered, healing sleep, revenge.
 Scenarios (`?scenario=`): `hospital-attacked`, `hospital-chased`, `hospital-pursuit`, `hospital-companion`, `hunted-far`, `hunted-near`, `hunted-met`,

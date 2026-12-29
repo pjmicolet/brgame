@@ -22,12 +22,13 @@ searches, and they got lost. Goes before H2 in `hospital.md`, and replaces the f
 - **People are random encounters**, not figures standing in the corridors.
 - **Sometimes you see them first**, as when enemies in Final Fantasy face the wrong way: sneak past, strike for critical damage, or talk,
   which may startle them.
+- The critical first blow works for everyone, so the player can be ambushed for as much.
+- A few radars are hidden on the island. All they do is show where the hospital and the other important places are.
 - **The user draws the final art.** Agents add only what is needed to play, and don't polish it.
 
 ## Proposed by the Game Designer, not confirmed by the user
 
 - An encounter is always with a contestant who really is in that part of the hospital. "Random" is when and how you meet, not who.
-- The critical first blow works for everyone, so the player can be ambushed for as much.
 - One fixed floor plan at first. Only contents, locked doors and barricades differ between islands.
 - A large place also goes on the map once seen from nearby, or when someone tells of it, so that the radar helps but isn't needed.
 - Ordinary houses stay pictures of a room.
@@ -109,6 +110,8 @@ hospital to be 24 searches for nothing, so H2 comes right after C3.
 
 - Now always visible: `ALWAYS_VISIBLE` in `knowledge.ts`. `discovered` already exists for hidden sites and could carry it.
 - The trail's first lead (H5) can tell the player that there is a hospital.
-- To settle: where radars are found and how many, whether one shows all large places or only the nearest, whether it runs out,
-  and whether NPCs use them too (the same rules for everyone).
+- Agreed: a few radars, hidden on the island, which only show where the important places are. Detecting people is in `doc/ideas.md`.
+- Chosen by the Game Designer, to try: 4 radars (tune). One shows all large places at once and doesn't run out. It works as soon as it is
+  picked up. NPCs use them by the same rules, and what they learn spreads as other places do: to companions, and by telling.
+- A large place is also learned by coming close enough to see it.
 - In the landscape it is drawn as an ordinary house: `src/ui/scenery.ts`. It should be large enough to spot from a few areas away.
