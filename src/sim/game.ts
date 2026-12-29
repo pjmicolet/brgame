@@ -63,6 +63,11 @@ export function createGame(seed: number, options: GameOptions = {}): GameState {
  * run goes on without them if they die. Normal play never does this.
  */
 export function simulateGame(seed: number, options: Pick<GameOptions, 'contestants'> = {}): GameState {
+  return playNpcs(setUpSimulation(seed, options)).state;
+}
+
+/** The start of a run in which the player is an NPC like the others. */
+export function setUpSimulation(seed: number, options: Pick<GameOptions, 'contestants'> = {}): GameState {
   const start = setUpGame(seed, options);
   const rng = createRng(seed, RNG_STREAM.spectator);
   const contestants = start.contestants.map((c) => {
@@ -71,7 +76,7 @@ export function simulateGame(seed: number, options: Pick<GameOptions, 'contestan
     const [past] = createPasts(rng, [c], [character]) as [Past];
     return { ...c, mind: createMind(character, past, c.departsAt) };
   });
-  return playNpcs({ ...start, contestants, outlivesPlayer: true }).state;
+  return { ...start, contestants, outlivesPlayer: true };
 }
 
 /** The run as it stands before anyone has left the base, except whoever goes first. */

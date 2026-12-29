@@ -83,6 +83,8 @@ export type ContestantEvent = { contestantId: ContestantId } & (
       pickedClean: boolean;
     }
   | { type: 'scanned'; discovered: readonly number[] }
+  /** Came close to a large place or got hold of a radar. If the player is told of one, `told-seen` says so instead. */
+  | { type: 'learned-of-place'; site: number; how: 'saw' | 'radar' }
   | ({ type: 'rested' } & RestEffect)
   | { type: 'ate'; food: Item }
   /** Fell asleep from exhaustion. `slept` or `woken` follows, as with any other sleep. */

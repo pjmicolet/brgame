@@ -1,7 +1,7 @@
 import { hoursToTicks } from './clock.ts';
 import { perception } from './condition.ts';
 import { CONFIG } from './config.ts';
-import { isPickedClean, isVisibleTo } from './knowledge.ts';
+import { isHidden, isPickedClean, isVisibleTo } from './knowledge.ts';
 import { distance } from './map.ts';
 import { describePlace, hoardsIn, traceOf } from './places.ts';
 import { nextInt } from './rng.ts';
@@ -22,7 +22,7 @@ function discover(
   return draft.sites
     .filter(
       (site) =>
-        !isVisibleTo(contestant, site) && distance(site.position, contestant.position) <= range,
+        isHidden(site) && !isVisibleTo(contestant, site) && distance(site.position, contestant.position) <= range,
     )
     .filter(() => notices(draft, contestant, percent))
     .map(({ id }) => id);

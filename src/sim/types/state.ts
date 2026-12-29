@@ -47,7 +47,7 @@ export interface Contestant {
   items: readonly Item[];
   /** The place they are in, or null out on the map. */
   location: Location | null;
-  /** Ids of the hidden sites this contestant has found. See `visibleSites`. */
+  /** Ids of the sites this contestant has found or been told of, of those not known from the start. See `visibleSites`. */
   discovered: readonly number[];
   /** Ticks spent awake that sleep has not yet made up for. */
   fatigue: Ticks;

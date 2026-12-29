@@ -11,8 +11,19 @@ next is under "Next in the code" in `doc/usage.md`. The next `ui-coder` task is 
 **Then:** two lines of work that don't depend on each other.
 1. **Revenge**, `doc/milestones/revenge.md`. V1 to V4 are committed. Ask the user whether they ever felt hunted, then V5 (figures, `tuner`).
    With a player who attacks often, 24 of 150 runs earn a hunter. 13 of 44 talking players are warned before being found.
-2. **The hospital as a dungeon**, `doc/milestones/dungeon.md`. Ask the user what they thought of C1, settle the open points of C2 with
-   them, then C2 and C4 side by side. After C3 come H2 to H5 and H7 in `doc/milestones/hospital.md`.
+2. **The hospital as a dungeon**, `doc/milestones/dungeon.md`. The user approved C1: "exactly what I want to see". People become random
+   encounters, and the user draws the final art.
+   - **C2 is done** on branch `crawler` (worktree `.claude/worktrees/crawler`, `0552ae7`, has `milestone-1` merged in). Merge it into `milestone-1`
+     only with C3, as the old hospital screens don't work with it. The only failing test file is `tests/ui/running.test.ts`, about those
+     screens: C3 replaces it and keeps what still counts (companions, being caught, silent pursuers).
+   - Figures: walking through a room meets the person there 57 to 93% of the time, staying in it always. To the mortuary and back takes 10.7
+     minutes. Of those who keep running, 39% get out, 35% are caught, 25% shake them off. Slipping away works 38% (21 of 56), aim about half.
+   - C4's rules (hidden hospital, 4 radars) are on `milestone-1`. Left: its look in the landscape, and how a radar looks in the bag.
+   - **NPCs never enter the hospital by themselves** (0 in 200 runs). So next, on `crawler`: medicine and people coming for it (H2 and part of
+     H4), beside C2b (seeing them first). Then C3, and the user plays it.
+   - **Proposed to the user, waiting for an answer:** bandages (common, 15 health, 10 minutes, also a few in houses) and medicine kits (rare, 40
+     health, 30 minutes, hospital only, best in the pharmacy). Used up, not while fighting. In a third of runs each the hospital is full, partly
+     emptied or stripped. NPCs who are hurt and know of it come if they dare; others come to lie in wait or to look.
 
 **Built on 29 December:** H1 and H1b (hospital, running and being chased), nothing selected when peace is offered, healing sleep, revenge.
 Scenarios (`?scenario=`): `hospital-attacked`, `hospital-chased`, `hospital-pursuit`, `hospital-companion`, `hunted-far`, `hunted-near`, `hunted-met`,
@@ -35,7 +46,7 @@ Scenarios (`?scenario=`): `hospital-attacked`, `hospital-chased`, `hospital-purs
 
 - Explored the hospital. Doors in a picture are confusing: make it a dungeon crawler to walk through, with recognisable walls.
 - Special buildings must not be obvious on the map at once. Finding a radar reveals them. They need a look of their own.
-- Plan and everything known about it: `doc/milestones/dungeon.md`. C1, a rough one to try, is built. Waiting for what the user says.
+- Plan and everything known about it: `doc/milestones/dungeon.md`. C1 is approved.
 
 ## Ways of working, learned on 29 December
 

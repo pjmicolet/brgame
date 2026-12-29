@@ -22,6 +22,7 @@ import {
   step,
   terrainAt,
   visibleScene,
+  visibleSites,
   warningsView,
   type Action,
   type Contestant,
@@ -35,6 +36,7 @@ import { weighTalking } from '../../src/sim/encounters.ts';
 import { ROOMS } from '../../src/sim/furniture.ts';
 import { HOSPITAL_ROOMS } from '../../src/sim/hospital.ts';
 import { distance } from '../../src/sim/map.ts';
+import { describePlace, hoardsIn } from '../../src/sim/places.ts';
 import { weighJoining } from '../../src/sim/social.ts';
 import { weighAttacking } from '../../src/sim/violence.ts';
 import { accept, deepFreeze, playerOf, roundTrip } from './helpers.ts';
@@ -284,6 +286,7 @@ const expectAtHospital = (kind: string | null) => (state: GameState) => {
   expect(state.encounter).toBeNull();
   const { position, location } = playerOf(state);
   expect(siteAt(state.sites, position)?.kind).toBe('hospital');
+  expect(visibleSites(state, 0)).toContainEqual(expect.objectContaining({ kind: 'hospital' }));
   if (kind === null) expect(location).toBeNull();
   else expect(visibleScene(state, 0)).toMatchObject({ placeKind: 'hospital', roomKind: kind });
   const near = state.contestants.filter((one) => one.id !== 0 && one.health > 0 && distance(one.position, position) <= 1);
@@ -308,6 +311,15 @@ export const checks: Partial<Record<ScenarioId, (state: GameState) => void>> = {
   ),
   'hospital-outside': expectAtHospital(null),
   ...Object.fromEntries(HOSPITAL_ROOMS.map((kind) => [`hospital-${kind}`, expectAtHospital(kind)])),
+  radar: (state) => {
+    const { discovered, location } = playerOf(state);
+    expect(discovered).toEqual([]);
+    const place = describePlace(state, location?.place as string);
+    const thing = hoardsIn(state, place).findLast(({ item }) => item.type === 'radar')?.thing as number;
+    expect(place.things[thing]?.room).toBe(location?.room);
+    const result = step(state, { type: 'inspect', thing });
+    expect(result.ok && result.events).toContainEqual(expect.objectContaining({ type: 'learned-of-place', how: 'radar' }));
+  },
   'hospital-companion': (state) => {
     expect(state.encounter).toBeNull();
     const [mate] = companionsView(state);

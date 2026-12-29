@@ -223,8 +223,8 @@ Agreed with the user on 28 December 2026. It gives a playthrough something to st
   islanders, is background.
 - The trail differs every run. Each important fact can be found in a place, worked out by skill, or learned from someone.
 - Five large places. Each is worth going to for its own sake, adds to the trail, and leads to another.
-- **Finding them** (agreed on 29 December 2026): they are not marked on the map from the start. A radar, found on the island,
-  shows where they are. Proposed: one also goes on the map once the player has seen it from nearby or been told about it.
+- **Finding them** (agreed on 29 December 2026): they are not marked on the map from the start. A few radars are hidden on the
+  island, and all they do is show where these places are. Proposed: one also goes on the map once the player has seen it from nearby or been told about it.
 - **Each has a look of its own** in the landscape, so that the player knows it by sight and not from the map.
 
 | Place | Why anyone goes | What it adds to the trail |
@@ -239,7 +239,11 @@ Agreed with the user on 28 December 2026. It gives a playthrough something to st
 - Other contestants are drawn to these places for the same reasons.
 - **They are explored as a dungeon crawler** (agreed): the player walks through real corridors and rooms in first person, as in
   Shin Megami Tensei, rather than picking doors in a picture. Walls differ enough to know where one is. This replaces the
-  room-by-room version of H1. Proposed: step by step on a grid with quarter turns. Ordinary houses stay as they are.
+  room-by-room version of H1. Step by step on a grid with quarter turns (agreed). Ordinary houses stay as they are.
+- **People there are random encounters** (agreed): they aren't seen standing in the corridors. Proposed: always someone who really
+  is in that part of the building.
+- **Seeing someone first** (agreed) lets the player sneak past, strike for critical damage, or talk, which may startle them.
+  The same for everyone, so the player can be ambushed too (agreed). Details: C2 and C2b in `doc/milestones/dungeon.md`.
 - They are explored in first person. The rooms of each are designed with the user before they are built.
 
 ### The harbour
