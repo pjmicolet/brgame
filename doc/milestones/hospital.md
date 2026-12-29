@@ -19,3 +19,22 @@ Disarming collars, the guards who come after it, and the other places are not pa
 | H5 | sim | The trail: clues as data, and leads in the list of goals. A first lead on day 1 that points to the hospital | H1 | Every clue is true for that run; no text says that escape is possible; each fact can be had in more than one way |
 | H6 | ui | Seen from afar, corridors, floor plan, dark and locked rooms, noises | H1, H3 | The player always knows where they are and how to get out |
 | H7 | ui | Art of the eight rooms, clues to look at closely, leads in the list | H5, H6 | Nothing hides anything else; clues can be read at 256x224 |
+
+## H2: medicine and the gamble
+
+Numbers and the three states are in the design, "The hospital". Built on `crawler`, on top of C2.
+- The state is drawn from the seed: full, partly emptied, stripped, a third each. Stripped means no medicine at all in the hospital.
+- **Signs** can be seen before searching, from the entrance hall or the waiting room on: such as wrappers and open cupboards. They always
+  match the state, and what is left. Searched things look searched. The sim gives them as data, the UI writes or draws them.
+- Using medicine is an action like eating: same for everyone, takes time, heals when it ends, is interrupted like resting, and is only
+  used up when it ends. Not possible at full health. It works for someone starving, but doesn't stop hunger.
+- NPCs use what they carry when hurt and safe enough. Medicine is carried, dropped, shared as spoils and looted as other items are.
+- It never makes anyone careless of wounds: decisions to fight don't count medicine as health.
+
+## H4a: people come here
+
+Part of H4, straight after H2.
+- NPCs who are hurt, know of the hospital and dare to go there come for medicine. A few come to lie in wait, or to look around.
+- Each has a recorded reason, and leaves once they have what they came for or found it stripped. What they saw there they remember.
+- They only know what they have seen or been told: nobody knows the state beforehand.
+- First aim (tune): somebody inside for part of days 1 to 3 in at least half of the runs, without more deaths by closing zones.

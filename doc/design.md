@@ -258,6 +258,11 @@ Agreed with the user on 28 December 2026. It gives a playthrough something to st
 
 - One on each island, large. Corridors join the rooms, on a ground floor and in a basement.
 - A gamble: really good loot, or nothing at all. The signs are honest for whoever looks closely.
+  - In a third of runs each (agreed on 29 December 2026) it is full, partly emptied, or stripped of all medicine.
+- **Medicine** (agreed on 29 December 2026, numbers to tune). It is used up, takes time, and can't be used during a fight:
+  - Bandages: common here, a few in houses. 15 health, 10 minutes.
+  - Medicine kit: rare, only here, most likely in the pharmacy. 40 health, 30 minutes.
+- NPCs who are hurt and know of the hospital come for medicine if they dare. A few others come to lie in wait, or to look around.
 - People are more likely to be met here than elsewhere, above all those who are hurt.
 - Its rooms are laid out by hand, with small differences between runs, so that they look right.
 - Someone who only wants medicine can take it and leave without noticing the trail.

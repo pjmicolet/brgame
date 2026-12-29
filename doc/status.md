@@ -21,9 +21,9 @@ next is under "Next in the code" in `doc/usage.md`. The next `ui-coder` task is 
    - C4's rules (hidden hospital, 4 radars) are on `milestone-1`. Left: its look in the landscape, and how a radar looks in the bag.
    - **NPCs never enter the hospital by themselves** (0 in 200 runs). So next, on `crawler`: medicine and people coming for it (H2 and part of
      H4), beside C2b (seeing them first). Then C3, and the user plays it.
-   - **Proposed to the user, waiting for an answer:** bandages (common, 15 health, 10 minutes, also a few in houses) and medicine kits (rare, 40
-     health, 30 minutes, hospital only, best in the pharmacy). Used up, not while fighting. In a third of runs each the hospital is full, partly
-     emptied or stripped. NPCs who are hurt and know of it come if they dare; others come to lie in wait or to look.
+   - **Agreed:** medicine as proposed, and a third of runs each full, partly emptied or stripped. In the design, tasks in `hospital.md`.
+   - **Running now**, each in its own worktree from `crawler`: H2 (`medicine`), C2b (`seen-first`), C3a (`walk-screens`). Then H4a and
+     C3b, merge everything, and the user plays it. After that H3 (locked and dark rooms) and H5 (the trail, words with the user).
 
 **Built on 29 December:** H1 and H1b (hospital, running and being chased), nothing selected when peace is offered, healing sleep, revenge.
 Scenarios (`?scenario=`): `hospital-attacked`, `hospital-chased`, `hospital-pursuit`, `hospital-companion`, `hunted-far`, `hunted-near`, `hunted-met`,

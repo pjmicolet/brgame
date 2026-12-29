@@ -40,8 +40,8 @@ searches, and they got lost. Goes before H2 in `hospital.md`, and replaces the f
 | C1 (done, approved) | ui | A rough walkable hospital, without rules | - | The user says whether it feels right |
 | C2 | sim | The hospital as a grid for the player: position and facing, time per step, searching what one faces, encounters while walking, being chased while walking | C1 | The section on C2 below; ordinary houses and open ground give the same results as before |
 | C2b | sim | Seeing them first: sneaking past, a critical first blow, and talking that may startle | C2 | Each choice has a real risk; how someone reacts follows from who they are, with a recorded reason |
-| C3 | ui | The real screens on top of C2 and C2b: a map that fills in, encounters that start from the corridor, someone seen from behind | C2, C2b | The player always knows where they are and how to get out; no quick or held key walks them into something |
-| C2b | sim | Seeing them first: sneaking past, a critical first blow, and talking that may startle | C2 | Each choice has a real risk; how someone reacts follows from who they are, with a recorded reason |
+| C3a | ui | The real walking screens on top of C2: map that fills in, searching, encounters and chases from the corridor | C2 | The player always knows where they are and how to get out; no quick or held key walks them into something |
+| C3b | ui | Someone seen first (from behind, busy, asleep), medicine in the bag and in use, signs of what was taken | C2b, H2, C3a | Every choice of C2b can be made; medicine can be used in a few keys |
 | C4 (rules done, its look is left) | sim, then ui | Not on the map until found, the radar, and a look of its own in the landscape | - | Recognised by sight; nobody, NPCs included, knows of it without having seen it, been told or used a radar |
 
 C4 doesn't depend on the others, so it can run beside C2.
