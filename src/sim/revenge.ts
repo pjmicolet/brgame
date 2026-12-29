@@ -38,7 +38,7 @@ import { bestWeapon, fromHostility, lossOf, profileOf, refusal, situation } from
  * Getting even with someone: who takes it up, getting ready, finding them, and how it ends. Nobody is
  * told where the other is. What a hunter goes by is in `Mind.revenge`, and only `lookForThem` puts
  * anything there: one of four directions while the other is far off, and close by what was really seen.
- * Where they walk is decided in npc.ts, from that alone.
+ * Where they walk is decided in npc/hunting.ts, from that alone.
  */
 
 const RULES = CONFIG.revenge;

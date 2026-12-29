@@ -5,8 +5,8 @@ Where work stopped, so a new session can pick it up. The Game Designer updates t
 **Last updated:** 29 December 2026. Branch `milestone-1`, local only, nothing pushed. The user agreed to a local
 commit for each finished task.
 
-**First, a review of the code for cheaper reading:** "Next" in `doc/usage.md`. The settings round is done. The next `ui-coder` task is the
-trial on Sonnet: tell the user how it compares.
+**First, the code for cheaper reading:** types, config and `npc.ts` are split, with a map in `doc/code-map.md`. `encounters.ts` is next: "Next in
+the code" in `doc/usage.md`. The next `ui-coder` task is the trial on Sonnet: tell the user how it compares.
 
 **Then:** two lines of work that don't depend on each other.
 1. **Revenge**, `doc/milestones/revenge.md`. V1 to V4 are committed. Ask the user whether they ever felt hunted, then V5 (figures, `tuner`).

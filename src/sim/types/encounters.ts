@@ -1,0 +1,81 @@
+import type { EncounterAction } from './actions.ts';
+import type { Fight } from './fights.ts';
+import type { Talk } from './talk.ts';
+import type { ContestantId, Position, Ticks } from './world.ts';
+
+/** Two contestants coming within `CONFIG.contact.distance`. One approach is recorded once. */
+export interface Contact {
+  /** Lowest id first. */
+  between: readonly [ContestantId, ContestantId];
+  /** Who noticed the other. If nobody did, it was a near miss and not a meeting. */
+  noticedBy: readonly ContestantId[];
+  /** Where the one who arrived was standing. */
+  position: Position;
+  time: Ticks;
+}
+
+/** Two contestants who came close and have not been well apart since. */
+export interface Meeting {
+  /** Lowest id first. */
+  between: readonly [ContestantId, ContestantId];
+  /** Who knows that the other is there. */
+  aware: readonly ContestantId[];
+  /** False while there have only been walls between them. */
+  hasLooked: boolean;
+}
+
+/**
+ * Someone the player has to deal with before doing anything else. The clock stands still, except
+ * while they watch. For the UI there is `encounterView`, as this says more than the player knows.
+ */
+export interface Encounter {
+  other: ContestantId;
+  stage: EncounterStage;
+  /** The player has taken the time to watch them. */
+  isWatched: boolean;
+  /** They walked up to the player, so they will not refuse to talk. */
+  cameToTalk: boolean;
+  /** Questions that have been asked. */
+  asked: readonly Question[];
+  /** What they called out as they met, if that was a warning: index into `GameState.warnings`. */
+  called?: number;
+  /** Null unless they are fighting. */
+  fight: Fight | null;
+  /** Only there while they talk. For the UI there is `conversationView`. */
+  talk?: Talk;
+  /** Only there after a fight won with companions: the dead still to come, whose things are up for grabs. */
+  spoils?: Spoils;
+}
+
+export interface Spoils {
+  /** Everyone who died there, and which of them comes next after the present one. */
+  dead: readonly ContestantId[];
+  next: number;
+  /** The player has taken something. */
+  hasTaken: boolean;
+  /** Those of the dead who were on the player's side. */
+  companions: readonly ContestantId[];
+  /** Companions who fought and are still there. */
+  helpers: readonly ContestantId[];
+}
+
+export type EncounterStage =
+  /** The player has seen them, and does not seem to have been seen. */
+  | 'spotted'
+  /** Both know of each other. */
+  | 'face-off'
+  | 'talk'
+  | 'fight'
+  /** They are running from the player, who can go after them. See `EncounterView.runsTo`. */
+  | 'chase'
+  /** They are dead, and the player can take what they carried. */
+  | 'spoils';
+
+export type Question = Extract<EncounterAction['type'], `ask-${string}`>;
+
+/** Someone the player has had an encounter with before. */
+export interface Acquaintance {
+  id: ContestantId;
+  /** They have told the player their name. */
+  isNamed: boolean;
+}

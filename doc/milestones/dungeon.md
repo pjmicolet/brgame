@@ -64,7 +64,7 @@ end of a corridor, is the size right, and do they agree with the proposals above
 - Whoever stops is caught. A pursuer beside the player when another encounter ends comes face to face with them, without a free blow.
 - Slipping away works about half the time by day (`hospital.slipAwayOpenPercent`).
 - Companions keep close. Slow ones fall behind and catch up.
-- Revenge: a hunter goes into the hospital only if a lead points there (`isUnseenBuilding` in `npc.ts`).
+- Revenge: a hunter goes into the hospital only if a lead points there (`isUnseenBuilding` in `npc/hunting.ts`).
 
 **Replaced:** rooms joined by doors to pick (`src/sim/hospital.ts`, `Scene.floorPlan`), choices with a door (`flee`/`slip-away` with `room`), chances
 to be caught per room (`chase.ts`), and on screen `doors.ts`, `doorLayout.ts` and most of `onTheRun.ts`, unless houses use them.

@@ -23,10 +23,17 @@ Cost is weighted: re-sent 0.1, new 1.25 (agents) or 2 (main session), written 5.
 3. `sim-coder` and `ui-coder` have only the tools they use. About 2%.
 4. `ui-coder` runs on Sonnet, as a trial for one task. Compare cost, rounds of fixes and quality, then keep it or go back to Opus.
 
-## Next: a review of the code, for cheaper reading
+5. The rules code is split for reading in parts: `types.ts` and `config.ts` by subject, and `decide` in `npc.ts` (one function of 650 lines)
+   into steps in `src/sim/npc/`. `doc/code-map.md` says where everything is.
+6. `sim-coder` no longer reads all of `design.md` or runs the full suite, starts from the code map, and keeps files and functions short.
 
-Agreed as the next round, not started. Up to 9% if it halves reading. Ideas: split `types.ts` by subject, a one-page map of the code, and a rule
-to search first and read only the parts needed.
+Over 12 `sim-coder` agents, `config.ts` and `types.ts` were about 8% of all tool output, mostly read in small pieces already.
+
+## Next in the code
+
+`encounters.ts` (902 lines) mixes meetings, fights and conversations: split it by subject. Then `social.ts` (789), and the large files in `src/ui`.
+To check a refactor: `node .scratch/same.ts save` before, `node .scratch/same.ts` after (18 s, 44 whole runs with every event; not in git).
+The full suite takes 3 minutes and already uses nearly every core. Only a faster simulation or fewer whole runs would shorten it.
 
 Not worth it for now: a quiet test command, a shared screenshot script, splitting `design.md`.
 
