@@ -5,12 +5,11 @@ Where work stopped, so a new session can pick it up. The Game Designer updates t
 **Last updated:** 29 December 2026. Branch `milestone-1`, local only, nothing pushed. The user agreed to a local
 commit for each finished task.
 
-**Under way:** H1 is done. Next are the peace offer (`ui-coder`) and H1b (`sim-coder`). The fixes from the fifth game are committed, but not in `play/` yet.
+**Under way:** H1 is done. So is the peace offer: nothing is selected until the player picks. H1b is with `sim-coder`. The fixes from the fifth game are committed, but not in `play/` yet.
 **Start here:** H1b in `doc/milestones/hospital.md`.
 Recordings from before H1 only play back up to `933b753`. Ask the user: should companions follow from room to room in the hospital?
 Today they mostly wait outside buildings.
 
-Agreed, for `ui-coder` once H1 is done: when peace has just been offered in a fight, nothing is selected until the player picks.
 Agreed: in the hospital you walk out, and fleeing means running through its rooms (H1b). The chase rules are in the design.
 Agreed: revenge, right after H1b and before H2. Tasks in `doc/milestones/revenge.md`, rules in the design.
 

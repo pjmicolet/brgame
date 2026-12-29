@@ -71,9 +71,9 @@ function columnsOf(entries: readonly Entry[], isArming: boolean): number[][] {
 export const orderOf = (entries: readonly Entry[], isArming: boolean): number[] => columnsOf(entries, isArming).flat();
 
 /** Up to three columns, those around the current choice if there are more. */
-export function layoutCrowd(entries: readonly Entry[], isArming: boolean, choice: number): PlacedChoice[] {
+export function layoutCrowd(entries: readonly Entry[], isArming: boolean, choice: number | null): PlacedChoice[] {
   const columns = columnsOf(entries, isArming);
-  const current = columns.findIndex((column) => column.includes(choice));
+  const current = choice === null ? 0 : columns.findIndex((column) => column.includes(choice));
   const first = Math.max(0, current - 2);
   const shown = columns.slice(first, first + 3);
   const widths = shown.map((column) => INDENT + Math.max(...column.map((index) => textWidth(withCost(entries[index])))));

@@ -222,7 +222,7 @@ export function describeRejection(reason: RejectionReason): string {
     case 'not-in-location':
       return 'You have to go in first.';
     case 'no-way-out':
-      return 'There is no way out from this room.';
+      return 'You cannot get outside from here. Go back through the building.';
     case 'out-of-reach':
       return 'You cannot reach that from here.';
     case 'no-food':

@@ -1,7 +1,7 @@
 import { encounterView, type Contestant, type GameState, type ItemType } from '../sim/index.ts';
 import type { Clicks } from './clicks.ts';
 import { drawCrowd, drawCrowdChoices } from './crowdScreen.ts';
-import { CHOICES_WIDTH, entriesOf, isCrowd, isDeciding, LOOKS_WIDTH, ROWS, type EncounterMenu, type EncounterPage, type Entry } from './encounterMenu.ts';
+import { CHOICES_WIDTH, entriesOf, isCrowd, isDeciding, isUnanswered, LOOKS_WIDTH, ROWS, UNANSWERED_HINTS, type EncounterMenu, type EncounterPage, type Entry } from './encounterMenu.ts';
 import { foesIn, nameAll, noteOn } from './fightText.ts';
 import { listLooks, nameInHand, TONE_COLOURS } from './encounterText.ts';
 import { drawText } from './font.ts';
@@ -33,9 +33,12 @@ export function drawEncounter(
   const isGroup = isCrowd(page);
   const alarm = page.isAttack ? { isAlarm: true, end: page.fighters ? 'Your group is under attack!' : 'You are under attack!' } : {};
   const round = isGroup && page.view?.fight && !page.isAttack ? { about: `Round ${page.view.fight.round}` } : {};
-  const top = drawStrip(context, state, player, { ...alarm, ...round });
-
   const isChoosing = isDeciding(menu, state);
+  const isWaiting = isUnanswered(menu, state);
+  // Several opponents have it over the head of whoever offers.
+  const offer = isWaiting && !isGroup ? { end: 'Peace is offered' } : {};
+  const top = drawStrip(context, state, player, { ...alarm, ...round, ...offer });
+
   if (!isChoosing) clicks.add(WHOLE_SCREEN, { type: 'press', key: 'Enter' });
   if (isGroup) {
     drawCrowd(context, clicks, state, menu, isChoosing);
@@ -53,6 +56,8 @@ export function drawEncounter(
   const lines = page.lines.map(({ text, tone }) => ({ text, colour: TONE_COLOURS[tone] }));
   const hint = !isChoosing
     ? page.fighters && menu.page < menu.pages.length - 1 ? 'Enter: go on   Esc: skip   P: flag' : 'Enter: go on   P: flag'
+    : isWaiting
+      ? UNANSWERED_HINTS[isGroup ? 'group' : 'single']
     : isGroup
       ? 'Left, right: whom   Up, down: what   Enter: do it'
     : menu.isArming
@@ -60,7 +65,7 @@ export function drawEncounter(
       : 'Up, down: choose   Enter: do it   P: flag';
   drawLines(context, lines);
   drawGroup(context, clicks, state, { contestant, ...hand, fighters: page.fighters }, blink);
-  drawHints(context, clicks, hint, LEFT, HINT_Y, UI.grey);
+  drawHints(context, clicks, hint, LEFT, HINT_Y, isWaiting ? (blink ? UI.white : UI.amber) : UI.grey);
 }
 
 const nameHand = (weapon: ItemType | 'none', { items }: Contestant): string =>
@@ -100,11 +105,11 @@ function drawChoices(
     const isChosen = index === choice;
     clicks.add({ left, top: y - 2, width: CHOICES_WIDTH, height: LINE }, { type: 'choose', choice: index });
     if (isChosen) drawText(context, '>', left + 3, y, UI.amber);
-    drawText(context, label, left + 10, y, isChosen ? UI.white : UI.grey);
+    drawText(context, label, left + 10, y, isChosen || choice === null ? UI.white : UI.grey);
     if (cost) drawText(context, cost, right - 3 - textWidth(cost), y, UI.amber);
   });
   if (!isLong) return;
-  const count = `${choice + 1}/${entries.length}`;
+  const count = `${choice === null ? '-' : choice + 1}/${entries.length}`;
   const y = top + 2 + ROWS * LINE;
   drawText(context, count, right - 3 - textWidth(count), y, UI.amber);
   drawClickable(context, clicks, 'Tab: more', left + 10, y, UI.grey, { type: 'press', key: 'Tab' });

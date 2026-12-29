@@ -42,6 +42,9 @@ A steel edge, lit from the top left, around openings for a picture or a navy pan
 - **Question before something deadly or useless** (`question.ts`): a box in the middle with two answers. Not doing it comes
   first and is selected. Enter does what is selected, Esc never goes through with it. For half a second after it opens,
   only Esc works, and a held key never counts. Pointing with the mouse selects nothing, a click answers.
+- **Peace is offered**: nothing is selected and all choices are white, until the player picks one. The keys blink in amber
+  and say to choose. Against a single opponent the strip says "Peace is offered". Enter and pointing with the mouse do nothing
+  yet. For half a second after it opens no key or click counts, and a held key never does.
 - **News about a companion**: a box in the middle that has to be closed. In an encounter, a page of its own.
 - **News about a goal**: the same box. In a conversation or encounter, an amber line among the rest.
 - **Goals** (`goalScreen.ts`): one tall panel. The list on top, open ones first, with the status in amber (open), green

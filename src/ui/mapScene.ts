@@ -27,8 +27,7 @@ import { Clicks, pressOf, type Click, type KeyPress } from './clicks.ts';
 import { directionOf, isConfirmKey, letterOf, WalkKeys } from './controls.ts';
 import { activeQuadrants, riskOf } from './danger.ts';
 import { DIRECTIONS, facingTowards, moveCursor, nextTile, turned } from './directions.ts';
-import { orderOf } from './crowdLayout.ts';
-import { choose, entriesOf, isCrowd, isDeciding, isOngoing, openScene, reopen, ROWS, skipAhead, turnAim, writeStep, type EncounterMenu, type EncounterPage, type StepScreen } from './encounterMenu.ts';
+import { answerEncounter, choose, entriesOf, isDeciding, isOngoing, isUnanswered, openScene, reopen, skipAhead, writeStep, type EncounterMenu, type EncounterPage, type StepScreen } from './encounterMenu.ts';
 import { drawFightBackdrop, drawPeople, facingOf, pictureKey } from './encounterPicture.ts';
 import { drawFirstPerson } from './firstPerson.ts';
 import { listGoals, steerGoals, type GoalMenu } from './goalMenu.ts';
@@ -515,7 +514,8 @@ export class MapScene extends Phaser.Scene implements Witness {
   private isFlashing(): boolean {
     const type = this.menu?.type;
     const flashes = type === 'map' || type === 'note' || type === 'look' || this.flagging !== null;
-    return flashes || isStarving(this.player, this.state.time);
+    const isWaiting = this.menu?.type === 'encounter' && isUnanswered(this.menu, this.state);
+    return flashes || isWaiting || isStarving(this.player, this.state.time);
   }
 
   private addCanvas(key: string, width: number, height: number): Phaser.Textures.CanvasTexture {
@@ -601,7 +601,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     // Pages of text follow from the state, so only which one was open matters.
     const details = Object.entries(rest).filter(([name]) => name !== 'pages' && name !== 'back');
     const page = encounterPage(menu);
-    const entry = menu?.type === 'encounter' && isDeciding(menu, this.state) ? entriesOf(this.state, menu.isArming, menu.aim)[menu.choice] : null;
+    const entry = menu?.type === 'encounter' && isDeciding(menu, this.state) ? entriesOf(this.state, menu.isArming, menu.aim)[menu.choice ?? -1] : null;
     return {
       screen: menu?.type === 'map' ? 'island-map' : page && page.screen !== 'sight' ? page.screen : screen,
       menu: menu ? Object.fromEntries(details) : null,
@@ -799,7 +799,8 @@ export class MapScene extends Phaser.Scene implements Witness {
     if (this.place.followMouse({ x: x - WINDOW.left, y: y - WINDOW.top })) this.hudIsStale = true;
     const { menu } = this;
     const click = menu?.type === 'encounter' && !this.busy ? this.clicks.at({ x, y }) : null;
-    if (menu?.type === 'encounter' && click?.type === 'choose' && click.choice !== menu.choice) {
+    // With nothing selected, a nudge of the mouse must not set up the next Enter.
+    if (menu?.type === 'encounter' && menu.choice !== null && click?.type === 'choose' && click.choice !== menu.choice) {
       this.openMenu(choose(menu, click.choice));
     }
     const pointed = menu?.type === 'company' ? this.clicks.at({ x, y }) : null;
@@ -1064,36 +1065,10 @@ export class MapScene extends Phaser.Scene implements Witness {
       this.openNext();
       return;
     }
-    const entries = entriesOf(this.state, menu.isArming, menu.aim);
-    const isTalk = encounterPage(menu)?.screen === 'talk';
-    const { length } = entries;
-    const direction = directionOf(code);
-    const digit = /^(?:Digit|Numpad)([1-9])$/.exec(code)?.[1];
-    // Short choices in a conversation are side by side.
-    const isSideways = isTalk && (direction === 'west' || direction === 'east');
-    const page = encounterPage(menu);
-    if (page && isCrowd(page) && (direction === 'west' || direction === 'east')) {
-      this.openMenu(turnAim(menu, this.state, direction === 'east' ? 1 : -1));
-    } else if (page && isCrowd(page) && direction) {
-      const order = orderOf(entries, menu.isArming);
-      const by = direction === 'north' ? length - 1 : 1;
-      this.openMenu(choose(menu, order[(order.indexOf(menu.choice) + by) % length] ?? 0));
-    } else if (direction === 'north' || direction === 'south' || isSideways) {
-      const by = direction === 'north' || direction === 'west' ? -1 : 1;
-      this.openMenu(choose(menu, (menu.choice + by + length) % length));
-    } else if (code === 'Tab' && length > 0) {
-      const last = length - 1;
-      this.openMenu(choose(menu, menu.choice === last ? 0 : Math.min(last, menu.choice + ROWS)));
-    } else if (digit && Number(digit) <= length) {
-      const at = Number(digit) - 1;
-      this.openMenu(choose(menu, page && isCrowd(page) ? (orderOf(entries, menu.isArming)[at] ?? 0) : at));
-    } else if (code === 'Escape' && menu.isArming) {
-      this.openMenu({ ...choose(menu, 0), isArming: false });
-    } else if (isConfirm && this.newScreenFor === 0) {
-      const use = entries[menu.choice]?.use;
-      if (use === 'arm' || use === 'back') this.openMenu({ ...choose(menu, 0), isArming: use === 'arm' });
-      else if (use) this.attempt(use);
-    }
+    const answer = answerEncounter(menu, this.state, event, this.newScreenFor);
+    if (answer?.type === 'menu') this.openMenu(answer.menu);
+    else if (answer?.type === 'wait') this.newScreenFor = QUESTION_MS;
+    else if (answer) this.attempt(answer.action);
   }
 
   /** Do something about whoever is there, and go on from what came of it. */
@@ -1129,7 +1104,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     const isHit = (encounterPage(next)?.damage ?? 0) > 0;
     if (from === to) {
       this.openMenu(next);
-      this.newScreenFor = NEW_SCREEN_MS;
+      this.newScreenFor = Math.max(this.newScreenFor, NEW_SCREEN_MS);
       if (isHit) this.flashFor(HIT_MS);
       return;
     }
@@ -1139,7 +1114,7 @@ export class MapScene extends Phaser.Scene implements Witness {
         () => this.openMenu(next),
         () => {
           this.setBusy(false);
-          this.newScreenFor = NEW_SCREEN_MS;
+          this.newScreenFor = Math.max(this.newScreenFor, NEW_SCREEN_MS);
           if (isHit) this.flashFor(HIT_MS);
         },
       );
@@ -1185,7 +1160,10 @@ export class MapScene extends Phaser.Scene implements Witness {
   }
 
   private openMenu(menu: Menu | null): void {
-    if (menu?.type !== this.menu?.type) this.newScreenFor = NEW_SCREEN_MS;
+    const { menu: last } = this;
+    if (menu?.type !== last?.type) this.newScreenFor = NEW_SCREEN_MS;
+    const isSamePage = menu?.type === 'encounter' && last?.type === 'encounter' && menu.pages === last.pages && menu.page === last.page;
+    if (menu?.type === 'encounter' && !isSamePage && isUnanswered(menu, this.state)) this.newScreenFor = QUESTION_MS;
     this.menu = menu;
     this.walkKeys.clear();
     this.hudIsStale = true;

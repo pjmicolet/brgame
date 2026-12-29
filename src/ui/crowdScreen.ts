@@ -87,7 +87,7 @@ export function drawCrowdChoices(context: Context, clicks: Clicks, state: GameSt
     const isOffer = typeof use === 'object' && use.type === 'accept-truce';
     clicks.add({ left: x, top: y - 2, width, height: LINE }, { type: 'choose', choice: index });
     if (isChosen) drawText(context, '>', x, y, UI.amber);
-    const end = drawText(context, `${label} `, x + 10, y, isOffer ? UI.amber : isChosen ? UI.white : UI.grey);
+    const end = drawText(context, `${label} `, x + 10, y, isOffer ? UI.amber : isChosen || menu.choice === null ? UI.white : UI.grey);
     drawText(context, cost, end, y, UI.amber);
   }
 }

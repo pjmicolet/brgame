@@ -25,7 +25,7 @@ export function drawTalk(context: Context, clicks: Clicks, state: GameState, pla
   if (!isChoosing) clicks.add(WHOLE_SCREEN, { type: 'press', key: 'Enter' });
   drawLines(context, page.lines.map(({ text, tone }) => ({ text, colour: TONE_COLOURS[tone] })));
   const layout = layoutTalk(page.lines.length, isChoosing ? entriesOf(state, false) : []);
-  if (isChoosing) drawChoices(context, clicks, layout, menu.choice);
+  if (isChoosing) drawChoices(context, clicks, layout, menu.choice ?? 0);
   const more = layout.height > TALK_LINES ? '   Tab: more' : '';
   const hint = isChoosing ? `Up, down: choose   Enter: do it   P: flag${more}` : 'Enter: go on   P: flag';
   drawHints(context, clicks, hint, LEFT, HINT_Y, UI.grey);

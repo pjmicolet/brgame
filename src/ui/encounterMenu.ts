@@ -17,6 +17,9 @@ import {
   type Item,
   type SayAction,
 } from '../sim/index.ts';
+import type { KeyPress } from './clicks.ts';
+import { directionOf, isConfirmKey } from './controls.ts';
+import { orderOf } from './crowdLayout.ts';
 import { describeEncounterEvent, describeOutcome, describeScene, describeTestimony, nameSpoil, nameWeapon, viewWith, type Said, type Telling, type Tone } from './encounterText.ts';
 import { describeFightEvent, describeOwnMove, fightersIn, FightTracker, foesIn, gatherFighters, isOut, nameAll, type Fighters, type Told } from './fightText.ts';
 import { textWidth, wrapText } from './glyphs.ts';
@@ -62,8 +65,11 @@ export interface EncounterMenu {
   type: 'encounter';
   pages: readonly EncounterPage[];
   page: number;
-  /** Index into `entriesOf`. Only means something on the last page, and only if there are any. */
-  choice: number;
+  /**
+   * Index into `entriesOf`. Only means something on the last page, and only if there are any. Null while peace is
+   * offered and the player has not selected anything, so that a quick key press never turns it down.
+   */
+  choice: number | null;
   /** The first entry that shows, for a list too long for the screen. */
   first: number;
   /** Choosing between weapons. */
@@ -93,6 +99,18 @@ const playerIn = (state: GameState): Contestant => state.contestants[state.playe
 /** Whether the player has to do something about someone before anything else. */
 export const isOngoing = (state: GameState): boolean =>
   encounterView(state) !== null && state.outcome === null && isAlive(playerIn(state));
+
+/** Whether the player still has to select something before Enter does anything. */
+export const isUnanswered = (menu: EncounterMenu, state: GameState): boolean => menu.choice === null && isDeciding(menu, state);
+
+/** While nothing is selected, these take the place of the usual keys. */
+export const UNANSWERED_HINTS = {
+  single: 'Choose an answer: up, down   P: flag',
+  group: 'Choose an answer: up, down   Left, right: whom',
+} as const;
+
+/** What is selected when the choices come up. */
+const firstChoice = (state: GameState): number | null => (encounterView(state)?.fight?.offer ? null : 0);
 
 /** Point at another entry, keeping it on screen. */
 export function choose(menu: EncounterMenu, choice: number): EncounterMenu {
@@ -124,6 +142,53 @@ export function turnAim(menu: EncounterMenu, state: GameState, by: 1 | -1): Enco
 export function skipAhead(menu: EncounterMenu): EncounterMenu {
   const next = menu.pages.findIndex(({ isNews }, i) => i > menu.page && isNews);
   return { ...menu, page: next < 0 ? menu.pages.length - 1 : next };
+}
+
+// Keys
+
+export type EncounterAnswer =
+  | { type: 'menu'; menu: EncounterMenu }
+  | { type: 'act'; action: EncounterAction | SayAction }
+  /** Still pressing keys from before the offer: start waiting again. */
+  | { type: 'wait' };
+
+/**
+ * What a key does to the choices, or null for nothing. `waitFor` is how long they still take no Enter. If nothing is
+ * selected they take no other key either until then.
+ */
+export function answerEncounter(menu: EncounterMenu, state: GameState, { code, repeat }: KeyPress, waitFor: number): EncounterAnswer | null {
+  if (repeat) return null;
+  const page = menu.pages[menu.page];
+  const entries = entriesOf(state, menu.isArming, menu.aim);
+  const { length } = entries;
+  if (!page || length === 0) return null;
+  const { choice, isArming } = menu;
+  const show = (next: EncounterMenu): EncounterAnswer => ({ type: 'menu', menu: next });
+  const direction = directionOf(code);
+  const digit = Number(/^(?:Digit|Numpad)([1-9])$/.exec(code)?.[1] ?? 0);
+  if (choice === null && waitFor > 0) return direction || code === 'Tab' || digit > 0 ? { type: 'wait' } : null;
+  const isGroup = isCrowd(page);
+  const isSideways = direction === 'west' || direction === 'east';
+  if (isGroup && isSideways) return show(turnAim(menu, state, direction === 'east' ? 1 : -1));
+  const order = isGroup ? orderOf(entries, isArming) : entries.map((_, i) => i);
+  // Short choices in a conversation are side by side.
+  if (direction && (!isSideways || page.screen === 'talk')) {
+    const isBack = direction === 'north' || direction === 'west';
+    const at = choice === null ? (isBack ? length : -1) : order.indexOf(choice);
+    return show(choose(menu, order[(at + (isBack ? -1 : 1) + length) % length] ?? 0));
+  }
+  if (code === 'Tab') {
+    const last = length - 1;
+    return show(choose(menu, choice === null || choice === last ? 0 : Math.min(last, choice + ROWS)));
+  }
+  if (digit > 0 && digit <= length) return show(choose(menu, order[digit - 1] ?? 0));
+  const close = () => show({ ...menu, choice: firstChoice(state), first: 0, isArming: false });
+  if (code === 'Escape' && isArming) return close();
+  if (!isConfirmKey(code) || waitFor > 0 || choice === null) return null;
+  const use = entries[choice]?.use;
+  if (use === 'arm') return show({ ...choose(menu, 0), isArming: true });
+  if (use === 'back') return close();
+  return use ? { type: 'act', action: use } : null;
 }
 
 // Choices
@@ -549,7 +614,7 @@ export function writeStep(
   const written: { screens: StepScreen[]; pages: Draft[] } = { screens: [], pages: [] };
   const flush = () => {
     const pages = writer.take();
-    if (pages.length > 0) written.screens.push(menuOf(pages));
+    if (pages.length > 0) written.screens.push(menuOf(pages, after));
     written.pages.push(...pages);
   };
   const looked: string[] = [];
@@ -629,11 +694,11 @@ function withRoomForChoices(menu: EncounterMenu, state: GameState): EncounterMen
 const screenFor = (view: EncounterView | null): EncounterPage['screen'] =>
   view?.stage === 'fight' || view?.stage === 'spoils' ? 'fight' : view?.stage === 'talk' ? 'talk' : 'sight';
 
-const menuOf = (pages: readonly EncounterPage[]): EncounterMenu => ({
+const menuOf = (pages: readonly EncounterPage[], state: GameState): EncounterMenu => ({
   type: 'encounter',
   pages,
   page: 0,
-  choice: 0,
+  choice: firstChoice(state),
   first: 0,
   isArming: false,
   aim: null,
@@ -661,7 +726,7 @@ export function reopen(state: GameState, isNext = false): EncounterMenu {
     health: playerIn(state).health,
     damage: 0,
   };
-  return menuOf([page]);
+  return menuOf([page], state);
 }
 
 /** The encounter that a run starts in. Null if it starts without one. */
