@@ -15,6 +15,7 @@ import { canHoldRadar, stock } from './island.ts';
 import { takeLooks } from './looks.ts';
 import { because } from './judge.ts';
 import { createItem } from './items.ts';
+import { earlierTraces, stockHospital } from './hospital-loot.ts';
 import { learnOf } from './knowledge.ts';
 import { distance, isWalkable, siteAt, terrainAt } from './map.ts';
 import { explore } from './paths.ts';
@@ -37,6 +38,7 @@ import type {
   Item,
   ItemType,
   Location,
+  LootState,
   Past,
   Position,
   Site,
@@ -140,9 +142,26 @@ export function standAtHospital(draft: DraftState, rng: Rng, kind: HospitalRoomK
   learnOf(draft, draft.playerId, site);
 }
 
+/** Before anyone sets out, change how much medicine there is in the hospital. */
+export function restockHospital(draft: DraftState, loot: LootState): void {
+  draft.sites = draft.sites.map((site) => (site.kind === 'hospital' ? { ...site, ...stockHospital(draft.seed, loot) } : site));
+  draft.traces = earlierTraces(draft);
+}
+
+/** Hurt the player, and give them one of each kind of medicine. */
+export function hurtWithMedicine(draft: DraftState): void {
+  const { maxHealth, items } = playerIn(draft);
+  change(draft, draft.playerId, {
+    health: Math.round((maxHealth * RULES.woundedPercent) / 100),
+    items: [...items, createItem('bandages'), createItem('medicine-kit')],
+  });
+}
+
 /** Add a radar to a building that nobody has touched, where it is not well hidden, and put the player in that room. */
 export function standByRadar(draft: DraftState, rng: Rng): void {
+  // Bandages make way, as there may be few buildings to choose from.
   const choices = draft.sites
+    .map((site) => (site.kind === 'lot' ? { ...site, items: site.items.filter(({ kind }) => kind !== 'medicine') } : site))
     .filter((site) => site.kind === 'lot' && canHoldRadar(site) && traceOf(draft, placeOfSite(site)) === null && !isInAnnouncedZone(draft, site.position))
     .flatMap((lot) => {
       const site = { ...lot, items: [...lot.items, createItem('radar')] };

@@ -3,7 +3,7 @@ import { hoursToTicks } from '../clock.ts';
 import { isExhausted, isStarving } from '../condition.ts';
 import { CONFIG } from '../config.ts';
 import { explore, nearest } from '../paths.ts';
-import type { Activity } from '../types.ts';
+import type { Activity, MedicineType } from '../types.ts';
 import { act, awakeHours, isClosing, REST, type Context, type Decision } from './context.ts';
 import { hide } from './hiding.ts';
 import { endOf } from './tiles.ts';
@@ -12,6 +12,22 @@ import { EVERYWHERE, walk, walkTo } from './travel.ts';
 export function eat(ctx: Context): Decision | null {
   return ctx.food > 0 && ctx.hoursFed <= CONFIG.npc.eatWhenHoursLeft ? act(ctx, { type: 'eat' }) : null;
 }
+
+/** Treat their wounds when nobody is around, with the best they have that does not go to waste. */
+export function treatWounds(ctx: Context): Decision | null {
+  const { isAmongFriends, mustLeave, hoursLeft, margin } = ctx;
+  const { me } = ctx.view;
+  if (!isAmongFriends) return null;
+  const medicine = BEST_FIRST.find(
+    (type) => me.items.some((item) => item.type === type) && me.maxHealth - me.health >= CONFIG.medicine[type].healing,
+  );
+  if (!medicine) return null;
+  const action = { type: 'use-medicine', medicine } as const;
+  const hoursTaken = actionCost(me, action) / hoursToTicks(1);
+  return mustLeave && hoursLeft - hoursTaken <= margin ? null : act(ctx, action);
+}
+
+const BEST_FIRST: readonly MedicineType[] = ['medicine-kit', 'bandages'];
 
 /** Get out of an area that is about to close, if it is time to. */
 export function leaveInTime(ctx: Context): Decision | null {

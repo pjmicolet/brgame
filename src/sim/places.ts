@@ -10,7 +10,7 @@ import {
   type OutdoorKind,
   type RoomPlan,
 } from './furniture.ts';
-import { layOutHospital } from './hospital.ts';
+import { drawMedicineSpots, layOutHospital } from './hospital.ts';
 import { toPosition } from './grid.ts';
 import { createItem } from './items.ts';
 import { isPickedClean, isVisibleTo } from './knowledge.ts';
@@ -221,6 +221,12 @@ export function hoardsIn(state: GameState, place: Place): Hoard[] {
 /** Each item gets a thing of its own, as far as there are enough, and one that suits it. */
 function hoardsAtSite(state: GameState, { things }: Place, site: Site): Hoard[] {
   const rng = deriveRng(state.seed, RNG_STREAM.siteContents, site.id);
+  const hide = (item: Item, thing: number): Hoard =>
+    ({ item, thing, isWellHidden: nextInt(rng, 100) < CONFIG.locations.wellHiddenPercent });
+  if (site.kind === 'hospital') {
+    const spots = drawMedicineSpots(rng, site.items, things);
+    return site.items.map((item, i) => hide(item, spots[i] as number));
+  }
   const free = things.flatMap(({ kind }, id) => (THINGS[kind].suits.length > 0 ? [id] : []));
   shuffle(rng, free);
   return site.items.map((item) => {
@@ -228,7 +234,7 @@ function hoardsAtSite(state: GameState, { things }: Place, site: Site): Hoard[] 
     const index = Math.max(0, free.findIndex(suits));
     const thing = free[index] as number;
     if (free.length > 1) free.splice(index, 1);
-    return { item, thing, isWellHidden: nextInt(rng, 100) < CONFIG.locations.wellHiddenPercent };
+    return hide(item, thing);
   });
 }
 

@@ -9,6 +9,7 @@ import { dropGoal, followGoals } from './goals.ts';
 import { takeMatesAlong } from './getaway.ts';
 import { decide, viewOf } from './npc.ts';
 import { noticeLargePlaces } from './knowledge.ts';
+import { record } from './groups.ts';
 import { recordHiding } from './lives.ts';
 import { breakDawn, endIfDecided, killIfInZone, starve, wakeEndangered } from './run.ts';
 import { nextLook, planLooks, takeLooks } from './looks.ts';
@@ -79,6 +80,7 @@ export function playNpcs(state: GameState): { state: GameState; events: GameEven
     const { action, mind } = decide(viewOf(draft, id), npc.mind, draft.rng);
     draft.contestants[id] = { ...npc, mind };
     recordHiding(draft, id);
+    if (action.type === 'use-medicine') record(draft, id, 'used-medicine', [], [{ type: 'need', need: 'healing' }], { item: action.medicine });
     const reason = act(draft, id, action, events);
     if (reason !== null) throw new Error(`NPC ${id} chose ${JSON.stringify(action)}: ${reason}`);
   }

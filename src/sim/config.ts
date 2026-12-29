@@ -1,4 +1,4 @@
-import { actions, contestant, forage, hunger, injury, perception, rest, sleep } from './config/body.ts';
+import { actions, contestant, forage, hunger, injury, medicine, perception, rest, sleep } from './config/body.ts';
 import { contact, encounters, goals } from './config/encounters.ts';
 import { npc, social } from './config/npc.ts';
 import { cast, character, lives, memories } from './config/people.ts';
@@ -21,6 +21,7 @@ export const CONFIG = {
   scan, // world.ts: finding hidden sites from a distance
   forage, // body.ts: food in the wild
   rest, // body.ts: health from resting
+  medicine, // body.ts: what bandages and medicine kits do
   sleep, // body.ts: sleep, tiredness and collapsing
   hunger, // body.ts: how long food lasts, and starving
   perception, // body.ts: how well people notice things

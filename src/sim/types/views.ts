@@ -1,7 +1,7 @@
 import type { BuildingPlan, GridSpot, GridStance, PlanLink } from './building.ts';
 import type { EncounterStage } from './encounters.ts';
 import type { Name, Sex } from './people.ts';
-import type { ContestantId, Item, ItemType, ThingKind } from './world.ts';
+import type { ContestantId, Item, ItemType, LootState, ThingKind } from './world.ts';
 
 /** What the player knows of a large place while they are in it. The plan is the same object on every call. */
 export interface WalkView {
@@ -14,6 +14,8 @@ export interface WalkView {
   exits: readonly PlanLink[];
   /** Everything to search in the room they are in. */
   things: readonly { id: number; kind: ThingKind; at: GridSpot; isOpened: boolean }[];
+  /** What wrappers, dust and the like say about the medicine left in the whole building. Always true, and seen from the entrance on. */
+  signs: LootState;
 }
 
 /** The conversation the player is in, ready to show. */

@@ -104,8 +104,9 @@ export function shareSpoils(draft: DraftState, { dead, helpers, hasTaken }: Spoi
   });
 }
 
-/** Food for those who are short of it, or a better weapon than they have. */
+/** Food for those who are short of it, medicine for the hurt, or a better weapon than they have. */
 function isUseful(me: Contestant, item: Item): boolean {
   if (item.kind === 'food') return foodOf(me) < 2;
+  if (item.kind === 'medicine') return me.health < me.maxHealth;
   return item.kind === 'weapon' && bestWeapon({ ...me, items: [...me.items, item] }) !== bestWeapon(me);
 }

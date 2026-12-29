@@ -13,9 +13,11 @@ import { wantsToWarn } from './warnings.ts';
 import { weighJoining } from './social.ts';
 import {
   buildUntilThereIs,
+  hurtWithMedicine,
   letTimePass,
   meetStranger,
   playerIn,
+  restockHospital,
   setHunter,
   standAtHospital,
   standByRadar,
@@ -25,7 +27,7 @@ import {
 } from './staging.ts';
 import { insistenceWith, mannerOf } from './facts.ts';
 import { copyState, step, takeTurn } from './step.ts';
-import type { Action, BuildingRoomKind, Contestant, DraftState, GameState, HospitalRoomKind, Traits } from './types.ts';
+import type { Action, BuildingRoomKind, Contestant, DraftState, GameState, HospitalRoomKind, LootState, Traits } from './types.ts';
 import { bestWeapon, weighAttacking } from './violence.ts';
 import { walkFor } from './ways.ts';
 
@@ -251,11 +253,18 @@ const SHORT: Partial<Record<HospitalRoomKind, string>> = {
   'operating-theatre': 'theatre',
   'basement-corridor': 'basement',
 };
+const atHospitalWith = (label: string, loot: LootState): Scenario => ({
+  ...atHospital(label, 'entrance-hall'),
+  prepare: (draft) => restockHospital(draft, loot),
+});
 const hospitalScenarios = {
   'hospital-outside': atHospital('outside', null),
   ...(Object.fromEntries(
     HOSPITAL_ROOMS.map((kind) => [`hospital-${kind}`, atHospital(SHORT[kind] ?? kind.replaceAll('-', ' '), kind)]),
   ) as Record<`hospital-${HospitalRoomKind}`, Scenario>),
+  'hospital-full': atHospitalWith('full', 'full'),
+  'hospital-partly': atHospitalWith('partly emptied', 'partly-emptied'),
+  'hospital-stripped': atHospitalWith('stripped', 'stripped'),
 };
 
 const outside = (draft: DraftState, rng: Rng): DraftState => {
@@ -392,6 +401,14 @@ const ALL = {
   },
   ...roomScenarios,
   ...hospitalScenarios,
+  medicine: {
+    label: 'Hurt, with medicine',
+    hours: RULES.dayHours,
+    set: (draft, rng) => {
+      hurtWithMedicine(draft);
+      return outside(draft, rng);
+    },
+  },
   radar: {
     label: 'Radar',
     hours: RULES.dayHours,
