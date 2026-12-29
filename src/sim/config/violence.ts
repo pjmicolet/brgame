@@ -10,8 +10,9 @@ export const betrayal = {
 
 /** Placeholder: everything about fighting. Two people take turns, one move each. */
 export const fighting = {
-  /** What a gun or crossbow is loaded with. There is no way to get more. */
+  /** What a gun or crossbow is loaded with, and the most it holds. Nothing more can be found for the crossbow. */
   shots: { pistol: 6, automatic: 12, crossbow: 4 },
+  loadMinutes: 3,
   /** Chance to hit in percent, and health lost, for someone of ordinary skill. For guns, of each bullet. */
   weapons: {
     pistol: { hit: 34, damage: 44 },

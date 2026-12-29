@@ -1,3 +1,4 @@
+import { checkLoading, loadGun } from './ammunition.ts';
 import { required } from './assert.ts';
 import { hoursToTicks } from './clock.ts';
 import { hungerLosses, injurySlowdown, isStarving, slowdown } from './condition.ts';
@@ -9,7 +10,7 @@ import { canSay } from './conversation.ts';
 import { encounterChoices, fightChoices } from './encounter-view.ts';
 import { describePlace, placeHere } from './places.ts';
 import { roomNumberAt } from './hospital.ts';
-import { isMedicine } from './items.ts';
+import { isGun, isMedicine } from './items.ts';
 import { inspect, scan, type SearchResult } from './search.ts';
 import { signsFor } from './hospital-loot.ts';
 import { weaponChoices } from './violence.ts';
@@ -112,6 +113,8 @@ export function checkAction(
       if (!isMedicine(action.medicine)) return 'invalid-action';
       if (!contestant.items.some(({ type }) => type === action.medicine)) return 'no-medicine';
       return contestant.health < contestant.maxHealth ? null : 'full-health';
+    case 'load-gun':
+      return isGun(action.gun) ? checkLoading(contestant.items, action.gun) : 'invalid-action';
     case 'sleep': {
       const { hours } = action;
       const valid = Number.isInteger(hours) && hours >= 1 && hours <= CONFIG.actions.maxSleepHours;
@@ -123,7 +126,7 @@ export function checkAction(
 }
 
 const MAP_ACTIONS: ReadonlySet<unknown> = new Set<Action['type']>([
-  'move', 'enter', 'inspect', 'go', 'leave', 'step', 'turn', 'scan', 'rest', 'eat', 'use-medicine', 'sleep', 'talk-to', 'attack-companion', 'drop-goal',
+  'move', 'enter', 'inspect', 'go', 'leave', 'step', 'turn', 'scan', 'rest', 'eat', 'use-medicine', 'load-gun', 'sleep', 'talk-to', 'attack-companion', 'drop-goal',
 ]);
 const ENCOUNTER_ACTIONS: Readonly<Record<EncounterAction['type'], true>> = {
   watch: true,
@@ -199,6 +202,8 @@ export function baseCost(action: Action): Ticks {
       return hoursToTicks(eatHours);
     case 'use-medicine':
       return hoursToTicks(CONFIG.medicine[action.medicine].minutes / 60);
+    case 'load-gun':
+      return hoursToTicks(CONFIG.fighting.loadMinutes / 60);
     case 'sleep':
       return hoursToTicks(action.hours);
     case 'watch':
@@ -302,6 +307,14 @@ export function completeAction(
       const healed = Math.min(CONFIG.medicine[medicine].healing, maxHealth - health);
       update({ items: items.filter((_, i) => i !== index), health: health + healed, fatigue });
       return [{ type: 'used-medicine', contestantId, medicine, healed }];
+    }
+    case 'load-gun': {
+      const { gun } = action;
+      const loaded = loadGun(contestant.items, gun);
+      if (!loaded) return [];
+      const { items, rounds, shots } = loaded;
+      update({ items, fatigue });
+      return [{ type: 'loaded-gun', contestantId, gun, rounds, shots }];
     }
     case 'sleep': {
       const effect = sleepEffect(contestant, { hours: action.hours, startedAt, endsAt }, endsAt);

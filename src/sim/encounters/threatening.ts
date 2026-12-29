@@ -6,7 +6,7 @@ import { THREAT_ANSWERS } from '../dialogue/threats.ts';
 import { foodOf, isAsleep, npcOf } from '../factors.ts';
 import { word } from '../facts.ts';
 import { companionsInSight, record, tellPlayer } from '../groups.ts';
-import { noticeEmpty } from '../gun-looks.ts';
+import { noticeEmpty, noticeLoaded } from '../gun-looks.ts';
 import { because, type Factor } from '../judge.ts';
 import { rethinkGoal, undergo } from '../lives.ts';
 import { nextInt } from '../rng.ts';
@@ -125,6 +125,7 @@ export function fireRound(draft: DraftState): GameEvent[] {
   const { playerId } = draft;
   const weapon = required(gunShownTo(npcIn(draft, id), playerIn(draft)), `Player ${playerId} has no gun to fire`);
   if (fire(draft, playerId, weapon, 1) === null) return clickEmpty(draft, id, weapon);
+  noticeLoaded(draft, id, playerId);
   change(draft, { stage: 'face-off', hasFired: true });
   const fired = tell(draft, id, { type: 'fired-round', weapon });
   return [fired, ...answerThreat(draft, id, required(demand, `Nothing was demanded from ${id}`))];

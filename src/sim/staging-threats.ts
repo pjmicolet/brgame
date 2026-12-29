@@ -35,7 +35,7 @@ export function faceDoubter(draft: DraftState, rng: Rng, characters: Meeting['ch
 }
 
 /** The player has this and no other weapon. */
-const arm = (draft: DraftState, weapon: Item): void =>
+export const arm = (draft: DraftState, weapon: Item): void =>
   change(draft, draft.playerId, { items: [...playerIn(draft).items.filter(({ kind }) => kind !== 'weapon'), weapon] });
 
 const isFaceOff = ({ encounter }: GameState): boolean => encounter?.stage === 'face-off' && !encounter.cameToTalk;

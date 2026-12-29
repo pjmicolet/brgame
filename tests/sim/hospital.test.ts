@@ -15,6 +15,7 @@ import {
   type Contestant,
   type GameState,
   type HospitalRoomKind,
+  type ItemType,
   type Position,
   type Scene,
   type Site,
@@ -55,9 +56,10 @@ const placeOn = ({ map, sites }: Island, seed: number): Place =>
 const PLACES = ISLANDS.map(placeOn);
 const numberOf = (kind: HospitalRoomKind) => HOSPITAL_ROOMS.indexOf(kind);
 
-/** Radars and bandages came later as well. */
+/** What came later as well. */
+const LATER_ITEMS: readonly ItemType[] = ['radar', 'bandages', 'ammunition'];
 const withoutLaterItems = (sites: readonly Site[]): Site[] =>
-  sites.map((site) => ({ ...site, items: site.items.filter(({ type }) => type !== 'radar' && type !== 'bandages') }));
+  sites.map((site) => ({ ...site, items: site.items.filter(({ type }) => !LATER_ITEMS.includes(type)) }));
 
 /** Back then the only gun was one that hit often, and never critically. */
 function useFormerGun(): void {

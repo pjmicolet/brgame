@@ -5,7 +5,7 @@ import { goWarn, keepWaiting, passTime, pursueGoal, scatter } from './npc/errand
 import { continueVisit, followVisit, lookForOthersOrAnswers, seekMedicine } from './npc/hospital.ts';
 import { avoidOthers } from './npc/hiding.ts';
 import { prowl, takeRevenge } from './npc/hunting.ts';
-import { eat, leaveInTime, recover, sleep, treatWounds } from './npc/needs.ts';
+import { eat, leaveInTime, loadGun, recover, sleep, treatWounds } from './npc/needs.ts';
 import { findFood } from './npc/searching.ts';
 import { walk } from './npc/travel.ts';
 import type { View } from './npc/view.ts';
@@ -30,6 +30,7 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
     eat(ctx) ??
     leaveInTime(ctx) ??
     treatWounds(ctx) ??
+    loadGun(ctx) ??
     sneakUp(ctx) ??
     sleep(ctx) ??
     // The others.

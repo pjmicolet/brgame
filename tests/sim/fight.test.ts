@@ -13,13 +13,12 @@ import {
   type GameEvent,
   type GameState,
   type Goal,
-  type ItemType,
   type Value,
 } from '../../src/sim/index.ts';
 import { updateContacts } from '../../src/sim/contacts.ts';
 import { chooseMove, concludeFight, fightItOut, startFight, takeFightTurn } from '../../src/sim/fight.ts';
 import { unite } from '../../src/sim/groups.ts';
-import { createItem } from '../../src/sim/items.ts';
+import { createItem, type PlainItemType } from '../../src/sim/items.ts';
 import { createRng } from '../../src/sim/rng.ts';
 import { meet } from '../../src/sim/social.ts';
 import { reflect } from '../../src/sim/lives.ts';
@@ -31,7 +30,7 @@ import {
 
 const DAY = 24 * HOUR;
 const LATE = 6 * DAY + HOUR;
-const carrying = (...types: ItemType[]) => ({ items: types.map((type) => createItem(type)) });
+const carrying = (...types: PlainItemType[]) => ({ items: types.map((type) => createItem(type)) });
 const wants = (kind: Goal['kind'], target: ContestantId | null = null) => ({ kind, target });
 /** Attacks anyone, and does not let go. */
 const KILLER: Changes = {
@@ -298,7 +297,7 @@ describe('fights between others', () => {
 
   it('are heard by the player if someone fires a gun, near enough and awake', () => {
     const { range, near } = CONFIG.fighting.shotsHeard;
-    const heard = (steps: number, player: Partial<Contestant> = {}, weapon: ItemType = 'pistol') =>
+    const heard = (steps: number, player: Partial<Contestant> = {}, weapon: PlainItemType = 'pistol') =>
       run({ ...KILLER, ...carrying(weapon) }, {}, true, [], { position: { x: HERE.x + steps, y: HERE.y }, ...player })
         .outcomes[0]?.events.filter(({ type }) => type === 'heard-shots');
     expect(heard(near)).toEqual([{ type: 'heard-shots', contestantId: 0, direction: 'west', isNear: true }]);

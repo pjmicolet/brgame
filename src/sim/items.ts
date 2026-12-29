@@ -1,8 +1,11 @@
 import { CONFIG } from './config.ts';
 import { nextInt, type Rng } from './rng.ts';
-import type { ContestantId, Item, ItemKind, ItemType, MedicineType } from './types.ts';
+import type { ContestantId, Item, ItemKind, GunType, ItemType, MedicineType } from './types.ts';
 
-const KINDS: Readonly<Record<ItemType, ItemKind>> = {
+/** Ammunition is made with a number of rounds, by `createAmmunition`. */
+export type PlainItemType = Exclude<ItemType, 'ammunition'>;
+
+const KINDS: Readonly<Record<PlainItemType, ItemKind>> = {
   bread: 'food',
   'tinned-food': 'food',
   fruit: 'food',
@@ -31,17 +34,17 @@ export const isMedicine = (type: unknown): type is MedicineType =>
   typeof type === 'string' && Object.hasOwn(CONFIG.medicine, type);
 
 type Shooter = keyof typeof CONFIG.fighting.shots;
-type Gun = keyof typeof CONFIG.fighting.guns;
 
 /** Whether it fires shots, as guns and crossbows do. */
 export const isShooter = (type: ItemType | null): type is Shooter =>
   type !== null && Object.hasOwn(CONFIG.fighting.shots, type);
 
-export const isGun = (type: ItemType | null): type is Gun =>
-  type !== null && Object.hasOwn(CONFIG.fighting.guns, type);
+/** The value may come from anywhere. */
+export const isGun = (type: unknown): type is GunType =>
+  typeof type === 'string' && Object.hasOwn(CONFIG.fighting.guns, type);
 
 /** `owner` is whose starting bag it came from. Things found on the island have none. */
-export function createItem(type: ItemType, owner: ContestantId | null = null): Item {
+export function createItem(type: PlainItemType, owner: ContestantId | null = null): Item {
   const loaded = isShooter(type) ? { shots: CONFIG.fighting.shots[type] } : {};
   return { kind: KINDS[type], type, ...loaded, owner };
 }

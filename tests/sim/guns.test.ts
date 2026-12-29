@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG, isShooter, type Contestant, type Item, type ItemType } from '../../src/sim/index.ts';
+import { CONFIG, isShooter, type Contestant, type Item } from '../../src/sim/index.ts';
 import { strike, type Blow, type FirstBlow } from '../../src/sim/blows.ts';
 import { startFight, takeFightTurn } from '../../src/sim/fight.ts';
-import { createItem } from '../../src/sim/items.ts';
+import { createItem, type PlainItemType } from '../../src/sim/items.ts';
 import { createRng } from '../../src/sim/rng.ts';
 import type { GameEvent } from '../../src/sim/types.ts';
 import { bestWeapon, worth } from '../../src/sim/violence.ts';
@@ -12,7 +12,7 @@ const { guns, shots, weapons, gunMostDamagePercent, mostDamagePercent } = CONFIG
 const GUNS = ['pistol', 'automatic'] as const;
 const TRIES = 4000;
 
-const loaded = (type: ItemType, left?: number): Item => {
+const loaded = (type: PlainItemType, left?: number): Item => {
   const item = createItem(type);
   return left === undefined ? item : { ...item, shots: left };
 };

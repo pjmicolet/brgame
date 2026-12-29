@@ -26,13 +26,14 @@ export type ItemKind = 'food' | 'weapon' | 'tool' | 'medicine';
 
 export type MedicineType = 'bandages' | 'medicine-kit';
 
+export type GunType = 'pistol' | 'automatic';
+
 export type ItemType =
   | 'bread'
   | 'tinned-food'
   | 'fruit'
   | 'wild-plants'
-  | 'pistol'
-  | 'automatic'
+  | GunType
   | 'crossbow'
   | 'axe'
   | 'sickle'
@@ -46,14 +47,17 @@ export type ItemType =
   | 'rope'
   | 'whistle'
   | 'radar'
+  | 'ammunition'
   | MedicineType;
 
-/** All food is worth the same. Weapons matter in a fight. Of the tools, only the radar has an effect yet. */
+/** All food is worth the same. Weapons matter in a fight. Of the tools, only the radar and ammunition have an effect yet. */
 export interface Item {
   kind: ItemKind;
   type: ItemType;
   /** How often it can still be fired. Only guns and crossbows have this. */
   shots?: number;
+  /** Only for ammunition, which fits every gun. Never zero. */
+  rounds?: number;
   /** Whose starting bag this came from. Null for things found on the island. */
   owner: ContestantId | null;
 }

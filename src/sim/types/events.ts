@@ -5,7 +5,7 @@ import type { DeathCause, Name } from './people.ts';
 import type { GameState, Outcome } from './state.ts';
 import type { CompanionHappening, TalkOutcome, Testimony } from './talk.ts';
 import type { Compass } from './views.ts';
-import type { ContestantId, Item, ItemType, MedicineType, PlaceId, PlaceKind, Position, ThingKind } from './world.ts';
+import type { ContestantId, GunType, Item, ItemType, MedicineType, PlaceId, PlaceKind, Position, ThingKind } from './world.ts';
 
 export type RejectionReason =
   /** Not a well-formed action. */
@@ -34,6 +34,10 @@ export type RejectionReason =
   /** They do not carry that kind of medicine. */
   | 'no-medicine'
   | 'full-health'
+  /** They do not carry that kind of gun. */
+  | 'no-gun'
+  | 'gun-full'
+  | 'no-ammunition'
   /** There is someone to deal with first. See `encounterChoices`. */
   | 'in-encounter'
   /** There is nobody there. */
@@ -91,6 +95,8 @@ export type ContestantEvent = { contestantId: ContestantId } & (
   | ({ type: 'rested' } & RestEffect)
   | { type: 'ate'; food: Item }
   | { type: 'used-medicine'; medicine: MedicineType; healed: number }
+  /** `rounds` went into it, and it has `shots` now. */
+  | { type: 'loaded-gun'; gun: GunType; rounds: number; shots: number }
   /** Fell asleep from exhaustion. `slept` or `woken` follows, as with any other sleep. */
   | { type: 'collapsed' }
   | ({ type: 'slept' } & SleepEffect)

@@ -14,12 +14,11 @@ import {
   type DraftState,
   type GameEvent,
   type GameState,
-  type ItemType,
 } from '../../src/sim/index.ts';
 import { strike } from '../../src/sim/blows.ts';
 import { unite } from '../../src/sim/groups.ts';
 import { asSeenBy } from '../../src/sim/gun-looks.ts';
-import { createItem } from '../../src/sim/items.ts';
+import { createItem, type PlainItemType } from '../../src/sim/items.ts';
 import { undergo } from '../../src/sim/lives.ts';
 import { createRng } from '../../src/sim/rng.ts';
 import { weighGivingIn } from '../../src/sim/threats.ts';
@@ -29,7 +28,7 @@ import { accept, deepFreeze, playerOf, WELL_FED } from './helpers.ts';
 import { ASLEEP, person, scene, stageOf, STILL, talking, typesOf, until, type Changes, type Npc } from './people.ts';
 
 const range = (count: number) => Array.from({ length: count }, (_, i) => i);
-const carrying = (...types: ItemType[]) => ({ items: types.map((type) => createItem(type)) });
+const carrying = (...types: PlainItemType[]) => ({ items: types.map((type) => createItem(type)) });
 const EMPTY_PISTOL = { items: [{ ...createItem('pistol'), shots: 0 }] };
 const PISTOL = carrying('pistol');
 const BREAD = carrying('bread', 'bread', 'bread');
@@ -105,7 +104,7 @@ describe('demanding something', () => {
 
 describe('giving in', () => {
   it('happens for a gun and not for a pot lid', () => {
-    const givesTo = (type: ItemType) => {
+    const givesTo = (type: PlainItemType) => {
       const state = facing([person(1, { ...STILL, ...BREAD })], carrying(type));
       return weighGivingIn(state, state.contestants[1] as Npc, 'food', false).isYes;
     };

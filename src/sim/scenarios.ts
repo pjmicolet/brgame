@@ -1,3 +1,4 @@
+import { createAmmunition } from './ammunition.ts';
 import { CONFIG } from './config.ts';
 import { canSay, newTalk, weighAsking } from './conversation.ts';
 import { STRANGER } from './dialogue/stranger.ts';
@@ -21,14 +22,14 @@ import {
   restockHospital,
   setHunter,
   standAtHospital,
-  standByRadar,
+  standByItem,
   standInRoom,
   standOutside,
   type Meeting,
 } from './staging.ts';
 import { campWithCompanions, outliveAllBut } from './staging-companions.ts';
 import { standAmongGraves } from './staging-graves.ts';
-import { faceDoubter, faceWithWeapon } from './staging-threats.ts';
+import { arm, faceDoubter, faceWithWeapon } from './staging-threats.ts';
 import { enterAmongVisitors } from './staging-visitors.ts';
 import { insistenceWith, mannerOf } from './facts.ts';
 import { copyState, step, takeTurn } from './step.ts';
@@ -441,7 +442,16 @@ const ALL = {
     label: 'Radar',
     hours: RULES.dayHours,
     set: (draft, rng) => {
-      standByRadar(draft, rng);
+      standByItem(draft, rng, createItem('radar'));
+      return draft;
+    },
+  },
+  'ammunition-found': {
+    label: 'Ammunition found',
+    hours: RULES.dayHours,
+    set: (draft, rng) => {
+      arm(draft, { ...createItem('pistol'), shots: 0 });
+      standByItem(draft, rng, createAmmunition(CONFIG.sites.ammunition.rounds.max));
       return draft;
     },
   },

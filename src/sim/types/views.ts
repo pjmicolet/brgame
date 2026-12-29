@@ -1,7 +1,7 @@
 import type { BuildingPlan, GridSpot, GridStance, PlanLink } from './building.ts';
 import type { Encounter, EncounterStage, Impression } from './encounters.ts';
 import type { DeathCause, Name, Sex } from './people.ts';
-import type { ContestantId, Item, ItemType, LootState, Position, ThingKind, Ticks } from './world.ts';
+import type { ContestantId, GunType, Item, ItemType, LootState, Position, ThingKind, Ticks } from './world.ts';
 
 /** What the player knows of a large place while they are in it. The plan is the same object on every call. */
 export interface WalkView {
@@ -176,4 +176,18 @@ export interface FighterView extends Appearance {
   doing: 'ready' | 'striking' | 'trying-to-run' | 'protecting' | 'asking-to-stop' | 'holding-back' | 'stopped' | 'fled' | 'dead';
   /** Whom they last struck at, or are protecting. */
   about: ContestantId | null;
+}
+
+export interface AmmunitionView {
+  /** In everything they carry together. */
+  rounds: number;
+  /** One for each kind of gun that can be loaded now. */
+  loadable: readonly LoadableGun[];
+}
+
+/** `shots` is what is in it now. */
+export interface LoadableGun {
+  gun: GunType;
+  shots: number;
+  capacity: number;
 }

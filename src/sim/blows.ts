@@ -1,6 +1,6 @@
 import { slowdown } from './condition.ts';
 import { CONFIG } from './config.ts';
-import { noticeEmpty } from './gun-looks.ts';
+import { noticeEmpty, noticeLoaded } from './gun-looks.ts';
 import { isGun } from './items.ts';
 import { between, nextInt, type Rng } from './rng.ts';
 import type { Contestant, ContestantId, DraftState, Fight, Item, ItemType } from './types.ts';
@@ -43,6 +43,7 @@ export function strike(draft: DraftState, by: ContestantId, foe: ContestantId, w
   const victim = someone(draft, foe);
   const { tries, criticalPercent, ...usual } = profileOf(me.items, weapon);
   const shotsLeft = fire(draft, by, weapon, tries);
+  if (isGun(weapon) && shotsLeft) noticeLoaded(draft, foe, by);
   if (isGun(weapon) && !shotsLeft) noticeEmpty(draft, foe, by);
   const odds = hitOddsOf(me, victim, usual.hit, firstBlow);
   const chance = firstBlow === 'critical' || firstBlow === 'asleep' ? 100 : criticalPercent;

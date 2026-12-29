@@ -698,6 +698,7 @@ describe('what the UI can see', () => {
     expect(sim.gravesInSight(amongGraves)).toHaveLength(2);
     const results: Record<string, unknown> = {
       actionCost: sim.actionCost(someone, REST),
+      ammunitionView: sim.ammunitionView(state),
       clockAt: sim.clockAt(0),
       companionsView: sim.companionsView(inCompany),
       conversationView: sim.conversationView(inTalk),

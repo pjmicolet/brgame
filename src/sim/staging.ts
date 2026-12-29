@@ -15,7 +15,7 @@ import { followGoals, meetSought, takeOn } from './goals.ts';
 import { canHoldRadar, stock } from './island.ts';
 import { takeLooks } from './looks.ts';
 import { because } from './judge.ts';
-import { createItem } from './items.ts';
+import { createItem, type PlainItemType } from './items.ts';
 import { makeKiller } from './killers.ts';
 import { earlierTraces, stockHospital } from './hospital-loot.ts';
 import { learnOf } from './knowledge.ts';
@@ -39,7 +39,6 @@ import type {
   GameState,
   HospitalRoomKind,
   Item,
-  ItemType,
   Location,
   LootState,
   Past,
@@ -160,21 +159,21 @@ export function hurtWithMedicine(draft: DraftState): void {
   });
 }
 
-/** Add a radar to a building that nobody has touched, where it is not well hidden, and put the player in that room. */
-export function standByRadar(draft: DraftState, rng: Rng): void {
-  // Bandages make way, as there may be few buildings to choose from.
+/** Add an item to a building that nobody has touched, where it is not well hidden, and put the player in that room. */
+export function standByItem(draft: DraftState, rng: Rng, item: Item): void {
+  // Bandages and ammunition make way, as there may be few buildings to choose from.
   const choices = draft.sites
-    .map((site) => (site.kind === 'lot' ? { ...site, items: site.items.filter(({ kind }) => kind !== 'medicine') } : site))
+    .map((site) => (site.kind === 'lot' ? { ...site, items: site.items.filter(({ kind, type }) => kind !== 'medicine' && type !== 'ammunition') } : site))
     .filter((site) => site.kind === 'lot' && canHoldRadar(site) && traceOf(draft, placeOfSite(site)) === null && !isInAnnouncedZone(draft, site.position))
     .flatMap((lot) => {
-      const site = { ...lot, items: [...lot.items, createItem('radar')] };
+      const site = { ...lot, items: [...lot.items, item] };
       const place = describePlace(draft, placeOfSite(site));
       const hoard = hoardsIn(draft, { ...place, site }).at(-1);
       const room = hoard && place.things[hoard.thing]?.room;
       return room === undefined || hoard?.isWellHidden ? [] : [{ site, location: { place: place.id, room } }];
     });
   const position = quietest(draft, rng, choices.map(({ site }) => site.position));
-  const { site, location } = required(choices.find((one) => one.site.position === position), 'No building for a radar');
+  const { site, location } = required(choices.find((one) => one.site.position === position), `No building for ${item.type}`);
   draft.sites[site.id] = site;
   standAlone(draft, rng, position, location);
 }
@@ -213,9 +212,9 @@ export interface Meeting {
   /** Health of the stranger, as a percentage. As it is if left out. */
   healthPercent?: number;
   /** Given to the player, unless they have one. */
-  playerNeeds?: ItemType;
+  playerNeeds?: PlainItemType;
   /** Given to the stranger, unless they have something of the same kind. */
-  strangerNeeds?: ItemType;
+  strangerNeeds?: PlainItemType;
   isKiller?: true;
   /** What the stranger is in the middle of, in which case it is the player who comes along. */
   strangerDoes?: Action;
@@ -623,7 +622,7 @@ export function begin(draft: DraftState, id: ContestantId, action: Action, since
   change(draft, id, { activity: { action, startedAt, endsAt } });
 }
 
-export function provide(draft: DraftState, id: ContestantId, type: ItemType, isEnough: (item: Item) => boolean): void {
+export function provide(draft: DraftState, id: ContestantId, type: PlainItemType, isEnough: (item: Item) => boolean): void {
   const { items } = draft.contestants[id] as Contestant;
   if (!items.some(isEnough)) change(draft, id, { items: [...items, createItem(type)] });
 }

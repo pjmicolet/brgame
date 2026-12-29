@@ -23,7 +23,7 @@ import { handOf } from '../../src/sim/sides.ts';
 import { strikeFirst } from '../../src/sim/encounters.ts';
 import { feelingToward, suspects } from '../../src/sim/feelings.ts';
 import { areCompanions, groupOf, unite } from '../../src/sim/groups.ts';
-import { createItem } from '../../src/sim/items.ts';
+import { createItem, type PlainItemType } from '../../src/sim/items.ts';
 import { undergo } from '../../src/sim/lives.ts';
 import { createRng } from '../../src/sim/rng.ts';
 import { copyState, playNpcs } from '../../src/sim/step.ts';
@@ -33,7 +33,7 @@ import { ASLEEP, HERE, HOUR, person, scene, STILL, typesOf, type Changes, type N
 
 const RULES = CONFIG.betrayal;
 const range = (count: number) => Array.from({ length: count }, (_, i) => i);
-const carrying = (...types: ItemType[]) => ({ items: types.map((type) => createItem(type)) });
+const carrying = (...types: PlainItemType[]) => ({ items: types.map((type) => createItem(type)) });
 const KNIFE = carrying('knife');
 const WEAK = { health: 20 };
 const TRUTH = { kind: 'truth', target: null } as const;

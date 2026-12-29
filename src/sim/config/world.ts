@@ -202,6 +202,8 @@ export const sites = {
   radars: 4,
   /** Placeholder: bandages in all lots together, on top of what else they hold. */
   bandages: 5,
+  /** To tune: how many caches and lots hold ammunition on top of what else they hold, and the rounds in each, inclusive. */
+  ammunition: { cache: { min: 3, max: 5 }, lot: { min: 1, max: 2 }, rounds: { min: 3, max: 6 } },
   /** Placeholder: tiles from which a large place can be seen. */
   largeSeenFrom: 8,
 } as const;

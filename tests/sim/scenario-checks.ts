@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import {
+  ammunitionView,
   checkScenario,
   clockAt,
   companionsView,
@@ -390,6 +391,15 @@ export const checks: Partial<Record<ScenarioId, (state: GameState) => void>> = {
     expect(place.things[thing]?.room).toBe(location?.room);
     const result = step(state, { type: 'inspect', thing });
     expect(result.ok && result.events).toContainEqual(expect.objectContaining({ type: 'learned-of-place', how: 'radar' }));
+  },
+  'ammunition-found': (state) => {
+    const { items, location } = playerOf(state);
+    expect(items).toContainEqual(expect.objectContaining({ type: 'pistol', shots: 0 }));
+    const place = describePlace(state, location?.place as string);
+    const thing = hoardsIn(state, place).findLast(({ item }) => item.type === 'ammunition')?.thing as number;
+    expect(place.things[thing]?.room).toBe(location?.room);
+    const found = accept(step(state, { type: 'inspect', thing }));
+    expect(ammunitionView(found).loadable).toMatchObject([{ gun: 'pistol', shots: 0 }]);
   },
   graves: (state) => {
     expectOutdoorsAlone(state);

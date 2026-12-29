@@ -34,7 +34,7 @@ const east = (by: number): Position => ({ x: HERE.x + by, y: HERE.y });
 const siteAtTile = (kind: SiteKind, position: Position, id = 0): Site => ({ id, kind, position, items: [] });
 const RADAR = createItem('radar');
 const isRadar = ({ type }: { type: string }) => type === 'radar';
-const isLater = (item: { type: string }) => isRadar(item) || item.type === 'bandages';
+const isLater = (item: { type: string }) => isRadar(item) || item.type === 'bandages' || item.type === 'ammunition';
 const knowers = ({ contestants }: GameState) => contestants.filter(({ discovered }) => discovered.length > 0).map(({ id }) => id);
 
 /** A meadow with a hospital so many tiles east of everyone. */
@@ -78,7 +78,7 @@ describe('radars on the island', () => {
 });
 
 describe('what else lies on the island', () => {
-  it('stays where it was, with a radar or bandages beside it', () => {
+  it('stays where it was, with a radar, bandages or ammunition beside it', () => {
     for (const seed of range(25)) {
       const game = { ...soloGame(seed), time: 0 };
       for (const site of game.sites.filter(({ kind, items }) => kind !== 'hospital' && items.some(isLater))) {

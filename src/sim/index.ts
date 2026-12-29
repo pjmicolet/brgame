@@ -1,3 +1,4 @@
+export { ammunitionView } from './ammunition.ts';
 export { actionCost, previewRest, previewSleep } from './actions.ts';
 export { beside, Building, isSameSpot, spotKey } from './building.ts';
 export { clockAt, type ClockTime } from './clock.ts';
