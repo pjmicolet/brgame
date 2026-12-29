@@ -6,9 +6,8 @@ Where work stopped, so a new session can pick it up. The Game Designer updates t
 commit for each finished task.
 
 **Start here:** two lines of work that don't depend on each other.
-1. **Revenge**, `doc/milestones/revenge.md`. V1 to V3 are committed. V4 (screens, finished) and V3b (warnings that really reach the player, with
-   `sim-coder`) are uncommitted in the main folder and belong in one commit, because the screens use V3b's additions. Then: full suite,
-   commit, tell the user which commit to put in `play/`, and V5 (figures, `tuner`).
+1. **Revenge**, `doc/milestones/revenge.md`. V1 to V4 are committed. Ask the user whether they ever felt hunted, then V5 (figures, `tuner`).
+   With a player who attacks often, 24 of 150 runs earn a hunter. 13 of 44 talking players are warned before being found.
 2. **The hospital as a dungeon**, `doc/milestones/dungeon.md`. Ask the user what they thought of C1, settle the open points of C2 with
    them, then C2 and C4 side by side. After C3 come H2 to H5 and H7 in `doc/milestones/hospital.md`.
 
@@ -41,7 +40,7 @@ Scenarios (`?scenario=`): `hospital-attacked`, `hospital-chased`, `hospital-purs
   touch: `git worktree add .claude/worktrees/<name> -b <name>`, then link `node_modules` into it. There is no remote, so branch from here.
   Never add that link to git, and use `vite build` with `vite preview` there: the dev server would share its cache with the main folder.
 - Three agents at once worked. Only the Game Designer runs the full suite (about 2.5 minutes, one at a time).
-- Give new work to a fresh agent once the old one has done two or three tasks: their context gets expensive. The same goes for this one.
+- Usage: on 29 December one agent that was kept for five tasks used about a third of the session. Rules for this are in `CLAUDE.md`.
 - After each batch, give the user two or three things to try, with the scenario to start from, and the questions with it.
 
 ## Playable now

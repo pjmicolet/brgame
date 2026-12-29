@@ -148,9 +148,11 @@ describe('what an NPC knows', () => {
     const state = accept(step(game, { type: 'sleep', hours: 10 }));
     for (const { id, position } of state.contestants) {
       const view = viewOf(state, id);
-      expect(Object.keys(view).sort()).toEqual(['companions', 'isHelped', 'leader', 'map', 'me', 'nearby', 'scene', 'sites', 'time', 'wayBack', 'wayToLeader', 'zones']);
+      expect(Object.keys(view).sort()).toEqual(['companions', 'isHelped', 'leader', 'map', 'me', 'nearby', 'scene', 'sites', 'time', 'warnAt', 'wayBack', 'wayToLeader', 'zones']);
       expect(view.sites).toEqual(visibleSites(state, id));
       expect(view.scene).toEqual(visibleScene(state, id));
+      // Only those whom someone has asked about the player have anything to warn them of.
+      expect(view.warnAt).toBeNull();
       for (const other of view.nearby) {
         expect(gap(other.position, position)).toBeLessThanOrEqual(CONFIG.contact.distance);
         expect(Object.keys(other).sort()).toEqual(['activity', 'id', 'position']);

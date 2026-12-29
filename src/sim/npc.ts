@@ -14,6 +14,7 @@ import { describePlace, isOpenGround, visibleScene, wayBack } from './places.ts'
 import { between, nextInt, type Rng } from './rng.ts';
 import { visibleSites } from './knowledge.ts';
 import { isBelievedAlive } from './social.ts';
+import { placeToWarn } from './warnings.ts';
 import type {
   Action,
   Activity,
@@ -70,6 +71,8 @@ export interface View {
   isHelped: boolean;
   /** The room or spot they are searching, if they are in one. */
   scene: Scene | null;
+  /** Where they last saw the player, if they want to warn them of someone. */
+  warnAt: Position | null;
   /** The rooms they came through, back to the entrance. See `wayBack` in places.ts. */
   wayBack: readonly number[];
 }
@@ -100,6 +103,7 @@ export function viewOf(state: GameState, id: ContestantId): View {
     wayToLeader: wayToLeader(state, id),
     isHelped: state.goals.some(({ asker, ending }) => asker === id && ending === null),
     scene: visibleScene(state, id),
+    warnAt: placeToWarn(state, id),
     wayBack: me.location ? wayBack(describePlace(state, me.location.place), me.location.room) : [],
   };
 }
@@ -336,6 +340,10 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
     mind.route = '';
   }
 
+  // The player is in sight, and they have something to tell them.
+  const over = goWarn(HUNT.sightSteps);
+  if (over) return over;
+
   const onward = walk();
   if (onward) return onward;
 
@@ -393,6 +401,9 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
     const after = revenge.stage === 'arming' ? lookForWeapon() : hunt();
     if (after) return after;
   }
+  // For a while they go back to where they last saw the player, whom they want to warn.
+  const back = goWarn(CONFIG.revenge.warn.seekSteps);
+  if (back) return back;
   if (mind.waiting) {
     const stay = sought !== null && companions.length === 0 && time < mind.waiting.until ? waitAround(mind.waiting.position) : null;
     if (stay) return stay;
@@ -493,6 +504,16 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
       mind.revenge = { ...(mind.revenge as Revenge), lead: { ...lead, isChecked: true } };
     }
     return goThrough();
+  }
+
+  /** Go to where the player is or was, if they want to warn them and it is no further than this. */
+  function goWarn(within: number): Decision | null {
+    const place = view.warnAt;
+    if (place === null || distance(me.position, place) > within) return null;
+    const reach = lookAround(CONFIG.revenge.warn.seekSteps);
+    const index = nearest(reach, (tile) => !isClosing(tile) && distance(tile, place) === 0);
+    // Once there, they look around like anyone else.
+    return index > 0 ? walkTo(reach, index) : null;
   }
 
   /** Get as far as possible in a direction, going round what is in the way. */

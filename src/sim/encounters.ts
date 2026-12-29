@@ -1,7 +1,7 @@
 import { interrupt } from './actions.ts';
 import { askToJoin, effectOf, insist, lineFor, moveFeelings, newTalk, nodeOf, rememberTalk, treeOf, weighEnough, weighLettingGo } from './conversation.ts';
 import { INTRODUCTIONS, PRESENTATIONS, unwillingFor, WILL_NOT_TALK } from './dialogue/remarks.ts';
-import { accusationOf, bestFit, factsOf, fill, insistenceWith, knowledgeOf, preyOf, word, type Whereabouts } from './facts.ts';
+import { accusationOf, bestFit, calledBy, detailsOf, factsOf, fill, insistenceWith, knowledgeOf, preyOf, word, type Whereabouts } from './facts.ts';
 import { hoursToTicks } from './clock.ts';
 import { isAlive, isStarving } from './condition.ts';
 import { CONFIG } from './config.ts';
@@ -52,7 +52,7 @@ import { goalToAskAbout } from './player-goals.ts';
 import { deriveRng, nextInt, RNG_STREAM } from './rng.ts';
 import type { Join, Line, Says } from './dialogue/types.ts';
 import { bestWeapon, isAtBase, itemInHand, weighAttacking } from './violence.ts';
-import { admit, giveWarning, warningFrom } from './warnings.ts';
+import { admit, giveWarning, noteLooks, testimonyOf, wantsToWarn, warningFrom } from './warnings.ts';
 import type {
   Contestant,
   ContestantId,
@@ -128,6 +128,7 @@ export function meetPlayer(draft: DraftState, otherId: ContestantId): GameEvent[
     return begin(draft, otherId, 'they-approached');
   }
   if (isSeen) return begin(draft, otherId, seesPlayer ? 'both-noticed' : 'you-noticed');
+  if (!isAsleep(playerIn(draft)) && wantsToWarn(draft, otherId)) return begin(draft, otherId, 'they-approached', true);
   return considerPlayer(draft, otherId);
 }
 
@@ -186,14 +187,29 @@ function opening(draft: DraftState, otherId: ContestantId, fight: Fight, words: 
 
 /** Someone who is after the player says so to their face, if they have not only just done so. */
 function speakUp(draft: DraftState, id: ContestantId): { text?: string } {
-  const text = accuse(draft, id) ? accusationOf(draft, id) : null;
+  if (!accuse(draft, id)) return {};
+  const said = detailsOf(draft, id);
+  draft.accusations = draft.accusations.map((one, i, all) => (i === all.length - 1 ? { ...one, said } : one));
+  noteLooks(draft, id);
+  const text = accusationOf(draft, id);
   return text === null ? {} : { text };
 }
 
 /** The same for the start of an encounter, when they do not attack. Those who are still too weak keep quiet. */
-function greet(draft: DraftState, id: ContestantId): { text?: string } {
+function greet(draft: DraftState, id: ContestantId): { text?: string; warning?: number } {
   const isReady = npcOf(draft, id)?.mind.revenge?.stage !== 'recovering';
-  return isReady ? speakUp(draft, id) : {};
+  const words = isReady ? speakUp(draft, id) : {};
+  return words.text === undefined ? callOut(draft, id) : words;
+}
+
+/** Someone warns the player as they meet, without being asked. The player can talk to them after that, or go. */
+function callOut(draft: DraftState, id: ContestantId): { text?: string; warning?: number } {
+  const wish = wantsToWarn(draft, id);
+  if (!wish) return {};
+  const { warning } = giveWarning(draft, id, wish.inquiry);
+  record(draft, id, 'warned', [draft.playerId], wish.reasons);
+  change(draft, { called: warning, cameToTalk: true });
+  return { warning, text: calledBy(draft, id, warning) };
 }
 
 /** Someone has noticed the player, who has no idea. They may come over, or keep to themselves. */
@@ -215,7 +231,7 @@ function considerPlayer(draft: DraftState, id: ContestantId): GameEvent[] {
 const isBegging = (me: Npc, { time }: GameState): boolean => foodOf(me) === 0 && isStarving(me, time);
 
 /** Put someone in front of the player, who has to stop what they are doing. */
-function begin(draft: DraftState, otherId: ContestantId, how: EncounterStart): GameEvent[] {
+function begin(draft: DraftState, otherId: ContestantId, how: EncounterStart, isUnseen = false): GameEvent[] {
   const events: GameEvent[] = [];
   const player = playerIn(draft);
   if (player.activity) {
@@ -229,7 +245,7 @@ function begin(draft: DraftState, otherId: ContestantId, how: EncounterStart): G
   const other = npcOf(draft, otherId) as Npc;
   const asksForFood = cameToTalk && isBegging(other, draft);
   const isQuiet = how === 'you-noticed' || how === 'they-attacked' || how === 'you-caught-up';
-  return [...events, tell(draft, otherId, { type: 'encounter', how, asksForFood, ...(isQuiet ? {} : greet(draft, otherId)) })];
+  return [...events, tell(draft, otherId, { type: 'encounter', how, asksForFood, ...(isQuiet ? {} : greet(draft, otherId)), ...(isUnseen && { isUnseen }) })];
 }
 
 const change = (draft: DraftState, changes: Partial<Encounter>): void => {
@@ -253,6 +269,7 @@ function face(draft: DraftState): void {
 export function end(draft: DraftState, how: EncounterEnd): GameEvent[] {
   const { other } = draft.encounter as Encounter;
   draft.encounter = null;
+  noteLooks(draft, other);
   haveHadItOut(draft, other);
   if (!draft.acquaintances.some(({ id }) => id === other)) {
     draft.acquaintances = [...draft.acquaintances, { id: other, isNamed: false }];
@@ -521,7 +538,9 @@ function startTalking(draft: DraftState): GameEvent[] {
   const verdict = weighTalking(other, playerIn(draft), draft.time);
   if (cameToTalk || verdict.isYes) {
     const { goal, revenge } = other.mind;
-    change(draft, { stage: 'talk', talk: newTalk(revenge && goal.target === draft.playerId ? 'hunter' : 'stranger') });
+    const { called } = draft.encounter as Encounter;
+    const news = called === undefined ? null : testimonyOf(draft, called);
+    change(draft, { stage: 'talk', talk: { ...newTalk(revenge && goal.target === draft.playerId ? 'hunter' : 'stranger'), news } });
     return [tell(draft, otherId, { type: 'agreed-to-talk' })];
   }
   record(draft, otherId, 'refused-talk', [draft.playerId], verdict.reasons);
@@ -670,6 +689,7 @@ export function say(draft: DraftState, lineId: string): GameEvent[] {
   } else if (line.does === 'give-weapon') {
     const player = playerIn(draft);
     const weapon = itemInHand(player.items, bestWeapon(player)) as Item;
+    record(draft, player.id, 'gave-weapon', [otherId]);
     happened.push(tell(draft, otherId, { type: 'gave-weapon', item: moveItem(draft, player.id, otherId, player.items.indexOf(weapon)) }));
   } else if (line.does === 'ask-answer') {
     if (before.news && before.news !== 'refused' && before.news.kind === 'hunter') admit(draft, before.news.warning);
@@ -802,7 +822,8 @@ function bringUp(draft: DraftState, id: ContestantId, talk: Talk, to: string): P
   if (!ways) return null;
   // They were asked, and this is the answer.
   const { news } = talk;
-  if (news && news !== 'refused' && news.kind === 'hunter') return { node: ways.warning };
+  const { asked } = draft.encounter as Encounter;
+  if (asked.includes('ask-seen') && news && news !== 'refused' && news.kind === 'hunter') return { node: ways.warning };
   const { manner, likes } = factsOf(draft, id, talk);
   const warning = manner === 'friendly' || likes === 'high' ? warningFrom(draft, id) : null;
   if (warning !== null) return { node: ways.warning, news: giveWarning(draft, id, warning) };

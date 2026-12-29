@@ -232,6 +232,15 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
     expect(state.warnings).toEqual([]);
     expect(warningsView(accept(step(state, { type: 'say', line: 'just-talk' })))).toMatchObject([{ from: { id: otherIn(state).id }, person: null, isOver: false }]);
   },
+  'meet-warner': (state) => {
+    const { id } = otherIn(state);
+    expect(state.encounter).toMatchObject({ stage: 'face-off', cameToTalk: true, called: 0 });
+    expect(encounterView(state)?.calledOut).toMatchObject({ id: 0, text: expect.stringMatching(/asking about you/) });
+    expect(warningsView(state)).toMatchObject([{ from: { id }, admitted: null }]);
+    const talk = accept(step(state, { type: 'talk' }));
+    expect(conversationView(talk)?.lines.map((line) => line.id)).toContain('what-did-you-tell');
+    expect(warningsView(accept(step(talk, { type: 'say', line: 'what-did-you-tell' })))).toHaveLength(1);
+  },
   'warned-companion': (state) => {
     expect(state.encounter).toBeNull();
     expect(state.warnings).toEqual([]);

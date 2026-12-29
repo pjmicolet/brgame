@@ -2,8 +2,10 @@ import {
   clockAt,
   companionsView,
   encounterView,
+  warningsView,
   type Action,
   type Contestant,
+  type ConversationView,
   type EncounterEnd,
   type EncounterEvent,
   type EncounterView,
@@ -13,6 +15,7 @@ import {
   type SiteKind,
   type TalkOutcome,
   type Testimony,
+  type WarningView,
 } from '../sim/index.ts';
 import { describeStandoff } from './fightText.ts';
 import { bearing } from './messages.ts';
@@ -133,6 +136,55 @@ export const nameInHand = (weapon: ItemType | null, shots: number | null): strin
 
 export const nameSpoil = ({ type, shots }: Item): string => nameWeapon(type, shots ?? null);
 
+// Someone who is after the player
+
+/** Beside someone who has just said what they hold against the player. */
+export const AFTER_YOU = 'After you';
+
+/** Whether the person in front of the player was asking about them, as far as the player can tell. */
+export function suspicionOf({ warnedOf }: EncounterView, state: GameState): { isSure: boolean; warning: WarningView } | null {
+  const warnings = warningsView(state);
+  const fits = warnedOf.flatMap(({ id, isSure }) => {
+    const warning = warnings.find((one) => one.id === id);
+    return warning && !warning.isOver ? [{ isSure, warning }] : [];
+  });
+  return fits.findLast(({ isSure }) => isSure) ?? fits.at(-1) ?? null;
+}
+
+/** Such as "This may be the woman who was asking about you." Empty if nothing they were told fits. */
+export function describeSuspicion(view: EncounterView, state: GameState): string {
+  const suspicion = suspicionOf(view, state);
+  if (!suspicion) return '';
+  const { isSure, warning } = suspicion;
+  const who = warning.name && !view.name ? `${warning.name}, who` : `the ${view.sex === 'female' ? 'woman' : 'man'} who`;
+  return `This ${isSure ? 'is' : 'may be'} ${who} was asking about you.`;
+}
+
+/** The same, if the player could not have told before this step. */
+export function describeNewSuspicion(view: EncounterView, before: GameState, after: GameState): string {
+  const was = encounterView(before);
+  const text = describeSuspicion(view, after);
+  return was?.otherId === view.otherId && describeSuspicion(was, before) === text ? '' : text;
+}
+
+/** Whom the player knows that fits what they are asked, such as "That could be Daniel, who is with you." Never certain. */
+export function describeGuess(asked: ConversationView['asksAbout']): string {
+  if (!asked || asked.known.length === 0) return '';
+  // Whoever is with the player matters most, and then those with a name.
+  const rankOf = ({ name, isCompanion }: (typeof asked.known)[number]) => (isCompanion ? 0 : 2) + (name ? 0 : 1);
+  const [first, second, ...more] = [...asked.known].sort((a, b) => rankOf(a) - rankOf(b)).map(({ name, isCompanion }) => {
+    const who = name?.given ?? `a ${asked.sex === 'female' ? 'woman' : 'man'} you have met`;
+    return isCompanion ? `${who}, who is with you` : who;
+  });
+  const other = more.length > 0 ? 'someone else you know' : second;
+  if (!other) return `That could be ${first}.`;
+  return other === first ? `That could be ${first}, or another.` : `That could be ${first}, or ${other}.`;
+}
+
+/** Who has just spoken up, and whether the player was warned of them. `isUnseen` if the player had no idea they were there. */
+export const describeSpeaker = (view: EncounterView, state: GameState, isUnseen = false): Said[] =>
+  alert(`It is ${introduce(view)}.`, isUnseen ? `You had not noticed ${personOf(view).him}.` : '', describeSuspicion(view, state));
+
 /** What one step was, for telling about its events. */
 export interface Telling {
   action: Action;
@@ -142,6 +194,12 @@ export interface Telling {
   wasAsleep: boolean;
   /** They were on the run, and got no further than this room. `isSame` if it is someone they ran from. */
   caught?: { where: string; isSame: boolean };
+}
+
+/** Someone as the player would see them face to face. The sim only has a view of one person at a time. */
+export function lookAt(state: GameState, id: number): EncounterView | null {
+  const encounter = { other: id, stage: 'face-off', isWatched: true, cameToTalk: false, asked: [], fight: null } as const;
+  return encounterView({ ...state, encounter });
 }
 
 /** The view that has this person in it. The later one, as it knows more. */
@@ -174,9 +232,9 @@ export function describeEncounterEvent(event: EncounterEvent, telling: Telling, 
   const [Who, He] = [capital(who), capital(he)];
   switch (event.type) {
     case 'encounter':
-      return describeStart(event, view);
+      return describeStart(event, view, view && event.text === undefined ? describeNewSuspicion(view, before, after) : '');
     case 'watched':
-      return plain(`You watch ${him} for a while without being seen.`, view ? describeCloser(view, He) : '');
+      return plain(`You watch ${him} for a while without being seen.`, view ? describeCloser(view, He) : '').concat(view ? alert(describeNewSuspicion(view, before, after)).filter(({ text }) => text !== '') : []);
     case 'agreed-to-talk':
       return plain(`${Who} is willing to talk.`);
     case 'would-not-talk':
@@ -201,14 +259,17 @@ export function describeEncounterEvent(event: EncounterEvent, telling: Telling, 
       // The blow is still to come.
       if (event.by === 'you' && action.type === 'chase') return alert(`You catch up with ${him}. The first move is yours.`);
       if (event.by === 'you') return plain(event.isSurprise ? `You attack before ${he} sees you.` : `You attack ${him}.`);
-      if (!event.isSurprise) return alert(`${view ? capital(introduce(view)) : Who} attacks you!`);
+      // Whoever has said why they are here has been introduced, and so has anyone the player was dealing with.
+      const isNew = event.text === undefined && encounterView(before)?.otherId !== event.otherId;
+      const attacker = view && isNew ? capital(introduce(view)) : Who;
+      if (!event.isSurprise) return alert(`${attacker} attacks you!`);
       if (telling.caught) {
         const { where, isSame } = telling.caught;
         const attacks = 'attacks you before you see it coming!';
-        return alert(`You only get as far as ${where}.`, isSame ? `${Who} catches up with you, and ${attacks}` : `${view ? capital(introduce(view)) : Who} ${attacks}`);
+        return alert(`You only get as far as ${where}.`, isSame ? `${Who} catches up with you, and ${attacks}` : `${attacker} ${attacks}`);
       }
       const how = telling.wasAsleep ? 'in your sleep!' : 'before you see it coming!';
-      return alert(`${view ? capital(introduce(view)) : Who} attacks you ${how}`);
+      return alert(`${attacker} attacks you ${how}`);
     }
     case 'struck':
       return event.by === 'you' ? describeOwnBlow(event, before, after) : describeTheirBlow(event, Who, his);
@@ -252,28 +313,31 @@ export function describeEncounterEvent(event: EncounterEvent, telling: Telling, 
 const warnOfChase = (him: string): string => `If you catch ${him}, you attack.`;
 
 function describeStart(
-  { how, asksForFood }: Pick<Extract<EncounterEvent, { type: 'encounter' }>, 'how' | 'asksForFood'>,
+  { how, asksForFood, text }: Pick<Extract<EncounterEvent, { type: 'encounter' }>, 'how' | 'asksForFood' | 'text'>,
   view: EncounterView | null,
+  /** Whether they were asking about the player. */
+  suspicion = '',
 ): Said[] {
   const { who, he, him } = personOf(view);
   const [Who, He] = [capital(who), capital(he)];
-  const someone = view ? introduce(view) : 'someone';
+  // Whoever has spoken up has been introduced on the page before.
+  const someone = text !== undefined ? him : view ? introduce(view) : 'someone';
   const where = view?.direction ? ` to the ${view.direction}` : '';
   const company = view && view.companions.length > 0 ? `${He} is not alone.` : '';
   switch (how) {
     case 'you-noticed': {
       const doing = view ? `${He} ${DOING[view.doing]}.` : '';
       const unseen = view?.doing === 'sleeping' ? '' : 'You do not think you were seen.';
-      return alert(`You see ${someone}${where}.`, doing, company, unseen);
+      return alert(`You see ${someone}${where}.`, doing, company, unseen, suspicion);
     }
     case 'both-noticed':
-      return alert(`You see ${someone}${where}. ${He} has seen you too.`, company);
+      return alert(`You see ${someone}${where}. ${He} has seen you too.`, company, suspicion);
     case 'they-approached':
-      return alert(`${capital(someone)} walks up to you.`, asksForFood ? `${He} asks you for food.` : `${He} seems to want to talk.`, company);
+      return alert(`${text !== undefined ? Who : capital(someone)} walks up to you.`, asksForFood ? `${He} asks you for food.` : `${He} seems to want to talk.`, company, suspicion);
     case 'you-approached':
-      return plain(`You walk up to ${him}. ${He} stops and looks at you.`);
+      return [...plain(`You walk up to ${him}. ${He} stops and looks at you.`), ...alert(suspicion).filter((said) => said.text !== '')];
     case 'they-noticed-you':
-      return alert(`${Who} has noticed you!`);
+      return alert(`${Who} has noticed you!`, suspicion);
     case 'you-caught-up':
     case 'they-attacked':
       // The start of the fight says it.
@@ -302,7 +366,7 @@ export function describeOutcome(outcome: TalkOutcome, otherId: number, telling: 
     case 'parts':
       return alert(`You and ${who} go separate ways. ${He} is no longer with you.`);
     case 'peace':
-      return plain(`${Who} lets you go.`);
+      return alert(`${Who} lets you go. It is over between you.`);
     case 'leaves':
     case 'attacks':
       return [];
@@ -315,8 +379,11 @@ export function describeScene(state: GameState, wasAsleep: boolean, runsTo = '')
   if (view?.stage === 'chase') {
     return [...alert(`${capital(introduce(view))} runs from you, ${runsTo}.`), ...plain(view.companions.length > 0 ? `${capital(personOf(view).he)} is not alone.` : '', warnOfChase(personOf(view).him))];
   }
-  if (view?.stage === 'spotted') return describeStart({ how: 'you-noticed', asksForFood: false }, view);
-  if (view?.stage === 'face-off') return describeStart({ how: 'both-noticed', asksForFood: false }, view);
+  if (view?.stage === 'spotted') return describeStart({ how: 'you-noticed', asksForFood: false }, view, describeSuspicion(view, state));
+  if (view?.stage === 'face-off') {
+    const words = view.accusation ?? view.calledOut?.text;
+    return describeStart({ how: 'both-noticed', asksForFood: false, ...(words !== undefined && { text: words }) }, view, words === undefined ? describeSuspicion(view, state) : '');
+  }
   if (view?.stage === 'talk') {
     const where = view.direction ? ` to the ${view.direction}` : '';
     const company = view.companions.length > 0 ? ' and is not alone,' : '';
@@ -325,7 +392,7 @@ export function describeScene(state: GameState, wasAsleep: boolean, runsTo = '')
   if (view?.stage !== 'fight') return plain('What do you do?');
   const standoff = describeStandoff(view, wasAsleep);
   if (standoff.length > 0) return standoff;
-  const someone = capital(introduce(view));
+  const someone = capital(view.accusation === null ? introduce(view) : personOf(view).who);
   if (!wasAsleep) return alert(`${someone} attacks you!`);
   // Whether the first blow hit is not known here.
   return alert(`${someone} attacked you in your sleep!`, `${capital(personOf(view).he)} made the first move. You are awake now.`);
@@ -423,7 +490,10 @@ export function describeTestimony(seen: Testimony, state: GameState): { quote: s
       return only(`I saw ${describeLooks(seen)} in ${quadrantName(seen.position)}, ${when}.`);
     }
     case 'hunter':
-      return only(`${capital(describeLooks(seen))} was asking about you in ${quadrantName(seen.position)}.`);
+      return only([
+        `${seen.name ? `${seen.name}, ${describeLooks(seen)},` : capital(describeLooks(seen))} was asking about you in ${quadrantName(seen.position)}, day ${clockAt(seen.time).day} at ${formatTime(seen.time)}.`,
+        describeStateThen(seen),
+      ].filter(Boolean).join(' '));
     case 'searched-building':
       return only(`I have been through the building ${place(here, seen.position)}.`);
     case 'hidden-place':
@@ -433,18 +503,35 @@ export function describeTestimony(seen: Testimony, state: GameState): { quote: s
   }
 }
 
+/** What someone was like when others saw them, such as "He was badly hurt, and had an axe." Empty if nobody said. */
+export function describeStateThen({ sex, condition, weapon }: Pick<WarningView, 'sex' | 'condition' | 'weapon'>): string {
+  const parts = [condition && `was ${CONDITIONS[condition]}`, weapon && `had ${itemName(weapon)}`].filter(Boolean);
+  return parts.length === 0 ? '' : `${capital(PRONOUNS[sex].he)} ${parts.join(', and ')}.`;
+}
+
 const place = (from: { x: number; y: number }, to: { x: number; y: number }): string =>
   `in ${quadrantName(to)}, ${bearing(from, to)}`;
 
-/** What the player can make out, one short line each. `isDim` where they cannot tell. */
-export function listLooks(view: EncounterView): { text: string; isDim: boolean }[] {
+export interface Look {
+  text: string;
+  /** They cannot tell. */
+  isDim: boolean;
+  /** About what this person wants from the player. */
+  isAlert?: boolean;
+}
+
+/** What the player can make out, one short line each. */
+export function listLooks(view: EncounterView, suspicion: ReturnType<typeof suspicionOf> = null): Look[] {
   const { stage, name, sex, apparentAge, hasMet, doing, condition, weapon, companions, distance, direction, body } = view;
   const clear = (text: string) => ({ text, isDim: false });
   const unclear = (text: string) => ({ text, isDim: true });
-  const lines = [
+  const threat = threatOf(view, suspicion);
+  const lines: Look[] = [
     ...(name ? [clear(name.given), clear(name.family)] : []),
     clear(`${sex === 'female' ? 'Woman' : 'Man'}, about ${apparentAge}`),
     ...(hasMet && !name ? [clear('Met before')] : []),
+    // Someone far off with a name has the longest list already, and the text says it too.
+    ...(threat && stage !== 'spoils' && (stage !== 'spotted' || !name) ? [{ text: threat, isDim: false, isAlert: true }] : []),
   ];
   // How hurt they are means nothing any more.
   if (stage === 'spoils') {
@@ -460,6 +547,13 @@ export function listLooks(view: EncounterView): { text: string; isDim: boolean }
   else lines.push(clear(weapon === 'none' ? 'No weapon seen' : itemLabel(weapon)));
   if (companions.length > 0) lines.push(clear(companions.length === 1 ? '1 person along' : `${companions.length} people along`));
   return lines;
+}
+
+/** What sets someone apart who is looking for the player, as far as they have said so or others have. */
+function threatOf({ accusation }: EncounterView, suspicion: ReturnType<typeof suspicionOf>): string | null {
+  if (accusation !== null) return AFTER_YOU;
+  if (!suspicion) return null;
+  return suspicion.isSure ? 'Asked for you' : 'Asked for you?';
 }
 
 export const SHORT_DOING: Readonly<Record<EncounterView['doing'], string>> = {

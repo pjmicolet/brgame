@@ -6,7 +6,7 @@ import { COMPANION } from '../../src/sim/dialogue/companion.ts';
 import { GOAL_TEXTS } from '../../src/sim/dialogue/goals.ts';
 import { CLEAR_HINTS, HAPPENINGS, INTRODUCTIONS, NO_HINT, PRESENTATIONS, unwillingFor, VAGUE_HINTS, WILL_NOT_TALK } from '../../src/sim/dialogue/remarks.ts';
 import { ACCUSATIONS, AGAIN, HUNTER } from '../../src/sim/dialogue/hunter.ts';
-import { ADMISSIONS, TAKES_ASIDE, WARNINGS } from '../../src/sim/dialogue/warnings.ts';
+import { ADMISSIONS, CALLS_OUT, TAKES_ASIDE, WARNINGS } from '../../src/sim/dialogue/warnings.ts';
 import { STRANGER } from '../../src/sim/dialogue/stranger.ts';
 import type { Facts, Manner, Node, Says, Tree } from '../../src/sim/dialogue/types.ts';
 import { applies, bestFit } from '../../src/sim/facts.ts';
@@ -72,6 +72,7 @@ const VALUES: { readonly [K in keyof Facts]: readonly Facts[K][] } = {
   hunterNamed: [true, false],
   hunterHurt: [true, false],
   hunterArmed: [true, false],
+  hearsay: [true, false],
   warner: ['none', 'silent', 'told', 'kept-quiet', 'knew-nothing', 'other-told', 'other-did-not'],
   youArmed: [true, false],
   youFood: [true, false],
@@ -103,7 +104,7 @@ describe('the dialogue as written', () => {
   });
 
   it('has something to say outside of conversations as well', () => {
-    const all: (readonly Says[])[] = [...Object.values(CLEAR_HINTS), ...Object.values(VAGUE_HINTS), [{ text: NO_HINT }], ...Object.values(HAPPENINGS), ...Object.values(WILL_NOT_TALK), ...Object.values(ACCUSATIONS), AGAIN, WARNINGS, ADMISSIONS, TAKES_ASIDE];
+    const all: (readonly Says[])[] = [...Object.values(CLEAR_HINTS), ...Object.values(VAGUE_HINTS), [{ text: NO_HINT }], ...Object.values(HAPPENINGS), ...Object.values(WILL_NOT_TALK), ...Object.values(ACCUSATIONS), AGAIN, WARNINGS, ADMISSIONS, TAKES_ASIDE, CALLS_OUT];
     expect(Object.values(GOAL_TEXTS).flatMap((text) => checkText(text.replace(/\{\w+\}/g, ''), undefined, LIMITS.says))).toEqual([]);
     for (const says of all) {
       expect(says.some((one) => one.if === undefined)).toBe(true);

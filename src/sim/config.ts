@@ -811,6 +811,26 @@ export const CONFIG = {
     graveHarmPercent: 55,
     /** From this honest on, they admit that they gave the player away. */
     admitFromHonest: 45,
+    /**
+     * Whether someone who was asked about the player calls out to warn them, on top of what they feel
+     * for the player. Those who dislike or fear the player this much never do, which
+     * takes more than a poor first impression.
+     */
+    warn: {
+      ready: 12,
+      honestPercent: 40,
+      generousPercent: 50,
+      trustingPercent: 20,
+      values: { family: 0, fairness: 15, 'no-killing': 15, 'own-life': -10 },
+      dislikedBelow: -25,
+      fearedFrom: 40,
+      /** Those who like the player this much go to where they last saw them, for so many hours after they were asked. */
+      seekFrom: 5,
+      seekHours: 12,
+      seekSteps: 60,
+    },
+    /** For how long people pass on that someone was asking about the player. */
+    rumourHours: 24,
     /** Whether to hear the player out before attacking. As in `social`, points add up and zero or more means yes. */
     hearOut: {
       ready: -8,

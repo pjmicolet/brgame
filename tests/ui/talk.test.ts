@@ -28,7 +28,7 @@ import { describeStep } from '../../src/ui/messages.ts';
 import { Recorder } from '../../src/ui/recorder.ts';
 import { LINE, RIGHT, TEXT_WIDTH } from '../../src/ui/style.ts';
 import { Session } from '../../src/ui/session.ts';
-import { fitsWithChoices, layoutTalk, placesInView, SPEECH_LINES, SPEECH_WIDTH, TALK_LINES } from '../../src/ui/talkLayout.ts';
+import { fitsWithChoices, hasRoomForHint, layoutTalk, placesInView, SPEECH_LINES, SPEECH_WIDTH, TALK_LINES } from '../../src/ui/talkLayout.ts';
 import { NO_VISITS } from '../../src/ui/visits.ts';
 
 const TALKS = SCENARIOS.map(({ id }) => id).filter((id) => id.startsWith('talk'));
@@ -80,7 +80,8 @@ function checkPage(page: EncounterPage): void {
   const { lines, speech, view } = page;
   for (const { text } of lines) expect(textWidth(text), text).toBeLessThanOrEqual(TEXT_WIDTH);
   if (!speech || !view) return;
-  const said = [headingFor(view), speech.says, speech.hint ?? ''].flatMap((text) => wrapText(text, SPEECH_WIDTH));
+  const hint = hasRoomForHint(headingFor(view), speech) ? speech.hint : null;
+  const said = [headingFor(view), speech.says, hint ?? '', speech.notice ?? ''].flatMap((text) => wrapText(text, SPEECH_WIDTH));
   expect(said.length, speech.says).toBeLessThanOrEqual(SPEECH_LINES);
   expect([...said.join('')].filter((letter) => !hasGlyph(letter))).toEqual([]);
 }
@@ -213,9 +214,12 @@ describe('a conversation on screen', () => {
       expect(x + width).toBeLessThanOrEqual(RIGHT);
       expect(rows.length).toBeLessThanOrEqual(2);
     }
+    // There is almost always room for the hint. If not, it is left out.
     const hints = Object.values(CLEAR_HINTS).flatMap((says) => says.map(({ text }) => wrapText(fill(text), SPEECH_WIDTH).length));
     const words = texts.flatMap(({ says }) => says.map(({ text }) => wrapText(fill(text), SPEECH_WIDTH).length));
-    expect(1 + Math.max(...words) + Math.max(...hints)).toBeLessThanOrEqual(SPEECH_LINES);
+    expect(1 + Math.max(...words)).toBeLessThanOrEqual(SPEECH_LINES);
+    expect(words.filter((count) => 1 + count + Math.max(...hints) > SPEECH_LINES).length).toBeLessThan(words.length / 20);
+    expect(hasRoomForHint('Woman, about 40', { says: 'Well. '.repeat(60), hint: 'She looks tense.' })).toBe(false);
   });
 
   it('has room for how they look', () => {

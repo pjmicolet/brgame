@@ -27,7 +27,7 @@ const MAP_KEYS = [
   ['M', 'map'],
 ] as const;
 
-/** The keys under the map. There is no room for all of them, and whoever has a goal has found the help. */
+/** The keys under the map. There is no room for all of them, and whoever has a goal or was warned of someone has found the help. */
 export const keysFor = (hasGoals: boolean) => [...MAP_KEYS, hasGoals ? (['J', 'goals'] as const) : (['H', 'help'] as const)];
 
 /** The letter printed on a key, in capitals, or its name if it has none. */

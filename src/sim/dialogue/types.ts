@@ -108,6 +108,8 @@ export interface Facts extends Readonly<Record<Trait, Level>> {
   hunterNamed: boolean;
   hunterHurt: boolean;
   hunterArmed: boolean;
+  /** They only heard of it from someone who was asked. */
+  hearsay: boolean;
   /** What they would say that they answered. `silent`: they would rather not tell. */
   warner: 'none' | 'silent' | Admission;
   youArmed: boolean;

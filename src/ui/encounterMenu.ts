@@ -16,11 +16,12 @@ import {
   type GameState,
   type Item,
   type SayAction,
+  warningsView,
 } from '../sim/index.ts';
 import type { KeyPress } from './clicks.ts';
 import { directionOf, isConfirmKey } from './controls.ts';
 import { orderOf } from './crowdLayout.ts';
-import { describeEncounterEvent, describeOutcome, describeScene, describeTestimony, nameSpoil, nameWeapon, viewWith, type Said, type Telling, type Tone } from './encounterText.ts';
+import { describeEncounterEvent, describeGuess, describeOutcome, describeScene, describeSpeaker, describeTestimony, lookAt, nameSpoil, personOf, nameWeapon, viewWith, type Said, type Telling, type Tone } from './encounterText.ts';
 import { describeFightEvent, describeOwnMove, fightersIn, FightTracker, foesIn, gatherFighters, isOut, nameAll, type Fighters, type Told } from './fightText.ts';
 import { textWidth, wrapText } from './glyphs.ts';
 import { describeEvent, describeNeeds, playerEvents } from './messages.ts';
@@ -49,6 +50,10 @@ export interface EncounterPage {
   isNews: boolean;
   /** Says so in large letters. */
   isAttack: boolean;
+  /** Someone who is after the player says why, before anything else happens. */
+  isReunion: boolean;
+  /** Someone calls out to the player that they were asked about them, before anything can be chosen. */
+  isCallOut: boolean;
   lines: readonly { text: string; tone: Tone }[];
   /** The player's health once they have read this page. */
   health: number;
@@ -62,6 +67,8 @@ export interface Speech {
   hint: string | null;
   /** They have had enough of being asked. */
   isWarning?: boolean;
+  /** What an answer could do to somebody else. */
+  notice?: string;
 }
 
 export interface EncounterMenu {
@@ -112,16 +119,42 @@ export const isUnanswered = (menu: EncounterMenu, state: GameState): boolean => 
 /** While nothing is selected, these take the place of the usual keys. */
 export const UNANSWERED_HINTS = {
   single: 'Choose an answer: up, down   P: flag',
+  talk: 'What do you say? Up, down: choose   P: flag',
+  reunion: 'What do you do? Up, down: choose   P: flag',
+  'reunion-group': 'What do you do? Up, down   Left, right: whom',
   group: 'Choose an answer: up, down   Left, right: whom',
   chase: 'Go after them? Up, down: choose   P: flag',
   door: 'Left, right: which door   Esc: back',
 } as const;
 
+/** Which of them goes with the choices there are. */
+export function unansweredHint(menu: EncounterMenu, state: GameState): string {
+  const view = encounterView(state);
+  const page = menu.pages[menu.page];
+  const isGroup = page !== undefined && isCrowd(page);
+  if (menu.isPickingDoor) return UNANSWERED_HINTS.door;
+  if (view?.stage === 'chase') return UNANSWERED_HINTS.chase;
+  if (view?.stage === 'talk') return UNANSWERED_HINTS.talk;
+  if (view?.fight?.offer) return UNANSWERED_HINTS[isGroup ? 'group' : 'single'];
+  return UNANSWERED_HINTS[isGroup ? 'reunion-group' : 'reunion'];
+}
+
 /** What is selected when the choices come up. */
 const firstChoice = (state: GameState): number | null => {
   const view = encounterView(state);
-  return view?.fight?.offer || view?.stage === 'chase' ? null : 0;
+  return view?.fight?.offer || view?.stage === 'chase' || isReunionOpen(state, view) || couldGiveAway(state) ? null : 0;
 };
+
+/** Someone who is after the player has only just said so, and the player has not answered in any way. */
+function isReunionOpen(state: GameState, view: EncounterView | null): boolean {
+  if (!view || view.accusation === null) return false;
+  if (view.stage === 'talk') return conversationView(state)?.exchanges === 0;
+  return view.stage === 'fight' ? view.fight?.round === 1 : view.stage === 'face-off';
+}
+
+/** Whether a page only takes an answer once the player has stopped pressing whatever they were pressing. */
+export const needsPause = (menu: EncounterMenu, state: GameState): boolean =>
+  isUnanswered(menu, state) || (menu.pages[menu.page]?.isReunion ?? false) || (menu.pages[menu.page]?.isCallOut ?? false);
 
 /** Point at another entry, keeping it on screen. */
 export function choose(menu: EncounterMenu, choice: number): EncounterMenu {
@@ -380,13 +413,34 @@ class PageWriter {
       fighters,
       isNews: false,
       isAttack: false,
+      isReunion: false,
+      isCallOut: false,
       isOver: false,
     };
   }
 
   /** Their words, and how they are taking it by now. */
   private speechNow(says: string | undefined): Speech | null {
-    return says === undefined ? null : { says, hint: conversationView(this.telling.after)?.hint ?? null };
+    return says === undefined ? null : { says, hint: conversationView(this.telling.after)?.hint ?? null, ...noticeFor(this.telling.after) };
+  }
+
+  /** Someone who is after the player says why, or someone calls out a warning. This comes before anything they do, and before any choice. */
+  speakFirst(otherId: number, says: string, isCallOut: boolean, isUnseen: boolean): void {
+    const { after } = this.telling;
+    const view = viewWith(otherId, this.telling) ?? lookAt(after, otherId);
+    // What the player was doing until then belongs with it, but nothing else does.
+    const isFresh = !this.page || (this.page.view === null && !this.page.isOver);
+    this.tracker = null;
+    this.set({ screen: 'talk', speech: { says, hint: null }, view, figure: 'there', fighters: null, isAttack: false, isReunion: !isCallOut, isCallOut, isNews: true, isOver: false }, isFresh);
+    if (!this.page) this.startPage();
+    if (view) for (const one of describeSpeaker(view, after, isUnseen)) this.write(one);
+    this.scene = { ...this.scene, screen: 'sight', speech: null, isReunion: false, isCallOut: false, isNews: false };
+    this.isElsewhere = true;
+  }
+
+  /** Something to keep in mind, after whatever else there is to tell. */
+  remind(text: string): void {
+    this.write({ text, tone: 'alert' });
   }
 
   private get page(): Draft | undefined {
@@ -698,6 +752,10 @@ export function writeStep(
   };
   const looked: string[] = [];
   for (const event of events) {
+    if ((event.type === 'encounter' || event.type === 'fight-started') && event.contestantId === after.playerId && event.text !== undefined) {
+      const isCall = event.type === 'encounter' && event.warning !== undefined;
+      writer.speakFirst(event.otherId, event.text, isCall, event.type === 'encounter' && event.isUnseen === true);
+    }
     if (event.type === 'dawn') {
       flush();
       written.screens.push({ type: 'dawn', event });
@@ -725,10 +783,11 @@ export function writeStep(
       writer.add(event, describeOutcome(event.outcome, event.otherId, telling));
     } else if (event.type === 'companion') {
       if (event.what === 'died' && fallen.has(event.otherId)) continue;
-      if (hasEncounter) writer.addNews(event.text);
-      else written.screens.push({ type: 'news', title: 'Your companion', lines: wrapText(event.text, NEWS_WIDTH) });
+      const text = event.what === 'warned' ? `${event.text} ${READ_AGAIN}` : event.text;
+      if (hasEncounter) writer.addNews(text);
+      else written.screens.push({ type: 'news', title: 'Your companion', lines: wrapText(text, NEWS_WIDTH) });
     } else if (event.type === 'goal') {
-      const text = event.what === 'taken' ? `${event.text} Press J to read it again.` : event.text;
+      const text = event.what === 'taken' ? `${event.text} ${READ_AGAIN}` : event.text;
       if (hasEncounter) writer.add(event, [{ text, tone: 'alert' }]);
       else written.screens.push({ type: 'news', title: 'Your goals', lines: wrapText(text, NEWS_WIDTH) });
     } else if (event.type === 'interrupted') {
@@ -747,6 +806,8 @@ export function writeStep(
       if (text) writer.add(event, [{ text, tone: event.type === 'died' ? 'hurt' : 'plain' }]);
     }
   }
+  const isWarned = warningsView(after).length > warningsView(before).length;
+  if (isWarned && hasEncounter && !own.some((event) => event.type === 'companion' && event.what === 'warned')) writer.remind(READ_AGAIN);
   flush();
   if (!hasEncounter) {
     const isOut = run !== null && own.some(({ type }) => type === 'left') && isAlive(playerIn(after));
@@ -781,6 +842,24 @@ export function writeStep(
   }
   return { screens: written.screens, message: [...(isFree ? [arrival, company] : []), ...looked, describeNeeds(before, after, events)].filter(Boolean).join(' ') };
 }
+
+/** Goals and warnings are kept. */
+const READ_AGAIN = 'Press J to read it again.';
+
+/** If the player is asked about someone, whom that brings to mind, and what an answer would do. The lines say what they would tell. */
+function noticeFor(state: GameState): Pick<Speech, 'notice'> {
+  const view = encounterView(state);
+  if (!view) return {};
+  const { him } = personOf(view);
+  const asked = conversationView(state)?.asksAbout;
+  const guess = describeGuess(asked);
+  // After a name, "her" is whoever was named, and no longer the one who asks.
+  const effect = asked && guess ? `Say where, and you give ${personOf({ ...asked, name: null }).him} away.` : `Tell ${him}, and you send ${him} there.`;
+  const notice = [guess, couldGiveAway(state) ? `${effect} It is your choice.` : ''].filter(Boolean).join(' ');
+  return notice ? { notice } : {};
+}
+const GIVES_AWAY = ['prey-seen', 'prey-heard'];
+const couldGiveAway = (state: GameState): boolean => conversationView(state)?.lines.some(({ id }) => GIVES_AWAY.includes(id)) ?? false;
 
 /** Where someone goes who runs from the player, such as "through the left door". */
 function runsTo(state: GameState, room: number, visits: Visits): string {
@@ -820,12 +899,14 @@ export function reopen(state: GameState, isNext = false): EncounterMenu {
   const question = view?.stage === 'spoils' ? atBody : 'What do you do?';
   const page: EncounterPage = {
     screen: screenFor(view),
-    speech: talk && { says: talk.says, hint: talk.hint },
+    speech: talk && { says: talk.says, hint: talk.hint, ...noticeFor(state) },
     view,
     figure: view?.stage === 'spoils' ? 'body' : 'there',
     fighters,
     isNews: false,
     isAttack: false,
+    isReunion: false,
+    isCallOut: false,
     lines: talk || isCrowd({ fighters }) ? [] : [{ text: question, tone: 'plain' }],
     health: playerIn(state).health,
     damage: 0,
@@ -842,6 +923,12 @@ export function openScene(state: GameState, wasAsleep: boolean, visits: Visits =
   const said = describeScene(state, wasAsleep, to === undefined ? '' : runsTo(state, to, visits));
   const lines = said.flatMap(({ text, tone }) => wrapText(text, TEXT_WIDTH).map((line) => ({ text: line, tone })));
   const pages: EncounterPage[] = [];
+  const { view } = page;
+  const words = view?.accusation ?? view?.calledOut?.text;
+  if (view && words) {
+    const about = describeSpeaker(view, state).flatMap(({ text, tone }) => wrapText(text, TEXT_WIDTH).map((line) => ({ text: line, tone })));
+    pages.push({ ...page, screen: 'talk', speech: { says: words, hint: null }, fighters: null, isNews: true, isReunion: view.accusation !== null, isCallOut: view.accusation === null, lines: about });
+  }
   for (let i = 0; i < lines.length; i += PAGE_LINES) {
     pages.push({ ...page, isAttack: page.view?.stage === 'fight', isNews: true, lines: lines.slice(i, i + PAGE_LINES) });
   }

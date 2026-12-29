@@ -38,6 +38,9 @@ export const STRANGER: Tree = {
         { if: { met: true, reunited: 'glad' }, text: "You brought us together. ...I don't know what to say. Thank you." },
         { if: { met: true, reunited: 'unwilling' }, text: 'You had to bring us together. ...What else do you want?' },
         { if: { met: true, last: 'peace' }, text: "You. ...We settled that, you and I. What is it?" },
+        { if: { warning: true, cameToTalk: true, manner: 'frightened' }, text: "You heard me. That's all I know. ...What? What do you want?" },
+        { if: { warning: true, cameToTalk: true, manner: 'hard' }, text: "You heard me. I won't say it twice. What is it?" },
+        { if: { warning: true, cameToTalk: true }, text: "I thought you should know. ...What is it?" },
         { if: { asking: true, cameToTalk: true }, text: "Wait. Don't run. I only want to ask you something." },
         { if: { met: true, last: 'not-yet' }, text: "You again. I said not yet. ...I haven't forgotten." },
         { if: { met: true, last: 'refuses' }, text: 'You again. I gave you my answer.' },
@@ -54,6 +57,9 @@ export const STRANGER: Tree = {
         { text: "Stop there. That's close enough." },
       ],
       lines: [
+        // They have just called out a warning. Someone hungry leaves no room for it.
+        { id: 'what-did-you-tell', if: { warning: true, hearsay: false, hungry: false }, text: 'What did you tell {hunterHim}?', does: 'ask-answer', to: 'admission' },
+        { id: 'did-you-see-them', if: { warning: true, hearsay: true, hungry: false }, text: 'Did you see {hunterHim} yourself?', does: 'ask-answer', to: 'admission' },
         { id: 'raise-goal', if: { helping: ['open', 'dropped'] }, text: "It's about {yourMissing}.", does: 'raise-goal', to: 'report' },
         // Only one of these at a time, or there would be no room for asking them to join.
         ...tellWanted('').map((line) => ({ ...line, if: { ...line.if, helping: ['none', 'over'] as const } })),
@@ -346,7 +352,8 @@ export const STRANGER: Tree = {
     warning: {
       says: WARNINGS,
       lines: [
-        { id: 'what-did-you-say', if: { warning: true }, text: 'What did you tell {hunterHim}?', does: 'ask-answer', to: 'admission' },
+        { id: 'what-did-you-say', if: { warning: true, hearsay: false }, text: 'What did you tell {hunterHim}?', does: 'ask-answer', to: 'admission' },
+        { id: 'did-you-see', if: { warning: true, hearsay: true }, text: 'Did you see {hunterHim} yourself?', does: 'ask-answer', to: 'admission' },
         { id: 'thank-for-warning', text: 'Thank you for telling me.', feels: [{ affection: 6, trust: 5 }, { if: { manner: 'hard' }, trust: 5 }], to: 'question' },
         { id: 'ask-after-warning', text: 'Then come with me. Two pairs of eyes see more.', to: JOIN },
       ],
@@ -356,7 +363,7 @@ export const STRANGER: Tree = {
       lines: [
         { id: 'forgive-telling', if: { warner: 'told' }, text: "It's all right. At least you told me.", feels: { affection: 10, trust: 8 }, to: 'decide' },
         { id: 'thank-for-silence', if: { warner: 'kept-quiet' }, text: "Thank you. You didn't have to do that.", feels: { affection: 10, trust: 6 }, to: 'decide' },
-        { id: 'gave-me-away', if: { warner: ['told', 'silent'] }, text: 'You could have kept your mouth shut.', feels: [{ affection: -10, trust: -4 }, { if: { manner: 'frightened' }, affection: -6, fear: 10 }], to: 'decide' },
+        { id: 'gave-me-away', if: { warner: ['told', 'silent'], hearsay: false }, text: 'You could have kept your mouth shut.', feels: [{ affection: -10, trust: -4 }, { if: { manner: 'frightened' }, affection: -6, fear: 10 }], to: 'decide' },
         { id: 'good-to-know-that', text: 'Good to know. Look after yourself.', feels: { affection: 3, trust: 3 }, to: 'decide' },
         { id: 'ask-after-admission', text: 'Come with me.', to: JOIN },
       ],

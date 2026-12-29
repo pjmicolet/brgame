@@ -105,6 +105,8 @@ export function setUpGame(seed: number, options: GameOptions = {}): GameState {
     inquiries: [],
     warnings: [],
     accusations: [],
+    rumours: [],
+    seenDead: [],
     killings: [],
     companionNews: [],
     history: [],

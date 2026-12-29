@@ -25,6 +25,7 @@ import type { Ground } from './ground.ts';
 import { shortNameOf } from './companionText.ts';
 import { drawGroup } from './groupTable.ts';
 import { drawClickable, drawHints, WHOLE_SCREEN } from './hints.ts';
+import { isWarned } from './hunters.ts';
 import { drawIslandMap } from './islandMap.ts';
 import { drawLook, type LookMenu } from './lookScreen.ts';
 import type { NoteDraft } from './noteEditor.ts';
@@ -172,7 +173,7 @@ function drawMap(context: Context, clicks: Clicks, { state, player, message, bli
   drawFrame(context, layout);
   drawStrip(context, state, player);
   drawGroup(context, clicks, state, { contestant: player, canTalk: true }, blink);
-  drawKeys(context, clicks, HINT_Y, isMuted, keysFor(goalsView(state).some(({ status }) => status === 'open')));
+  drawKeys(context, clicks, HINT_Y, isMuted, keysFor(isWarned(state) || goalsView(state).some(({ status }) => status === 'open')));
   if (message.length === 0) return;
   // Only up for a moment, so it goes over the picture, right above where a place has its text.
   const { left, top, width, height } = layout.picture;
@@ -322,10 +323,10 @@ function drawDanger(context: Context, clicks: Clicks, player: Contestant, { acti
 }
 
 function drawWaste(context: Context, clicks: Clicks, state: GameState, player: Contestant, { action, waste, choice }: QuestionOf<'waste'>): void {
-  const colour = waste === 'starving-asleep' ? UI.red : UI.white;
+  const colour = waste === 'starve-to-death' ? UI.red : waste === 'starving-asleep' ? UI.amber : UI.white;
   drawDialog(context, clicks, [
     ...describeWaste(waste, player, state).map((text) => ({ text, colour })),
-    ...answers(wasteLabels(action), choice, colour),
+    ...answers(wasteLabels(action, waste), choice, colour),
   ]);
 }
 

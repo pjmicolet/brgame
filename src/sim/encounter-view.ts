@@ -1,7 +1,7 @@
 import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { companionsOf } from './groups.ts';
-import { accusationOf } from './facts.ts';
+import { accusationOf, calledBy } from './facts.ts';
 import { distance } from './map.ts';
 import { doorsFrom } from './places.ts';
 import { canSee } from './noticing.ts';
@@ -56,6 +56,7 @@ export function encounterView(state: GameState): EncounterView | null {
     ...seen,
     ...recognise(state, other, seen),
     accusation: isAlive(other) ? accusationOf(state, other.id) : null,
+    ...(encounter.called !== undefined && isAlive(other) && { calledOut: { id: encounter.called, text: calledBy(state, other.id, encounter.called) } }),
     doing: !isAlive(other) ? 'dead' : encounter.stage === 'spotted' ? doingOf(other) : encounter.stage === 'chase' ? 'running-away' : 'facing-you',
     ...(encounter.stage === 'chase' && { runsTo: roomAhead(other) as number }),
     companions: companionsOf(state, other.id).filter((one) => one.id !== playerId && isInSight(one)).map(appearanceOf),

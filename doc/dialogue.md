@@ -8,7 +8,7 @@ Everything people say in a conversation is data. Changing it needs no code.
 | `src/sim/dialogue/companion.ts` | Talking to someone who travels with the player |
 | `src/sim/dialogue/goals.ts` | Looking for someone for somebody else: the parts shared by both trees, and the texts of the list of goals |
 | `src/sim/dialogue/remarks.ts` | Hints about how they are taking it, what companions do, what people say who will not talk, and how they give their name on joining |
-| `src/sim/dialogue/warnings.ts` | Someone was asking about the player: the warning, and what they answered |
+| `src/sim/dialogue/warnings.ts` | Someone was asking about the player: calling out (`CALLS_OUT`), the warning, and what they answered |
 | `src/sim/dialogue/hunter.ts` | Someone who is after the player: what they say was done to them, and the talk about it |
 | `src/sim/dialogue/types.ts` | Every condition there is, with its values |
 
@@ -56,7 +56,7 @@ All parts of an `if` must hold. A list means any of them: `manner: ['hard', 'pla
   (who started it: `you`, `them`, `victim`), `wasTold`, `starved`, `accused`. `score` says whether the one they have something
   to settle with is the player (`you`) or someone else (`other`).
 - About a hunter who asks the player about someone else: `hunting`, `asking`, `prey` (what the player really knows of them).
-- About a warning: `warning`, `hunterNamed`, `hunterHurt`, `hunterArmed`, and `warner` for what they say they answered.
+- About a warning (these can also hold in the opening, after someone has called out): `hearsay` (they only heard of it), `warning`, `hunterNamed`, `hunterHurt`, `hunterArmed`, and `warner` for what they say they answered.
 
 ## What a line does
 

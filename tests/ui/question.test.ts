@@ -75,7 +75,9 @@ describe('a question about something deadly', () => {
     expect(dangerLabels(south, 'enters-zone')).toEqual(['Turn back', 'Walk in and die']);
     const others: Action[] = [{ type: 'rest' }, { type: 'sleep', hours: 6 }, { type: 'inspect', thing: 0 }, { type: 'flee' }];
     for (const action of others) expect(dangerLabels(action, 'stays-past-dawn')[GO_ON]).toMatch(/ and die$/);
-    expect(wasteLabels({ type: 'rest' })).toEqual(['Do not rest', 'Rest anyway']);
+    expect(wasteLabels({ type: 'rest' }, 'starving')).toEqual(['Do not rest', 'Rest anyway']);
+    expect(wasteLabels({ type: 'sleep', hours: 8 }, 'starving-asleep')).toEqual(['Stay up', 'Sleep anyway']);
+    expect(wasteLabels({ type: 'sleep', hours: 8 }, 'starve-to-death')).toEqual(['Stay up', 'Sleep and die']);
   });
 });
 

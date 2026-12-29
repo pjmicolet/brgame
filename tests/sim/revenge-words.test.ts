@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { carefulPolicy, playRun, talkingPolicy, type Policy } from '../../scripts/player.ts';
 import {
+  accusersView,
   CONFIG,
   conversationView,
   createGame,
@@ -30,8 +31,9 @@ import { areaOf, factsOf, looksOf } from '../../src/sim/facts.ts';
 import { feelingToward } from '../../src/sim/feelings.ts';
 import { unite } from '../../src/sim/groups.ts';
 import { undergo } from '../../src/sim/lives.ts';
+import { kill } from '../../src/sim/run.ts';
 import { weighPeace } from '../../src/sim/revenge.ts';
-import { giveWarning, warningFrom } from '../../src/sim/warnings.ts';
+import { giveWarning, passOn, placeToWarn, warningFrom } from '../../src/sim/warnings.ts';
 import { accept, deepFreeze, FOOD, roundTrip, WEAPON } from './helpers.ts';
 import { ASLEEP, HERE, HOUR, linesOf, outcomeOf, person, replyOf, say, scene, talking, type Changes, type Npc } from './people.ts';
 
@@ -142,6 +144,118 @@ describe('a warning', () => {
   });
 });
 
+describe('a warning called out', () => {
+  /** 1, whom 2 has asked about the player, comes close. */
+  const passing = (me: Changes, aware = [0, 1], setUp: (draft: DraftState) => void = () => {}, player: Changes = {}) =>
+    meets(person(1, me), player, aware, [hunter(2, {}, { position: FAR })], (draft) => {
+      draft.inquiries = [inquiry({ answer: 'lead', hasTold: true })];
+      setUp(draft);
+    });
+  const calls = (events: readonly GameEvent[]) => events.filter((event) => event.type === 'encounter' && event.warning !== undefined);
+
+  it('comes as they meet, without being asked, and then the player can talk or go', () => {
+    const { draft, events } = passing(KIND);
+    expect(events).toMatchObject([{ type: 'encounter', how: 'both-noticed', warning: 0, text: expect.stringMatching(/^Hey! Wait\..* A man of about 40 was asking about you\. In C4, today\.$/) }]);
+    expect(events[0]).not.toHaveProperty('isUnseen');
+    expect(encounterView(draft)?.calledOut).toEqual({ id: 0, text: textOf(events)[0] });
+    expect(draft.history).toContainEqual(expect.objectContaining({ who: 1, type: 'warned', with: [0] }));
+    expect(draft.history.find(({ type }) => type === 'warned')?.reasons.length).toBeGreaterThan(0);
+    expect(accept(step(draft, { type: 'flee' })).warnings).toHaveLength(1);
+    const talk = accept(step(draft, { type: 'talk' }));
+    expect(linesOf(talk)).toContain('what-did-you-tell');
+    const { state } = say(talk, 'what-did-you-tell');
+    expect(warningsView(state)).toMatchObject([{ admitted: 'told' }]);
+    // The same words do not come a second time.
+    expect(say(talk, 'just-talk').state.encounter?.talk?.node).toBe('know');
+  });
+
+  it('reaches a player who had not noticed them, unless asleep', () => {
+    expect(passing(KIND, [1]).events).toMatchObject([{ type: 'encounter', how: 'they-approached', isUnseen: true, warning: 0 }]);
+    expect(passing(KIND, [1], undefined, ASLEEP).draft.warnings).toEqual([]);
+    expect(passing(KIND, [0]).draft.warnings).toEqual([]);
+  });
+
+  it('comes from the honest and generous, and not from those who are neither, or who dislike or fear the player', () => {
+    const { warn } = CONFIG.revenge;
+    const feels = (affection: number, fear: number): Changes => ({ ...KIND, mind: { feelings: [{ toward: 0, affection, trust: 20, fear }] } });
+    expect(calls(passing(feels(warn.dislikedBelow + 1, warn.fearedFrom - 1)).events)).toHaveLength(1);
+    expect(calls(passing(feels(warn.dislikedBelow, 0)).events)).toEqual([]);
+    expect(calls(passing(feels(20, warn.fearedFrom)).events)).toEqual([]);
+    expect(calls(passing({ traits: { honest: 5, generous: 5, trusting: 30 }, mind: { value: 'own-life' } }).events)).toEqual([]);
+  });
+
+  it('does not repeat what someone else has said already, and never comes from someone the player fought', () => {
+    const known = (draft: DraftState) => void giveWarning(draft, 1, 0);
+    expect(calls(passing(KIND, [0, 1], known).events)).toEqual([]);
+    const fought = (draft: DraftState) => {
+      draft.fights = [{ between: [0, 1], position: HERE, time: HOUR, isSurprise: false, turns: 3, end: 'flight', by: 1 }];
+    };
+    expect(calls(passing(KIND, [0, 1], fought).events)).toEqual([]);
+  });
+
+  it('is worth a walk: to the player if in sight, or to where those who like them last saw them', () => {
+    const from = (position: { x: number; y: number }, affection: number, hours = 1) => {
+      const draft = scene([person(1, { ...KIND, position, mind: { feelings: [{ toward: 0, affection, trust: 20, fear: 0 }] } }), hunter(2, {}, { position: FAR })]);
+      draft.inquiries = [inquiry()];
+      draft.contacts.push({ between: [0, 1], noticedBy: [1], position: { x: 44, y: 44 }, time: HOUR });
+      draft.time = (1 + hours) * HOUR;
+      return placeToWarn(draft, 1);
+    };
+    const { seekFrom, seekHours } = CONFIG.revenge.warn;
+    const { sightSteps } = CONFIG.revenge;
+    expect(from({ x: HERE.x + sightSteps, y: HERE.y }, 0)).toEqual(HERE);
+    expect(from({ x: HERE.x + sightSteps + 1, y: HERE.y }, seekFrom - 1)).toBeNull();
+    expect(from({ x: HERE.x + sightSteps + 1, y: HERE.y }, seekFrom)).toEqual({ x: 44, y: 44 });
+    expect(from({ x: HERE.x + sightSteps + 1, y: HERE.y }, seekFrom, seekHours + 1)).toBeNull();
+  });
+});
+
+describe('hearing of it from others', () => {
+  const told = (teller: Changes = KIND, more: Changes = {}) => {
+    const draft = scene([person(1, teller), hunter(2, {}, { position: FAR }), person(3, { ...KIND, ...more }), person(4, KIND)]);
+    draft.inquiries = [inquiry({ hasTold: true, answer: 'lead' })];
+    passOn(draft, 1, 3);
+    return draft;
+  };
+
+  it('is passed on by those who were there, and goes no further', () => {
+    const draft = told();
+    expect(draft.rumours).toEqual([{ inquiry: 0, to: 3, from: 1, time: draft.time }]);
+    passOn(draft, 1, 3);
+    passOn(draft, 3, 4);
+    expect(draft.rumours).toHaveLength(1);
+  });
+
+  it('is not told to the one who was asking, nor by those who care about them, nor late', () => {
+    const draft = told();
+    draft.rumours = [];
+    passOn(draft, 1, 2);
+    expect(draft.rumours).toEqual([]);
+    expect(told({ ...KIND, mind: { feelings: [{ toward: 2, affection: 80, trust: 50, fear: 0 }] } }).rumours).toEqual([]);
+    draft.time += (CONFIG.revenge.rumourHours + 1) * HOUR;
+    passOn(draft, 1, 3);
+    expect(draft.rumours).toEqual([]);
+  });
+
+  it('reaches the player once, as something they were told', () => {
+    const start = talking([person(1, KIND), hunter(2, {}, { position: FAR }), person(3, KIND)], {}, (draft) => {
+      draft.inquiries = [inquiry({ asked: 3, hasTold: true, answer: 'lead' })];
+      passOn(draft, 3, 1);
+    });
+    const said = say(start, 'just-talk');
+    expect(replyOf(said)).toBe('Someone told me a man of about 40 was asking about you. In C4, today.');
+    expect(warningsView(said.state)).toMatchObject([{ isHearsay: true, from: { id: 1 } }]);
+    // They cannot say what was answered, as they were not there.
+    expect(linesOf(said.state)).toContain('did-you-see');
+    expect(linesOf(said.state)).not.toContain('what-did-you-say');
+    const asked = say(said.state, 'did-you-see');
+    expect(replyOf(asked)).toBe('I never saw him myself. I only know what I was told.');
+    expect(warningsView(asked.state)).toMatchObject([{ admitted: null }]);
+    expect(linesOf(asked.state)).not.toContain('gave-me-away');
+    expect(warningFrom(asked.state, 1)).toBeNull();
+  });
+});
+
 describe('what the player makes of a warning', () => {
   const looks = { sex: 'male', apparentAge: 40, condition: 'unhurt', weapon: 'axe' } as const;
   const AXE = { ...WEAPON, type: 'axe' } as const;
@@ -209,7 +323,7 @@ describe('the first words of someone who is after the player', () => {
     const { events, draft } = meets(me, {}, [0, 1], [dead(2, { age: 41 })]);
     expect(textOf(events)).toHaveLength(1);
     expect(textOf(events)[0]).toMatch(text);
-    expect(draft.accusations).toEqual([{ by: 1, wrong: mindOf(draft, 1).revenge?.wrong.kind, time: draft.time }]);
+    expect(draft.accusations).toEqual([expect.objectContaining({ by: 1, wrong: mindOf(draft, 1).revenge?.wrong.kind, time: draft.time })]);
   });
 
   it('come with a surprise attack as well', () => {
@@ -320,6 +434,7 @@ describe('talking them down', () => {
     const start = say(facing(EASY), 'own-up').state;
     const { state, events } = say(start, 'offer-hunter-weapon');
     expect(events).toContainEqual({ type: 'gave-weapon', contestantId: 0, otherId: 1, item: WEAPON });
+    expect(state.history).toContainEqual(expect.objectContaining({ who: 0, type: 'gave-weapon', with: [1] }));
     expect(state.contestants.map(({ items }) => items)).toEqual([[FOOD], [WEAPON]]);
   });
 
@@ -440,19 +555,138 @@ describe('someone who is after another person', () => {
   });
 });
 
+describe('someone who has told the player what they did', () => {
+  const NEXT_DAY = 24 * HOUR;
+  const accuser = (changes: Changes = CALM, wrong = {}, more: Npc[] = []) => meets(hunter(1, wrong, changes), {}, [0, 1], more).draft;
+  const died = (state: GameState, by: ContestantId | null): GameState => ({
+    ...state,
+    encounter: null,
+    contestants: state.contestants.map((one) => one.id !== 1 ? one : { ...one, health: 0, death: { cause: by === null ? 'hunger' : 'killed', time: state.time, ...(by !== null && { by, weapon: null }) } }),
+  });
+  const naming = (state: GameState): GameState => ({ ...state, acquaintances: [{ id: 1, isNamed: true }] });
+
+  it('is known by what the player saw and heard', () => {
+    const draft = accuser({ ...CALM, health: 40, items: [WEAPON] });
+    expect(accusersView(draft)).toEqual([{
+      person: 1, sex: 'male', apparentAge: 40, name: null, condition: expect.any(String), weapon: WEAPON.type, position: HERE, time: draft.time,
+      wrong: 'hurt', said: { victim: null, place: { position: HERE, time: HOUR }, wasTold: false },
+      accusedAt: draft.time, lastAccusedAt: draft.time, warningIds: [], isOver: false, ending: null,
+    }]);
+    const gone = accept(step(draft, { type: 'flee' }));
+    // Nothing that happens out of sight shows.
+    const later = { ...gone, time: gone.time + HOUR, contestants: gone.contestants.map((one) => (one.id === 1 ? { ...one, health: 5, items: [], position: FAR } : one)) };
+    expect(accusersView(later)).toEqual(accusersView(gone));
+    // Nor that they have given up.
+    const { mind } = later.contestants[1] as Npc;
+    const givenUp = { ...later, contestants: later.contestants.map((one) => (one.id === 1 ? { ...one, mind: { ...mind, goal: { kind: 'home' as const, target: null }, revenge: null } } : one)) };
+    expect(accusersView(givenUp)).toEqual(accusersView(gone));
+  });
+
+  it('named the dead only if they said the name', () => {
+    const dead = person(2, { sex: 'male', health: 0, death: { cause: 'killed', time: HOUR, by: 0, weapon: null } });
+    const wrong = { kind: 'killed-kin' as const, victim: 2 };
+    const kin: Changes = { ...CALM, ties: [{ kind: 'family', with: 2 }] };
+    expect(accusersView(accuser(kin, wrong, [dead]))[0]?.said).toMatchObject({ victim: 'Given2', wasTold: false });
+    expect(accusersView(accuser(kin, { ...wrong, toldBy: 3 }, [dead]))[0]?.said).toMatchObject({ victim: 'Given2', wasTold: true });
+  });
+
+  it('goes with the warnings that are certainly about them, and no others', () => {
+    const draft = accuser(CALM, {}, [person(2, { position: FAR })]);
+    end(draft, 'parted');
+    draft.inquiries = [inquiry({ by: 1, asked: 2 }), inquiry({ by: 1, asked: 2, looks: { sex: 'female', apparentAge: 20, condition: 'unhurt', weapon: null } })];
+    giveWarning(draft, 2, 0);
+    giveWarning(draft, 2, 1);
+    expect(accusersView(draft)).toMatchObject([{ person: 1, warningIds: [0] }]);
+  });
+
+  it('is over once there is peace', () => {
+    const { state } = say(facing(hunter(1, { wasAttacked: false }, { traits: { bold: 40, calm: 95, honest: 95, generous: 95 } }), undefined, [], (draft) => {
+      draft.accusations = draft.accusations.map((one) => ({ ...one, seen: { condition: null, weapon: null, position: HERE, time: draft.time } }));
+    }), 'they-began', 'offer-hunter-food', 'let-it-end');
+    expect(accusersView(state)).toMatchObject([{ isOver: true, ending: 'peace' }]);
+  });
+
+  it('is over once the player knows that they are dead, and not before', () => {
+    const draft = accuser();
+    end(draft, 'parted');
+    const endingOf = (state: GameState) => accusersView(state)[0]?.ending;
+    const dawn = (state: GameState) => ({ ...state, time: state.time + NEXT_DAY });
+    expect(endingOf(died(draft, 0))).toBe('killed');
+    // Killed by someone else, out of sight.
+    expect(endingOf(died(naming(draft), 2))).toBeNull();
+    expect(endingOf(dawn(died(naming(draft), 2)))).toBe('dead');
+    // A name that means nothing to the player.
+    expect(endingOf(dawn(died(draft, 2)))).toBeNull();
+    expect(endingOf({ ...died(draft, 2), seenDead: [1] })).toBe('dead');
+  });
+
+  it('is seen to die if it happens before the eyes of the player', () => {
+    const draft = accuser();
+    kill(draft, 1, 'hunger');
+    expect(draft.seenDead).toEqual([1]);
+    const apart = accuser();
+    end(apart, 'parted');
+    kill(apart, 1, 'hunger');
+    expect(apart.seenDead).toEqual([]);
+  });
+
+  it('ends a warning by the name that came with it at dawn, but not by a death that says nothing of who it was', () => {
+    const teller: Changes = { ...KIND, ties: [{ kind: 'coworker', with: 2 }] };
+    const { state } = say(warned(teller), 'just-talk');
+    const dead = (by: ContestantId | undefined): GameState => ({
+      ...state,
+      contestants: state.contestants.map((one) => one.id !== 2 ? one : { ...one, health: 0, death: { cause: 'killed', time: state.time, weapon: null, ...(by !== undefined && { by }) } }),
+    });
+    for (const by of [0, 1]) {
+      expect(warningsView(dead(by))).toMatchObject([{ isOver: false }]);
+      expect(warningsView({ ...dead(by), time: state.time + NEXT_DAY })).toMatchObject([{ isOver: true, ending: 'dead' }]);
+    }
+    const { state: unnamed } = say(warned(), 'just-talk');
+    const gone = { ...unnamed, time: unnamed.time + NEXT_DAY, contestants: dead(1).contestants };
+    expect(warningsView(gone)).toMatchObject([{ isOver: false }]);
+  });
+});
+
+describe('whom someone is asking about', () => {
+  const asking = (setUp: (draft: DraftState) => void = () => {}) =>
+    say(talking([hunter(1, {}, CALM, 2), person(2, { sex: 'male', age: 41, position: FAR }), person(3, { sex: 'male', age: 38 }), person(4, { sex: 'female', age: 41 })], {}, setUp), 'just-talk').state;
+  const met = (...ids: ContestantId[]) => (draft: DraftState) => {
+    draft.acquaintances = [...draft.acquaintances, ...ids.map((id) => ({ id, isNamed: id === 3 }))];
+  };
+
+  it('is what they said, and everyone the player has met who fits', () => {
+    expect(conversationView(asking())?.asksAbout).toEqual({ sex: 'male', apparentAge: 40, known: [] });
+    expect(conversationView(asking(met(3, 4)))?.asksAbout?.known).toEqual([{ id: 3, name: { given: 'Given3', family: expect.any(String) }, isCompanion: false }]);
+    // Which of them it is remains open, as they gave no name.
+    expect(conversationView(asking(met(2, 3)))?.asksAbout?.known.map(({ id }) => id)).toEqual([2, 3]);
+    const together = asking((draft) => {
+      met(3)(draft);
+      unite(draft, [0, 3]);
+    });
+    expect(conversationView(together)?.asksAbout?.known).toMatchObject([{ id: 3, isCompanion: true }]);
+  });
+
+  it('is only there while they ask', () => {
+    const state = asking(met(2));
+    expect(conversationView(say(state, 'prey-wont-say').state)).not.toHaveProperty('asksAbout');
+    expect(conversationView(warned())).not.toHaveProperty('asksAbout');
+  });
+});
+
 describe('played runs', () => {
-  const SCENES: ScenarioId[] = ['warned-stranger', 'warned-companion', 'hunter-talks', 'hunter-asks', 'hunted-near'];
+  const SCENES: ScenarioId[] = ['meet-warner', 'hunted-far', 'warned-stranger', 'warned-companion', 'hunter-talks', 'hunter-asks', 'hunted-near'];
   /** Anything the player was told or shown must hold in the state that it was said in. */
   function check(before: GameState, after: GameState, events: readonly GameEvent[]): void {
     for (const warning of after.warnings.slice(before.warnings.length)) {
       const { by, about, asked, heardBy, position, time, looks, hasTold } = after.inquiries[warning.inquiry] as Inquiry;
       const { told, from } = warning;
       expect([by, about]).toEqual([warning.who, after.playerId]);
-      expect([asked, ...heardBy]).toContain(from);
+      const source = warning.isHearsay ? after.rumours.find((one) => one.to === from && one.inquiry === warning.inquiry)?.from : from;
+      expect([asked, ...heardBy]).toContain(source);
       expect(told).toMatchObject({ position, time, sex: after.contestants[by]?.sex, apparentAge: looks.apparentAge, weapon: looks.weapon });
       expect(before.warnings.some((one) => one.from === from && one.inquiry === warning.inquiry)).toBe(false);
       if (warning.admitted === 'told') expect(hasTold).toBe(true);
-      const texts = events.flatMap((event) => (event.type === 'said' ? [event.reply] : event.type === 'companion' ? [event.text] : []));
+      const texts = events.flatMap((event) => (event.type === 'said' ? [event.reply] : event.type === 'companion' ? [event.text] : event.type === 'encounter' && event.warning !== undefined ? [event.text ?? ''] : []));
       if (texts.length > 0) expect(texts.join(' ')).toContain(looksOf(told));
       if (texts.length > 0) expect(texts.join(' ')).toContain(areaOf(position));
     }
@@ -464,8 +698,13 @@ describe('played runs', () => {
       if (own?.victim != null) expect(after.contestants[own.victim]?.death?.by).toBe(after.playerId);
     }
     for (const view of warningsView(after)) {
-      expect(Object.keys(view).sort()).toEqual(['admitted', 'apparentAge', 'condition', 'from', 'id', 'isOver', 'name', 'person', 'position', 'sex', 'time', 'toldAt', 'weapon']);
+      expect(Object.keys(view).filter((key) => key !== 'isHearsay' && key !== 'ending').sort()).toEqual(['admitted', 'apparentAge', 'condition', 'from', 'id', 'isOver', 'name', 'person', 'position', 'sex', 'time', 'toldAt', 'weapon']);
       if (view.person !== null) expect(after.acquaintances.some(({ id }) => id === view.person)).toBe(true);
+    }
+    for (const { person, said, isOver, ending } of accusersView(after)) {
+      if (said.victim !== null) expect(after.contestants.some(({ name, death }) => name.given === said.victim && death?.by === after.playerId)).toBe(true);
+      expect(isOver).toBe(ending !== null);
+      if (ending === 'dead' || ending === 'killed') expect(after.contestants[person]?.death).not.toBeNull();
     }
     const talk = conversationView(after);
     if (talk) expect(talk.lines.length).toBeGreaterThanOrEqual(2);

@@ -1,8 +1,10 @@
 import { clockAt, hoursToTicks } from './clock.ts';
 import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
+import { newTalk } from './conversation.ts';
 import { ACCUSATIONS, AGAIN } from './dialogue/hunter.ts';
 import type { Facts, Level, Manner, Says, When } from './dialogue/types.ts';
+import { CALLS_OUT, WARNINGS } from './dialogue/warnings.ts';
 import { appearanceOf, conditionOf } from './encounter-view.ts';
 import { foodOf, isHungry, npcOf, type Npc } from './factors.ts';
 import { feelingToward } from './feelings.ts';
@@ -11,6 +13,7 @@ import { distance, quadrantAt } from './map.ts';
 import { goalAbout, goalFrom, goalToAskAbout, answerOf, isKnown, isReadOut, lastSeenBy, newsOf } from './player-goals.ts';
 import { isBelievedAlive, recentDeath, weighStaying } from './social.ts';
 import type {
+  AccusationDetails,
   Contestant,
   ContestantId,
   GameState,
@@ -27,7 +30,7 @@ import type {
 } from './types.ts';
 import { wantsToAsk } from './revenge.ts';
 import { bestWeapon, isAtBase } from './violence.ts';
-import { admissionOf } from './warnings.ts';
+import { admissionOf, testimonyOf } from './warnings.ts';
 
 /** What is true when two people talk, for conditions in dialogue, and the words that go into gaps. */
 
@@ -227,15 +230,16 @@ function blameFor({ fights, playerId }: GameState, { kind, victim, time, wasAtta
 }
 
 /** What they are telling the player about someone who was asking about them. */
-function warningFactsOf(state: GameState, talk: Talk | null): Pick<Facts, 'warning' | 'hunterNamed' | 'hunterHurt' | 'hunterArmed' | 'warner'> {
+function warningFactsOf(state: GameState, talk: Talk | null): Pick<Facts, 'warning' | 'hunterNamed' | 'hunterHurt' | 'hunterArmed' | 'hearsay' | 'warner'> {
   const warning = warningIn(state, talk);
-  if (!warning) return { warning: false, hunterNamed: false, hunterHurt: false, hunterArmed: false, warner: 'none' };
+  if (!warning) return { warning: false, hunterNamed: false, hunterHurt: false, hunterArmed: false, hearsay: false, warner: 'none' };
   const { name, condition, weapon } = warning.told;
   return {
     warning: true,
     hunterNamed: name !== null,
     hunterHurt: condition !== null,
     hunterArmed: weapon !== null,
+    hearsay: warning.isHearsay === true,
     warner: warning.admitted ?? admissionOf(state, warning) ?? 'silent',
   };
 }
@@ -451,14 +455,31 @@ function wordFor(slot: string, state: GameState, me: Npc, talk: Talk | null): st
   }
 }
 
-/** What someone who is after the player has just told them to their face. Null if they have not. */
-export function accusationOf(state: GameState, id: ContestantId): string | null {
+/** The words of someone who is after the player and has just told them so to their face. Null if they have not. */
+function accusationWords(state: GameState, id: ContestantId): string | null {
   const mine = state.accusations.filter(({ by }) => by === id);
   const last = mine.at(-1);
   const mind = npcOf(state, id)?.mind;
   // Nothing takes any time while the two face each other.
   if (!last || last.time !== state.time || !mind?.revenge || mind.goal.target !== state.playerId) return null;
-  return word(mine.length > 1 ? AGAIN : ACCUSATIONS[last.wrong], state, id, null);
+  return (bestFit(mine.length > 1 ? AGAIN : ACCUSATIONS[last.wrong], factsOf(state, id, null)) as Says).text;
+}
+
+export function accusationOf(state: GameState, id: ContestantId): string | null {
+  const words = accusationWords(state, id);
+  return words === null ? null : fill(words, state, id, null);
+}
+
+/** What the player can make of these words. */
+export function detailsOf(state: GameState, id: ContestantId): AccusationDetails {
+  const words = accusationWords(state, id) ?? '';
+  const wrong = npcOf(state, id)?.mind.revenge?.wrong;
+  const { victim = null, position, time = 0, toldBy = null } = wrong ?? {};
+  return {
+    victim: victim !== null && /\{victimName\}/i.test(words) ? (state.contestants[victim] as Contestant).name.given : null,
+    place: position && /\{wrongArea\}/i.test(words) ? { position, time } : null,
+    wasTold: toldBy !== null && /told me/.test(words),
+  };
 }
 
 const CONDITION_WORDS = { hurt: 'hurt', 'badly-hurt': 'badly hurt', 'barely-standing': 'barely able to stand' } as const;
@@ -618,4 +639,10 @@ export function word(
 ): string {
   const { text } = bestFit(options, factsOf(state, id, talk, reason)) as Says;
   return fill(text, state, id, talk);
+}
+
+/** What someone calls out to the player: a warning, after a word to stop them. */
+export function calledBy(state: GameState, id: ContestantId, warning: number): string {
+  const talk = { ...newTalk('stranger'), news: testimonyOf(state, warning) };
+  return [CALLS_OUT, WARNINGS].map((options) => word(options, state, id, talk)).join(' ');
 }

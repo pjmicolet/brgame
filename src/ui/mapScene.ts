@@ -27,10 +27,10 @@ import { Clicks, pressOf, type Click, type KeyPress } from './clicks.ts';
 import { directionOf, isConfirmKey, letterOf, WalkKeys } from './controls.ts';
 import { activeQuadrants, riskOf } from './danger.ts';
 import { DIRECTIONS, facingTowards, moveCursor, nextTile, turned } from './directions.ts';
-import { answerEncounter, choose, entriesOf, isDeciding, isOngoing, isUnanswered, openScene, reopen, skipAhead, writeStep, type EncounterMenu, type EncounterPage, type StepScreen } from './encounterMenu.ts';
+import { answerEncounter, choose, entriesOf, isDeciding, isOngoing, isUnanswered, needsPause, openScene, reopen, skipAhead, writeStep, type EncounterMenu, type EncounterPage, type StepScreen } from './encounterMenu.ts';
 import { drawFightBackdrop, drawPeople, drawRunner, facingOf, pictureKey } from './encounterPicture.ts';
 import { drawFirstPerson } from './firstPerson.ts';
-import { listGoals, steerGoals, type GoalMenu } from './goalMenu.ts';
+import { listEntries, steerGoals, type GoalMenu } from './goalMenu.ts';
 import { paintGround } from './ground.ts';
 import { wrapText } from './glyphs.ts';
 import { LONGEST_COMMENT } from './flagBox.ts';
@@ -927,13 +927,14 @@ export class MapScene extends Phaser.Scene implements Witness {
   }
 
   private lookAtGoals(): void {
-    if (listGoals(this.state).length > 0) this.openMenu({ type: 'goal-list', choice: 0, page: 0, isDropping: false });
+    if (listEntries(this.state).length > 0) this.openMenu({ type: 'goal-list', choice: 0, page: 0, isDropping: false });
     else this.say('You have not promised anything to anyone.');
   }
 
   private onGoalKey(menu: GoalMenu, event: KeyPress): void {
     const { code } = event;
-    const goal = listGoals(this.state)[menu.choice];
+    const entry = listEntries(this.state)[menu.choice];
+    const goal = entry?.type === 'goal' ? entry.goal : null;
     if (menu.isDropping) {
       if (code === 'Escape') this.openMenu({ ...menu, isDropping: false });
       else if (isConfirmKey(code) && goal) this.dropGoal(goal.id);
@@ -1086,6 +1087,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     if (!isDeciding(menu, this.state)) {
       const isSkip = code === 'Escape' && encounterPage(menu)?.fighters && menu.page < menu.pages.length - 1;
       // Nobody should miss this because they were pressing something else.
+      if (this.newScreenFor > 0 && needsPause(menu, this.state)) this.newScreenFor = QUESTION_MS;
       if ((!isConfirm && !isSkip) || this.newScreenFor > 0) return;
       const next = isSkip ? skipAhead(menu) : nextPage(menu);
       if (next) this.queue.unshift(next);
@@ -1199,7 +1201,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     const { menu: last } = this;
     if (menu?.type !== last?.type) this.newScreenFor = NEW_SCREEN_MS;
     const isSamePage = menu?.type === 'encounter' && last?.type === 'encounter' && menu.pages === last.pages && menu.page === last.page;
-    if (menu?.type === 'encounter' && !isSamePage && isUnanswered(menu, this.state)) this.newScreenFor = QUESTION_MS;
+    if (menu?.type === 'encounter' && !isSamePage && needsPause(menu, this.state)) this.newScreenFor = QUESTION_MS;
     this.menu = menu;
     this.walkKeys.clear();
     this.hudIsStale = true;

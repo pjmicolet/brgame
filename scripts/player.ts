@@ -72,6 +72,32 @@ export const carefulPolicy: Policy = (state, choices, rng) => {
   }
 };
 
+/**
+ * Attacks people fairly often, as someone does who plays for the fights, and gets out when badly
+ * hurt. Otherwise talks.
+ */
+export const aggressivePolicy: Policy = (state, choices, rng) => {
+  const { health, maxHealth } = state.contestants[state.playerId] as Contestant;
+  const isHurt = health * 5 < maxHealth * 2;
+  switch (state.encounter?.stage) {
+    case 'spotted':
+      if (isHurt) return pick(choices, 'slip-away');
+      return pick(choices, nextInt(rng, 100) < ATTACKS_PERCENT ? 'attack' : 'approach');
+    case 'face-off':
+      if (isHurt) return pick(choices, 'flee');
+      return pick(choices, nextInt(rng, 100) < ATTACKS_PERCENT ? 'attack' : 'talk');
+    case 'fight':
+      return pick(choices, isHurt ? 'flee' : 'attack', 'attack');
+    case 'spoils':
+      return pick(choices, 'take', 'walk-away');
+    case 'chase':
+      return pick(choices, 'chase', 'let-go');
+    default:
+      return talkingPolicy(state, choices, rng);
+  }
+};
+const ATTACKS_PERCENT = 60;
+
 export interface PlayOptions {
   contestants?: number;
   scenario?: ScenarioId;
