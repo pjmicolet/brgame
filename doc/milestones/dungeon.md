@@ -44,7 +44,7 @@ searches, and they got lost. Goes before H2 in `hospital.md`, and replaces the f
 | C3b | ui | Someone seen first (from behind, busy, asleep), medicine in the bag and in use, signs of what was taken | C2b, H2, C3a | Every choice of C2b can be made; medicine can be used in a few keys |
 | C4 (rules done, its look is left) | sim, then ui | Not on the map until found, the radar, and a look of its own in the landscape | - | Recognised by sight; nobody, NPCs included, knows of it without having seen it, been told or used a radar |
 
-C4 doesn't depend on the others, so it can run beside C2.
+C4 doesn't depend on the others, so it can run beside C2. Its look is being built on branch `hospital-look`.
 
 ## C1: what is there
 
@@ -115,7 +115,7 @@ hospital to be 24 searches for nothing, so H2 comes right after C3.
 - Rules built: `noticeLargePlaces` in `knowledge.ts`, seen from 5 tiles. About 19 of 50 learn of the hospital per run: 9 by sight, 7.5
   from companions, 2.4 by radar. Scenario `radar`. Still to do on screen: its look in the landscape, a note on the map, how a radar looks
   in the bag.
-- The trail's first lead (H5) can tell the player that there is a hospital.
+- Decided by the user: no note or lead points to the hospital. Finding it is chance, helped by a building that is easy to see.
 - Agreed: a few radars, hidden on the island, which only show where the important places are. Detecting people is in `doc/ideas.md`.
 - Chosen by the Game Designer, to try: 4 radars (tune). One shows all large places at once and doesn't run out. It works as soon as it is
   picked up. NPCs use them by the same rules, and what they learn spreads as other places do: to companions, and by telling.

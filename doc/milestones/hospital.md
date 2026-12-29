@@ -16,7 +16,7 @@ Disarming collars, the guards who come after it, and the other places are not pa
 | H2 | sim | Medicine, and loot as a gamble: untouched, partly emptied or stripped, with honest signs | H1 | Signs always match what is there; medicine helps, but never makes someone careless of wounds |
 | H3 | sim | Obstacles: locked and dark rooms, each with several ways through, and noise that others hear | H1 | No seed locks the trail away for good; every way costs something different |
 | H4 | sim | People come here: the hurt, the hungry, those after the truth or a way out. Hearing somebody in another room, meeting in the same one | H1, H3 | Clearly more people are met here than in other buildings; those who come have a recorded reason |
-| H5 | sim | The trail: clues as data, and leads in the list of goals. A first lead on day 1 that points to the hospital | H1 | Every clue is true for that run; no text says that escape is possible; each fact can be had in more than one way |
+| H5 | sim | The trail: clues as data, and leads in the list of goals. The trail starts inside the hospital: nothing points to it (decided by the user) | H1 | Every clue is true for that run; no text says that escape is possible; each fact can be had in more than one way |
 | H6 | ui | Seen from afar, corridors, floor plan, dark and locked rooms, noises | H1, H3 | The player always knows where they are and how to get out |
 | H7 | ui | Art of the eight rooms, clues to look at closely, leads in the list | H5, H6 | Nothing hides anything else; clues can be read at 256x224 |
 

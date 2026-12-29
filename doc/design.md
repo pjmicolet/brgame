@@ -226,6 +226,8 @@ Agreed with the user on 28 December 2026. It gives a playthrough something to st
 - **Finding them** (agreed on 29 December 2026): they are not marked on the map from the start. A few radars are hidden on the
   island, and all they do is show where these places are. Proposed: one also goes on the map once the player has seen it from nearby or been told about it.
 - **Each has a look of its own** in the landscape, so that the player knows it by sight and not from the map.
+- **Finding the first one is down to chance** (decided by the user on 29 December 2026): no note or clue points to the hospital. It
+  is somewhat larger than other buildings, so that whoever looks around is likely to spot it.
 
 | Place | Why anyone goes | What it adds to the trail |
 |---|---|---|
