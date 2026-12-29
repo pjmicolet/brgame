@@ -12,10 +12,18 @@ next is under "Next in the code" in `doc/usage.md`. The next `ui-coder` task is 
 1. **Revenge**, `doc/milestones/revenge.md`. V1 to V4 are committed. Ask the user whether they ever felt hunted, then V5 (figures, `tuner`).
    With a player who attacks often, 24 of 150 runs earn a hunter. 13 of 44 talking players are warned before being found.
 2. **The hospital as a dungeon**, `doc/milestones/dungeon.md`. The user approved C1: "exactly what I want to see". People become random
-   encounters, and the user draws the final art. Now: C2, on branch `crawler` in its worktree, so that the game here keeps working until
-   C3 is done. Then C2b, C3, and H2 to H5 and H7 in `doc/milestones/hospital.md`. C4's rules
-   (hidden hospital, 4 radars) are done; its look in the landscape comes after. **NPCs never enter the hospital by themselves** (0 in 200
-   runs), so medicine and people coming for it go right after C2, or there is nobody to meet.
+   encounters, and the user draws the final art.
+   - **C2 is done** on branch `crawler` (worktree `.claude/worktrees/crawler`, `0552ae7`, has `milestone-1` merged in). Merge it into `milestone-1`
+     only with C3, as the old hospital screens don't work with it. The only failing test file is `tests/ui/running.test.ts`, about those
+     screens: C3 replaces it and keeps what still counts (companions, being caught, silent pursuers).
+   - Figures: walking through a room meets the person there 57 to 93% of the time, staying in it always. To the mortuary and back takes 10.7
+     minutes. Of those who keep running, 39% get out, 35% are caught, 25% shake them off. Slipping away works 38% (21 of 56), aim about half.
+   - C4's rules (hidden hospital, 4 radars) are on `milestone-1`. Left: its look in the landscape, and how a radar looks in the bag.
+   - **NPCs never enter the hospital by themselves** (0 in 200 runs). So next, on `crawler`: medicine and people coming for it (H2 and part of
+     H4), beside C2b (seeing them first). Then C3, and the user plays it.
+   - **Agreed:** medicine as proposed, and a third of runs each full, partly emptied or stripped. In the design, tasks in `hospital.md`.
+   - **Running now**, each in its own worktree from `crawler`: H2 (`medicine`), C2b (`seen-first`), C3a (`walk-screens`). Then H4a and
+     C3b, merge everything, and the user plays it. After that H3 (locked and dark rooms) and H5 (the trail, words with the user).
 
 **Built on 29 December:** H1 and H1b (hospital, running and being chased), nothing selected when peace is offered, healing sleep, revenge.
 Scenarios (`?scenario=`): `hospital-attacked`, `hospital-chased`, `hospital-pursuit`, `hospital-companion`, `hunted-far`, `hunted-near`, `hunted-met`,
