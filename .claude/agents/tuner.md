@@ -34,4 +34,6 @@ Read `doc/playtesting.md` first. Work in the clean checkout that you are given.
 - Report only what you saw in a replay, and give its file and action. If you are not sure that it is wrong, say so.
 - Ask of each: is it the game, or only the scripted player being silly? Leave out the second.
 - Someone called one of the killers is meant not to listen, and food outdoors is meant to be scarce.
+- A quick death is fine by itself (`doc/design.md`, "Combat"). Report a `sudden` flag only if something else about it is wrong, such as
+  a text that contradicts what happened.
 - One finding per cause, however many runs it is in.

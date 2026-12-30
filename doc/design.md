@@ -185,6 +185,7 @@ applies for now. All numbers (tune).
   the other side, so a fight can be up to three against three.
 - They may attack, shield someone, stand back, ask to stop or run, and think again as the fight goes on. Nobody attacks
   someone they are fond of. Who stood by whom, and who didn't, is remembered.
+- **Dying quickly is fine**, also to someone the player never saw: they start a new run and move on, as in PUBG or Fortnite.
 - **Running from a fight** starts with a low chance, lower still for someone hurt or tired, and each failed try in that fight raises it.
   So running late is dangerous but not hopeless. The same goes for everyone. First numbers: 30% for someone unhurt, never under 10%,
   15 points more for each failed try. It starts afresh in the next fight.
