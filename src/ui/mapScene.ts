@@ -58,6 +58,7 @@ import { drawPointer, POINTER_SIZE } from './placeScreen.ts';
 import { describeArrival } from './placeText.ts';
 import { addProblem, isCrash, NO_VIEW, type Problem } from './problems.ts';
 import type { Recording } from './recorder.ts';
+import { pageAfter } from './reading.ts';
 import { answerClick, answerQuestion, BACK, QUESTION_MS, type Answer } from './question.ts';
 import { RESUME_CHOICES, type ResumeMenu } from './resumeScreen.ts';
 import type { FlagView } from './runUi.ts';
@@ -159,6 +160,7 @@ const MENU_KEYS: Readonly<Record<Menu['type'], string | null>> = {
   company: 'G',
   attack: null,
   'goal-list': 'J',
+  reading: null,
   encounter: null,
   note: null,
   look: 'F',
@@ -1302,7 +1304,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     } else if (menu.type === 'help' && key === 'X' && !this.startup.recorder.writesFiles) {
       download(this.session.replay, this.session.startedAt);
       this.openMenu(null);
-    } else if (menu.type === 'sighting' || menu.type === 'news') {
+    } else if (menu.type === 'sighting' || menu.type === 'news' || menu.type === 'reading') {
       // Nobody should miss this because they were pressing something else.
       if (this.newScreenFor === 0 && (isConfirm || code === 'Escape')) this.openMenu(null);
     } else if (code === 'Escape' || key === MENU_KEYS[menu.type]) {
@@ -1623,6 +1625,8 @@ export class MapScene extends Phaser.Scene implements Witness {
         else this.queue.push(look);
       }
     }
+    const page = pageAfter(state, events, screens);
+    if (page) this.queue.push(page);
     if (state.outcome !== null) {
       if (this.queue.length === 0) this.queuePause = END_PAUSE_MS;
       this.queue.push({ type: 'end', choice: 0, isClubbed: wasClubbed(state, playerEvents(state, events)) });

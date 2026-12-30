@@ -1,7 +1,7 @@
 import type { BuildingPlan, GridSpot, GridStance, PlanLink } from './building.ts';
 import type { Encounter, EncounterStage, Impression } from './encounters.ts';
 import type { DeathCause, Name, Sex } from './people.ts';
-import type { ContestantId, GunType, Item, ItemType, LootState, Position, ThingKind, Ticks } from './world.ts';
+import type { ContestantId, GunType, HospitalRoomKind, Item, ItemType, LootState, Position, ThingKind, Ticks, Voice } from './world.ts';
 
 /** What the player knows of a large place while they are in it. The plan is the same object on every call. */
 export interface WalkView {
@@ -16,6 +16,17 @@ export interface WalkView {
   things: readonly { id: number; kind: ThingKind; at: GridSpot; isOpened: boolean }[];
   /** What wrappers, dust and the like say about the medicine left in the whole building. Always true, and seen from the entrance on. */
   signs: LootState;
+}
+
+/** Something the player has read, and where. */
+export interface ReadingView {
+  /** Stays the same in every run. */
+  id: string;
+  voice: Voice;
+  /** What it is, such as "a nurse's notebook". */
+  source: string;
+  text: string;
+  room: HospitalRoomKind;
 }
 
 /** A tile where people died, with what the stone says. Who killed them is left out, as the player must not learn it here. */

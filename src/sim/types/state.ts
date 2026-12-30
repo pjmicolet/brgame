@@ -16,6 +16,7 @@ import type {
   Location,
   PlaceId,
   Position,
+  Reading,
   Site,
   Ticks,
   Trace,
@@ -89,6 +90,8 @@ export interface GameState {
   foraged: readonly ForagedSpot[];
   /** What has been opened and taken, for places where anything has. */
   traces: Readonly<Record<PlaceId, Trace>>;
+  /** What the player has read, in that order. Only there once there is any. For the UI there is `readingsView`. */
+  readings?: readonly Reading[];
   contestants: readonly Contestant[];
   zones: Zones;
   /** Every contact so far, oldest first. Not for the UI, which has the `contact` event. */

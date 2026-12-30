@@ -272,9 +272,6 @@
   "src/ui/firstPerson.ts": {
     "eslint(no-nested-ternary)": 1
   },
-  "src/ui/goalMenu.ts": {
-    "eslint(no-nested-ternary)": 1
-  },
   "src/ui/ground.ts": {
     "eslint(no-nested-ternary)": 2
   },
