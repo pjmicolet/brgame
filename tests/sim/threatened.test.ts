@@ -139,6 +139,51 @@ describe('meeting someone who threatens the player', () => {
   });
 });
 
+describe('walking up to someone who would threaten the player', () => {
+  const COMPOSED: Changes = {
+    ...STEADY, ...carrying('knife'),
+    traits: { bold: 60, calm: 100, trusting: 100, generous: 30, honest: 30 },
+    mind: { value: 'family', goal: { kind: 'refuse', target: null } },
+  };
+  const speakTo = (type: 'approach' | 'talk', me: Changes, player: Partial<Contestant> = FED_PLAYER) => {
+    const draft = scene([person(1, me)], player);
+    draft.encounter = { other: 1, stage: 'spotted', isWatched: false, cameToTalk: false, asked: [], fight: null };
+    return does(deepFreeze(draft) as GameState, type);
+  };
+  const startledIn = (events: readonly GameEvent[]) => events.find((event) => event.type === 'startled')?.reaction;
+
+  it('brings on the threat once they have noticed', () => {
+    const { state, events } = speakTo('approach', COMPOSED);
+    expect(typesOf(events)).toEqual(['encounter', 'startled', 'threatened']);
+    expect(stageOf(state)).toBe('threatened');
+    expect(historyOf(state, 1)).toContain('threatened');
+  });
+
+  it('goes by the same rules as any other threat', () => {
+    expect(stageOf(speakTo('approach', { ...COMPOSED, ...carrying('axe', 'bread') }).state)).toBe('face-off');
+    expect(stageOf(speakTo('approach', COMPOSED, carrying('bread', 'automatic')).state)).toBe('face-off');
+  });
+
+  it('brings on none from someone it startles', () => {
+    const { events } = speakTo('approach', { ...COMPOSED, traits: { bold: 60, calm: 5, trusting: 5, generous: 30, honest: 30 } });
+    expect(startledIn(events)).not.toBe('calms-down');
+    expect(momentsOf(events)).toEqual([]);
+  });
+
+  it('brings on none from someone it wakes up', () => {
+    const asleep = { activity: { action: { type: 'sleep', hours: 8 }, startedAt: HOUR, endsAt: 9 * HOUR } } as const;
+    const { events } = speakTo('approach', { ...COMPOSED, ...asleep });
+    expect(startledIn(events)).toBe('calms-down');
+    expect(momentsOf(events)).toEqual([]);
+  });
+
+  it('is not the same as calling out, which starts a talk that no threat interrupts', () => {
+    const { state, events } = speakTo('talk', COMPOSED);
+    expect(momentsOf(events)).toEqual([]);
+    expect(stageOf(state)).toBe('talk');
+  });
+});
+
 describe('the answers to a threat', () => {
   const typesFor = (state: GameState) => encounterChoices(state).map(({ type }) => type);
 

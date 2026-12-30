@@ -10,11 +10,12 @@ import {
   type Contestant,
   type EncounterAction,
   type EncounterView,
-  type GameEvent,
   type GameState,
   type Mind,
+  type PlayedStep,
   type SayAction,
   type ScenarioId,
+  type StepResult,
 } from '../src/sim/index.ts';
 import { createMind, decide, viewOf } from '../src/sim/npc.ts';
 import { walkFor } from '../src/sim/ways.ts';
@@ -26,12 +27,7 @@ import { createRng, nextInt, type Rng } from '../src/sim/rng.ts';
  */
 export type Policy = (state: GameState, choices: readonly EncounterAction[], rng: Rng) => EncounterAction | SayAction;
 
-export interface PlayedStep {
-  action: Action;
-  before: GameState;
-  after: GameState;
-  events: readonly GameEvent[];
-}
+export type { PlayedStep };
 
 /** Anything goes, so that everything gets tried. */
 export const randomPolicy: Policy = (state, choices, rng) => {
@@ -109,6 +105,18 @@ export interface PlayOptions {
   policy?: Policy;
 }
 
+function act(state: GameState, action: Action, seed: number): Extract<StepResult, { ok: true }> {
+  const what = `Seed ${seed}: ${JSON.stringify(action)}`;
+  let result: StepResult;
+  try {
+    result = step(state, action);
+  } catch (error) {
+    throw new Error(`${what} crashed: ${String(error)}`, { cause: error });
+  }
+  if (!result.ok) throw new Error(`${what} was rejected: ${result.reason}`);
+  return result;
+}
+
 /** Play a run to its end, one action at a time. */
 export function* playRun(seed: number, { contestants, scenario, policy = randomPolicy }: PlayOptions = {}): Generator<PlayedStep, GameState> {
   const rng = createRng(seed, 99);
@@ -134,9 +142,7 @@ export function* playRun(seed: number, { contestants, scenario, policy = randomP
         [action, ...walk] = walkFor(before, action) as [Action, ...Action[]];
       }
     }
-    const result = step(before, action);
-    if (!result.ok) throw new Error(`Seed ${seed}: ${JSON.stringify(action)} was rejected: ${result.reason}`);
-    const { state: after, events } = result;
+    const { state: after, events } = act(before, action, seed);
     const search = events.find((event) => event.type === 'inspected');
     mind = { ...mind, searched: search ? { found: search.found !== null, pickedClean: search.pickedClean } : null };
     yield { action, before, after, events };

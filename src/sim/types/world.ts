@@ -125,6 +125,16 @@ export type HospitalRoomKind =
   | 'basement-corridor'
   | 'mortuary';
 
+/** Who wrote something: people who lived here, those who prepared the game, or a contestant of the last one. */
+export type Voice = 'islander' | 'staff' | 'escapee';
+
+/** Something the player has read. */
+export interface Reading {
+  /** Id of the text. */
+  text: string;
+  room: HospitalRoomKind;
+}
+
 export type ThingKind =
   | 'window'
   | 'back-door'

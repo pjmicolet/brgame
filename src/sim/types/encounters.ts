@@ -145,7 +145,7 @@ export type Dread = 'calm' | 'uneasy' | 'scared';
 export type Demeanour = 'cold' | 'desperate' | 'nervous' | 'steady';
 
 /** What a close look at someone tells. All of it is true. */
-export interface Reading {
+export interface DemeanourReading {
   condition: 'unhurt' | 'hurt' | 'badly-hurt' | 'barely-standing';
   dread: Dread;
   demeanour: Demeanour;

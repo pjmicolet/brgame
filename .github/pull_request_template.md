@@ -5,7 +5,7 @@ Closes #
 
 **Checked:** <!-- build, tests, played in a browser? -->
 
-**Not checked:**
+**Not checked:** <!-- "nothing" if so. merge.sh refuses an empty section. -->
 
 **Older recordings or unfinished runs stop working:** yes / no
 

@@ -90,8 +90,16 @@ export interface Playback {
   divergence: Divergence | null;
 }
 
-/** Play a replay up to a moment, by default its end. Stops where it no longer matches. */
-export function playReplay(replay: Replay, until: number = replay.actions.length): Playback {
+/** One action of the player and everything it led to. */
+export interface PlayedStep {
+  action: Action;
+  before: GameState;
+  after: GameState;
+  events: readonly GameEvent[];
+}
+
+/** Play a replay up to a moment, by default its end. Stops where it no longer matches. `onStep` gets every action that was accepted. */
+export function playReplay(replay: Replay, until: number = replay.actions.length, onStep?: (played: PlayedStep) => void): Playback {
   if (!Number.isInteger(until) || until < 0 || until > replay.actions.length) {
     throw new RangeError(`No such moment: ${until}`);
   }
@@ -104,8 +112,10 @@ export function playReplay(replay: Replay, until: number = replay.actions.length
 
   for (let at = 0; ; at++) {
     if (at > 0) {
-      const result = step(state, replay.actions[at - 1] as Action);
+      const action = replay.actions[at - 1] as Action;
+      const result = step(state, action);
       if (!result.ok) return stop(at - 1, { lastGood, firstBad: at, rejected: result.reason });
+      onStep?.({ action, before: state, after: result.state, events: result.events });
       state = result.state;
       events.push(result.events);
     }

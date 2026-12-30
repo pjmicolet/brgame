@@ -4,7 +4,9 @@ A 2D, 16-bit style survival game inspired by the *Battle Royale* novel/film.
 
 - `doc/init.md`: the user's original vision. Do not edit.
 - `doc/design.md`: the working spec.
+- `doc/features.md`: what is built and what is not. Update it in the pull request that changes that.
 - `doc/hospital.md`, `doc/dungeon.md`: the rules of the hospital in detail.
+- `doc/playtesting.md`: how the `tuner` plays the game itself and reports findings.
 - `doc/playtests.md`: what the user said after each game. History, read only when needed.
 - GitHub issues and milestones: all tasks, questions to the user and parked ideas. See "Tracking work".
 
@@ -30,6 +32,10 @@ Work is tracked only in GitHub issues (`gh`), never in a file. Decisions and rul
 
 **Pull requests, merging, cleaning up and contributions by others:** use the `github` skill (`.claude/skills/github/`).
 
+**Push without asking, and don't merge.** This is the user's standing approval, for background sessions too: once work is finished, commit, let the
+`reviewer` agent scan it, push, open the pull request, mark it ready and tell the user. A separate session, the merger, reviews and merges what is
+ready. The `github` skill has both procedures. Subagents don't push.
+
 **Friction** in the way of working, such as a slow step, a rule that agents keep missing or documents that are wrong: don't fix it in the middle of work on the
 game. If it happened twice or cost real time, write an issue labelled `workflow`: what happened, what it cost, and a fix if you know one. Look first
 whether there is one already (`gh issue list --label workflow`), and comment on that instead. A session with the `github` skill takes it from there.
@@ -44,6 +50,8 @@ whether there is one already (`gh issue list --label workflow`), and comment on 
 - Rough first: hand the user a version that works and passes its tests, before any tuning. Balance it, with large batches
   of runs, only once the user wants to keep it.
 - Large batches go to `tuner` (Haiku), which reports the figures. The Game Designer decides what they mean and what changes.
+- `tuner` also playtests `main`: about 20 recorded runs, at most 10 findings. Check each in its replay, take them to the user one at a time,
+  and write issues only for those they accept.
 - Run agents in parallel only when their tasks don't depend on each other or touch the same files.
 
 **One question at a time.** Never put several questions to the user in one message, nor in one question prompt.
@@ -82,5 +90,5 @@ design questions rather than deciding them.
 - Every run is recorded as a replay (`doc/replays.md`). When the user describes something they saw, reproduce it from
   the replay before changing code. Any new source of player input to the sim must be recorded.
 - The user plays the stable build in `play/` (`npm run play`, refreshed with `npm run play:update`), not the dev server, because agents edit the live files. The Game Designer
-  refreshes it only from a commit that passed every check, never while the user is playing.
+  refreshes it only when the user asks, from a commit that passed every check, never while the user is playing.
 - Tunable numbers live in one config module, not scattered through the code.

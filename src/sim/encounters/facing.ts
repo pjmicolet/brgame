@@ -68,7 +68,6 @@ export function comeFaceToFace(draft: DraftState, how: EncounterStart): GameEven
     const attack = considerAttack(draft, other, false);
     const met = tell(draft, other, { type: 'encounter', how, asksForFood: false });
     if (attack) return [met, ...attack];
-    // Whoever is spoken to has not come to threaten anyone.
     const plan = how === 'they-noticed-you' ? planAgainstPlayer(draft, other) : null;
     if (plan) return [met, ...openThreat(draft, other, plan)];
   }

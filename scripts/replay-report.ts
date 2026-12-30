@@ -11,6 +11,7 @@ import {
   visibleScene,
   type Build,
   type Contestant,
+  type Divergence,
   type Playback,
   type Position,
   type Replay,
@@ -99,6 +100,12 @@ export function describe(replay: Replay, asked: number, playback: Playback, warn
   };
 }
 
+export function describeDivergence({ lastGood, firstBad, rejected }: Divergence): string {
+  const good = lastGood === null ? 'Not even the start matched' : `Last match: action ${lastGood}`;
+  const how = rejected ? `was rejected (${rejected})` : 'does not match the recording';
+  return `DIVERGED: action ${firstBad} ${how}. ${good}.`;
+}
+
 /** Lay a summary out for reading. */
 export function toText(summary: Summary): string {
   const { player, divergence, zones, options } = summary;
@@ -106,10 +113,7 @@ export function toText(summary: Summary): string {
   const scenario = options.scenario === undefined ? '' : `, scenario ${options.scenario}`;
   const lines = summary.warnings.map((warning) => `WARNING: ${warning}`);
   if (divergence) {
-    const { lastGood, firstBad, rejected } = divergence;
-    const good = lastGood === null ? 'Not even the start matched' : `Last match: action ${lastGood}`;
-    const how = rejected ? `was rejected (${rejected})` : 'does not match the recording';
-    lines.push(`DIVERGED: action ${firstBad} ${how}. ${good}.`);
+    lines.push(describeDivergence(divergence));
     if (summary.at !== summary.asked) lines.push(`Action ${summary.asked} was not reached.`);
   } else if (summary.lastGood !== summary.at) {
     lines.push(`WARNING: Only checked against the recording up to action ${summary.lastGood}.`);
@@ -168,14 +172,14 @@ export function toText(summary: Summary): string {
 }
 
 /** A replay can come from anywhere, and must not be able to send commands to the terminal. */
-const printable = (line: string): string => line.replace(/[\p{Cc}\p{Cf}]/gu, '?');
+export const printable = (line: string): string => line.replace(/[\p{Cc}\p{Cf}]/gu, '?');
 
 const show = (value: unknown): string => (typeof value === 'string' ? value : JSON.stringify(value));
 
 const percent = (part: number): string => `${Math.round(100 * part)}%`;
 
 /** An action or event as its type and details. Works for kinds that were added later too. */
-function phrase(value: unknown): string {
+export function phrase(value: unknown): string {
   const { type, contestantId: _, ...details } = value as Record<string, unknown>;
   const parts = Object.entries(details).map(([name, detail]) => `${name} ${show(detail)}`);
   return [`${show(type)}${parts.length > 0 ? ':' : ''}`, parts.join(', ')].join(' ').trimEnd();
@@ -183,7 +187,7 @@ function phrase(value: unknown): string {
 
 const quadrantLabel = ({ x, y }: Position): string => `${String.fromCharCode(65 + x)}${y + 1}`;
 
-function place({ x, y }: Position): string {
+export function place({ x, y }: Position): string {
   const { quadrantTiles } = CONFIG.map;
   const quadrant = { x: Math.floor(x / quadrantTiles), y: Math.floor(y / quadrantTiles) };
   return `(${x}, ${y}) in ${quadrantLabel(quadrant)}`;

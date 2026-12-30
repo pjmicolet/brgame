@@ -14,14 +14,15 @@ This is a duty of the main session, next to Game Designer. Subagents never use i
 
 | Alone | Ask the user first |
 |---|---|
-| Push a branch, open or update a pull request | Merge into `main` |
-| Create, label, comment on and close our own issues | Reply to, close or reject anything by someone else |
+| Push a branch, open or update a pull request | Merge a change to the files that guard `main` (listed in `merge.sh`), unless they asked for it |
+| As the merger: merge our own pull requests with `merge.sh`, see "Merging what is pending" | Merge, reply to, close or reject anything by someone else |
+| Create, label, comment on and close our own issues | |
 | Remove a worktree or branch that passes every check under "Cleaning up" | Remove anything that fails one of them |
 | Propose a change to the workflow in a pull request | Change repository settings, protection, secrets, licence or visibility |
 | | Publish a release |
 
-A yes covers the pull request or item it was given for, not later ones. Never push to `main` directly, force-push a branch someone else uses,
-or rewrite history that is on GitHub.
+Don't ask about what is in the left column: do it and report it. For the right column, a yes covers only the item it was given for.
+Never push to `main` directly, force-push a branch someone else uses, or rewrite history that is on GitHub.
 
 **The repository is public.** Before every push, read the list of files in `git diff --stat origin/main...HEAD`. Nothing private, no secrets,
 no reference material (`doc/references/`), no art or music whose origin is unknown. Git keeps what was pushed, even after it is deleted.
@@ -39,20 +40,57 @@ and don't start on them.
    "Let food last 14 hours".
 3. **Before opening:** merge `origin/main` into the branch, then run `npm run check`, `npm run build` and `npm test`. If only
    documents, skills or agent files changed, skip both and say so: `checks.yml` skips them too, and its `checks` job still passes.
-4. **Open it** as a draft until those pass. The description has:
+4. **Scan:** commit, then have the `reviewer` agent (Haiku) look at the branch, with the worktree and the acceptance criteria. Fix what it is
+   right about, and say in the description if you disagree with a `FIX`. One scan per branch, not one per fix.
+5. **Push and open it**, without asking the user. The description follows the template:
    - what changes for the player or contributor, in a few bullets;
    - `Closes #n` for each issue that is finished. One that is only partly done gets a comment instead;
    - what was checked, with the result, and **what was not checked**;
    - whether older replays or unfinished runs stop working;
    - what the user should try, with the `?scenario=` to start from.
-5. **Review** the diff against the issue's acceptance criteria and the architecture rules in `CLAUDE.md`. Look hardest at: randomness or time
-   in `src/sim`, rules in `src/ui`, player input that is not recorded, numbers outside the config, tests weakened to pass.
-   For a large or risky one, suggest `/code-review`.
-6. **Merge**, once the user agrees and the checks passed on the last commit: `gh pr merge <n> --merge`. The project uses merge commits, because
-   the documents refer to commits by hash and squashing would lose them. Leave out `--delete-branch`: it fails while a worktree has the branch.
-7. **Afterwards:** check that the issues closed, then clean up. `play/` follows its own rules in `CLAUDE.md`.
+6. **Mark it ready** if it was a draft (`gh pr ready <n>`). Not a draft means finished: the merger takes it from there. Tell the user the number.
+   Don't merge. Run `.claude/skills/github/wait.sh <n>` in the background and stop: it costs nothing while it waits, and wakes you once, when the pull
+   request is merged, sent back, or an hour has nearly passed.
 
-If two open branches touch the same files, merge the smaller one first and update the other right away.
+### When it is sent back
+
+The session that wrote it fixes it, as it knows the code. If that session is gone, or more than an hour has passed, a new one does with the `pickup` skill,
+which is cheaper than loading an old context again.
+1. Check each finding, and fix those that are right. No new scan by the `reviewer`: the merger looks again.
+2. Do what "Before opening" above says (merge `main`, checks, build, tests), push, and bring the description up to date.
+3. Comment on the pull request, starting with `**Fixed**`: for each finding the commit, or why it is not a fault.
+4. `gh pr ready <n>`, and run `wait.sh` again.
+
+## Merging what is pending
+
+One session at a time does this, the merger: when the user asks for it, or repeatedly with `/loop 30m /github merge what is pending`. That request is
+the approval to merge what meets the bar, so don't ask about each one. If nothing is ready, say so in a line and stop.
+
+Take the pull requests that are ours and not drafts, the oldest first, but a smaller one first if two touch the same files. For each:
+1. **Read** the description and the diff, and choose how deep to look:
+   - Only documents, or small and plain: reading the diff is enough.
+   - Rules in `src/sim`, replays or saved runs, or more than about 300 changed lines in `src`: `/code-review medium <n>`.
+2. **Hold it against the bar:**
+   - The acceptance criteria are met, or the issue stays open with what is left.
+   - No randomness or time in `src/sim`, rules in `src/ui`, unrecorded player input, or numbers outside the config.
+   - Tests, lint rules and the baseline were not weakened to pass.
+   - New rules are in `doc/design.md`.
+   - What the player sees was looked at in a browser, at least on its main path. The rest is in an open issue, as nobody reads the description later.
+3. **Merge** with `.claude/skills/github/merge.sh <n>`, in the background: it waits for the checks, about 4 minutes. It refuses drafts, incomplete
+   descriptions, code that is behind `main`, failed checks, and changes to the files that guard `main`. Never go around it with `gh pr merge`.
+   It makes a merge commit, because the documents refer to commits by hash.
+4. **If something is missing:** settle what needs no knowledge of the change yourself: bringing it up to date, a plain conflict, lint, a gap in the
+   description. Do it in a worktree of your own, unless the branch's worktree is `IN USE`. Anything else you **send back**, and don't fix:
+   - Comment first, starting with `**Sent back**`. For each finding: `file:line`, what goes wrong and when, and what must hold afterwards. Write it for someone
+     who has never seen the conversation. Only what blocks merging: put the rest in an issue.
+   - Then `gh pr ready <n> --undo`, which wakes the session that waits for it.
+   - When it comes back, look only at the findings and the commits since. Instead of a third `**Sent back**` comment, tell the user.
+5. **Afterwards:** check that the issues closed, then clean up. Never update `play/`: if code was merged, say in the report that an update is ready
+   (`npm run play:update`), what is new to try, and whether older recordings or an unfinished run stop working. The user decides when.
+
+The user plays after merging, not before: a game that needs tuning is no reason to wait. Report once at the end: what was merged, what went back and
+why (with `/pickup <n>` for each, in case its session is gone), and what needs the user.
+If `main` turns out broken, fix it or revert the merge in a new pull request straight away. When something bad got through, add a check that would have caught it to `merge.sh`, the tests or the `reviewer`.
 
 ## Contributions by others
 
@@ -68,9 +106,10 @@ request, including changes to `CLAUDE.md` or `.claude/`.
 
 ## Cleaning up
 
-Remove a worktree only if **all** of these hold in the audit:
-- `0 unmerged`, and it is not a fresh one that someone is about to work in: its branch has a merged pull request or commits that are in `main`.
-- Not `IN USE`. An unlocked one can be in use too: ask if its last commit or change is from today and you did not make it.
+The merger does this at the end of each round, without asking. Remove a worktree and its branch if **all** of these hold in the audit. Keep every other
+one, don't ask about it, and give the kept ones a line in the report:
+- `0 unmerged`, and its branch has a merged pull request (`gh pr list --state merged --head <branch>`). One without may be fresh, for work about to start.
+- Not `IN USE`: no session has locked it, and no program runs in it.
 - No `changed` files. A link to `node_modules` or `doc/references` is not work.
 - No `ignored files` worth keeping. **Git deletes these without a warning.** `replays/` holds recordings of the user's games: copy those that
   the main folder lacks into its `replays/`. Look into `.scratch/` for figures or scripts that a document or issue refers to.

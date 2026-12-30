@@ -187,6 +187,10 @@ applies for now. All numbers (tune).
   the other side, so a fight can be up to three against three.
 - They may attack, shield someone, stand back, ask to stop or run, and think again as the fight goes on. Nobody attacks
   someone they are fond of. Who stood by whom, and who didn't, is remembered.
+- **Dying quickly is fine**, also to someone the player never saw: they start a new run and move on, as in PUBG or Fortnite.
+- **Running from a fight** starts with a low chance, lower still for someone hurt or tired, and each failed try in that fight raises it.
+  So running late is dangerous but not hopeless. The same goes for everyone. First numbers: 30% for someone unhurt, never under 10%,
+  15 points more for each failed try. It starts afresh in the next fight.
 - One person can stop or run while the others fight on. Whoever started the fight, or the player, can offer peace for their side.
 - When peace is offered, nothing is selected until the player picks, so a quick key press never turns it down.
 - After a win the player takes what they want first. Companions who fought take something too, or mind getting nothing.
@@ -552,6 +556,8 @@ Every contestant is a person with their own reasons, in the spirit of Dwarf Fort
   - If the other gets further away again, the sense of direction comes back.
 - **Signs for the player**: people say that someone was asking about them. The hunter remembers what was done and says so.
 - **How it ends**: a death, peace, giving up, or something that matters more. They can be talked down, but it is hard.
+- **A second talk** picks up from the first: they remember what was admitted or denied, open with that, and don't ask or say the same again.
+  It settles the matter: peace, giving up or a fight. They don't leave it open a second time.
 
 ### Lying
 

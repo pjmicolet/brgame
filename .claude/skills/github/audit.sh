@@ -30,6 +30,8 @@ list_issues '(.names | index("in-progress")) and (.updatedAt | fromdate) < (now 
 
 echo; echo "## Worktrees"
 path=; branch=; lock=
+# Folders in which a program runs, such as a session that has not locked its worktree.
+busy=$(lsof -a -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | sort -u || true)
 report_worktree() {
   [ -n "$path" ] && [ "$path" != "$main_folder" ] || return 0
   local unmerged changed ignored pid
@@ -41,6 +43,7 @@ report_worktree() {
     pid=$(sed -n 's/.*pid \([0-9]*\).*/\1/p' <<<"$lock")
     if [ -n "$pid" ] && ! ps -p "$pid" >/dev/null 2>&1; then lock="locked by a session that ended"; else lock="IN USE"; fi
   fi
+  if [ "$lock" != "IN USE" ] && awk -v p="$path" '$0 == p || index($0, p "/") == 1 { found = 1 } END { exit !found }' <<<"$busy"; then lock="IN USE"; fi
   echo "${path##*/} [$branch]: $unmerged unmerged${lock:+ | $lock}${changed:+ | changed: $changed}${ignored:+ | ignored files: $ignored}"
 }
 while IFS= read -r line; do

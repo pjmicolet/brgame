@@ -28,6 +28,9 @@ export const PANEL = {
   alarm: '#c03028',
 } as const;
 
+/** A sheet with something to read on it. */
+export const PAPER = { sheet: '#f4ecd4', ink: '#181018', heading: '#704424', rule: '#b8a47c' } as const;
+
 /** Where text starts and ends in the frame. */
 export const LEFT = WINDOW.left + 4;
 export const RIGHT = SCREEN.width - LEFT;

@@ -4,7 +4,7 @@ import { CONFIG } from './config.ts';
 import { foodOf, isHungry, type Npc } from './factors.ts';
 import { fromTrait, judge, type Verdict } from './judge.ts';
 import { fromFear, gunShownTo, loadedGunOf, threatShownTo } from './threats.ts';
-import type { Contestant, Demeanour, Dread, GameState, Reading } from './types.ts';
+import type { Contestant, Demeanour, DemeanourReading, Dread, GameState } from './types.ts';
 import { fromHostility, refusal, situation } from './violence.ts';
 
 /** What can be told of someone who threatens another: by how they speak, and by a close look at them. */
@@ -52,7 +52,7 @@ function demeanourOf(state: GameState, me: Npc, victim: Contestant, dread: Dread
   return dread === 'calm' ? 'steady' : 'nervous';
 }
 
-export function readingOf(state: GameState, me: Npc, victim: Contestant): Reading {
+export function readingOf(state: GameState, me: Npc, victim: Contestant): DemeanourReading {
   const dread = dreadOf(state, me, victim);
   return { condition: conditionOf(me), dread, demeanour: demeanourOf(state, me, victim, dread) };
 }
