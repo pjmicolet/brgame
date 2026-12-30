@@ -260,6 +260,9 @@ Asked for by the user on 29 December 2026.
   - **Their way of speaking gives a bluff away** (the user's idea). Whoever threatens with an empty gun hesitates or stammers
     ("H... hold it right there"). Whoever says it straight ("Stay where you are") is not bluffing. Hesitation makes a bluff more likely
     but doesn't prove it: someone frightened may stammer with a loaded gun.
+  - **Giving in is always a gamble** (agreed on 30 December 2026). Most take it and go, but by who they are some hurt the player first and then
+    leave, so that they can't be chased. That is one blow or shot and never turns into a full fight. Analysing them may show it coming.
+    Proposed: it doesn't kill, and the wound slows the player as any wound does. The same goes between other people.
 - **Analyse** (the user's idea): the player looks at the person in front of them, and learns whether they are wounded and scared, and how they
   behave. True, in words, never in numbers, and never outright whether the gun is loaded.
   - It counts as an action. Once is mostly safe, but whoever keeps looking instead of answering may be shot.
