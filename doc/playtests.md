@@ -3,6 +3,12 @@
 History, newest first. Not a list of tasks: open work and questions are GitHub issues, and what is said here about "next" or "being fixed" was
 true on that day. Read it only when a task needs the background. Add a section after each game the user talks about.
 
+## On guns, killers and the hospital, after a few games (30 December)
+
+- Killers are a good addition. Never found a gun lying about. Calling the bluff is a good concept that will work well in the long run.
+- The hospital's size is fine, but outside the pharmacy there is often nothing to find. Wants logs and diaries about what goes on, hints to
+  the other places, and a collar code with a part in each. Now in the design: "The story of the island" and "Escape".
+
 ## From the user's seventh game (29 December, `43cdd78`, seed 1936301839, two runs)
 
 - Always starving in the end: 56 of 120 hours in the first run (1 food found in 5 days), the last 43 hours in the second.

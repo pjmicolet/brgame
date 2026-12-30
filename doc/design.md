@@ -204,6 +204,9 @@ Asked for by the user on 29 December 2026. Numbers to tune.
 - They are the answer to the soldiers of the harbour later on.
 - An empty gun looks like a loaded one. That makes guns as useful for threatening as for shooting.
 
+- **Being killed quickly is part of the game** (decided by the user on 30 December 2026): an ambush with a gun may kill in two shots, with no
+  guaranteed chance to react. Sometimes it is bad luck. Don't soften this when tuning.
+
 ### Turning on companions
 
 Asked for by the user on 29 December 2026: only one can live, so the player must be able to kill their own companions.
@@ -312,10 +315,11 @@ Agreed with the user on 28 December 2026. It gives a playthrough something to st
 |---|---|---|
 | Old hospital | Medicine | How the collar works |
 | Mine | Shelter, a way under the island | Their camp and notes |
-| Power station | Tools | Parts for the collar, a battery |
+| Power station | Tools | What opens a collar's casing, a battery |
 | Lighthouse | A view of who is moving where | Guard times, the coast |
 | Harbour | The boat, fuel, food | The way out |
 
+- Each of the first four also holds one part of the code that opens the collars. See "The story of the island" and "Escape".
 - The organisers' base stays apart, as the hardest place of all.
 - Other contestants are drawn to these places for the same reasons.
 - **They are explored as a dungeon crawler** (agreed): the player walks through real corridors and rooms in first person, as in
@@ -326,6 +330,26 @@ Agreed with the user on 28 December 2026. It gives a playthrough something to st
 - **Seeing someone first** (agreed) lets the player sneak past, strike for critical damage, or talk, which may startle them.
   The same for everyone, so the player can be ambushed too (agreed). Details: C2 and C2b in `doc/dungeon.md`.
 - They are explored in first person. The rooms of each are designed with the user before they are built.
+
+### The story of the island
+
+Agreed with the user on 30 December 2026, for now. The user may write a full page about it later, which then replaces this. The player is
+never told it as a whole, only finds pieces of it.
+
+- **The islanders** were a small mining community. They were told that the mine was poisoning the water, and were shipped out "for two
+  weeks". Nobody came back.
+- **The organisers** used the large places to prepare the game. Collars were fitted at the hospital, and powered and tested at the power
+  station. The lighthouse kept watch, the mine held stores.
+- **The code** opens a collar. After a guard tried to free someone it was split up: each post holds one part, so that nobody can open a
+  collar alone.
+- **The one who got out**, a contestant of the last game, worked this out and went from post to post. Their notes are the trail.
+- **The last of the medical staff** know the hospital's part, and that there are others.
+
+**Things to read** (the user's wish: outside the pharmacy there is often nothing to find in the hospital). Logs, diaries and notes in most rooms.
+- Three voices: islanders (sad, ordinary), staff (cold, then doubting), the one who got out (hurried, practical).
+- About a third are useful (tune): a part of the code, how the collar works, or where another large place is. The rest is there for its own sake.
+- Each place points to one or two others. Still nothing points to the hospital from outside.
+- Everything is true for that run, and nothing says that escape is possible.
 
 ### The harbour
 
@@ -374,10 +398,14 @@ The user's idea, 29 December 2026. Agreed:
   what else can be done: a belief of theirs, not a promise by the game.
 - The player should be torn between pitying them and wanting to kill them, as they are part of the reason for the collar.
 
+- They hide what they did (agreed on 30 December 2026). The things to read in the hospital let the player work it out.
+- **They know who the player is** (the user's idea, 30 December 2026). They let it show, and don't explain it.
+- They can join the player. If they do, and the player talks with them enough, they may open up. How much they then say about knowing the
+  player is still open.
+
 Proposed by the Game Designer, not confirmed:
 - They are a 51st person, not a contestant: not in the count, and their name is never read out.
 - They came by boat, which points to the harbour. They know that the collars can be opened, but not how to do it alone.
-- They don't say at once what they did. The player can work it out from signs in the hospital, or get it out of them.
 - Killing them never closes the trail: what they know can also be found, with more effort, in the rooms.
 - Other contestants can find them, and judge them by character. They leave when the area closes, so later they may be elsewhere or dead.
 - The person who got out of the last game stays a separate, older trace.
@@ -397,7 +425,13 @@ Proposed by the Game Designer, not confirmed:
 
 Two halves, each solvable by exploring, by skill, or by recruiting the right person.
 
-- **Collar**: find the schematic, a toolkit, and one component per collar. A failed attempt gives a warning; a second failure detonates it.
+- **Collar** (agreed on 30 December 2026, replaces the schematic and the component per collar): a code in four parts, and a tool to open the casing.
+  - One part each in the hospital, the mine, the power station and the lighthouse. The player is meant to visit all four.
+  - The code is different every run, and the same for every collar, so the player can free others too.
+  - A missing part can be guessed. A collar takes three wrong tries: the first two give a warning, the third detonates it.
+  - Proposed: a part is one digit, so one missing part gives three chances in ten, and two missing parts three in a hundred.
+  - Proposed: a collar dies with its wearer and takes no more codes. Otherwise the code could be guessed safely on the dead.
+  - Open: whether other people can know a part, and what happens when the player guesses on somebody else's collar.
 - **Disarming raises an alert.** The collar goes silent, so guards are sent to collect the body. If there is none, they know,
   and hunt whoever did it. That leaves a short head start. These are not the soldiers of the harbour. How they find people,
   and how to shake them off, is still to be designed.
@@ -405,6 +439,7 @@ Two halves, each solvable by exploring, by skill, or by recruiting the right per
 - **Disarmed collar**: kill zones no longer affect you, and the system records you as dead. Your name is read out at dawn, and people who knew you react.
 - **Boat**: at the guarded harbour. Needs fuel, a battery and a repair.
 - Leaving with a live collar is fatal. The boat has 3 seats (tune), so a larger group must choose.
+- Since all four places must be visited, the danger zones must leave each of them open and reachable for long enough. How is still to be designed.
 - Generation must guarantee that every seed is escapable, with key items spread out and never all locked behind early kill zones.
 
 ## The starting building (milestone 4)
