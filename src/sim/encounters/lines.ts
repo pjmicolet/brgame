@@ -97,7 +97,7 @@ function tellSighting(draft: DraftState, id: ContestantId, line: string): void {
 
 function hearOfDeath(draft: DraftState, id: ContestantId): void {
   const { target } = npcIn(draft, id).mind.goal;
-  if (target !== null) undergo(draft, id, 'death', target);
+  if (target !== null) undergo(draft, id, 'death', target, { how: 'told' });
 }
 
 // Where a line leads

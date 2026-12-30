@@ -23,7 +23,7 @@ What `main` can do as of 30 December 2026, and what it can't do yet. `doc/design
   A cache is a single crate, and opening it gives everything inside at once.
 - Tombstones where people died, with name, time and cause.
 - Weapons from a fork to an automatic, bandages and medicine kits, ammunition, and radars that show where the large places are.
-- Music for the opening pages, the island and the hospital. One key mutes it, and it pauses while the tab is in the background (#28).
+- Music for the opening pages, the island, the hospital and a killer's ambush. One key mutes it, and it pauses while the tab is in the background (#28).
 
 ## The hospital
 
@@ -55,7 +55,8 @@ One on each island, not marked on the map until you see it, hear of it or find a
 
 ## Tools for development
 
-- Every run is recorded, and any moment can be recreated: `doc/replays.md`.
+- Every run is recorded, and any moment can be recreated: `doc/replays.md`. `npm run replay -- <file> --explain <name>` says
+  what made someone as they are (#87).
 - `?debug` lists 80 situations to start in, sorted by action and location (#63).
 - `npm run simulate` plays runs without a player and prints figures. `npm run playtest` plays with scripted players, records the runs and flags odd
   moments (#62): `doc/playtesting.md`.

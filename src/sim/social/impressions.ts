@@ -3,6 +3,7 @@ import { CONFIG } from '../config.ts';
 import { type Npc, npcOf } from '../factors.ts';
 import { getToKnow } from '../feelings.ts';
 import { areCompanions, updateMind } from '../groups.ts';
+import { memoriesAbout } from '../memories.ts';
 import { deriveRng, RNG_STREAM } from '../rng.ts';
 import type { ContestantId, DraftState } from '../types.ts';
 
@@ -18,7 +19,7 @@ export function impress(draft: DraftState, id: ContestantId, other: ContestantId
       stranger !== draft.playerId &&
       !ties.some((tie) => tie.with === stranger) &&
       !areCompanions(draft, id, stranger) &&
-      !mind.memories.some(({ who }) => who === stranger);
+      memoriesAbout(mind, stranger).length === 0;
     const passing = known.feelings.filter(({ toward }) => isPassing(toward));
     if (passing.length <= CONFIG.character.strangersRemembered) return known;
     return { ...known, feelings: known.feelings.filter((feeling) => feeling !== passing[0]) };

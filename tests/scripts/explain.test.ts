@@ -1,0 +1,131 @@
+import { describe, expect, it } from 'vitest';
+import { explain, findPerson } from '../../scripts/explain.ts';
+import { explainText } from '../../scripts/explain-text.ts';
+import { playRun, talkingPolicy } from '../../scripts/player.ts';
+import { createGame, type Contestant, type Experience, type Feeling, type GameState, type Mind } from '../../src/sim/index.ts';
+import { feelingToward } from '../../src/sim/feelings.ts';
+import { companionsOf } from '../../src/sim/groups.ts';
+import { fromHardening } from '../../src/sim/hardening.ts';
+import { weighHope } from '../../src/sim/lives.ts';
+import { lived, patchContestant } from '../sim/helpers.ts';
+
+type Person = Contestant & { mind: Mind };
+
+const HOUR = 3600;
+const steps = [...playRun(5, { policy: talkingPolicy })];
+const MIDDLE = steps[Math.floor(steps.length / 2)]?.after as GameState;
+const END = steps.at(-1)?.after as GameState;
+
+const peopleIn = (state: GameState) => state.contestants.filter((one): one is Person => one.mind !== null);
+const nowFor = (state: GameState, { death }: Person) => death?.time ?? state.time;
+const sum = (points: readonly number[]) => points.reduce((total, one) => total + one, 0);
+
+describe.each([['the middle', MIDDLE], ['the end', END]])('everyone in %s of a run', (_, state) => {
+  const explained = peopleIn(state).map((me) => explain(state, me));
+
+  it('has parts of hardening that add up', () => {
+    for (const { me, history, hardening } of explained) {
+      expect(sum(history.map(({ hardeningNow }) => hardeningNow))).toBeCloseTo(fromHardening(me.mind, nowFor(state, me)).points);
+      expect(sum(history.map((entry) => entry.hardening))).toBeCloseTo(hardening.later);
+    }
+  });
+
+  it('has parts of hope that add up', () => {
+    for (const { me, companions, history, hope } of explained) {
+      const memories = history.map(({ recollection }) => (recollection.type === 'carries' ? recollection.hope : 0));
+      const total = weighHope(me, companions.length === 0, nowFor(state, me)).score;
+      expect(hope.total).toBe(total);
+      expect(sum([...memories, ...hope.others.map(({ points }) => points)])).toBeCloseTo(total);
+    }
+  });
+
+  it.each(['affection', 'trust', 'fear'] as const)('has parts of %s that add up', (part: keyof Feeling) => {
+    for (const { me, history, feelings } of explained) {
+      for (const { toward, first, limit } of feelings) {
+        const memories = history.map(({ who, recollection }) =>
+          who === toward && recollection.type === 'carries' ? recollection.feeling[part] : 0,
+        );
+        expect(sum([first[part], ...memories, limit[part]])).toBeCloseTo(feelingToward(me.mind, toward, nowFor(state, me))[part]);
+      }
+    }
+  });
+
+  it('always has the player first among the feelings', () => {
+    for (const { feelings } of explained) expect(feelings[0]?.toward).toBe(state.playerId);
+  });
+});
+
+describe('what became of an experience', () => {
+  const start = createGame(1, { contestants: 4 });
+  const [me] = peopleIn(start) as [Person];
+  const explainWith = (experiences: readonly Experience[]) => {
+    const state = patchContestant({ ...start, time: 100 * HOUR }, me.id, { mind: { ...me.mind, experiences } });
+    return explain(state, state.contestants[me.id] as Person);
+  };
+  const fates = (experiences: readonly Experience[]) => explainWith(experiences).history.map(({ recollection }) => recollection);
+
+  it('is in the last one of the same kind about the same person', () => {
+    expect(fates([lived('argued', HOUR, 2), lived('argued', HOUR, 3), lived('argued', 2 * HOUR, 2)])).toMatchObject([
+      { type: 'merged', into: 2 },
+      { type: 'carries', count: 1 },
+      { type: 'carries', count: 2 },
+    ]);
+  });
+
+  it('is nothing once forgotten, also if the same happens again later', () => {
+    const empty = lived('saw-empty', HOUR, 2);
+    expect(fates([empty, lived('fired-after-all', 2 * HOUR, 2), lived('saw-empty', 3 * HOUR, 2)])).toMatchObject([
+      { type: 'forgotten' },
+      { type: 'unfelt' },
+      { type: 'carries', count: 1 },
+    ]);
+  });
+});
+
+describe('the text', () => {
+  const dead = peopleIn(END).find(({ death, mind }) => death?.cause === 'killed' && mind.experiences.length > 10) as Person;
+
+  it('says who is dead, and has a line for each experience', () => {
+    const lines = explainText(END, explain(END, dead));
+    expect(lines[0]).toContain('dead: killed by ');
+    expect(lines.filter((line) => /^ +\d+ day \d/.test(line))).toHaveLength(dead.mind.experiences.length);
+  });
+
+  it('has the companions of the dead as they were just before', () => {
+    const losses = steps.flatMap(({ before, after }) =>
+      peopleIn(after)
+        .filter(({ id, death }) => death && !before.contestants[id]?.death && companionsOf(before, id).length > 0)
+        .map((me) => ({ me, before, after })),
+    );
+    const { me, before, after } = losses[0] as (typeof losses)[number];
+    expect(explain(after, me).companions).toEqual(companionsOf(before, me.id).map(({ id }) => id));
+  });
+
+  it('takes the dead as of their death, however long ago', () => {
+    const later = { ...END, time: END.time + 24 * HOUR };
+    expect(explain(later, dead)).toEqual(explain(END, dead));
+  });
+});
+
+describe('finding a person', () => {
+  const { name, id } = peopleIn(END)[0] as Person;
+  const fullName = `${name.given} ${name.family}`;
+
+  it.each([String(id), fullName, fullName.toUpperCase()])('takes %s', (asked) => {
+    expect(findPerson(END, asked)).toMatchObject({ ok: true, person: { id } });
+  });
+
+  it.each(['Nobody Atall', '999'])('names everyone when %s fits nobody', (asked) => {
+    const error = expect.stringMatching(new RegExp(`fits nobody.*${fullName} #${id}`));
+    expect(findPerson(END, asked)).toEqual({ ok: false, error });
+  });
+
+  it('names those whom it fits when there are several', () => {
+    const found = findPerson(END, 'a');
+    expect(found).toMatchObject({ ok: false, error: expect.stringContaining('several people') });
+  });
+
+  it('has nothing to say about the player', () => {
+    expect(findPerson(END, String(END.playerId))).toMatchObject({ ok: false, error: expect.stringContaining('no mind') });
+  });
+});

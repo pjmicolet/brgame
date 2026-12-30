@@ -18,6 +18,7 @@ import {
   type Wrong,
   type WrongKind,
 } from '../../src/sim/index.ts';
+import { memoriesOf } from '../../src/sim/memories.ts';
 import { end, meetPlayer } from '../../src/sim/encounters.ts';
 import { concludeFight, fightItOut } from '../../src/sim/fight.ts';
 import { feelingToward } from '../../src/sim/feelings.ts';
@@ -178,13 +179,13 @@ describe('knowing who did it', () => {
   it('takes having seen it', () => {
     const { sight } = CONFIG.social;
     const seen = kill({ position: { x: HERE.x + sight, y: HERE.y } });
-    expect(mindOf(seen, 1).memories).toContainEqual(expect.objectContaining({ kind: 'killed-dear', who: 2 }));
+    expect(memoriesOf(mindOf(seen, 1))).toContainEqual(expect.objectContaining({ kind: 'killed-dear', who: 2 }));
     expect(mindOf(seen, 1).goal).toEqual(wants('score', 2));
     expect(seen.killings).toMatchObject([{ victim: 3, by: 2, knownTo: [2, 1] }]);
     for (const unseen of [kill({}, false), kill(ASLEEP), kill({ position: { x: HERE.x + sight + 1, y: HERE.y } })]) {
       expect(unseen.killings).toMatchObject([{ knownTo: [2] }]);
       expect(mindOf(unseen, 1).revenge).toBeNull();
-      expect(mindOf(unseen, 1).memories.some(({ kind }) => kind === 'killed-dear')).toBe(false);
+      expect(memoriesOf(mindOf(unseen, 1)).some(({ kind }) => kind === 'killed-dear')).toBe(false);
     }
   });
 

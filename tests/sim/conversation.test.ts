@@ -19,6 +19,7 @@ import {
   type ScenarioId,
   type TalkOutcome,
 } from '../../src/sim/index.ts';
+import { memoriesOf } from '../../src/sim/memories.ts';
 import { tellCompanionNews } from '../../src/sim/companions.ts';
 import { lineFor, newTalk, nodeOf, weighAsking } from '../../src/sim/conversation.ts';
 import { factsOf, insistenceWith, relationOf } from '../../src/sim/facts.ts';
@@ -28,7 +29,7 @@ import { considerOthers } from '../../src/sim/social/considering.ts';
 import { leave } from '../../src/sim/social/leaving.ts';
 import { meet } from '../../src/sim/social/meeting.ts';
 import { copyState } from '../../src/sim/step.ts';
-import { accept, FOOD, playerOf, roundTrip, WEAPON } from './helpers.ts';
+import { accept, FOOD, lived, playerOf, roundTrip, WEAPON } from './helpers.ts';
 import { ASLEEP, arrive, HERE, HOUR, linesOf, noticed, outcomeOf, person, replyOf, say, scene, STILL, talking, type Changes, type Npc, type Said } from './people.ts';
 
 const WARM: Changes = { traits: { trusting: 90, generous: 85, honest: 90, loyal: 90 }, mind: { goal: { kind: 'company', target: null } } };
@@ -103,7 +104,7 @@ describe('talking', () => {
     const { state, events } = say(talking([hungry], { items: [FOOD, FOOD] }), 'share-food');
     expect(events).toMatchObject([{ type: 'said', line: 'share-food' }, { type: 'gave-food' }]);
     expect(state.contestants.map(({ items }) => items.length)).toEqual([1, 1]);
-    expect((state.contestants[1] as Npc).mind.memories).toMatchObject([{ kind: 'shared-food', who: 0 }]);
+    expect(memoriesOf((state.contestants[1] as Npc).mind)).toMatchObject([{ kind: 'shared-food', who: 0 }]);
     expect(state.encounter?.talk?.node).toBe('know');
   });
 
@@ -162,9 +163,9 @@ describe('what the player knows', () => {
 
   it('is matched by them: nobody speaks of the dead as alive', () => {
     const mourner = seeker();
-    const memories = [{ kind: 'death', who: 2, time: HOUR, count: 1 }] as const;
+    const experiences = [lived('death', HOUR, 2)];
     const feelings = [{ toward: 2, affection: 80, trust: 60, fear: 0 }];
-    const state = talking([{ ...mourner, mind: { ...mourner.mind, memories, feelings } }, { ...sought, health: 0, death: { cause: 'killed', time: HOUR } }]);
+    const state = talking([{ ...mourner, mind: { ...mourner.mind, experiences, feelings } }, { ...sought, health: 0, death: { cause: 'killed', time: HOUR } }]);
     const { state: after } = say(state, 'just-talk', 'ask-goal');
     expect(conversationView(after)?.says).toBe("My brother is dead. ...I don't know what I'm for now.");
     expect(textOf(after, 'sorry-for-loss')).toBe("I'm sorry about your brother.");

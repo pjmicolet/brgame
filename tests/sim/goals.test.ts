@@ -19,6 +19,7 @@ import {
   type Position,
   type TieKind,
 } from '../../src/sim/index.ts';
+import { memoriesOf as memoriesIn } from '../../src/sim/memories.ts';
 import { relationFor } from '../../src/sim/facts.ts';
 import { dropGoal, followGoals, takeOn } from '../../src/sim/goals.ts';
 import { unite } from '../../src/sim/groups.ts';
@@ -26,7 +27,7 @@ import { newTalk } from '../../src/sim/conversation.ts';
 import { decide, viewOf } from '../../src/sim/npc.ts';
 import { considerOthers } from '../../src/sim/social/considering.ts';
 import { copyState } from '../../src/sim/step.ts';
-import { accept, FOOD, playerOf, roundTrip } from './helpers.ts';
+import { accept, FOOD, lived, playerOf, roundTrip } from './helpers.ts';
 import { HERE, HOUR, linesOf, outcomeOf, person, replyOf, say, scene, STILL, talking, type Changes, type Npc } from './people.ts';
 
 /** Person 1 asks the player to find person 2. Person 3 looks like person 2, and person 4 does not. */
@@ -49,7 +50,7 @@ const goalOf = (state: GameState): GoalView => goalsView(state)[0] as GoalView;
 const known = (state: GameState) => goalOf(state).known.map(({ text }) => text);
 const goalEvents = (events: readonly GameEvent[]) => events.flatMap((event) => (event.type === 'goal' ? [[event.what, event.text]] : []));
 const historyOf = (state: GameState, who: ContestantId) => state.history.filter((entry) => entry.who === who).map(({ type }) => type);
-const memoriesOf = (state: GameState, id: ContestantId) => (state.contestants[id] as Npc).mind.memories.filter(({ who }) => who === 0).map(({ kind }) => kind);
+const memoriesOf = (state: GameState, id: ContestantId) => memoriesIn((state.contestants[id] as Npc).mind).filter(({ who }) => who === 0).map(({ kind }) => kind);
 
 /** The player has taken it on, and is on their own again. */
 function searching(people = everyone(), setUp: (draft: DraftState) => void = () => {}): DraftState {
@@ -98,7 +99,7 @@ describe('taking on a goal', () => {
     const offers = (people: Npc[], setUp?: (draft: DraftState) => void) => linesOf(say(talking(people, {}, setUp), 'just-talk', 'ask-goal').state).includes('offer-help');
     expect(offers(everyone())).toBe(true);
     expect(offers([person(1), sought()])).toBe(false);
-    expect(offers(everyone({ mind: { memories: [{ kind: 'death', who: 2, time: HOUR, count: 1 }] } }))).toBe(false);
+    expect(offers(everyone({ mind: { experiences: [lived('death', HOUR, 2)] } }))).toBe(false);
     expect(offers(everyone(), (draft) => unite(draft, [1, 2]))).toBe(false);
   });
 
@@ -302,7 +303,7 @@ describe('how a goal ends', () => {
     };
     const calm = tell({ traits: { calm: 80, trusting: 80 } });
     expect(goalOf(calm.state)).toMatchObject({ status: 'fulfilled', ending: { how: 'told-dead' } });
-    expect((calm.state.contestants[1] as Npc).mind.memories.map(({ kind, who }) => [kind, who])).toEqual([['death', 2], ['helped', 0]]);
+    expect(memoriesIn((calm.state.contestants[1] as Npc).mind).map(({ kind, who }) => [kind, who])).toEqual([['death', 2], ['helped', 0]]);
     const bitter = tell({ traits: { calm: 10, trusting: 20, bold: 50 } });
     expect(memoriesOf(bitter.state, 1)).toEqual(['let-down']);
     expect(bitter.state.history.at(-1)).toMatchObject({ type: 'took-badly', news: 'dead' });
@@ -325,7 +326,7 @@ describe('how a goal ends', () => {
     const draft = searching();
     die(draft, 2);
     const me = draft.contestants[1] as Npc;
-    draft.contestants[1] = { ...me, mind: { ...me.mind, memories: [{ kind: 'death', who: 2, time: HOUR, count: 1 }] } };
+    draft.contestants[1] = { ...me, mind: { ...me.mind, experiences: [lived('death', HOUR, 2)] } };
     // The player hears of it from them.
     const start = report(draft);
     expect(goalEvents(start.events)).toEqual([['progress', 'Given2 is dead. Given1 knew already.']]);

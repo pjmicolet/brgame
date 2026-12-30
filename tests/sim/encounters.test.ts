@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { unwillingFor, WILL_NOT_TALK } from '../../src/sim/dialogue/remarks.ts';
+import { memoriesOf } from '../../src/sim/memories.ts';
 import { playRun, type PlayedStep } from '../../scripts/player.ts';
 import {
   CONFIG,
@@ -300,7 +301,7 @@ describe('talking', () => {
     expect(encounterChoices(chat({}))).not.toContainEqual({ type: 'give-food' });
     const gift = told(chat({}, { items: [FOOD] }), 'give-food');
     expect(food(gift.state)).toEqual([0, 1]);
-    expect(gift.state.contestants[1]?.mind?.memories).toMatchObject([{ kind: 'gave-last-food', who: 0 }]);
+    expect(memoriesOf((gift.state.contestants[1] as Npc).mind)).toMatchObject([{ kind: 'gave-last-food', who: 0 }]);
   });
 });
 

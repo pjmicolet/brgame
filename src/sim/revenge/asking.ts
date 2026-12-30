@@ -7,6 +7,7 @@ import { areCompanions, companionsInSight, record } from '../groups.ts';
 import { because } from '../judge.ts';
 import { rethinkGoal, undergo } from '../lives.ts';
 import { distance } from '../map.ts';
+import { isBelievedAlive } from '../memories.ts';
 import { isWalledOff } from '../noticing.ts';
 import { lastSighting } from '../sightings.ts';
 import { beSpokenTo } from '../social/impressions.ts';
@@ -67,7 +68,7 @@ export function answerHunter(draft: DraftState, id: ContestantId, known: { isDea
   if (known === 'not-seen') return tell('nothing', false);
   record(draft, playerId, 'brought-word', [id, target], [], { news: known.how });
   if (known.isDead) {
-    undergo(draft, id, 'death', target);
+    undergo(draft, id, 'death', target, { how: 'told' });
     return tell('dead', true);
   }
   const isNews = see(draft, id, { position: known.position, time: known.time, from: playerId, isChecked: false });
@@ -92,8 +93,8 @@ function askAfterTarget(draft: DraftState, id: ContestantId, otherId: Contestant
     record(draft, otherId, 'kept-quiet', [id], reasons);
     return tell('refused');
   }
-  if (other.mind.memories.some(({ kind, who }) => kind === 'death' && who === target)) {
-    undergo(draft, id, 'death', target);
+  if (!isBelievedAlive(other.mind, target)) {
+    undergo(draft, id, 'death', target, { how: 'told' });
     return tell('dead');
   }
   const seen = lastSighting(draft, otherId, target);
@@ -107,13 +108,12 @@ function learnWhoDidIt(draft: DraftState, id: ContestantId, otherId: ContestantI
     const { victim, by, knownTo } = killing;
     if (by === otherId || by === id || knownTo.includes(id) || !knownTo.includes(otherId)) continue;
     const me = npcOf(draft, id) as Npc;
-    const hasHeard = me.mind.memories.some(({ kind, who }) => kind === 'death' && who === victim);
-    if (!hasHeard || !caredFor(draft, me, victim)) continue;
+    if (isBelievedAlive(me.mind, victim) || !caredFor(draft, me, victim)) continue;
     const other = beSpokenTo(draft, otherId, id);
     if (areCompanions(draft, otherId, by) || isFondOf(other.mind, by, draft.time)) continue;
     if (!weighAnswering(other, me, 'seen', draft.time).isYes) continue;
     draft.killings = draft.killings.map((one) => (one === killing ? { ...one, knownTo: [...knownTo, id] } : one));
-    undergo(draft, id, 'killed-dear', by);
+    undergo(draft, id, 'killed-dear', by, { to: victim, how: 'told' });
     record(draft, id, 'learned-who', [otherId, by, victim], [because('told-by', otherId)]);
     considerAvenging(draft, id, victim, by, otherId);
   }
@@ -146,9 +146,9 @@ export function witnessKilling(draft: DraftState, victimId: ContestantId, by: Co
   for (const id of bystanders) {
     const me = npcOf(draft, id);
     if (!me) continue;
-    undergo(draft, id, 'death', victimId);
+    undergo(draft, id, 'death', victimId, { how: 'saw' });
     if (!caredFor(draft, me, victimId)) continue;
-    undergo(draft, id, 'killed-dear', by);
+    undergo(draft, id, 'killed-dear', by, { to: victimId, how: 'saw' });
     considerAvenging(draft, id, victimId, by, null);
   }
 }

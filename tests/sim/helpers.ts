@@ -3,6 +3,7 @@ import {
   step,
   type Action,
   type Contestant,
+  type Experience,
   type GameEvent,
   type GameState,
   type Item,
@@ -69,6 +70,10 @@ export function playerOf(state: GameState): Contestant {
 
 /** For minds in tests where it makes no difference. */
 export const NO_PAST: Past = { job: 'baker', home: 'lives here', reason: 'wants to', belief: 'does' };
+
+/** Something that someone went through, or that `who` did to them. */
+export const lived = (kind: Experience['kind'], time: number, who: Experience['who'] = null, hardening = 0): Experience =>
+  ({ kind, who, to: null, time, how: 'suffered', hardening });
 
 /**
  * Do something as the player, on foot where they are in a large place: going to a room, leaving and

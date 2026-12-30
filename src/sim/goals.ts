@@ -302,7 +302,7 @@ function bringWord(draft: DraftState, goal: PlayerGoal, news: GoalNews): GameEve
   switch (news) {
     case 'killed':
     case 'dead': {
-      undergo(draft, asker, 'death', target);
+      undergo(draft, asker, 'death', target, { how: 'told' });
       const reaction = takeIn(draft, goal, news);
       return [finish(draft, id, news === 'dead' ? 'told-dead' : 'confessed', reaction)];
     }

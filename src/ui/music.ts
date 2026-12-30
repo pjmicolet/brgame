@@ -5,8 +5,8 @@ import type { BufferSource, Gain, Recording, SoundContext } from './soundContext
 /** `quiet` is for searching a place. `silent` keeps the place in the music, to go on from there. */
 export type Loudness = 'full' | 'quiet' | 'silent';
 
-/** Whose music it is: the island's, a large place's by its look, or that of the pages before a run. */
-export type Theme = 'world' | LargeLook | 'opening';
+/** Whose music it is: the island's, a large place's by its look, that of the pages before a run, or of a killer's ambush. */
+export type Theme = 'world' | LargeLook | 'opening' | 'ambush';
 
 /** What is played once on the way into a large place, and the loop that follows. */
 type PlaceFiles = readonly [intro: ArrayBuffer, main: ArrayBuffer];
@@ -32,6 +32,8 @@ export interface MusicSource {
   places?: Readonly<Record<LargeLook, () => Promise<PlaceFiles>>>;
   /** The loop for the pages before a run. */
   loadOpening?(): Promise<ArrayBuffer>;
+  /** The loop for a killer's ambush. */
+  loadAmbush?(): Promise<ArrayBuffer>;
   /** Called on a key or click, because browsers allow no sound before that. */
   createContext(): SoundContext;
   storage: Pick<StorageLike, 'getItem' | 'setItem'> | null;
@@ -53,9 +55,9 @@ interface Voice {
 }
 
 /**
- * The world theme, the music of the large places and the opening's. There is one of these for each page. The world theme
- * starts once and is never started again, while the others start over each time. Each has a context of
- * its own, which is suspended while it cannot be heard, so that it goes on from there.
+ * The world theme, the music of the large places, the opening's and the ambush's. There is one of these for each page.
+ * The world theme starts once and is never started again. A large place's starts over on each visit, and the others
+ * each time. Each has a context of its own, which is suspended while it cannot be heard, so that it goes on from there.
  * Whatever goes wrong here, the game carries on without music.
  */
 export class Music {
@@ -63,6 +65,7 @@ export class Music {
   private readonly world: Track;
   private readonly places: readonly (readonly [LargeLook, Track])[];
   private readonly opening: Track | null;
+  private readonly ambush: Track | null;
   private loudness: Loudness = 'silent';
   private theme: Theme = 'world';
   private isNewVisit = false;
@@ -78,6 +81,8 @@ export class Music {
     this.places = Object.entries(source.places ?? {}).map(([look, load]) => [look as LargeLook, track(look as LargeLook, load(), true)]);
     const opening = source.loadOpening?.().then((file) => [file]);
     this.opening = opening ? track('opening', opening, true) : null;
+    const ambush = source.loadAmbush?.().then((file) => [file]);
+    this.ambush = ambush ? track('ambush', ambush, true) : null;
     try {
       this.muted = source.storage?.getItem(MUTED_KEY) === 'yes';
     } catch {
@@ -98,10 +103,11 @@ export class Music {
     this.update(MUSIC_FADE_MS);
   }
 
-  /** Another run is on screen, so its large places and opening are not the same visit as before. */
+  /** Another run is on screen, so what it has is not the same visit, opening or ambush as before. */
   newVisit(): void {
     for (const [, track] of this.places) track.end(MUSIC_FADE_MS);
     this.opening?.end(MUSIC_FADE_MS);
+    this.ambush?.end(MUSIC_FADE_MS);
     this.isNewVisit = true;
   }
 
@@ -127,6 +133,7 @@ export class Music {
     this.world.onGesture();
     for (const [, track] of this.places) track.onGesture();
     this.opening?.onGesture();
+    this.ambush?.onGesture();
   }
 
   private volume(): number {
@@ -134,11 +141,14 @@ export class Music {
   }
 
   private update(duration: number): void {
-    for (const [look, track] of this.places) if (this.theme !== look) track.end(duration);
+    // An ambush only interrupts a visit to a large place, whose music goes on afterwards.
+    for (const [look, track] of this.places) if (this.theme !== look && this.theme !== 'ambush') track.end(duration);
     if (this.theme !== 'opening') this.opening?.end(duration);
+    if (this.theme !== 'ambush') this.ambush?.end(duration);
     this.world.head(duration);
     for (const [, track] of this.places) track.head(duration);
     this.opening?.head(duration);
+    this.ambush?.head(duration);
   }
 }
 

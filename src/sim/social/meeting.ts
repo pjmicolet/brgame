@@ -8,6 +8,7 @@ import { fightItOut } from '../fight.ts';
 import { areCompanions, partyOf, record, tellPlayer } from '../groups.ts';
 import { because } from '../judge.ts';
 import { undergo } from '../lives.ts';
+import { lastTime } from '../memories.ts';
 import { exchangeNews } from '../revenge/asking.ts';
 import { isAfter } from '../revenge/grudge.ts';
 import { noteFound } from '../revenge/leads.ts';
@@ -170,10 +171,8 @@ function wereTurnedAway(
   by: readonly ContestantId[],
 ): boolean {
   const since = time - hoursToTicks(RULES.askEveryHours);
-  const memories = contestants[id]?.mind?.memories ?? [];
-  return by.some((who) =>
-    memories.some((m) => m.kind === 'turned-away' && m.who === who && m.time > since),
-  );
+  const mind = contestants[id]?.mind;
+  return !!mind && by.some((who) => lastTime(mind, 'turned-away', who) > since);
 }
 
 /** An NPC has spoken to another who had not noticed them. Null if that one is calm about it. */
