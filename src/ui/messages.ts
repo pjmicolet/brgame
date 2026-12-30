@@ -1,6 +1,8 @@
 import {
   isAlive,
   isStarving,
+  lockedDoorView,
+  type Action,
   quadrantAt,
   tiredness,
   visibleScene,
@@ -16,6 +18,7 @@ import {
   type RejectionReason,
   type VisibleSite,
 } from '../sim/index.ts';
+import { describeBreakIn, describeTry, latestNoises } from './lockedDoor.ts';
 import { describeCompany } from './onTheRun.ts';
 import { describeArrival, describeSearching } from './placeText.ts';
 import { describeShotDead } from './shots.ts';
@@ -42,7 +45,7 @@ export function describeStep(
   events: readonly GameEvent[],
   visits: Visits,
 ): string {
-  const sentences = playerEvents(after, events).map((event) => describeEvent(event, before, after, visits, events));
+  const sentences = latestNoises(playerEvents(after, events)).map((event) => describeEvent(event, before, after, visits, events));
   sentences.push(describeNeeds(before, after, events));
   return sentences.filter((sentence) => sentence !== '').join(' ');
 }
@@ -122,7 +125,7 @@ export function describeEvent(
     case 'used-medicine':
       return describeTreatment(event, after.contestants[event.contestantId] as Contestant);
     case 'interrupted':
-      return event.action === 'use-medicine' ? TREATMENT_CUT_SHORT : event.action === 'load-gun' ? LOADING_CUT_SHORT : '';
+      return CUT_SHORT[event.action] ?? '';
     case 'loaded-gun': {
       const gun = event.gun;
       return `You load ${countOf(event.rounds, 'round')} into the ${gun}. It holds ${countOf(event.shots, 'shot')} now.`;
@@ -140,6 +143,10 @@ export function describeEvent(
       return describeShotDead(event, after, playerEvents(after, events)) || (DEATHS[event.cause] ?? 'You are dead.');
     case 'heard-shots':
       return describeShots(event);
+    case 'tried-door':
+      return describeTry(event, lockedDoorView(before)?.roomKind ?? null);
+    case 'heard-break-in':
+      return describeBreakIn(event, after, visits);
     default:
       // The sim may report things the UI does not know how to describe yet.
       return '';
@@ -178,7 +185,14 @@ function describeTreatment(
 const HIDDEN_HINT = 'The branches here have been moved.';
 
 export const LOADING_CUT_SHORT = 'You stop loading. The gun is not loaded.';
+export const DOOR_CUT_SHORT = 'You stop before the door gives. It is still locked.';
 export const TREATMENT_CUT_SHORT = 'You stop treating your wounds. The medicine is not used up.';
+
+const CUT_SHORT: Readonly<Partial<Record<Action['type'], string>>> = {
+  'use-medicine': TREATMENT_CUT_SHORT,
+  'load-gun': LOADING_CUT_SHORT,
+  'open-door': DOOR_CUT_SHORT,
+};
 
 /** What the entrance of a place shows of what is left in it. Something seen, so never a label. */
 const SIGNS: Readonly<Record<LootState, string>> = {

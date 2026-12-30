@@ -7,6 +7,7 @@ import {
   CONFIG,
   hasDeparted,
   isAlive,
+  lockedDoorView,
   isStarving,
   isWalkable,
   terrainAt,
@@ -80,7 +81,8 @@ import { Session, type PlayedStep, type Resumed, type Stepped } from './session.
 import { claim, download, type Startup } from './startup.ts';
 import { writeOpening } from './story.ts';
 import { ANNOUNCEMENT_WIDTH, END_CHOICES } from './storyScreens.ts';
-import { describeAhead } from './walkScreen.ts';
+import { describeLocked } from './lockedDoor.ts';
+import { describeAhead, isFacingLocked } from './walkScreen.ts';
 import { wasteOf } from './waste.ts';
 import type { Aftermath, Witness } from './watch.ts';
 import { drawWorld, type Walker, type World } from './worldView.ts';
@@ -153,6 +155,7 @@ const MENU_KEYS: Readonly<Record<Menu['type'], string | null>> = {
   sleep: 'T',
   map: 'M',
   bag: 'B',
+  'locked-door': null,
   danger: null,
   waste: null,
   sighting: null,
@@ -246,6 +249,8 @@ export class MapScene extends Phaser.Scene implements Witness {
   private ahead: EncounterPage | null = null;
   /** Whether the message is about what was right in front, which is gone after a step. */
   private isAboutAhead = false;
+  /** Whether the message tells of someone breaking in. */
+  private isHeardBreakIn = false;
 
   private view!: Phaser.Textures.CanvasTexture;
   private viewImage!: ImageData;
@@ -520,7 +525,7 @@ export class MapScene extends Phaser.Scene implements Witness {
         message: message.slice(0, this.linesShown()),
         menu,
         place: this.place.scene && { scene: this.place.scene, choice: this.choice(), back: this.place.backMark() },
-        walk: this.walked && { view: this.walked, seen: this.memory.seen, showsPlan: this.showsPlan, run, healthBefore: healthBefore(this.ahead ?? (this.walked ? encounterPage(this.queue[0] ?? null) : null)) },
+        walk: this.walked && { view: this.walked, seen: this.memory.seen, showsPlan: this.showsPlan, run, isHeard: this.isHeardBreakIn, healthBefore: healthBefore(this.ahead ?? (this.walked ? encounterPage(this.queue[0] ?? null) : null)) },
         ground,
         notes,
         graves,
@@ -612,7 +617,7 @@ export class MapScene extends Phaser.Scene implements Witness {
   /** The large place from where the player is. Returns whether it was drawn anew. */
   private drawCorridor(): boolean {
     const feet = this.syncFeet();
-    return this.walked !== null && feet !== null && this.corridor.draw(this.viewPixels, this.walked.floorPlan, feet, this.nightShown());
+    return this.walked !== null && feet !== null && this.corridor.draw(this.viewPixels, this.walked.floorPlan, feet, this.nightShown(), this.walked.lockedDoors);
   }
 
   /** What the open menu shows through the player's eyes, if anything. */
@@ -961,6 +966,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     const view = this.walked;
     if (!view) return;
     if (view.facedThing !== null) this.attempt({ type: 'inspect', thing: view.facedThing });
+    else if (lockedDoorView(this.state)) this.openMenu({ type: 'locked-door', choice: 0 });
     // What they hear behind them matters more.
     else if (!view.isFacingExit && !this.memory.run) {
       this.say('There is nothing to search there.');
@@ -1011,7 +1017,10 @@ export class MapScene extends Phaser.Scene implements Witness {
     const edge = action.type === 'step' ? buildingFor(floorPlan).edgeAt(stance, sideOf(stance.facing, action.way)) : 'none';
     const result = this.session.act(action);
     if (!result.ok) {
-      if (result.reason === 'blocked') feet.bump(move);
+      if (result.reason === 'blocked') {
+        feet.bump(move);
+        this.sayIfLocked(move);
+      }
       else {
         feet.letGo();
         this.say(describeRejection(isAlive(this.player) ? result.reason : 'dead'));
@@ -1038,6 +1047,19 @@ export class MapScene extends Phaser.Scene implements Witness {
     feet.go(move, to, typeof edge === 'string' ? null : edge);
     // Whatever turned up, a key that is still held goes no further.
     if (this.queue.length > 0 || this.menu || this.state.outcome !== null) feet.letGo();
+  }
+
+  /** Walking into a locked door does not open it, and the player is told why. */
+  private sayIfLocked(move: Move): void {
+    const view = this.walked;
+    if (!view || move === 'turn-left' || move === 'turn-right') return;
+    const facing = sideOf(view.stance.facing, move);
+    const ahead = { ...view, stance: { ...view.stance, facing } };
+    if (!isFacingLocked(ahead)) return;
+    // Only the door in front can be tried.
+    const door = move === 'forward' ? lockedDoorView(this.state) : null;
+    this.say(door ? `${describeLocked(door.roomKind)} Press Enter to get in.` : 'The door there is locked.');
+    this.isAboutAhead = true;
   }
 
   private onPointerMove(event: PointerEvent): void {
@@ -1111,7 +1133,7 @@ export class MapScene extends Phaser.Scene implements Witness {
       this.onKeyPress(pressOf('Enter'));
     } else if (menu?.type === 'goal-list') {
       this.openMenu({ ...menu, choice: click.choice, page: 0 });
-    } else if (menu?.type === 'company' || menu?.type === 'bag') {
+    } else if (menu?.type === 'company' || menu?.type === 'bag' || menu?.type === 'locked-door') {
       this.menu = { ...menu, choice: click.choice };
       this.onKeyPress(pressOf('Enter'));
     } else if (menu?.type === 'danger' || menu?.type === 'waste') {
@@ -1281,6 +1303,8 @@ export class MapScene extends Phaser.Scene implements Witness {
         this.openMenu(null);
         this.attempt(entry.action);
       }
+    } else if (menu.type === 'locked-door' && (direction || isConfirm)) {
+      this.onLockedDoorKey(menu.choice, direction);
     } else if (menu.type === 'company' && direction) {
       const { length } = companyEntries(this.state);
       this.openMenu({ type: 'company', choice: (menu.choice + (direction === 'north' || direction === 'west' ? length - 1 : 1)) % length });
@@ -1310,6 +1334,21 @@ export class MapScene extends Phaser.Scene implements Witness {
     } else if (code === 'Escape' || key === MENU_KEYS[menu.type]) {
       this.openMenu(null);
     }
+  }
+
+  /** Without a direction, take what is chosen. Walking away comes after the last way in. */
+  private onLockedDoorKey(choice: number, direction: Direction | null): void {
+    const ways = lockedDoorView(this.state)?.ways ?? [];
+    if (direction) {
+      const by = direction === 'north' || direction === 'west' ? ways.length : 1;
+      this.openMenu({ type: 'locked-door', choice: (choice + by) % (ways.length + 1) });
+      return;
+    }
+    // A second Enter in a hurry must not set them hacking at it.
+    if (this.newScreenFor > 0) return;
+    const way = ways[choice];
+    this.openMenu(null);
+    if (way) this.attempt(way.action);
   }
 
   private onQuestionKey(menu: QuestionMenu, event: KeyPress): void {
@@ -1537,6 +1576,7 @@ export class MapScene extends Phaser.Scene implements Witness {
       this.night = this.isNight() ? 1 : 0;
     };
     const finish = () => this.setBusy(false);
+    if (action.type === 'open-door') this.isAboutAhead = true;
     if (action.type === 'inspect') {
       this.time.delayedCall(INSPECT_MS, () => {
         show();
@@ -1602,6 +1642,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     this.hudIsStale = true;
     // Nothing from before an encounter is still news after it.
     if (message || left !== null) this.say(message);
+    this.isHeardBreakIn = playerEvents(state, events).some(({ type }) => type === 'heard-break-in');
     this.queueScreens(state, screens, events);
   }
 
@@ -1643,6 +1684,7 @@ export class MapScene extends Phaser.Scene implements Witness {
 
   private say(message: string): void {
     this.isAboutAhead = false;
+    this.isHeardBreakIn = false;
     this.message = wrapText(message, MESSAGE_WIDTH);
     this.messageFor = MESSAGE_MS;
     this.hudIsStale = true;

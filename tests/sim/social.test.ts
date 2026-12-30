@@ -716,6 +716,7 @@ describe('what the UI can see', () => {
       isInActiveZone: sim.isInActiveZone(state, position),
       isInAnnouncedZone: sim.isInAnnouncedZone(state, position),
       isStarving: sim.isStarving(someone, 0),
+      lockedDoorView: sim.lockedDoorView(sim.createGame(4, { scenario: 'pharmacy-axe' })),
       knownKillers: sim.knownKillers(state),
       isValidSeed: sim.isValidSeed(1),
       isWalkable: sim.isWalkable('field'),

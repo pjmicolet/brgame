@@ -26,7 +26,7 @@ import { orderOf } from './crowdLayout.ts';
 import { describeEncounterEvent, describeGuess, describeOutcome, describeScene, describeSpeaker, describeStartled, describeTestimony, lookAt, nameSpoil, personOf, nameWeapon, shotsLeft, countShots, viewWith, type Said, type Telling, type Tone } from './encounterText.ts';
 import { describeFightEvent, describeOwnMove, fightersIn, FightTracker, foesIn, gatherFighters, isOut, nameAll, type Fighters, type Told } from './fightText.ts';
 import { textWidth, wrapText } from './glyphs.ts';
-import { describeEvent, describeNeeds, LOADING_CUT_SHORT, playerEvents, TREATMENT_CUT_SHORT } from './messages.ts';
+import { describeEvent, describeNeeds, DOOR_CUT_SHORT, LOADING_CUT_SHORT, playerEvents, TREATMENT_CUT_SHORT } from './messages.ts';
 import { describeSighting } from './sighting.ts';
 import { describeCutShort } from './sleepText.ts';
 import { formatDuration, itemLabel } from './text.ts';
@@ -685,6 +685,7 @@ const INTERRUPTED: Readonly<Partial<Record<Action['type'], string>>> = {
   'sneak-past': 'You do not get far.',
   'use-medicine': TREATMENT_CUT_SHORT,
   'load-gun': LOADING_CUT_SHORT,
+  'open-door': DOOR_CUT_SHORT,
   flee: 'You do not get far.',
 };
 

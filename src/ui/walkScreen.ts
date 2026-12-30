@@ -36,6 +36,8 @@ export interface WalkModel {
   run: OnTheRun | null;
   /** While someone who has just turned up is in the picture, the player's health from before anything they did. */
   healthBefore: number | null;
+  /** Whether the message tells of someone breaking in. */
+  isHeard: boolean;
 }
 
 const LABEL_HEIGHT = 12;
@@ -45,7 +47,7 @@ export function drawWalkScreen(
   clicks: Clicks,
   state: GameState,
   player: Contestant,
-  { view, seen, showsPlan, run, healthBefore }: WalkModel,
+  { view, seen, showsPlan, run, healthBefore, isHeard }: WalkModel,
   message: readonly string[],
   blink: boolean,
 ): void {
@@ -60,21 +62,27 @@ export function drawWalkScreen(
     const box = { left: WINDOW.left + WINDOW.width - width, top: WINDOW.top + STRIP_HEIGHT, width, height };
     // The player came in by the entrance, so that one is known. Any other way out has to be seen.
     const known = view.exits.filter((exit) => isSameSpot(exit, view.floorPlan.start) || seen.has(spotKey(exit)));
-    drawFloorMap(context, box, building, seen, stance, known);
+    drawFloorMap(context, box, building, seen, stance, known, view.lockedDoors);
   }
 
   // Someone who has just turned up is all there is to look at.
   const isFree = healthBefore === null;
   const ahead = isFree ? describeAhead(view, player) : null;
-  if (ahead) drawLabel(context, ahead, WINDOW.left, Math.max(ceiling, WINDOW.top + WINDOW.height - LABEL_HEIGHT), PANEL.label, UI.white);
+  const isLockedAhead = ahead !== null && isFacingLocked(view);
+  if (ahead) {
+    const top = Math.max(ceiling, WINDOW.top + WINDOW.height - LABEL_HEIGHT);
+    drawLabel(context, ahead, WINDOW.left, top, PANEL.label, UI.white);
+    // The label can be clicked like the key it names.
+    if (isLockedAhead) clicks.add({ left: WINDOW.left, top, width: labelWidth(ahead), height: LABEL_HEIGHT }, { type: 'press', key: 'Enter' });
+  }
   if (run) {
     const text = 'Running';
     drawLabel(context, { text, note: '' }, WINDOW.left + WINDOW.width - textWidth(text) - 8, WINDOW.top + WINDOW.height - LABEL_HEIGHT, UI.amber, UI.black);
   }
 
-  drawLines(context, message.map((text) => ({ text, colour: run?.isHeard ? UI.amber : UI.white })));
+  drawLines(context, message.map((text) => ({ text, colour: run?.isHeard || isHeard ? UI.amber : UI.white })));
   drawGroup(context, clicks, state, { contestant: { ...player, health: healthBefore ?? player.health }, canTalk: isFree }, blink);
-  if (isFree) drawHints(context, clicks, 'Enter: search   Tab: plan   B: bag   H: help', LEFT, HINT_Y, UI.grey);
+  if (isFree) drawHints(context, clicks, `Enter: ${isLockedAhead ? 'get in' : 'search'}   Tab: plan   B: bag   H: help`, LEFT, HINT_Y, UI.grey);
 }
 
 /** What is right in front of the player, and what it takes to do something with it. Null for nothing worth a word. */
@@ -92,12 +100,21 @@ export function describeAhead(view: WalkView, player: Contestant): { text: strin
   if (edge.kind === 'stairs') return { text: edge.to && edge.to.level > edge.level ? 'Stairs down' : 'Stairs up', note: '' };
   if (edge.kind !== 'door') return null;
   const beyond = building.roomAt(beside(stance, stance.facing)) as Exclude<RoomKind, 'outdoors'>;
+  if (view.lockedDoors.includes(edge)) return { text: `Locked: ${theRoom(beyond)}`, note: 'Enter to get in' };
   return { text: `Door to ${beyond === 'front-corridor' ? 'the front corridor' : theRoom(beyond)}`, note: '' };
 }
 
+/** Whether a locked door is right in front of the player. */
+export function isFacingLocked({ floorPlan, lockedDoors, stance }: WalkView): boolean {
+  const edge = buildingFor(floorPlan).edgeAt(stance, stance.facing);
+  return typeof edge === 'object' && lockedDoors.includes(edge);
+}
+
+const labelWidth = ({ text, note }: { text: string; note: string }): number => textWidth(text) + (note ? textWidth(note) + 14 : 8);
+
 function drawLabel(context: Context, { text, note }: { text: string; note: string }, x: number, y: number, back: string, front: string): void {
   context.fillStyle = back;
-  context.fillRect(x, y, textWidth(text) + (note ? textWidth(note) + 14 : 8), LABEL_HEIGHT);
+  context.fillRect(x, y, labelWidth({ text, note }), LABEL_HEIGHT);
   const end = drawText(context, text, x + 4, y + 2, front);
   if (note) drawText(context, note, end + 5, y + 2, UI.amber);
 }

@@ -113,6 +113,11 @@ export const CATEGORY_OF: Record<ScenarioId, CategoryId> = {
   'hospital-companion': 'hospital-situations',
   'hospital-pursuit': 'hospital-situations',
   'hospital-visitors': 'hospital-situations',
+  'pharmacy-axe': 'hospital-situations',
+  'pharmacy-knife': 'hospital-situations',
+  'pharmacy-hands': 'hospital-situations',
+  'pharmacy-keys': 'hospital-situations',
+  'pharmacy-break-in': 'hospital-situations',
 };
 
 export const scenariosIn = (category: CategoryId): typeof SCENARIOS =>
