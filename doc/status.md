@@ -2,8 +2,12 @@
 
 Where work stopped, so a new session can pick it up. The Game Designer updates this at every pause.
 
-**Last updated:** 29 December 2026. Branch `milestone-1`, local only, nothing pushed. The user agreed to a local
-commit for each finished task.
+**Last updated:** 30 December 2026. The user agreed to a local commit for each finished task.
+
+**Milestone 1 goes to `main`** by pull request from branch `m1-release`: `milestone-1` as of `e4b8886`, the build the user last played, plus notes.
+- Checked: build, all 1568 tests, 180 runs without a player (about 16 live as day 7 ends, target 10), a short look in a browser.
+- Not built, carried over: 6e, 6d, 10c, R3. See `doc/milestones/m1.md`.
+- Left out on purpose: `worktree-hospital-music` (guns, betrayal, threats, killers), which the user has not played yet. It comes next, on top of `main`.
 
 **First, the code for cheaper reading:** types, config, `npc.ts` and `encounters.ts` are split, with a map in `doc/code-map.md`. What comes
 next is under "Next in the code" in `doc/usage.md`. The next `ui-coder` task is the trial on Sonnet: tell the user how it compares.
