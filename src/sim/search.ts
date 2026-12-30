@@ -41,15 +41,15 @@ export function scan(draft: DraftState, contestant: Contestant): number[] {
 }
 
 export interface SearchResult {
-  found: Item | null;
+  found: readonly Item[];
   discovered: number[];
   pickedClean: boolean;
 }
 
 /**
  * Open something and look through it. What lies in plain sight is always found, one item at a
- * time. What is well hidden can be missed, but is still there for whoever looks again. Outdoors,
- * the contestant may also notice a hidden site close by.
+ * time, or all at once in a cache. What is well hidden can be missed, but is still there for whoever
+ * looks again. Outdoors, the contestant may also notice a hidden site close by.
  */
 export function inspect(
   draft: DraftState,
@@ -68,18 +68,16 @@ export function inspect(
 
   const isWild = place.kind === 'forest' || place.kind === 'field';
   const pickedClean = isWild && isPickedClean(draft, contestant.position);
-  const hoards = hoardsIn(draft, place);
-  const index = hoards.findIndex(
-    (hoard, i) =>
-      hoard.thing === thing &&
-      !trace.taken.some(({ item }) => item === i) &&
-      (!hoard.isWellHidden || notices(draft, contestant, wellHiddenFindPercent)),
-  );
-  const found = hoards[index]?.item ?? null;
-  if (found) {
+  const most = place.kind === 'cache' ? Infinity : 1;
+  const found: Item[] = [];
+  for (const [index, { item, isWellHidden, ...hoard }] of hoardsIn(draft, place).entries()) {
+    if (found.length === most) break;
+    if (hoard.thing !== thing || trace.taken.some((taken) => taken.item === index)) continue;
+    if (isWellHidden && !notices(draft, contestant, wellHiddenFindPercent)) continue;
     trace.taken.push({ item: index, by: contestant.id });
-    if (isWild) useUpGround(draft, contestant.position);
+    found.push(item);
   }
+  if (isWild && found.length > 0) useUpGround(draft, contestant.position);
   return { found, discovered, pickedClean, wasOpened };
 }
 

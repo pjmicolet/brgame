@@ -2,7 +2,7 @@ import type { Clash, Reason, VisitKind } from './history.ts';
 import type { Memory, Outlook } from './memories.ts';
 import type { Feeling, Goal, Past, Traits, Value } from './people.ts';
 import type { Deed, Revenge, Search } from './revenge.ts';
-import type { ContestantId, PlaceId, Position, Ticks } from './world.ts';
+import type { ContestantId, Item, PlaceId, Position, Ticks } from './world.ts';
 
 /** People who travel together. */
 export interface Group {
@@ -113,7 +113,7 @@ export interface Mind {
   /** Whether they have left the surroundings of the base in a direction of their own. */
   hasScattered: boolean;
   /** How the search they just finished went. Null after anything else. */
-  searched: { found: boolean; pickedClean: boolean } | null;
+  searched: { found: readonly Item[]; pickedClean: boolean } | null;
   /** Rooms of the place they are in that they are done with. */
   finishedRooms: readonly number[];
   /** The last few areas that they foraged and will not go back to, oldest first. */

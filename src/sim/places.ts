@@ -109,7 +109,8 @@ export function describePlace(state: GameState, id: PlaceId): Place {
     const rng = deriveRng(state.seed, RNG_STREAM.siteLayout, number);
     if (site.kind === 'lot') return { id, site, ...layOutBuilding(rng) };
     if (site.kind === 'hospital') return { id, site, ...layOutHospital(rng) };
-    return { id, site, ...layOutScenery(rng, site.kind === 'cache' ? 'cache' : 'food-source') };
+    if (site.kind === 'cache') return { id, site, ...CACHE };
+    return { id, site, ...layOutScenery(rng, 'food-source') };
   }
   const terrain = terrainAt(state.map, toPosition(number));
   if (terrain === 'sea' || terrain === 'mountain') throw new Error(`Nobody can be at ${id}`);
@@ -139,10 +140,17 @@ function layOutBuilding(rng: Rng): Layout {
   return { kind, rooms, things };
 }
 
+const OUTDOORS: Room = { kind: 'outdoors', doors: [], secondExit: null, canLeave: true };
+
+const CACHE: Layout = {
+  kind: 'cache',
+  rooms: [OUTDOORS],
+  things: [{ kind: 'crate', room: 0, spot: { side: 'middle', depth: 'far', surface: 'floor' } }],
+};
+
 function layOutScenery(rng: Rng, kind: OutdoorKind): Layout {
   const things = furnish(rng, SCENERY[kind], CONFIG.locations.thingsOutdoors, 0, null);
-  const room: Room = { kind: 'outdoors', doors: [], secondExit: null, canLeave: true };
-  return { kind, rooms: [room], things };
+  return { kind, rooms: [OUTDOORS], things };
 }
 
 /** Pick the things in a room and give each a spot of its own. */
@@ -218,8 +226,9 @@ export function hoardsIn(state: GameState, place: Place): Hoard[] {
   return place.site ? hoardsAtSite(state, place, place.site) : wildFood(state, place);
 }
 
-/** Each item gets a thing of its own, as far as there are enough, and one that suits it. */
+/** Outside a cache, each item gets a thing of its own, as far as there are enough, and one that suits it. */
 function hoardsAtSite(state: GameState, { things }: Place, site: Site): Hoard[] {
+  if (site.kind === 'cache') return site.items.map((item) => ({ item, thing: 0, isWellHidden: false }));
   const rng = deriveRng(state.seed, RNG_STREAM.siteContents, site.id);
   const hide = (item: Item, thing: number): Hoard =>
     ({ item, thing, isWellHidden: nextInt(rng, 100) < CONFIG.locations.wellHiddenPercent });

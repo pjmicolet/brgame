@@ -87,6 +87,10 @@ export function listItems(items: readonly Item[]): string[] {
 
 export const countOf = (amount: number, unit: string): string => `${amount} ${unit}${amount === 1 ? '' : 's'}`;
 
+/** "a, b and c". */
+export const listed = (parts: readonly string[]): string =>
+  parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
+
 /** Something just found, in a sentence, with what is in it. */
 export function foundName({ type, rounds, shots }: Item): string {
   if (rounds !== undefined) return `${countOf(rounds, 'round')} of ammunition`;
