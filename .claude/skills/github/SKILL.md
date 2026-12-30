@@ -48,8 +48,18 @@ and don't start on them.
    - what was checked, with the result, and **what was not checked**;
    - whether older replays or unfinished runs stop working;
    - what the user should try, with the `?scenario=` to start from.
-6. **Mark it ready** if it was a draft (`gh pr ready <n>`). Not a draft means finished: the merger takes it from there. Tell the user the number
-   and stop. Don't merge, and don't wait for it.
+6. **Mark it ready** if it was a draft (`gh pr ready <n>`). Not a draft means finished: the merger takes it from there. Tell the user the number.
+   Don't merge. Run `.claude/skills/github/wait.sh <n>` in the background and stop: it costs nothing while it waits, and wakes you once, when the pull
+   request is merged, sent back, or an hour has nearly passed.
+
+### When it is sent back
+
+The session that wrote it fixes it, as it knows the code. If that session is gone, or more than an hour has passed, a new one does with the `pickup` skill,
+which is cheaper than loading an old context again.
+1. Check each finding, and fix those that are right. No new scan by the `reviewer`: the merger looks again.
+2. Run what step 3 says, push, and bring the description up to date.
+3. Comment on the pull request, starting with `**Fixed**`: for each finding the commit, or why it is not a fault.
+4. `gh pr ready <n>`, and wait again as in step 6.
 
 ## Merging what is pending
 
@@ -69,14 +79,17 @@ Take the pull requests that are ours and not drafts, the oldest first, but a sma
 3. **Merge** with `.claude/skills/github/merge.sh <n>`, in the background: it waits for the checks, about 4 minutes. It refuses drafts, incomplete
    descriptions, code that is behind `main`, failed checks, and changes to the files that guard `main`. Never go around it with `gh pr merge`.
    It makes a merge commit, because the documents refer to commits by hash.
-4. **If something is missing:** fix small things yourself in a worktree of your own, such as a conflict, lint or the description, unless
-   the branch's worktree is `IN USE`. Otherwise comment on the pull request what must change and turn it back into a draft (`gh pr ready <n> --undo`).
-   It comes back when it is ready again.
+4. **If something is missing:** settle what needs no knowledge of the change yourself: bringing it up to date, a plain conflict, lint, a gap in the
+   description. Do it in a worktree of your own, unless the branch's worktree is `IN USE`. Anything else you **send back**, and don't fix:
+   - Comment first, starting with `**Sent back**`. For each finding: `file:line`, what goes wrong and when, and what must hold afterwards. Write it for someone
+     who has never seen the conversation. Only what blocks merging: put the rest in an issue.
+   - Then `gh pr ready <n> --undo`, which wakes the session that waits for it.
+   - When it comes back, look only at the findings and the commits since. The third time, tell the user instead.
 5. **Afterwards:** check that the issues closed, then clean up. `play/` follows its own rules in `CLAUDE.md`.
 
 The user plays after merging, not before: a game that needs tuning is no reason to wait. Report once at the end: what was merged, what went back and
-why, and what needs the user. If `main` turns out broken, fix it or revert the merge in a new pull request straight away. When something bad got
-through, add a check that would have caught it to `merge.sh`, the tests or the `reviewer`.
+why (with `/pickup <n>` for each, in case its session is gone), and what needs the user.
+If `main` turns out broken, fix it or revert the merge in a new pull request straight away. When something bad got through, add a check that would have caught it to `merge.sh`, the tests or the `reviewer`.
 
 ## Contributions by others
 
