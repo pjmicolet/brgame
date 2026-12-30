@@ -536,7 +536,8 @@ Every contestant is a person with their own reasons, in the spirit of Dwarf Fort
   The world theme goes on from where it stopped once the player is outside.
 - Encounters and fights silence the music until they have some of their own. It then resumes where it stopped.
 - One key mutes everything, and the choice is remembered.
-- The world theme uses a Final Fantasy VI soundfont for now. Before any release, the user replaces those samples with their own.
+- The world theme uses a Final Fantasy VI soundfont for now. The game is for fun, so that is fine. The user replaces
+  those samples eventually, and in any case before selling it.
 
 ## Open questions
 
