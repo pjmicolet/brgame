@@ -394,6 +394,11 @@ never told it as a whole, only finds pieces of it.
   either way.
 - The player can tell how dangerous it is well before being in danger.
 - The soldiers never leave the harbour, so it is a danger the player chooses to go to.
+- **The way in** (agreed on 30 December 2026, for now): sneaking in at night.
+  - The soldiers walk fixed rounds, which can be watched from a safe distance. Slipping past them follows the rules of seeing
+    someone first, as in the hospital, and darkness helps.
+  - They don't talk. Whoever they spot is shot at, and runs or most likely dies.
+  - A group can take the same way, at more risk for each person more, or fight its way in. Either can fail.
 
 ### The hospital (first to be built)
 
