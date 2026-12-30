@@ -18,6 +18,8 @@ export type Reason =
 export type Situation =
   /** Only one can live, and there are few days left. */
   | 'days-running-out'
+  /** They have been attacked, robbed or threatened too often, or lost companions to violence. */
+  | 'hardened'
   | 'stranger'
   /** `about` is someone they knew before all this. */
   | 'familiar-face'

@@ -66,13 +66,11 @@ describe('whether someone attacks', () => {
     }
   });
 
-  it('follows from what they need, the days left and how the two compare', () => {
+  it('follows from what they need, what they lived through and how the two compare', () => {
     const fed = { items: [FOOD] };
     expect(score({ nourishedUntil: 0 })).toBeGreaterThan(score({}));
     expect(score({})).toBeGreaterThan(score(fed));
-    const byDay = [0, 1, 2, 3, 4, 5, 6].map((day) => score({}, {}, day * DAY + HOUR));
-    expect([...byDay].sort((a, b) => a - b)).toEqual(byDay);
-    expect(byDay.at(-1)).toBeGreaterThan(0);
+    expect(score({ mind: { value: 'fairness', hardening: 200 } })).toBeGreaterThan(0);
     expect(score(carrying('axe'))).toBeGreaterThan(score({}));
     expect(score({}, carrying('pistol'))).toBeLessThan(score({}));
     expect(score({}, { health: 30 })).toBeGreaterThan(score({}));
@@ -321,7 +319,7 @@ describe('a fight with the player', () => {
     expect(typesOf(open.events)).toEqual(['contact', 'encounter', 'fight-started']);
     expect(started(open.events)).toMatchObject({ by: 'them', isSurprise: false });
     expect(playerOf(open.state).health).toBe(100);
-    const hidden = arrive(scene([person(1, KILLER)]), 1, noticed(1));
+    const hidden = arrive(scene([person(1, { ...KILLER, items: [...KILLER.items ?? [], FOOD] })]), 1, noticed(1));
     expect(typesOf(hidden.events)).toEqual(['encounter', 'fight-started', 'struck']);
     expect(started(hidden.events)).toMatchObject({ by: 'them', isSurprise: true });
     expect(hidden.state.history[0]).toMatchObject({ who: 1, type: 'attacked', with: [0] });

@@ -287,7 +287,7 @@ describe('someone who sees it', () => {
   });
 
   it('may run at once', () => {
-    const state = seenBy(TIMID);
+    const state = seenBy({ ...TIMID, mind: { value: 'no-killing' } });
     expect(historyOf(state, 2)).toContain('took-fright');
     expect(npc(state, 2).activity?.action.type).not.toBe('rest');
   });
@@ -311,6 +311,10 @@ describe('someone who sees it', () => {
 
 describe('someone who slept through it', () => {
   const trustIn = (state: GameState, id: ContestantId) => feelingToward(npc(state, id).mind, 0, state.time).trust;
+
+  it('is hardened by finding the body', () => {
+    expect(npc(wakeAfterwards([asleep(2)], 2), 2).mind.hardening).toBe(CONFIG.lives.hardening.points['killed-companion']);
+  });
 
   it('finds the body, and suspects the only one who was there', () => {
     const state = wakeAfterwards([asleep(2)], 2);

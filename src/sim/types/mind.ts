@@ -59,6 +59,8 @@ export interface Mind {
   /** How they felt about people to begin with. Memories come on top: see `feelingToward`. */
   feelings: readonly (Feeling & { toward: ContestantId })[];
   memories: readonly Memory[];
+  /** In points towards attacking anyone. See `CONFIG.lives.hardening`. */
+  hardening: number;
   /** Has decided to leave the group as soon as the others sleep. */
   plan: { type: 'slipped-away' | 'stole-food'; reasons: readonly Reason[] } | null;
   /** Means to kill a companion in their sleep. */

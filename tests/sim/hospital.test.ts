@@ -115,14 +115,16 @@ describe('the rest of the island', () => {
 
   it('is lived on as before, by everyone, when the hospital is taken away', { timeout: 60_000 }, () => {
     useFormerGun();
-    // `simulateGame` for each seed, from the commit before the hospital was added.
-    const BEFORE = { 1: '300e175a46f6c151', 2: 'ae970f6fd053e986' };
-    // Food lasted less long and sleep did not heal anyone then, there were no killers, anyone could tell an empty gun, nobody was out for revenge or killed a sleeping companion, a hidden site underfoot could be missed, and being unaware made no difference beyond the free first blow.
-    const { sleep, hunger, npc, revenge, killers, threats, fighting, encounters, betrayal, scan } = CONFIG;
+    // `simulateGame` for each seed, from before the hospital was added, but with nobody readier to attack as the days run out.
+    const BEFORE = { 1: '38357ce2f1b99e21', 2: 'da45febf91ea78bd' };
+    // Food lasted less long and sleep did not heal anyone then, there were no killers, anyone could tell an empty gun, nobody was out for revenge or killed a sleeping companion, nothing hardened anyone, a hidden site underfoot could be missed, and being unaware made no difference beyond the free first blow.
+    const { sleep, hunger, npc, revenge, killers, threats, fighting, encounters, betrayal, scan, lives } = CONFIG;
+    const { points } = lives.hardening;
     const { hoursPerFood } = hunger;
     const [critical, startled] = [fighting.critical, encounters.alarm.startled];
     const [healing, hurtSleepsEarlierHours] = [sleep.healing, npc.hurtSleepsEarlierHours];
     onTestFinished(() => {
+      Object.assign(lives.hardening, { points });
       Object.assign(revenge, { isOn: true });
       Object.assign(killers, { isOn: true });
       Object.assign(betrayal, { isOn: true });
@@ -134,6 +136,7 @@ describe('the rest of the island', () => {
       Object.assign(hunger, { hoursPerFood });
       Object.assign(npc, { hurtSleepsEarlierHours });
     });
+    Object.assign(lives.hardening, { points: {} });
     Object.assign(revenge, { isOn: false });
     Object.assign(killers, { isOn: false });
     Object.assign(betrayal, { isOn: false });
@@ -162,8 +165,8 @@ describe('the rest of the island', () => {
       const { inquiries, warnings, accusations, rumours, seenDead, killings, heading: _, ...rest } = state;
       expect([inquiries, warnings, accusations, rumours, seenDead, killings]).toEqual([[], [], [], [], [], []]);
       const people = state.contestants.map((one) => {
-        const { revenge: none, visit, missed, ...mind } = one.mind as Mind;
-        expect([none, visit, missed]).toEqual([null, null, []]);
+        const { revenge: none, visit, missed, hardening, ...mind } = one.mind as Mind;
+        expect([none, visit, missed, hardening]).toEqual([null, null, [], 0]);
         return { ...one, mind };
       });
       // Who took what was not kept track of.

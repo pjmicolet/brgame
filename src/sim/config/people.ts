@@ -148,6 +148,13 @@ export const lives = {
     'close-call': { trait: 'calm', by: -4 },
     'saved-by-food': { trait: 'calm', by: 4 },
   },
+  /** Towards attacking anyone at all, for each time that it happens. It never wears off. */
+  hardening: {
+    points: { attacked: 70, robbed: 40, 'stole-food': 45, 'robbed-by': 40, threatened: 25, 'killed-companion': 70 },
+    /** For each point that these are above ordinary, taken together, this much less in percent. */
+    gentle: ['generous', 'trusting', 'calm'],
+    gentlePercent: 40,
+  },
   /** Hope runs from about -100 to 100. Between the two thresholds nothing changes. */
   hope: {
     lostBelow: -42,

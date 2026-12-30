@@ -4,6 +4,7 @@ import { CONFIG } from './config.ts';
 import { foodOf, fromFeelings, isAsleep, isHungry, nervesOf, type Npc } from './factors.ts';
 import { companionsInSight } from './groups.ts';
 import { asSeenBy } from './gun-looks.ts';
+import { fromHardening } from './hardening.ts';
 import { isGun, isShooter } from './items.ts';
 import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
 import { weighBreakingOff, weighKilling } from './killers.ts';
@@ -84,8 +85,8 @@ export const fromHostility = (me: Npc, other: Contestant, now: number): Factor[]
     .filter(({ reason }) => reason.type !== 'feeling' || reason.feeling !== 'fear')
     .map(({ points, reason }) => ({ points: (-points * RULES.feelingPercent) / 100, reason }));
 
-/** Only one can live, which is a reason to attack. */
-export const fromTime = (me: Npc, now: number, byDay: readonly number[] = RULES.attack.byDay): Factor => ({
+/** Only one can live. */
+export const fromTime = (me: Npc, now: number, byDay: readonly number[]): Factor => ({
   points: (byDay[clockAt(now).day - 1] ?? 0) * nervesOf(me),
   reason: because('days-running-out'),
 });
@@ -135,7 +136,7 @@ export function attackFactors(state: GameState, me: Npc, other: Contestant): Fac
     { points: goalPoints, reason: { type: 'goal', goal: goal.kind, target: goal.target } },
     { points: rules.outlook[outlook], reason: { type: 'outlook', outlook } },
     ...fromHostility(me, other, time),
-    fromTime(me, time),
+    fromHardening(mind),
     situation(edge, edge > 0 ? 'easy-target' : 'outmatched', other.id),
     ...hasTie(me, other.id).map(({ kind }) =>
       situation(rules.ties[kind], rules.ties[kind] > 0 ? 'bad-blood' : 'familiar-face', other.id)),
@@ -168,11 +169,6 @@ export function weighStopping(me: Npc, other: Contestant, fight: Fight, now: num
   const side = sideOf(fight, me.id);
   const edge = advantageOver(me, other, handOf(fight, me.id), handOf(fight, other.id));
   const danger = within(-edge * rules.perDoubling, rules.mostFromStrength);
-  // Late in the week, fewer people let go of a chance to be one of the last.
-  const time = (percent: number): Factor[] => {
-    const { points, reason } = fromTime(me, now);
-    return [{ points: (points * percent) / 100, reason }];
-  };
   const lost = lossOf(me);
   return judge([
     ...more,
@@ -188,7 +184,7 @@ export function weighStopping(me: Npc, other: Contestant, fight: Fight, now: num
     },
     { points: rules.outlook[outlook], reason: { type: 'outlook', outlook } },
     ...(side === 1 ? [situation(rules.wasAttacked, 'was-attacked', other.id)] : []),
-    ...time(rules.timePercent),
+    fromTime(me, now, rules.byDay),
     ...fromHostility(me, other, now).map(({ points, reason }) => ({ points: -points, reason })),
   ]);
 }
