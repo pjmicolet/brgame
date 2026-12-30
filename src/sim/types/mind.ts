@@ -84,6 +84,8 @@ export interface Mind {
   weighed: Readonly<Partial<Record<Concern, number>>>;
   /** Their last visit to the hospital. */
   visit: Visit | null;
+  /** Someone breaking in, until they have forgotten about it. */
+  noise?: HeardNoise;
   /** What they disagree with the leader about, until they have weighed it. */
   clash: Clash | null;
   /** Why they last kept away from someone. */
@@ -142,6 +144,17 @@ export interface Visit {
   since: Ticks;
   /** Why they are on their way out. Null while they mean to stay. */
   ending: Reason | null;
+  /** How often they have tried to open a door without the keys. */
+  doorTries?: number;
+}
+
+export interface HeardNoise {
+  /** Where it came from. */
+  room: number;
+  response: 'went-to-look' | 'kept-clear' | 'made-off';
+  /** Rooms where they have been to look. More noise from there does not bring them back. */
+  lookedIn: readonly number[];
+  until: Ticks;
 }
 
 export interface Waiting {

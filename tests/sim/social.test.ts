@@ -525,7 +525,7 @@ describe('whole runs', () => {
     'lonely', 'at-peace', 'found-weapon', 'stocked-up', 'holed-up', 'searched-for', 'scouted-coast', 'watched-base',
   ];
   /** Things that only concern whoever went through them. */
-  const SOLO = [...HAPPENINGS.slice(HAPPENINGS.indexOf('starving')), 'lost-hope', 'found-hope', 'changed-goal', 'used-medicine', 'headed-for-hospital', 'left-hospital'];
+  const SOLO = [...HAPPENINGS.slice(HAPPENINGS.indexOf('starving')), 'lost-hope', 'found-hope', 'changed-goal', 'used-medicine', 'headed-for-hospital', 'left-hospital', 'went-to-look', 'kept-clear', 'made-off'];
   const runs = [11, 12, 13, 14, 15, 16].map((seed) => deepFreeze(simulateGame(seed)));
 
   it('record true reasons for every decision', () => {
@@ -716,6 +716,7 @@ describe('what the UI can see', () => {
       isInActiveZone: sim.isInActiveZone(state, position),
       isInAnnouncedZone: sim.isInAnnouncedZone(state, position),
       isStarving: sim.isStarving(someone, 0),
+      lockedDoorView: sim.lockedDoorView(sim.createGame(4, { scenario: 'pharmacy-axe' })),
       knownKillers: sim.knownKillers(state),
       isValidSeed: sim.isValidSeed(1),
       isWalkable: sim.isWalkable('field'),

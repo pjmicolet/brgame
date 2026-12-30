@@ -2,9 +2,11 @@ import { required } from '../assert.ts';
 import { isAlive } from '../condition.ts';
 import { CONFIG } from '../config.ts';
 import { tilesWhere, toPosition } from '../grid.ts';
+import { HOSPITAL_ROOMS } from '../hospital.ts';
 import { earlierTraces, stockHospital } from '../hospital-loot.ts';
 import { canHoldRadar, stock } from '../island.ts';
 import { learnOf } from '../knowledge.ts';
+import { unlockFor } from '../locks.ts';
 import { distance, isWalkable, siteAt, terrainAt } from '../map.ts';
 import { explore } from '../paths.ts';
 import { describePlace, hoardsIn, placeOfSite, traceOf } from '../places.ts';
@@ -23,7 +25,7 @@ import type {
   Site,
 } from '../types.ts';
 import { isAtBase } from '../violence.ts';
-import { playerInRoom } from '../walking.ts';
+import { lockedDoorAhead, playerInRoom } from '../walking.ts';
 import { isInAnnouncedZone } from '../zones.ts';
 import { bring, change, playerIn } from './basics.ts';
 
@@ -92,8 +94,20 @@ export function standAtHospital(draft: DraftState, rng: Rng, kind: HospitalRoomK
   const site = draft.sites.find((one) => one.kind === 'hospital') as Site;
   const place = placeOfSite(site);
   const room = describePlace(draft, place).rooms.findIndex((one) => one.kind === kind);
+  unlockFor(draft, site, room);
   standAlone(draft, rng, site.position, kind && playerInRoom(draft, describePlace(draft, place), room));
   learnOf(draft, draft.playerId, site);
+}
+
+/** Put the player right in front of the locked door of the pharmacy. */
+export function standAtPharmacy(draft: DraftState, rng: Rng): void {
+  standAtHospital(draft, rng, 'front-corridor');
+  const location = required(playerIn(draft).location, 'The player is not in the hospital');
+  const place = describePlace(draft, location.place);
+  const stances = place.building?.locked.map(({ level, x, y, side }) => ({ level, x, y, facing: side })) ?? [];
+  const pharmacy = HOSPITAL_ROOMS.indexOf('pharmacy');
+  const stance = required(stances.find((one) => lockedDoorAhead(place, one) === pharmacy), 'The pharmacy is not locked');
+  change(draft, draft.playerId, { location: { ...location, stance } });
 }
 
 /** Before anyone sets out, change how much medicine there is in the hospital. */

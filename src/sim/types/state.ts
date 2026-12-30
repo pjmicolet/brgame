@@ -90,6 +90,8 @@ export interface GameState {
   foraged: readonly ForagedSpot[];
   /** What has been opened and taken, for places where anything has. */
   traces: Readonly<Record<PlaceId, Trace>>;
+  /** Rooms of the hospital that were locked and have been opened. Only there once there are any. */
+  openedDoors?: readonly number[];
   /** What the player has read, in that order. Only there once there is any. For the UI there is `readingsView`. */
   readings?: readonly Reading[];
   contestants: readonly Contestant[];

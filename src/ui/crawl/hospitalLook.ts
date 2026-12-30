@@ -7,7 +7,7 @@ import { Sketch } from '../sketch.ts';
 import { fromShape, type Sprite } from '../sprites.ts';
 import { tinyRows, tinyWidth } from '../tinyGlyphs.ts';
 import { tileWidthAt, WALL_ART, type EdgeView, type Plate, type Tile } from './crawlView.ts';
-import { doorArt, isDoorLook, paintBackDoor, paintDoorway, paintEntrance, paintLeaf, paintStairs } from './doorArt.ts';
+import { doorArt, isDoorLook, paintBackDoor, paintDoorway, paintEntrance, paintLeaf, paintLockedLeaf, paintStairs } from './doorArt.ts';
 import { TILE_SIZE } from './furnitureArt.ts';
 import { pictureOf, type Picture } from './picture.ts';
 import {
@@ -410,7 +410,12 @@ const blankPlate = (width: number, height: number, back: ColourName, front: Colo
 export interface DoorView {
   link: Link;
   edges: EdgeView[];
+  /** What both sides show of it unlocked, and while it is locked. */
+  unlocked: Swinging;
+  locked: Swinging;
 }
+
+type Swinging = Required<Pick<EdgeView, 'leaf' | 'isSolid'>>;
 
 export interface HospitalLook {
   /** By floor, row and column. Null where the building is solid. */
@@ -448,7 +453,8 @@ export function buildHospitalLook(building: Building, nameOf: (room: string) => 
     const view: EdgeView = { frame: pictureOf(sketch), isSolid: leaf !== null && !hasHole, openness: 0 };
     if (!leaf) return view;
     view.leaf = { picture: pictureOf(leaf), from, to, isDouble };
-    const door = doors.get(edge) ?? { link: edge, edges: [] };
+    const locked = { leaf: { ...view.leaf, picture: pictureOf(paintLockedLeaf(look) as Sketch) }, isSolid: true };
+    const door = doors.get(edge) ?? { link: edge, edges: [], unlocked: { leaf: view.leaf, isSolid: view.isSolid }, locked };
     door.edges.push(view);
     doors.set(edge, door);
     return view;

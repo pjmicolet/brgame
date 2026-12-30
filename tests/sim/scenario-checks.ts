@@ -13,6 +13,7 @@ import {
   gravesInSight,
   isInAnnouncedZone,
   isWalkable,
+  lockedDoorView,
   nextActor,
   parseReplay,
   playReplay,
@@ -425,6 +426,24 @@ export const checks: Partial<Record<ScenarioId, (state: GameState) => void>> = {
       },
     ]),
   ),
+  ...Object.fromEntries(
+    ([['axe', 'axe'], ['knife', 'knife'], ['hands', null], ['keys', 'keys']] as const).map(([name, tool]) => [
+      `pharmacy-${name}`,
+      (state: GameState) => {
+        expectAtHospital('front-corridor')(state);
+        const door = lockedDoorView(state);
+        expect(door?.roomKind).toBe('pharmacy');
+        expect(new Set(door?.ways.map(({ action }) => action.tool))).toEqual(new Set(tool ? [tool, null] : [null]));
+      },
+    ]),
+  ),
+  'pharmacy-break-in': (state) => {
+    expect(state.encounter).toBeNull();
+    expect(visibleScene(state, 0)?.roomKind).toBe('entrance-hall');
+    const visitor = state.contestants.find(({ mind }) => mind?.visit?.stage === 'inside') as Contestant;
+    expect(visitor.items.filter(({ kind }) => kind === 'weapon').map(({ type }) => type)).toEqual(['axe']);
+    expect(visibleScene(state, visitor.id)?.lockedDoors).toEqual([HOSPITAL_ROOMS.indexOf('pharmacy')]);
+  },
   radar: (state) => {
     const { discovered, location } = playerOf(state);
     expect(discovered).toEqual([]);

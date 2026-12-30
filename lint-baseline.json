@@ -297,7 +297,7 @@
   "src/ui/messages.ts": {
     "eslint(max-lines)": 1,
     "eslint(max-lines-per-function)": 1,
-    "eslint(no-nested-ternary)": 3
+    "eslint(no-nested-ternary)": 2
   },
   "src/ui/placeLayout.ts": {
     "eslint(no-nested-ternary)": 1

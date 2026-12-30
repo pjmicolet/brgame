@@ -11,6 +11,7 @@ export { encounterChoices, encounterView, fightChoices } from './encounter-view.
 export { createContestant, createGame, departureOrder, simulateGame, type GameOptions } from './game.ts';
 export { goalsView } from './goals.ts';
 export { gravesInSight } from './graves.ts';
+export { lockedDoorView } from './locked-door-view.ts';
 export { HOSPITAL } from './hospital-plan.ts';
 export { isShooter } from './items.ts';
 export { knownKillers } from './killers.ts';
