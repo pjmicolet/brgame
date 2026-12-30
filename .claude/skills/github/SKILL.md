@@ -85,7 +85,8 @@ Take the pull requests that are ours and not drafts, the oldest first, but a sma
      who has never seen the conversation. Only what blocks merging: put the rest in an issue.
    - Then `gh pr ready <n> --undo`, which wakes the session that waits for it.
    - When it comes back, look only at the findings and the commits since. Instead of a third `**Sent back**` comment, tell the user.
-5. **Afterwards:** check that the issues closed, then clean up. `play/` follows its own rules in `CLAUDE.md`.
+5. **Afterwards:** check that the issues closed, then clean up. Never update `play/`: if code was merged, say in the report that an update is ready
+   (`npm run play:update`), what is new to try, and whether older recordings or an unfinished run stop working. The user decides when.
 
 The user plays after merging, not before: a game that needs tuning is no reason to wait. Report once at the end: what was merged, what went back and
 why (with `/pickup <n>` for each, in case its session is gone), and what needs the user.
@@ -105,9 +106,10 @@ request, including changes to `CLAUDE.md` or `.claude/`.
 
 ## Cleaning up
 
-Remove a worktree only if **all** of these hold in the audit:
-- `0 unmerged`, and it is not a fresh one that someone is about to work in: its branch has a merged pull request or commits that are in `main`.
-- Not `IN USE`. An unlocked one can be in use too: ask if its last commit or change is from today and you did not make it.
+The merger does this at the end of each round, without asking. Remove a worktree and its branch if **all** of these hold in the audit. Keep every other
+one, don't ask about it, and give the kept ones a line in the report:
+- `0 unmerged`, and its branch has a merged pull request (`gh pr list --state merged --head <branch>`). One without may be fresh, for work about to start.
+- Not `IN USE`: no session has locked it, and no program runs in it.
 - No `changed` files. A link to `node_modules` or `doc/references` is not work.
 - No `ignored files` worth keeping. **Git deletes these without a warning.** `replays/` holds recordings of the user's games: copy those that
   the main folder lacks into its `replays/`. Look into `.scratch/` for figures or scripts that a document or issue refers to.
