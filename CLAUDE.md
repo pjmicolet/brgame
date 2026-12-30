@@ -4,6 +4,7 @@ A 2D, 16-bit style survival game inspired by the *Battle Royale* novel/film.
 
 - `doc/init.md`: the user's original vision. Do not edit.
 - `doc/design.md`: the working spec.
+- `doc/features.md`: what is built and what is not. Update it in the pull request that changes that.
 - `doc/hospital.md`, `doc/dungeon.md`: the rules of the hospital in detail.
 - `doc/playtesting.md`: how the `tuner` plays the game itself and reports findings.
 - `doc/playtests.md`: what the user said after each game. History, read only when needed.
