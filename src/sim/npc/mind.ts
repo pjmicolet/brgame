@@ -20,7 +20,7 @@ export function createMind(character: Character, past: Past, aloneSince: Ticks):
     entered: [],
     pursued: [],
     memories: [],
-    hardening: { before: 0, latest: 0, at: 0 },
+    hardening: [],
     revenge: null,
     plan: null,
     weighed: {},

@@ -150,7 +150,9 @@ export const lives = {
   },
   /** Towards attacking anyone at all, for each time that it happens. It never wears off. */
   hardening: {
-    points: { attacked: 70, robbed: 40, 'stole-food': 45, 'robbed-by': 40, threatened: 25, 'killed-companion': 70 },
+    /** How long it takes to count in full, growing evenly from nothing. */
+    sinksInHours: 72,
+    points: { attacked: 200, robbed: 115, 'stole-food': 130, 'robbed-by': 115, threatened: 70, 'killed-companion': 200 },
     /** For each point that these are above ordinary, taken together, this much less in percent. */
     gentle: ['generous', 'trusting', 'calm'],
     gentlePercent: 40,

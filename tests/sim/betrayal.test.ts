@@ -320,7 +320,7 @@ describe('someone who slept through it', () => {
   const trustIn = (state: GameState, id: ContestantId) => feelingToward(npc(state, id).mind, 0, state.time).trust;
 
   it('is hardened by finding the body', () => {
-    expect(npc(wakeAfterwards([asleep(2)], 2), 2).mind.hardening.latest).toBe(CONFIG.lives.hardening.points['killed-companion']);
+    expect(npc(wakeAfterwards([asleep(2)], 2), 2).mind.hardening).toMatchObject([{ points: CONFIG.lives.hardening.points['killed-companion'] }]);
   });
 
   it('finds the body, and suspects the only one who was there', () => {

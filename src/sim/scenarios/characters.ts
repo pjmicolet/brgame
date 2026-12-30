@@ -1,3 +1,5 @@
+import { hoursToTicks } from '../clock.ts';
+import { CONFIG } from '../config.ts';
 import type { Persona } from '../staging/basics.ts';
 import type { Traits } from '../types.ts';
 
@@ -8,8 +10,10 @@ const RUTHLESS: Traits = { loyal: 20, generous: 5, bold: 95, calm: 60, trusting:
 /** Would travel with the player if asked. */
 export const DEVOTED = { traits: { ...TRUSTING, loyal: 90 }, value: 'fairness', goal: { kind: 'company', target: null } } as const;
 
+const LONG_AGO = -hoursToTicks(CONFIG.lives.hardening.sinksInHours);
+
 /** Attacks on sight rather than threaten anyone. */
-export const KILLER = { traits: RUTHLESS, value: 'own-life', goal: { kind: 'survive', target: null }, hardening: { before: 100, latest: 0, at: 0 } } as const;
+export const KILLER = { traits: RUTHLESS, value: 'own-life', goal: { kind: 'survive', target: null }, hardening: [{ points: 100, at: LONG_AGO }] } as const;
 
 /** From someone who would attack almost anyone to someone who only just would. */
 export const AGGRESSIVE = [5, 30, 60, 90].flatMap((generous) =>

@@ -70,7 +70,7 @@ describe('whether someone attacks', () => {
     const fed = { items: [FOOD] };
     expect(score({ nourishedUntil: 0 })).toBeGreaterThan(score({}));
     expect(score({})).toBeGreaterThan(score(fed));
-    expect(score({ mind: { value: 'fairness', hardening: { before: 200, latest: 0, at: 0 } } })).toBeGreaterThan(0);
+    expect(score({ mind: { value: 'fairness', hardening: [{ points: 200, at: -7 * DAY }] } })).toBeGreaterThan(0);
     expect(score(carrying('axe'))).toBeGreaterThan(score({}));
     expect(score({}, carrying('pistol'))).toBeLessThan(score({}));
     expect(score({}, { health: 30 })).toBeGreaterThan(score({}));
@@ -319,6 +319,7 @@ describe('a fight with the player', () => {
     expect(typesOf(open.events)).toEqual(['contact', 'encounter', 'fight-started']);
     expect(started(open.events)).toMatchObject({ by: 'them', isSurprise: false });
     expect(playerOf(open.state).health).toBe(100);
+    // Without food of their own they would threaten the player for it.
     const hidden = arrive(scene([person(1, { ...KILLER, items: [...KILLER.items ?? [], FOOD] })]), 1, noticed(1));
     expect(typesOf(hidden.events)).toEqual(['encounter', 'fight-started', 'struck']);
     expect(started(hidden.events)).toMatchObject({ by: 'them', isSurprise: true });

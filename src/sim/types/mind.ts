@@ -44,11 +44,10 @@ export interface GivenUpPlan {
   hadLastResort: boolean;
 }
 
-/** In points towards attacking anyone. See `CONFIG.lives.hardening`. */
-export interface Hardening {
-  before: number;
-  /** From what happened at `at`, which counts only once that moment is over. The clock stands still during an encounter. */
-  latest: number;
+/** Something others did to someone. */
+export interface Ordeal {
+  /** Towards attacking anyone, once it has sunk in. */
+  points: number;
   at: Ticks;
 }
 
@@ -67,7 +66,8 @@ export interface Mind {
   /** How they felt about people to begin with. Memories come on top: see `feelingToward`. */
   feelings: readonly (Feeling & { toward: ContestantId })[];
   memories: readonly Memory[];
-  hardening: Hardening;
+  /** What makes them readier to attack anyone, oldest first. */
+  hardening: readonly Ordeal[];
   /** Has decided to leave the group as soon as the others sleep. */
   plan: { type: 'slipped-away' | 'stole-food'; reasons: readonly Reason[] } | null;
   /** Means to kill a companion in their sleep. */

@@ -1,28 +1,37 @@
 import { describe, expect, it } from 'vitest';
 import {
   CONFIG, createGame, encounterChoices, parseReplay, playReplay, recordAction, startReplay, step,
-  type Contestant, type DraftState, type MemoryKind, type Traits,
+  type Contestant, type DraftState, type MemoryKind, type Ticks, type Traits,
 } from '../../src/sim/index.ts';
 import { createItem, type PlainItemType } from '../../src/sim/items.ts';
+import { startFight, takeFightTurn } from '../../src/sim/fight.ts';
+import { unite } from '../../src/sim/groups.ts';
+import { fromHardening } from '../../src/sim/hardening.ts';
 import { makeKiller } from '../../src/sim/killers.ts';
 import { undergo } from '../../src/sim/lives.ts';
 import { createRng } from '../../src/sim/rng.ts';
+import { patchFighter } from '../../src/sim/sides.ts';
 import { weighAttacking } from '../../src/sim/violence.ts';
 import { accept } from './helpers.ts';
 import { arrive, HOUR, noticed, person, scene, stageOf, STILL, type Changes, type Npc } from './people.ts';
 
 const DAY = 24 * HOUR;
-const { points } = CONFIG.lives.hardening;
+const { points, sinksInHours } = CONFIG.lives.hardening;
+const SINKS_IN = sinksInHours * HOUR;
 const carrying = (...types: PlainItemType[]) => ({ items: types.map((type) => createItem(type)) });
 const DESPERATE: Changes = {
   ...STILL, ...carrying('knife'), nourishedUntil: 0,
   traits: { bold: 95, calm: 50, generous: 10, trusting: 30, honest: 0 },
   mind: { value: 'own-life', goal: { kind: 'survive', target: null } },
 };
+const ATTACK = { points: points.attacked, at: 0 };
+const ATTACKED_TWICE = person(1, { ...DESPERATE, mind: { ...DESPERATE.mind, hardening: [ATTACK, ATTACK] } });
 const GENTLE: Partial<Traits> = { generous: 90, trusting: 90, calm: 90 };
 
 const npcIn = (draft: DraftState, id = 1) => draft.contestants[id] as Npc;
 const suffer = (draft: DraftState, ...kinds: MemoryKind[]) => kinds.forEach((kind) => undergo(draft, 1, kind, 2));
+
+const after = (time: Ticks) => (draft: DraftState) => { draft.time = time; };
 
 /** How it starts when this person comes up to the player, who has food and a knife. */
 function meeting(me: Npc, setUp: (draft: DraftState) => void = () => {}) {
@@ -36,21 +45,21 @@ describe('someone desperate who meets the player', () => {
     expect(meeting(person(1, DESPERATE))).toBe('threatened');
   });
 
-  it('attacks without a word once others have attacked them', () => {
-    expect(meeting(person(1, DESPERATE), (draft) => { suffer(draft, 'attacked', 'attacked'); draft.time += HOUR; })).toBe('fight');
+  it('attacks without a word once it has sunk in that others attacked them', () => {
+    expect(meeting(ATTACKED_TWICE, after(SINKS_IN))).toBe('fight');
   });
 
-  it('is not changed yet by what happens to them at that very moment', () => {
-    expect(meeting(person(1, DESPERATE), (draft) => suffer(draft, 'attacked', 'attacked'))).toBe('threatened');
+  it('still threatens them shortly after others attacked them', () => {
+    expect(meeting(ATTACKED_TWICE, after(HOUR))).toBe('threatened');
   });
 
   it('still threatens them on the last day if nobody has ever harmed them', () => {
-    expect(meeting(person(1, DESPERATE), (draft) => { draft.time = 6 * DAY + 2 * HOUR; })).toBe('threatened');
+    expect(meeting(person(1, DESPERATE), after(6 * DAY + 2 * HOUR))).toBe('threatened');
   });
 
   it('attacks without a word if they are a killer', () => {
     const killer = makeKiller(person(1, { ...DESPERATE, ...carrying('axe') }), createRng(1, 0)) as Npc;
-    expect(meeting(killer, (draft) => { draft.time = DAY + 2 * HOUR; })).toBe('fight');
+    expect(meeting(killer, after(DAY + 2 * HOUR))).toBe('fight');
   });
 
   it('attacks without a word if they are out for revenge on the player', () => {
@@ -59,7 +68,7 @@ describe('someone desperate who meets the player', () => {
   });
 
   it('never attacks if they refuse to kill, however hardened', () => {
-    const hardened = person(1, { ...DESPERATE, mind: { value: 'no-killing', hardening: { before: 10_000, latest: 0, at: 0 } } });
+    const hardened = person(1, { ...DESPERATE, mind: { value: 'no-killing', hardening: [{ points: 10_000, at: -SINKS_IN }] } });
     expect(meeting(hardened)).toBe('threatened');
   });
 });
@@ -75,45 +84,84 @@ describe('readiness to attack', () => {
 
   it('grows towards everyone, with a reason of its own', () => {
     const draft = ordinary();
-    for (let i = 0; i < 3; i++) undergo(draft, 1, 'attacked', 3);
-    draft.time += HOUR;
+    for (let i = 0; i < 3; i++) undergo(draft, 1, 'robbed-by', 3);
+    draft.time += SINKS_IN;
     const { isYes, reasons } = weigh(draft);
     expect(isYes).toBe(true);
     expect(reasons).toContainEqual({ type: 'situation', situation: 'hardened', about: null });
   });
 });
 
+describe('what someone suffered', () => {
+  const hardnessAfter = (hours: number, { mind } = person(1, { mind: { hardening: [{ points: 70, at: 0 }] } })) =>
+    fromHardening(mind, hours * HOUR).points;
+
+  it('sinks in evenly, up to a limit', () => {
+    const shares = [0, 0.25, 0.5, 1, 2].map((part) => hardnessAfter(part * sinksInHours));
+    expect(shares).toEqual([0, 17.5, 35, 70, 70]);
+  });
+
+  it('counts by how long ago each thing happened', () => {
+    const both = person(1, { mind: { hardening: [{ points: 70, at: 0 }, { points: 40, at: SINKS_IN }] } });
+    expect(hardnessAfter(sinksInHours, both)).toBe(70);
+    expect(hardnessAfter(1.5 * sinksInHours, both)).toBe(90);
+    expect(hardnessAfter(2 * sinksInHours, both)).toBe(110);
+  });
+
+  it('is nothing for those who are left in peace, however long', () => {
+    expect(hardnessAfter(7 * 24, person(1))).toBe(0);
+  });
+});
+
 describe('what hardens someone', () => {
-  const hardeningOf = (traits: Partial<Traits>, ...kinds: MemoryKind[]) => {
+  const pointsOf = (traits: Partial<Traits>, ...kinds: MemoryKind[]) => {
     const draft = scene([person(1, { traits }), person(2)]);
     suffer(draft, ...kinds);
-    return npcIn(draft).mind.hardening.latest;
+    return npcIn(draft).mind.hardening.map((ordeal) => ordeal.points);
   };
 
   it.each(Object.entries(points) as [MemoryKind, number][])('is %s, by its own weight for an ordinary person', (kind, weight) => {
-    expect(hardeningOf({}, kind)).toBe(weight);
+    expect(pointsOf({}, kind)).toEqual([weight]);
   });
 
   it('is each time that it happens', () => {
-    expect(hardeningOf({}, 'threatened', 'threatened')).toBe(2 * points.threatened);
-  });
-
-  it('adds up over time', () => {
-    const draft = scene([person(1), person(2)]);
-    suffer(draft, 'attacked');
-    draft.time += HOUR;
-    suffer(draft, 'threatened');
-    expect(npcIn(draft).mind.hardening).toMatchObject({ before: points.attacked, latest: points.threatened });
+    expect(pointsOf({}, 'threatened', 'threatened')).toEqual([points.threatened, points.threatened]);
   });
 
   it('is nothing else', () => {
-    expect(hardeningOf({}, 'helped')).toBe(0);
+    expect(pointsOf({}, 'helped')).toEqual([]);
   });
 
   it('is less for gentle people, though never nothing', () => {
-    const gentle = hardeningOf(GENTLE, 'attacked');
+    const [gentle] = pointsOf(GENTLE, 'attacked');
     expect(gentle).toBeGreaterThan(0);
     expect(gentle).toBeLessThan(points.attacked);
+  });
+
+  it('is an attack once for each fight, however many blows', () => {
+    expect(pointsOf({}, 'attacked', 'attacked', 'attacked')).toHaveLength(1);
+  });
+
+  it('is an attack by each attacker, and by the same one another time', () => {
+    const draft = scene([person(1), person(2), person(3)]);
+    undergo(draft, 1, 'attacked', 2);
+    undergo(draft, 1, 'attacked', 3);
+    draft.time += HOUR;
+    undergo(draft, 1, 'attacked', 2);
+    expect(npcIn(draft).mind.hardening.map(({ at }) => at)).toEqual([2 * HOUR, 2 * HOUR, 3 * HOUR]);
+  });
+
+  it('is one attack for a companion who is struck several times in a fight they joined', () => {
+    const draft = scene([person(1), person(2), person(3)]);
+    unite(draft, [1, 3]);
+    let fight = startFight(draft, 2, 3, false);
+    for (let blow = 0; blow < 5; blow++) {
+      draft.contestants[1] = { ...npcIn(draft), health: 100 };
+      fight = takeFightTurn(draft, fight, 2, { type: 'attack', target: 1 }, []).fight;
+      fight = patchFighter(fight, 2, { about: null });
+    }
+    expect(npcIn(draft).mind.memories.find(({ kind }) => kind === 'attacked')?.count).toBeGreaterThan(1);
+    expect(npcIn(draft).mind.hardening).toHaveLength(1);
   });
 });
 
@@ -126,7 +174,7 @@ it('plays back the same from a replay, with what people went through', () => {
     state = accept(step(state, action));
     replay = recordAction(replay, action, state);
   }
-  expect(state.contestants.some(({ mind }) => mind && mind.hardening.latest > 0)).toBe(true);
+  expect(state.contestants.some(({ mind }) => mind && mind.hardening.length > 0)).toBe(true);
   const parsed = parseReplay(JSON.stringify(replay));
   if (!parsed.ok) throw new Error(parsed.error);
   expect(playReplay(parsed.replay)).toMatchObject({ state });
