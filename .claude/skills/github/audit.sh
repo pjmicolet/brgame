@@ -21,8 +21,10 @@ list_issues() { jq -r --arg owner "$owner" "[.[] | . + {names: [.labels[].name]}
 
 echo; echo "## Issues by others, to triage"
 list_issues '.author.login != $owner'
+echo; echo "## Friction reported"
+list_issues '.author.login == $owner and (.names | index("workflow"))'
 echo; echo "## Issues without a label for who does it"
-list_issues '(.names - (.names - ["sim", "ui", "tuner", "idea", "needs-user", "code"])) == []'
+list_issues '(.names - (.names - ["sim", "ui", "tuner", "idea", "needs-user", "code", "workflow"])) == []'
 echo; echo "## In progress, untouched for 3 days"
 list_issues '(.names | index("in-progress")) and (.updatedAt | fromdate) < (now - 3 * 86400)'
 
