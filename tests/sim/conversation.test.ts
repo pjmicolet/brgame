@@ -539,7 +539,7 @@ describe('replays', () => {
 
   it('hold for whole runs of a player who talks to everyone', { timeout: 100_000 }, () => {
     const seen = new Set<string>();
-    for (const seed of [1, 2, 3, 4, 5, 6, 9]) {
+    for (const seed of [1, 2, 3, 4, 5, 6, 14]) {
       const steps = [...playRun(seed, { policy: talkingPolicy })];
       for (const { before, action, after, events } of steps) {
         expect(after.companionNews).toEqual([]);
