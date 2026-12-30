@@ -33,6 +33,8 @@ export const END_CHOICES = ['Try the same island again', 'Go to a new island'] a
 
 export interface EndMenu {
   type: 'end';
+  /** The player was killed with an empty gun or crossbow used as a club. */
+  isClubbed?: boolean;
   /** Index into `END_CHOICES`. */
   choice: number;
 }
@@ -122,8 +124,8 @@ export function drawAnnouncement(context: Context, clicks: Clicks, { day, pages,
 const SHADE = { dead: 'rgba(0, 0, 0, 0.7)', alive: 'rgba(0, 0, 0, 0.3)' } as const;
 
 /** The end of a run, over what the player last saw. */
-export function drawEnd(context: Context, clicks: Clicks, state: GameState, player: Contestant, { choice }: EndMenu): void {
-  const ending = writeEnding(state);
+export function drawEnd(context: Context, clicks: Clicks, state: GameState, player: Contestant, { choice, isClubbed }: EndMenu): void {
+  const ending = writeEnding(state, isClubbed);
   if (!ending) return;
   drawFrame(context, { picture: WINDOW, panel: TEXT_PANEL });
   context.fillStyle = state.outcome === 'died' ? SHADE.dead : SHADE.alive;

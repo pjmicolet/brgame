@@ -32,6 +32,7 @@ import { describeCutShort } from './sleepText.ts';
 import { formatDuration, itemLabel } from './text.ts';
 import { TEXT_WIDTH, TEXT_LINES, textLines } from './style.ts';
 import { fitsWithChoices } from './talkLayout.ts';
+import { isShot, openingShot } from './shots.ts';
 import { describeCompany, describeRun, describeRunning, facing, hereIn, type OnTheRun } from './onTheRun.ts';
 import { theRoom } from './placeText.ts';
 import { NO_VISITS, visitTo, type Visits } from './visits.ts';
@@ -54,6 +55,8 @@ export interface EncounterPage {
   isAttack: boolean;
   /** A critical blow lands on it, given or taken. */
   isCritical: boolean;
+  /** For the top of the screen, in place of "Critical blow!". */
+  headline?: string;
   /** Someone who is after the player says why, before anything else happens. */
   isReunion: boolean;
   /** Someone calls out to the player that they were asked about them, before anything can be chosen. */
@@ -368,6 +371,22 @@ function describeDemand(action: Action, view: EncounterView | null): string {
 
 // Pages
 
+/** What the top of the screen says of a shot, or of a critical hit with one. Empty for anything else. */
+function headlineFor(event: ContestantEvent, { after, events = [] }: Telling): string {
+  const isDeed = event.type === 'deed' && event.deed === 'struck';
+  if ((event.type !== 'struck' && !isDeed) || !isShot(event, after, events)) return '';
+  const atYou = isDeed ? event.target === after.playerId : event.type === 'struck' && event.by === 'them';
+  const isMiss = event.result === 'missed';
+  const isBolt = event.weapon === 'crossbow';
+  if (atYou) return isMiss ? (isBolt ? 'A bolt!' : 'Gunshot!') : isBolt ? 'A bolt hits you!' : 'You are shot!';
+  return event.isCritical && !isMiss ? 'Critical hit!' : '';
+}
+
+/** Being shot stays at the top, whatever else is on the page. */
+function setHeadline(page: Draft, headline: string): void {
+  if (headline && page.headline !== 'You are shot!' && page.headline !== 'A bolt hits you!') page.headline = headline;
+}
+
 /** Whether this is a blow that should feel like it. */
 const isCriticalBlow = (event: ContestantEvent): boolean => event.type === 'struck' && event.isCritical === true && event.result !== 'missed';
 
@@ -382,7 +401,7 @@ class PageWriter {
   private readonly telling: Telling;
   private pages: Draft[] = [];
   /** What the next page starts from. */
-  private scene: Omit<Draft, 'lines' | 'health' | 'damage' | 'isCritical'>;
+  private scene: Omit<Draft, 'lines' | 'health' | 'damage' | 'isCritical' | 'headline'>;
   /** The player said one of the lines, so the answer is in the reply. */
   private hasSaid = false;
   private isTalkOver = false;
@@ -480,6 +499,7 @@ class PageWriter {
       if (event.type === 'died') this.showKiller();
       this.tell(told ?? said);
       if (isCriticalBlow(event) && this.page) this.page.isCritical = true;
+      if (this.page) setHeadline(this.page, headlineFor(event, this.telling));
       if (event.type === 'fight-started') this.scene = { ...this.scene, isAttack: false };
       if (event.type === 'struck' && event.damage && this.page) this.page.damage += event.damage;
       if (event.type === 'encounter-over') {
@@ -492,6 +512,7 @@ class PageWriter {
     if (this.scene.screen === 'talk' && !this.page) this.startPage();
     for (const one of this.scene.screen === 'talk' ? this.inTalk(event, said) : said) this.write(one);
     if (isCriticalBlow(event) && this.page) this.page.isCritical = true;
+    if (this.page) setHeadline(this.page, headlineFor(event, this.telling));
     if (event.type === 'struck' && event.damage && this.page) this.page.damage += event.damage;
     if (event.type === 'you-killed') this.set({ figure: 'body' }, true);
     if (event.type === 'encounter-over') this.finish(event);
@@ -739,7 +760,8 @@ export function writeStep(
   const isRunning = isOnTheRun && hasMoved;
   const started = own.find((event) => event.type === 'fight-started');
   const isCaught = isOnTheRun && started?.by === 'them' && started.isSurprise;
-  const telling: Telling = { action, before, after, wasAsleep: own.some((event) => event.type === 'interrupted' && event.action === 'sleep') };
+  const wasAsleep = own.some((event) => event.type === 'interrupted' && event.action === 'sleep');
+  const telling: Telling = { action, before, after, wasAsleep, events: own, opening: openingShot(after, own) };
   /** Whom the player turned on. */
   const victim = action.type === 'attack-companion' ? action.companion : null;
   const group = companionsView(before);
@@ -915,7 +937,7 @@ function withRoomForChoices(menu: EncounterMenu, state: GameState): EncounterMen
   const last = menu.pages.at(-1) as EncounterPage;
   if (isCrowd(last)) return last.lines.length === 0 ? menu : { ...menu, pages: [...menu.pages, ...reopen(state).pages] };
   if (last.screen !== 'talk' || last.lines.length === 0 || fitsWithChoices(last, entriesOf(state, false))) return menu;
-  return { ...menu, pages: [...menu.pages, { ...last, lines: [], damage: 0, isCritical: false }] };
+  return { ...menu, pages: [...menu.pages, { ...last, lines: [], damage: 0, isCritical: false, headline: '' }] };
 }
 
 const screenFor = (view: EncounterView | null): EncounterPage['screen'] =>

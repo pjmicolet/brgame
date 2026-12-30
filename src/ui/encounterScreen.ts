@@ -33,7 +33,9 @@ export function drawEncounter(
   const isGroup = isCrowd(page);
   const alarm = page.isAttack
     ? { isAlarm: true, end: page.fighters ? 'Your group is under attack!' : 'You are under attack!' }
-    : page.isCritical
+    : page.headline
+      ? { isAlarm: true, end: page.headline }
+      : page.isCritical
       ? { isAlarm: true, end: 'Critical blow!' }
       : {};
   const round = isGroup && page.view?.fight && !page.isAttack ? { about: `Round ${page.view.fight.round}` } : {};
