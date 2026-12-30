@@ -162,6 +162,8 @@ export const scan = {
   range: 8,
   /** Placeholder: chance of finding each hidden site in range. */
   findPercent: 60,
+  /** Whether a hidden site on the contestant's own tile is always found, by scanning or inspecting. */
+  alwaysFindsOwnTile: true,
 } as const;
 
 export const map = {

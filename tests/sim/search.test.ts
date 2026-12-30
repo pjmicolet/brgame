@@ -14,6 +14,8 @@ import {
   type SiteKind,
   type Terrain,
 } from '../../src/sim/index.ts';
+import { completeAction } from '../../src/sim/actions.ts';
+import { copyState } from '../../src/sim/step.ts';
 import { accept, deepFreeze, patchContestant, playerOf, soloGame, FOOD } from './helpers.ts';
 
 const HOUR = 3600;
@@ -125,7 +127,7 @@ describe('scan', () => {
 
   it('has the configured odds, scaled by perception', () => {
     const odds = (changes: Partial<Contestant>, time = 0) =>
-      rate(setUp(field, [['food', field]], changes, { time }), finds);
+      rate(setUp(field, [['food', east(field, 1)]], changes, { time }), finds);
     expect(Math.abs(odds({}) - findPercent)).toBeLessThan(4);
     expect(Math.abs(odds({}, NIGHT) - findPercent * 0.6)).toBeLessThan(4);
     expect(Math.abs(odds({ fatigue: LIMIT }) - findPercent * 0.5)).toBeLessThan(4);
@@ -143,5 +145,75 @@ describe('scan', () => {
     }
     expect(reported.sort()).toEqual([1, 2]);
     expect(visibleSites(state, 0)).toHaveLength(3);
+  });
+});
+
+describe('standing on the very tile of a hidden site', () => {
+  const inspectOutdoors = (state: GameState): boolean => {
+    const inside = accept(step(state, { type: 'enter' }));
+    return playerOf(accept(step(inside, { type: 'inspect', thing: 0 }))).discovered.length > 0;
+  };
+  const scanAround = (state: GameState) => look(state).event.discovered.length > 0;
+  const worst = { ...skill(1), fatigue: LIMIT - HOUR };
+
+  it.each<[string, SiteKind, (state: GameState) => boolean]>([
+    ['scanning', 'cache', scanAround],
+    ['scanning', 'food', scanAround],
+    ['searching', 'cache', inspectOutdoors],
+    ['searching', 'food', inspectOutdoors],
+  ])('%s always finds the %s, even when tired, unskilled and at night', (_, kind, finds) => {
+    expect(rate(setUp(field, [[kind, field]], worst, { time: NIGHT }), finds, 300)).toBe(100);
+    expect(rate(setUp(field, [[kind, east(field, 1)]], worst, { time: NIGHT }), finds, 300)).toBeLessThan(50);
+  });
+
+  it('works for NPCs too', () => {
+    const start = setUp(field, [['cache', field]], worst, { time: NIGHT });
+    const asNpc = { ...start, playerId: 1, contestants: [playerOf(start), { ...playerOf(start), id: 1 }] };
+    const finds = (state: GameState) => {
+      const draft = copyState(state);
+      completeAction(draft, playerOf(start), { action: SCAN, startedAt: NIGHT, endsAt: NIGHT });
+      return draft.contestants[0]?.discovered.length === 1;
+    };
+    expect(rate(asNpc, finds, 300)).toBe(100);
+  });
+});
+
+describe('the hint of a hidden cache', () => {
+  const hint = { onHiddenCache: true };
+  const cacheEast: [SiteKind, Position][] = [['cache', east(field, 1)]];
+  const walk = (state: GameState, direction: 'east' | 'west') => {
+    const result = step(state, { type: 'move', direction });
+    const moved = result.ok && result.events.find(({ type }) => type === 'moved');
+    if (!moved) throw new Error('Did not move');
+    return { state: deepFreeze(accept(result)), moved };
+  };
+
+  it('comes on stepping onto the cache, without discovering it', () => {
+    const { state, moved } = walk(setUp(field, cacheEast), 'east');
+    expect(moved).toMatchObject(hint);
+    expect(playerOf(state).discovered).toEqual([]);
+    expect(state).toEqual({ ...walk(setUp(field, []), 'east').state, sites: state.sites });
+  });
+
+  it('comes again on a later visit, but not on stepping off', () => {
+    const away = walk(walk(setUp(field, cacheEast), 'east').state, 'west');
+    expect(away.moved).not.toHaveProperty('onHiddenCache');
+    expect(walk(away.state, 'east').moved).toMatchObject(hint);
+  });
+
+  it('does not come once the cache is discovered', () => {
+    expect(walk(setUp(field, cacheEast, { discovered: [0] }), 'east').moved).not.toHaveProperty('onHiddenCache');
+  });
+
+  it.each<SiteKind>(['food', 'lot'])('does not come for a site of kind %s', (kind) => {
+    expect(walk(setUp(field, [[kind, east(field, 1)]]), 'east').moved).not.toHaveProperty('onHiddenCache');
+  });
+
+  it.each<Action>([{ type: 'move', direction: 'east' }, { type: 'flee' }])('is for the player only, on $type', (action) => {
+    const start = setUp(field, cacheEast);
+    const arrive = (playerId: number) =>
+      completeAction(copyState({ ...start, playerId }), playerOf(start), { action, startedAt: 0, endsAt: HOUR, to: east(field, 1) });
+    expect(arrive(0)).toEqual([expect.objectContaining(hint)]);
+    expect(arrive(1)).toEqual([expect.not.objectContaining(hint)]);
   });
 });

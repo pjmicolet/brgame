@@ -24,7 +24,12 @@ function discover(
       (site) =>
         isHidden(site) && !isVisibleTo(contestant, site) && distance(site.position, contestant.position) <= range,
     )
-    .filter(() => notices(draft, contestant, percent))
+    .filter((site) => {
+      // Draws even when the find is certain: skipping it would shift every later draw and break more recordings.
+      const isNoticed = notices(draft, contestant, percent);
+      const isOnOwnTile = distance(site.position, contestant.position) === 0;
+      return isNoticed || (CONFIG.scan.alwaysFindsOwnTile && isOnOwnTile);
+    })
     .map(({ id }) => id);
 }
 

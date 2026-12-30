@@ -233,3 +233,14 @@ describe('messages', () => {
     expect(listItems([bread, pistol, bread])).toEqual(['Bread x2', 'Pistol']);
   });
 });
+
+describe('walking over something hidden', () => {
+  const at = (x: number) => ({ x, y: 1 });
+  const moved = (to: number, onHiddenCache?: true) => say(event({ type: 'moved', from: at(1), to: at(to), ...(onHiddenCache && { onHiddenCache }) }));
+
+  it('suggests a search, also while crossing into another area', () => {
+    expect(moved(2)).toBe('');
+    expect(moved(2, true)).toBe('The branches here have been moved.');
+    expect(moved(game().map.width - 1, true)).toMatch(/^You cross into .+\. The branches here have been moved\.$/);
+  });
+});
