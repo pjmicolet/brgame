@@ -39,11 +39,7 @@ Over 12 `sim-coder` agents, `config.ts` and `types.ts` were about 8% of all tool
 
 ## Next in the code
 
-`encounters.ts` is split too, into `src/sim/encounters/`. In order:
-1. Checked lookups of people in a new `src/sim/people.ts` (`personIn`, `playerIn`, `npcIn`, `npcOf`), as in `encounters/basics.ts`. They replace private
-   copies in some 8 files and most of about 150 unchecked casts. Watch the time of `same.ts`.
-2. `Ticks` as a distinct type, so that hours and ticks can't be mixed up. Now it is only another name for `number`.
-3. `social.ts` (789 lines), then the large files in `src/ui`.
+The tasks are GitHub issues with the label `code`.
 
 Agreed with the user on 29 December: no comments by default. A type first, then an assertion, then a test, and a comment only for a reason or a
 trap. Only in code that a task touches, not as a cleanup of its own.
