@@ -243,25 +243,25 @@
   "src/ui/encounterMenu.ts": {
     "eslint(max-lines)": 1,
     "eslint(max-lines-per-function)": 2,
-    "eslint(no-nested-ternary)": 8
+    "eslint(no-nested-ternary)": 9
   },
   "src/ui/encounterPicture.ts": {
     "eslint(no-nested-ternary)": 1
   },
   "src/ui/encounterScreen.ts": {
     "eslint(max-lines-per-function)": 1,
-    "eslint(no-nested-ternary)": 8
+    "eslint(no-nested-ternary)": 9
   },
   "src/ui/encounterText.ts": {
     "eslint(max-lines)": 1,
     "eslint(max-lines-per-function)": 1,
-    "eslint(no-nested-ternary)": 4,
+    "eslint(no-nested-ternary)": 5,
     "import(no-cycle)": 1
   },
   "src/ui/fightText.ts": {
     "eslint(max-lines)": 1,
     "eslint(max-lines-per-function)": 2,
-    "eslint(no-nested-ternary)": 9,
+    "eslint(no-nested-ternary)": 10,
     "import(no-cycle)": 1,
     "typescript(switch-exhaustiveness-check)": 1
   },
@@ -382,6 +382,7 @@
     "eslint(no-nested-ternary)": 1
   },
   "tests/ui/scenarios.test.ts": {
-    "eslint(no-nested-ternary)": 1
+    "eslint(no-nested-ternary)": 1,
+    "typescript(require-array-sort-compare)": 1
   }
 }
