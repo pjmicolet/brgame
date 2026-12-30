@@ -129,8 +129,8 @@ export function checkTree(tree: Tree): string[] {
 
   for (const [name, node] of Object.entries(nodes)) {
     if (!node.says.some((says) => says.if === undefined)) problems.push(`${name}: nothing to say that always applies`);
-    for (const { text, if: when } of node.says) {
-      problems.push(...checkText(text, when, LIMITS.says).map((problem) => `${name}: ${problem}`));
+    for (const { text, or = [], if: when } of node.says) {
+      problems.push(...[text, ...or].flatMap((one) => checkText(one, when, LIMITS.says)).map((problem) => `${name}: ${problem}`));
     }
     if (!('lines' in node)) continue;
     if (!node.lines.some((line) => line.if === undefined && typeof line.to === 'string')) {

@@ -115,9 +115,9 @@ export const addFeelings = (a: Feeling, b: Feeling, percent = 100): Feeling => (
 });
 const within = (value: number, least: number, most: number): number => Math.min(most, Math.max(least, value));
 
-/** How a line lands. Saying the same thing to someone again, in another conversation, does nothing. */
+/** How a line lands. Saying the same thing to someone again, in another conversation, does nothing, unless it `countsAgain`. */
 export function effectOf(state: GameState, id: ContestantId, line: Line, talk: Talk): Feeling {
-  if (state.talks.some((one) => one.with === id && one.said.includes(line.id))) return UNMOVED;
+  if (!line.countsAgain && state.talks.some((one) => one.with === id && one.said.includes(line.id))) return UNMOVED;
   const options = line.feels === undefined ? [] : 'length' in line.feels ? line.feels : [line.feels];
   const { affection = 0, trust = 0, fear = 0 } = bestFit(options, factsOf(state, id, talk)) ?? {};
   return { affection, trust, fear };
@@ -354,6 +354,7 @@ export function rememberTalk(draft: DraftState, id: ContestantId, talk: Talk, ou
     ...draft.talks,
     {
       with: id, time: draft.time, outcome, said, moved,
+      ...('end' in nodeOf(talk) && { hadClosing: true as const }),
       ...(insisted !== undefined && { insisted }),
       ...(isNo && { then: stateOf(draft, id, obstacle !== null) }),
     },

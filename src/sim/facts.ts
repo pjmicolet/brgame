@@ -1,15 +1,16 @@
 import { clockAt, hoursToTicks } from './clock.ts';
 import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
-import { newTalk } from './conversation.ts';
+import { newTalk, nodeOf } from './conversation.ts';
 import { ACCUSATIONS, AGAIN } from './dialogue/hunter.ts';
-import type { Facts, Level, Manner, Says, When } from './dialogue/types.ts';
+import type { Facts, Level, Manner, Says, VariedSays, When } from './dialogue/types.ts';
 import { CALLS_OUT, WARNINGS } from './dialogue/warnings.ts';
 import { appearanceOf, conditionOf } from './encounter-view.ts';
 import { foodOf, isHungry, npcOf, type Npc } from './factors.ts';
 import { feelingToward, isBelievedAlive, recentDeath, suspects } from './feelings.ts';
 import { areCompanions, companionsInSight, companionsOf, partyOf } from './groups.ts';
 import { distance, quadrantAt } from './map.ts';
+import { hasRelented, isCagey } from './plotting.ts';
 import { goalAbout, goalFrom, goalToAskAbout, answerOf, isKnown, isReadOut, lastSeenBy, newsOf } from './player-goals.ts';
 import { wantsToAsk } from './revenge/asking.ts';
 import { weighStaying } from './social/leaving.ts';
@@ -306,8 +307,10 @@ export function factsOf(state: GameState, id: ContestantId, talk: Talk | null, r
     youKilled: killsOf(state),
     content: !isCompanion || weighStaying(me, companionsOf(state, id), time).isYes,
     leaving: mind.plan !== null,
-    plotting: !mind.plot ? 'no' : mind.plot.victim === playerId ? 'you' : 'other',
-    hinted: (mind.plot?.hinted ?? null) !== null,
+    plotting: mind.plot !== undefined && !mind.plot.isAsked,
+    hinted: mind.isHintOpen === true,
+    cagey: isCagey(mind, time),
+    relented: hasRelented(mind, playerId),
     wary: suspects(mind, playerId),
     about: aboutOf(reason),
   };
@@ -636,14 +639,25 @@ export function fill(text: string, state: GameState, id: ContestantId, talk: Tal
 
 /** The text that fits best, with its gaps filled. */
 export function word(
-  options: readonly Says[],
+  options: readonly VariedSays[],
   state: GameState,
   id: ContestantId,
   talk: Talk | null,
   reason: Reason | null = null,
 ): string {
-  const { text } = bestFit(options, factsOf(state, id, talk, reason)) as Says;
-  return fill(text, state, id, talk);
+  const { text, or = [], if: when } = bestFit(options, factsOf(state, id, talk, reason)) as VariedSays;
+  const ways = [text, ...or];
+  return fill(ways[turnOf(state, id, talk, when) % ways.length] as string, state, id, talk);
+}
+
+/** Goes up by one each time the same words could come again, so that they never come twice running. */
+function turnOf({ talks, history }: GameState, id: ContestantId, talk: Talk | null, when: When = {}): number {
+  if (!talk) return id + history.filter(({ who, type }) => who === id && type === 'gave-hint').length;
+  const earlier = talks.filter((one) => one.with === id);
+  const isForOneLine = typeof when.said === 'string';
+  if ('end' in nodeOf(talk) && !isForOneLine) return id + earlier.filter(({ hadClosing }) => hadClosing).length;
+  const line = talk.said.at(-1);
+  return id + earlier.filter(({ said }) => line === undefined || said.includes(line)).length;
 }
 
 /** What someone calls out to the player: a warning, after a word to stop them. */

@@ -7,6 +7,7 @@ import { actOnGoal, pointTo } from '../goals.ts';
 import { partyOf, record } from '../groups.ts';
 import { undergo } from '../lives.ts';
 import { personIn } from '../player-goals.ts';
+import { askWhatIsWrong } from '../plotting.ts';
 import { answerHunter, askPlayer, wantsToAsk } from '../revenge/asking.ts';
 import type { ContestantId, DraftState, Feeling, GameEvent, GameState, Reason, Talk, TalkOutcome } from '../types.ts';
 import { admit, giveWarning, warningFrom } from '../warnings.ts';
@@ -53,6 +54,9 @@ function doAsSaid(draft: DraftState, { id: lineId, does }: Line): GameEvent[] {
       return [giveFood(draft, other)];
     case 'give-weapon':
       return [giveWeapon(draft, other)];
+    case 'ask-what-is-wrong':
+      askWhatIsWrong(draft, other);
+      return [];
     case 'ask-answer':
       if (talk.news && talk.news !== 'refused' && talk.news.kind === 'hunter') admit(draft, talk.news.warning);
       return [];

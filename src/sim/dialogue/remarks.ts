@@ -1,5 +1,6 @@
+import { CONFIG } from '../config.ts';
 import type { MemoryKind, Reason } from '../types.ts';
-import type { Says } from './types.ts';
+import type { Says, VariedSays } from './types.ts';
 
 /** Words outside the trees. They follow the same rules as `says` in stranger.ts. */
 
@@ -28,6 +29,8 @@ export const VAGUE_HINTS: Readonly<Record<'well' | 'unsure' | 'badly', readonly 
 
 /** Low Conversation: nothing to go by. */
 export const NO_HINT = "You can't tell what {they} is thinking.";
+
+const LAST_DAYS = { from: CONFIG.betrayal.lastResortDay } as const;
 
 /** What the player notices about companions. `{who}` is their name, or such as "the woman". */
 export const HAPPENINGS = {
@@ -58,26 +61,31 @@ export const HAPPENINGS = {
   ],
   // These four are only used for someone who really has a plan to kill in the group, or has just done it.
   'spoke-darkly': [
-    { if: { manner: 'frightened' }, text: '{Who} does not look at you. "Only one of us can live. I wish I could stop thinking it."' },
-    { if: { manner: 'friendly' }, text: '{Who} smiles, but not for long. "It\'s a shame. That only one can live, I mean."' },
-    { if: { manner: 'hard' }, text: '"Only one goes home," says {who}. "Sooner or later, someone here has to act on that."' },
-    { if: { manner: 'grieving' }, text: '"In the end there is one left," says {who}. "However kind we are until then."' },
-    { text: '"Only one of us will live," says {who}. "We both know it."' },
+    { if: { manner: 'frightened' }, text: '{Who} does not look at you. "Only one of us can live. I wish I could stop thinking it."', or: ['{Who} pulls at a sleeve. "What would you do? To be the one who lives?"'] },
+    { if: { manner: 'friendly' }, text: '{Who} smiles, but not for long. "It\'s a shame. That only one can live, I mean."', or: ['"I like to think I\'m a good person," says {who}. "It\'s getting harder."'] },
+    { if: { manner: 'hard' }, text: '"Only one goes home," says {who}. "Sooner or later, someone here has to act on that."', or: ['"We walk together," says {who}. "Until we don\'t."', '{Who} looks around the group. "There are too many of us for the way this ends."'] },
+    { if: { manner: 'grieving' }, text: '"In the end there is one left," says {who}. "However kind we are until then."', or: ['"I used to know what was right," says {who}, to nobody.'] },
+    { text: '"Only one of us will live," says {who}. "We both know it."', or: ['"Do you ever think about the last night?" asks {who}. "About who is still there?"'] },
+    { if: { manner: 'frightened', day: LAST_DAYS }, text: '"There\'s no time left," {who} keeps whispering. "There\'s no time left."', or: ['{Who} is shaking. "I don\'t want to die here. I\'d do anything. Anything."'] },
+    { if: { manner: 'friendly', day: LAST_DAYS }, text: '"I\'m sorry," says {who}, and will not say what for.', or: ['"I wanted everyone here to live," says {who}. "It doesn\'t work like that."'] },
+    { if: { manner: 'hard', day: LAST_DAYS }, text: '"Day {day}," says {who}. "No more time to be polite about it."', or: ['"One of us at most," says {who}. "And it\'s nearly over. Think about that."'] },
+    { if: { manner: 'grieving', day: LAST_DAYS }, text: '"It has to end," says {who}. "Somebody has to make it end."', or: ['"What would I still lose?" asks {who}. "Tell me. What is left?"'] },
+    { if: { day: LAST_DAYS }, text: '"I want to live," says {who}, much too quietly. "Whatever it takes."', or: ['"Day {day}," says {who}. "We can\'t both pretend much longer."'] },
   ],
   'sized-up': [
-    { if: { night: true, youArmed: true }, text: '{Who} looks at your weapon. "Do you keep that beside you when you sleep?"' },
-    { if: { youArmed: true }, text: '{Who} keeps looking at your weapon, and looks away when you notice.' },
-    { if: { night: true }, text: '"You look tired," says {who}. "Go to sleep. I\'ll stay up."' },
-    { if: { manner: 'hard' }, text: '"Who keeps watch tonight?" asks {who}. "Nobody? Good to know."' },
-    { text: '{Who} asks who will keep watch tonight, and how deeply everyone sleeps.' },
+    { if: { night: true, youArmed: true }, text: '{Who} looks at your weapon. "Do you keep that beside you when you sleep?"', or: ['"I could hold on to that for you tonight," says {who}, looking at your weapon.'] },
+    { if: { youArmed: true }, text: '{Who} keeps looking at your weapon, and looks away when you notice.', or: ['"Is that heavy?" asks {who}, with a nod at your weapon. "You could put it down."'] },
+    { if: { night: true }, text: '"You look tired," says {who}. "Go to sleep. I\'ll stay up."', or: ['"Go on, lie down," says {who}. "One of us should sleep."'] },
+    { if: { manner: 'hard' }, text: '"Who keeps watch tonight?" asks {who}. "Nobody? Good to know."', or: ['"You sleep deeply?" asks {who}. "Some people do."'] },
+    { text: '{Who} asks who will keep watch tonight, and how deeply everyone sleeps.', or: ['{Who} stands too close, says nothing, and steps back when you turn around.'] },
   ],
   watched: [
-    { if: { night: true }, text: 'Someone in your group whispers to you. "{Who} isn\'t sleeping. Just sits there and looks at us."' },
-    { text: 'Someone in your group takes you aside. "I don\'t like how {who} looks at us. Be careful tonight."' },
+    { if: { night: true }, text: 'Someone in your group whispers to you. "{Who} isn\'t sleeping. Just sits there and looks at us."', or: ['Someone in your group whispers. "Stay near me tonight. It\'s {who}. I can\'t say why."'] },
+    { text: 'Someone in your group takes you aside. "I don\'t like how {who} looks at us. Be careful tonight."', or: ['"Have you seen {who}\'s face?" someone in your group asks you. "I wouldn\'t sleep next to that."'] },
   ],
   'killed-sleeper': [{ text: 'It was {who}. You saw it. They were asleep.' }],
   brought: [{ text: 'Someone your companion knows has found you. {Who} is coming along.' }],
-} as const satisfies Record<string, readonly Says[]>;
+} as const satisfies Record<string, readonly VariedSays[]>;
 
 /** Why someone will not talk to the player at all, as far as they let on. */
 export type Unwilling = 'distrust' | 'fear' | 'dislike' | 'survival' | 'refuse' | 'score' | 'days' | 'wronged' | 'history' | 'killer' | 'other';

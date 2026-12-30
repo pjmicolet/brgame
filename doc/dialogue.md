@@ -6,6 +6,7 @@ Everything people say in a conversation is data. Changing it needs no code.
 |---|---|
 | `src/sim/dialogue/stranger.ts` | Talking to someone who is not with the player |
 | `src/sim/dialogue/companion.ts` | Talking to someone who travels with the player |
+| `src/sim/dialogue/plotter.ts` | Someone in the group who plans, or planned, to kill another: the dark talk, and everything from the question what is wrong on |
 | `src/sim/dialogue/goals.ts` | Looking for someone for somebody else: the parts shared by both trees, and the texts of the list of goals |
 | `src/sim/dialogue/remarks.ts` | Hints about how they are taking it, what companions do, what people say who will not talk, and how they give their name on joining |
 | `src/sim/dialogue/warnings.ts` | Someone was asking about the player: calling out (`CALLS_OUT`), the warning, and what they answered |
@@ -37,6 +38,7 @@ know: {
 - **`to`**: the next node. A line that asks them to join has a node for each answer: `to: JOIN`.
   One must always be shown, also after they said no. The rules decide the answer, not the text.
   A line that asks a hunter to let it go works the same way, with `to: PEACE`.
+- For words that may come again soon, `or` gives other ways to say the same: `{ text: 'Tired.', or: ['Worn out.'] }`. They take turns.
 - An ending has `end` instead of `lines`. Every path must end within five lines, and can't go round in circles.
 
 ## Conditions
@@ -48,7 +50,9 @@ All parts of an `if` must hold. A list means any of them: `manner: ['hard', 'pla
 - `said`: the id of the line the player just said. Use it to have them react.
 - `goal`, `value`, `outlook`, `likes`, `trusts`, `fears`, `health`, `hungry`, `company`, `seeking`, `guarding`, `lost`, `day`, `night`.
 - `met`, `last` (how the last conversation ended), `watched`. For companions `content`, `leaving` and `wary` (they suspect the player of a killing), `plotting`
-  (they plan to kill `you` or an`other` companion) and `hinted` (the player could have noticed that).
+  (they plan to kill someone, and the player has not asked what is wrong), `hinted` (the player could have noticed that, and has not asked),
+  `cagey` (the player asked not long ago, or they dropped it by themselves) and `relented` (they gave up a plan against the player).
+  The player must never learn whether it worked, so what comes after the question has to be true either way.
 - `insisting` (they said no not long ago, and nothing has changed), `warned` (they told the player to stop asking) and
   `insisted` (how they take it, right after the player asked: `warned`, `again` or `gave-in`).
 - `youArmed`, `youFood`, `youAlone`, `youHurt`, `youKilled`, `sought` (what the player knows of the person they seek).
@@ -64,6 +68,7 @@ All parts of an `if` must hold. A list means any of them: `manner: ['hard', 'pla
 
 `feels` adds to their affection, trust and fear, for good. It counts once per person. Use a list to have it differ:
 `feels: [{ trust: 3 }, { if: { manner: 'hard' }, trust: -3 }]`. The best fit is used, as with `says`.
+With `countsAgain: true` a line counts in every conversation.
 
 - The same points decide whether they join. About +40 in all (affection + trust - fear) is a very good conversation.
 - After a line with points below zero in all, they may leave or attack, depending on who they are.
