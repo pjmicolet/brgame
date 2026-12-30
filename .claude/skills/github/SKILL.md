@@ -85,7 +85,8 @@ Take the pull requests that are ours and not drafts, the oldest first, but a sma
      who has never seen the conversation. Only what blocks merging: put the rest in an issue.
    - Then `gh pr ready <n> --undo`, which wakes the session that waits for it.
    - When it comes back, look only at the findings and the commits since. Instead of a third `**Sent back**` comment, tell the user.
-5. **Afterwards:** check that the issues closed, then clean up. `play/` follows its own rules in `CLAUDE.md`.
+5. **Afterwards:** check that the issues closed, then clean up. Never update `play/`: if code was merged, say in the report that an update is ready
+   (`npm run play:update`), what is new to try, and whether older recordings or an unfinished run stop working. The user decides when.
 
 The user plays after merging, not before: a game that needs tuning is no reason to wait. Report once at the end: what was merged, what went back and
 why (with `/pickup <n>` for each, in case its session is gone), and what needs the user.
