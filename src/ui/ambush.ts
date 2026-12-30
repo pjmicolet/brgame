@@ -1,6 +1,4 @@
-import type { ContestantEvent, ContestantId, GameState } from '../sim/index.ts';
-
-const isKiller = (state: GameState, id: ContestantId): boolean => state.contestants[id]?.isKiller === true;
+import { encounterView, knownKillers, type ContestantEvent, type ContestantId, type GameState } from '../sim/index.ts';
 
 /**
  * The killer who ambushed the player, in the encounter that an action was part of, if it was one: their encounter
@@ -13,22 +11,25 @@ export function ambusherAfter(
   after: GameState,
   events: readonly ContestantEvent[],
 ): ContestantId | null {
-  const carried = before.encounter ? ambusher : null;
+  const facing = encounterView(before)?.otherId;
+  const carried = facing === undefined ? null : ambusher;
   const begun = events.filter((event) => event.type === 'encounter');
   const latest = begun.at(-1)?.otherId;
   // Whoever they were already dealing with did not come out of nowhere.
-  if (latest === undefined || before.encounter?.other === latest) return carried;
+  if (latest === undefined || facing === latest) return carried;
   const isAttack =
     begun.find(({ otherId }) => otherId === latest)?.how === 'they-attacked' &&
     events.some((event) => event.type === 'fight-started' && event.otherId === latest && event.by === 'them');
-  return isAttack && isKiller(after, latest) ? latest : null;
+  return isAttack && knownKillers(after).some(({ id }) => id === latest) ? latest : null;
 }
 
-/** The same for a run that starts in the middle of a fight, as a scenario can, where nothing has been told yet. */
+/**
+ * The same for a run that starts in the middle of a fight, as only a scenario can, where nothing has been told yet.
+ * Nothing shows who began it, so any such fight with a killer counts as their ambush.
+ */
 export function ambusherAtStart(state: GameState): ContestantId | null {
-  const { encounter } = state;
-  if (!encounter?.fight || encounter.fight.between[0] !== encounter.other) return null;
-  return isKiller(state, encounter.other) ? encounter.other : null;
+  const view = encounterView(state);
+  return view?.fight && view.isKiller ? view.otherId : null;
 }
 
 /** What is on screen of the encounter. */
