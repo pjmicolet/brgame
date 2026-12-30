@@ -32,8 +32,9 @@ export const effortOf = ({ way, tool }: Pick<OpenDoorAction, 'way' | 'tool'>): E
 /** How much more tiring a try is than the time it takes. */
 export const strainOfTry = (action: OpenDoorAction): Ticks => hoursToTicks(effortOf(action).tiringHours);
 
-const carries = ({ items }: Contestant, tool: ItemType | null): boolean =>
-  tool === null || items.some(({ type }) => type === tool);
+/** Keys count only in the place that they belong to. */
+const carries = ({ items, location }: Contestant, tool: ItemType | null): boolean =>
+  tool === null || items.some(({ type, place }) => type === tool && (type !== 'keys' || place === location?.place));
 
 /** Every way in for someone with what they carry. */
 export function waysToOpen(contestant: Contestant, room: number): OpenDoorAction[] {
@@ -72,14 +73,16 @@ export function tryDoor(
   const { room, way, tool } = action;
   const { items, id: contestantId } = contestant;
   const event = { type: 'tried-door', contestantId, room, way, broke: null } as const;
-  const { site } = describePlace(draft, required(contestant.location, `Contestant ${contestantId} is at no door`).place);
-  if (!lockedRooms(draft, required(site, 'Only the hospital has locked doors')).includes(room)) {
+  const { location } = contestant;
+  const place = describePlace(draft, required(location, `Contestant ${contestantId} is at no door`).place);
+  const site = required(place.site, 'Open ground has no locked doors');
+  if (!lockedRooms(draft, site).includes(room)) {
     return { items, strain: 0, event: { ...event, outcome: 'open-already' } };
   }
   const { snapsPercent } = effortOf(action);
   const isOpened = nextInt(draft.rng, 10_000) < 100 * chanceToOpen(contestant, action);
   const hasSnapped = nextInt(draft.rng, 100) < snapsPercent;
-  if (isOpened) openDoorTo(draft, room);
+  if (isOpened) openDoorTo(draft, site, room);
   const used = items.findIndex(({ type }) => type === tool);
   return {
     items: hasSnapped ? items.filter((_, i) => i !== used) : items,

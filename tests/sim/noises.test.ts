@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { Contestant, DraftState, GameEvent, GameState, HospitalRoomKind, ItemType, Mind, OpenDoorAction, Site } from '../../src/sim/index.ts';
+import type { Contestant, DraftState, GameEvent, GameState, HospitalRoomKind, Item, ItemType, Mind, OpenDoorAction, Site } from '../../src/sim/index.ts';
 import { CONFIG, createGame, step } from '../../src/sim/index.ts';
 import { HOSPITAL_ROOMS } from '../../src/sim/hospital.ts';
-import { stockHospital } from '../../src/sim/hospital-loot.ts';
-import { createItem, type PlainItemType } from '../../src/sim/items.ts';
+import { stockLargePlace } from '../../src/sim/large-loot.ts';
+import { createItem } from '../../src/sim/items.ts';
+import { createKeys } from '../../src/sim/locks.ts';
 import { quadrantAt } from '../../src/sim/map.ts';
 import { soundBreakIn } from '../../src/sim/noises.ts';
 import { decide, viewOf } from '../../src/sim/npc.ts';
@@ -18,7 +19,8 @@ const range = (count: number) => Array.from({ length: count }, (_, i) => i);
 const numberOf = (kind: HospitalRoomKind) => HOSPITAL_ROOMS.indexOf(kind);
 const PHARMACY = numberOf('pharmacy');
 const FOODS = [FOOD, FOOD, FOOD, FOOD];
-const SITE: Site = { id: 0, kind: 'hospital', position: HERE, ...stockHospital(1, 'full') };
+const SITE: Site = { id: 0, kind: 'hospital', position: HERE, ...stockLargePlace(1, 'hospital', 'full') };
+const OPENED = { site: SITE.id, room: PHARMACY };
 const tryWith = (way: OpenDoorAction['way'], tool: ItemType | null): OpenDoorAction => ({ type: 'open-door', room: PHARMACY, way, tool });
 
 const within = (room: HospitalRoomKind, changes: Changes = {}): Changes => ({
@@ -32,7 +34,8 @@ function building(people: Changes[], player: Partial<Contestant> = { position: {
   draft.sites = [SITE];
   return draft;
 }
-const visiting = (kind: 'medicine' | 'ambush' | 'look-around') => ({ visit: { kind, stage: 'inside', since: 2 * HOUR, ending: null } }) as const;
+const visiting = (kind: 'medicine' | 'ambush' | 'look-around') => ({ visit: { kind, site: SITE.id, stage: 'inside', since: 2 * HOUR, ending: null } }) as const;
+const isPharmacyOpen = ({ openedDoors = [] }: GameState) => openedDoors.some(({ room }) => room === PHARMACY);
 const mindOf = (state: GameState, id: number) => (state.contestants[id] as Contestant).mind as Mind;
 
 /** Person 1 has just tried the door of the pharmacy, from the front corridor. */
@@ -80,7 +83,7 @@ describe('what the player hears', () => {
         ({ state } = result);
         const noises = result.events.filter((event) => event.type === 'heard-break-in');
         heard += noises.length;
-        if (noises.length > 0) expect(noises.at(-1)?.gaveWay, `seed ${seed}`).toBe(state.openedDoors?.includes(PHARMACY) ?? false);
+        if (noises.length > 0) expect(noises.at(-1)?.gaveWay, `seed ${seed}`).toBe(isPharmacyOpen(state));
       }
     }
     expect(heard).toBeGreaterThan(5);
@@ -190,22 +193,22 @@ describe('what others do about it', () => {
 
 describe('those who come for medicine', () => {
   const HURT = { health: 40 };
-  const seeker = (seed: number, ...tools: PlainItemType[]) => {
-    const draft = building([within('front-corridor', { ...HURT, items: [...FOODS, ...tools.map((tool) => createItem(tool))], mind: visiting('medicine') })]);
+  const seeker = (seed: number, ...tools: Item[]) => {
+    const draft = building([within('front-corridor', { ...HURT, items: [...FOODS, ...tools], mind: visiting('medicine') })]);
     return playNpcs({ ...draft, rng: createRng(seed, 71) });
   };
   const triesIn = (events: readonly GameEvent[]) => events.filter((event) => event.type === 'tried-door');
   const RUNS = 40;
 
   it('open the pharmacy with keys at once', () => {
-    const { state, events } = seeker(1, 'keys');
+    const { state, events } = seeker(1, createKeys(placeOfSite(SITE)));
     expect(triesIn(events)).toMatchObject([{ way: 'unlock', outcome: 'opened' }]);
-    expect(state.openedDoors).toEqual([PHARMACY]);
+    expect(state.openedDoors).toEqual([OPENED]);
   });
 
   it('use the best they carry', () => {
-    expect(triesIn(seeker(1, 'knife', 'axe').events)[0]).toMatchObject({ way: 'break' });
-    expect(triesIn(seeker(1, 'knife').events)[0]).toMatchObject({ way: 'pry' });
+    expect(triesIn(seeker(1, createItem('knife'), createItem('axe')).events)[0]).toMatchObject({ way: 'break' });
+    expect(triesIn(seeker(1, createItem('knife')).events)[0]).toMatchObject({ way: 'pry' });
   });
 
   it('get in or give up, and are out of the hospital in the end', () => {
@@ -214,10 +217,10 @@ describe('those who come for medicine', () => {
       const { state, events } = seeker(seed);
       const tries = triesIn(events);
       expect(tries.length).toBeGreaterThan(0);
-      const left = state.history.find(({ type }) => type === 'left-hospital');
+      const left = state.history.find(({ type }) => type === 'left-large-place');
       expect(left, `seed ${seed}`).toBeDefined();
       expect(state.contestants[1]?.location, `seed ${seed}`).toBeNull();
-      const isOpen = state.openedDoors?.includes(PHARMACY) ?? false;
+      const isOpen = isPharmacyOpen(state);
       if (!isOpen) expect(tries.length % CONFIG.locks.npcTries, `seed ${seed}`).toBe(0);
       const [reason] = left?.reasons ?? [];
       if (reason?.type === 'situation') endings.add(reason.situation);

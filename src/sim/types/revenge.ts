@@ -6,7 +6,7 @@ import type { ContestantId, ItemType, Position, Ticks } from './world.ts';
 export type Deed =
   | { type: 'hid'; who: ContestantId; reasons: readonly Reason[] }
   | { type: 'holed-up' }
-  | { type: 'headed-for-hospital' | 'left-hospital'; visit: VisitKind; reasons: readonly Reason[] };
+  | { type: 'headed-for-large-place' | 'left-large-place'; visit: VisitKind; site: number; reasons: readonly Reason[] };
 
 export type WrongKind =
   | 'stole-food'

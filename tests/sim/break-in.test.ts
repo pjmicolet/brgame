@@ -13,11 +13,13 @@ import {
   type GameEvent,
   type GameState,
   type ItemType,
+  type Location,
   type OpenDoorAction,
 } from '../../src/sim/index.ts';
 import { chanceToOpen, waysToOpen } from '../../src/sim/break-in.ts';
 import { HOSPITAL_ROOMS } from '../../src/sim/hospital.ts';
-import { createItem } from '../../src/sim/items.ts';
+import { createItem, type PlainItemType } from '../../src/sim/items.ts';
+import { createKeys } from '../../src/sim/locks.ts';
 import { playNpcs } from '../../src/sim/step.ts';
 import { createRng } from '../../src/sim/rng.ts';
 import { accept, patchContestant, perform, playerOf } from './helpers.ts';
@@ -30,9 +32,11 @@ const tryWith = (way: OpenDoorAction['way'], tool: ItemType | null): OpenDoorAct
 const HANDS = tryWith('break', null);
 
 const START = createGame(1, { contestants: 1, scenario: 'pharmacy-hands' });
+const SITE = START.sites.findIndex(({ kind }) => kind === 'hospital');
 /** Alone and rested in front of the locked pharmacy, with nothing but these. */
-function atDoor(...tools: Parameters<typeof createItem>[0][]): GameState {
-  return patchContestant(START, 0, { items: tools.map((tool) => createItem(tool)), fatigue: 0 });
+function atDoor(...tools: (PlainItemType | 'keys')[]): GameState {
+  const { place } = playerOf(START).location as Location;
+  return patchContestant(START, 0, { items: tools.map((tool) => (tool === 'keys' ? createKeys(place) : createItem(tool))), fatigue: 0 });
 }
 const roll = (state: GameState, i: number): GameState => ({ ...state, rng: createRng(i, 70) });
 const reasonOf = (state: GameState, action: unknown) => {
@@ -159,7 +163,7 @@ it('a door that someone else opened meanwhile costs the time, but no tool or str
   const start = atDoor('knife');
   const player = playerOf(start);
   const activity = { action: tryWith('pry', 'knife'), startedAt: start.time, endsAt: start.time + 60 } satisfies Contestant['activity'];
-  const state = { ...start, openedDoors: [PHARMACY], contestants: [{ ...player, activity }] };
+  const state = { ...start, openedDoors: [{ site: SITE, room: PHARMACY }], contestants: [{ ...player, activity }] };
   const { state: after, events } = playNpcs(state);
   expect(events).toContainEqual(expect.objectContaining({ type: 'tried-door', outcome: 'open-already', broke: null }));
   expect(typesHeld(after)).toEqual(['knife']);
@@ -190,7 +194,7 @@ describe('the view of a locked door', () => {
   });
 
   it('is not there once the door is open, or when facing something else', () => {
-    expect(lockedDoorView({ ...atDoor(), openedDoors: [PHARMACY] })).toBeNull();
+    expect(lockedDoorView({ ...atDoor(), openedDoors: [{ site: SITE, room: PHARMACY }] })).toBeNull();
     expect(lockedDoorView(createGame(1, { contestants: 1, scenario: 'hospital-ward' }))).toBeNull();
   });
 });

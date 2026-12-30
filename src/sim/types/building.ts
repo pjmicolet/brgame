@@ -27,7 +27,10 @@ export interface PlanFurniture extends GridSpot {
 }
 
 export interface BuildingPlan {
-  /** Kind of room for each letter. A dot is solid. */
+  /**
+   * Kind of room for each letter. A dot is solid. Rooms are numbered in this order, starting with the one that
+   * people come in by.
+   */
   legend: Readonly<Record<string, string>>;
   /** Rows of letters from north to south, for each floor. */
   levels: readonly (readonly string[])[];

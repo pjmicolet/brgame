@@ -2,9 +2,9 @@ import { hoursToTicks } from '../clock.ts';
 import { CONFIG } from '../config.ts';
 import { separate, updateMind } from '../groups.ts';
 import { HOSPITAL_ROOMS } from '../hospital.ts';
-import { signsFor } from '../hospital-loot.ts';
 import { createItem, type PlainItemType } from '../items.ts';
 import { learnOf } from '../knowledge.ts';
+import { signsFor } from '../large-loot.ts';
 import { unlockFor } from '../locks.ts';
 import { describePlace, placeOfSite } from '../places.ts';
 import type { Rng } from '../rng.ts';
@@ -45,6 +45,6 @@ function placeVisitor(draft: DraftState, id: ContestantId, { kind, character, ro
     nourishedUntil: draft.time + hoursToTicks(CONFIG.hunger.fullHours),
     location: { place: place.id, room: HOSPITAL_ROOMS.indexOf(room), signs: signsFor(draft, id, place) },
   });
-  const visit = { kind, stage: 'inside', since: draft.time, ending: null } as const;
+  const visit = { kind, site: site.id, stage: 'inside', since: draft.time, ending: null } as const;
   updateMind(draft, id, (mind) => ({ ...mind, visit, revenge: null, plan: null, finishedRooms: [], hasScattered: true }));
 }

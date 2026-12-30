@@ -2,7 +2,7 @@ import { CONFIG } from './config.ts';
 import { findCompanions, linger, sneakUp, stayTogether } from './npc/company.ts';
 import { createContext, type Decision } from './npc/context.ts';
 import { goWarn, keepWaiting, passTime, pursueGoal, scatter } from './npc/errands.ts';
-import { continueVisit, followVisit, lookForOthersOrAnswers, seekMedicine } from './npc/hospital.ts';
+import { continueVisit, followVisit, lookForOthersOrAnswers, seekMedicine } from './npc/visiting.ts';
 import { avoidOthers } from './npc/hiding.ts';
 import { prowl, takeRevenge } from './npc/hunting.ts';
 import { answerNoise } from './npc/noises.ts';

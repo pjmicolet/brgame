@@ -1,7 +1,6 @@
 import { required } from './assert.ts';
 import { spotKey, type Building } from './building.ts';
 import { DIRECTIONS } from './directions.ts';
-import { roomNumberAt } from './hospital.ts';
 import { describePlace } from './places.ts';
 import type { Action, GameState, GridStance } from './types.ts';
 import { lockedDoorAhead, stepTo, thingAhead } from './walking.ts';
@@ -20,7 +19,7 @@ export function walkFor(state: GameState, action: RoomAction): Action[] {
   const building = required(place.building, `Place ${place.id} has no tiles`);
   switch (action.type) {
     case 'go':
-      return wayTo(building, start, (stance) => roomNumberAt(building, stance) === action.room);
+      return wayTo(building, start, (stance) => building.roomNumberAt(stance) === action.room);
     case 'leave':
       return [...wayTo(building, start, (stance) => stepTo(building, stance, 'forward') === 'outside'), FORWARD];
     case 'inspect':

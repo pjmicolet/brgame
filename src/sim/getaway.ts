@@ -6,6 +6,7 @@ import { doorTaken, goThrough, nextDoor, wayDeeper, wayOut } from './doors.ts';
 import { fromFeelings, isAsleep, npcOf, type Npc } from './factors.ts';
 import { companionsOf, groupOf, record } from './groups.ts';
 import { because, judge, type Factor, type Verdict } from './judge.ts';
+import { isLarge } from './large-places.ts';
 import { distance, siteAt } from './map.ts';
 import { explore } from './paths.ts';
 import { doorsFrom } from './places.ts';
@@ -274,7 +275,8 @@ export function takeMatesAlong(draft: DraftState, id: ContestantId): void {
   const { activity } = leader;
   const door = doorTaken(draft, leader);
   if (!activity || (door === null && activity.action.type !== 'enter')) return;
-  const isEntering = activity.action.type === 'enter' && siteAt(draft.sites, leader.position)?.kind === 'hospital';
+  const site = siteAt(draft.sites, leader.position);
+  const isEntering = activity.action.type === 'enter' && site !== null && isLarge(site.kind);
   if (!isEntering && !isInLargePlace(draft, leader)) return;
   const action = typeof door === 'number' ? goThrough(door) : activity.action.type === 'step' ? goThrough('outside') : activity.action;
   for (const mate of matesWith(draft, id)) {
