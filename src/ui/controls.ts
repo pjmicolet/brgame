@@ -28,7 +28,13 @@ const MAP_KEYS = [
 ] as const;
 
 /** The keys under the map. There is no room for all of them, and whoever has a goal or was warned of someone has found the help. */
-export const keysFor = (hasGoals: boolean) => [...MAP_KEYS, hasGoals ? (['J', 'goals'] as const) : (['H', 'help'] as const)];
+export const keysFor = (hasGoals: boolean, hasRead = false) => [...MAP_KEYS, lastKey(hasGoals, hasRead)];
+
+function lastKey(hasGoals: boolean, hasRead: boolean) {
+  if (hasGoals) return ['J', 'goals'] as const;
+  if (hasRead) return ['J', 'read'] as const;
+  return ['H', 'help'] as const;
+}
 
 /** The letter printed on a key, in capitals, or its name if it has none. */
 export const letterOf = ({ key }: KeyPress): string =>
