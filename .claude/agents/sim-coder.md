@@ -14,6 +14,8 @@ You implement the simulation for brgame. Read your assigned task first, then onl
 - Search first, then read only the parts you need. Read a whole file only if it is short or you will change most of it.
   - In a file over 200 lines, start with `ast-grep outline <file>`: its functions and types, with line numbers.
   - For where something is defined or used, ask `LSP` (`goToDefinition`, `findReferences`) rather than searching for its name.
+    `findReferences` stays within `src/sim`, within `src/ui`, or within tests and scripts, wherever the file is. Before you rename, remove or
+    change something exported, also run `rg -lw <name> src tests scripts`.
 - For the same change in many places use `ast-grep run -l ts -p <pattern> -r <replacement> -U <paths>`, and read the diff.
 - Nothing reports type errors by itself. After each set of edits run `npx tsc -p src/sim`, which takes a second.
 - Before finishing, run `npm run check` and the test files that matter, with short output. The Game Designer runs the full suite.
