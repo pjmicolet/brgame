@@ -18,7 +18,7 @@ export function goalHints(isOpen: boolean, pages: number): string {
   return ['Up, down: choose', ...(pages > 1 ? ['Left, right: more'] : []), ...(isOpen ? ['X: give up'] : []), 'J: close'].join('   ');
 }
 
-/** What the player has taken on for others, and who was asking about them. */
+/** What the player has taken on for others, who was asking about them, and what they have read. */
 export function drawGoals(context: CanvasRenderingContext2D, clicks: Clicks, state: GameState, menu: GoalMenu): void {
   const { choice, page, isDropping } = menu;
   const entries = listEntries(state);
@@ -28,7 +28,8 @@ export function drawGoals(context: CanvasRenderingContext2D, clicks: Clicks, sta
   const right = (text: string, y: number, colour: string) => drawText(context, text, RIGHT - textWidth(text), y, colour);
   drawFrame(context, { panel: PAGE });
   drawTime(context, state.time);
-  right(entries.length >= GOAL_ROWS ? `Goals ${choice + 1}/${entries.length}` : 'Goals', PAGE.top + 3, UI.amber);
+  const name = entry.type === 'reading' ? 'Read' : 'Goals';
+  right(entries.length >= GOAL_ROWS ? `${name} ${choice + 1}/${entries.length}` : name, PAGE.top + 3, UI.amber);
   context.fillStyle = UI.amber;
   context.fillRect(LEFT, RULE_Y, TEXT_WIDTH, 1);
 

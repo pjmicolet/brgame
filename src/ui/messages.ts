@@ -209,7 +209,8 @@ function describeInspection(
     describeDiscoveries(discovered, after),
     found ? `You find ${foundName(found)}.` : '',
     pickedClean ? 'The ground around here has been picked clean.' : '',
-    found || pickedClean || discovered.length > 0 ? '' : 'You find nothing you can use.',
+    event.reading && !found ? 'You find something to read.' : '',
+    event.reading || found || pickedClean || discovered.length > 0 ? '' : 'You find nothing you can use.',
   ]
     .filter((sentence) => sentence !== '')
     .join(' ');
