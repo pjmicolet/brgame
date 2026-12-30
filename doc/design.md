@@ -500,7 +500,7 @@ Two halves, each solvable by exploring, by skill, or by recruiting the right per
   and how to shake them off, is still to be designed.
 - The organisers never admit it: the name is read out among the dead all the same.
 - **Disarmed collar**: kill zones no longer affect you, and the system records you as dead. Your name is read out at dawn, and people who knew you react.
-- **Boat**: at the guarded harbour. Needs fuel, a battery and a repair.
+- **Boat**: at the guarded harbour. Needs fuel and a battery. A repair as well may come after the alpha.
 - Leaving with a live collar is fatal. The boat has 3 seats (tune), so a larger group must choose.
 - Since all four places must be visited, the danger zones must leave each of them open and reachable for long enough. How is still to be designed.
 - Generation must guarantee that every seed is escapable, with key items spread out and never all locked behind early kill zones.
