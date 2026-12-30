@@ -117,10 +117,10 @@ describe('the rest of the island', () => {
     useFormerGun();
     // From the commit before a cache became a single crate. Caches are food sources here, which have not changed since.
     const BEFORE = { 1: 'bf9b7d7b0e15f694', 2: '0e622119767f535f' };
-    // Food lasted less long and sleep did not heal anyone then, there were no killers, anyone could tell an empty gun, nobody was out for revenge or killed a sleeping companion, a hidden site underfoot could be missed, and being unaware made no difference beyond the free first blow.
+    // Food lasted less long and sleep did not heal anyone then, there were no killers, anyone could tell an empty gun, nobody was out for revenge or killed a sleeping companion, a hidden site underfoot could be missed, being unaware made no difference beyond the free first blow, and failing to run did not make it easier.
     const { sleep, hunger, npc, revenge, killers, threats, fighting, encounters, betrayal, scan } = CONFIG;
     const { hoursPerFood } = hunger;
-    const [critical, startled] = [fighting.critical, encounters.alarm.startled];
+    const [critical, flee, startled] = [fighting.critical, fighting.flee, encounters.alarm.startled];
     const [healing, hurtSleepsEarlierHours] = [sleep.healing, npc.hurtSleepsEarlierHours];
     onTestFinished(() => {
       Object.assign(revenge, { isOn: true });
@@ -128,7 +128,7 @@ describe('the rest of the island', () => {
       Object.assign(betrayal, { isOn: true });
       Object.assign(threats, { hidesEmptyGuns: true });
       Object.assign(scan, { alwaysFindsOwnTile: true });
-      Object.assign(fighting, { critical });
+      Object.assign(fighting, { critical, flee });
       Object.assign(encounters.alarm, { startled });
       Object.assign(sleep, { healing });
       Object.assign(hunger, { hoursPerFood });
@@ -139,7 +139,10 @@ describe('the rest of the island', () => {
     Object.assign(betrayal, { isOn: false });
     Object.assign(threats, { hidesEmptyGuns: false });
     Object.assign(scan, { alwaysFindsOwnTile: false });
-    Object.assign(fighting, { critical: { damagePercent: 100, mostDamagePercent: fighting.mostDamagePercent } });
+    Object.assign(fighting, {
+      critical: { damagePercent: 100, mostDamagePercent: fighting.mostDamagePercent },
+      flee: { ...flee, percent: 40, least: 20, perFailedTry: 0 },
+    });
     Object.assign(encounters.alarm, { startled: -1000 });
     Object.assign(sleep, { healing: 0 });
     Object.assign(hunger, { hoursPerFood: 10 });
