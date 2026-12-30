@@ -1,0 +1,84 @@
+# What is in the game now
+
+What `main` can do as of 30 December 2026, and what it can't do yet. `doc/design.md` has the rules, including those not built yet. Numbers live in
+`src/sim/config/` and are left out here where they are still being tuned. This page avoids the secrets of the game. The design and the issues don't.
+
+"Built" means that it works and has tests, not that it is balanced: most of it is a first version.
+
+## A run
+
+- 50 people on an island, 7 days, one life. A new island from each seed, and the same seed and actions always give the same run.
+- An opening that explains the rules, shows who the killers are, and sends everyone out one at a time with some food and one random item.
+- One clock for everyone, with day and night. Being hurt or tired makes everything take longer.
+- Hunger, resting, sleep that heals, and collapsing after too long awake.
+- Danger zones: more of the island closes each day, announced a day ahead. The loudspeakers also read out the dead at dawn.
+- Two endings: you die, or you are the last one alive. The end screen says how you died, by whose hand if you know, and how long you lasted.
+- An unfinished run can be resumed after closing the game, unless the rules changed in between.
+
+## The island
+
+- The local map in tilted perspective, and a green map of the whole island that shows what you have seen, with your own notes and icons.
+- Houses, shops, clinics and other buildings to search in first person, thing by thing. Outdoor places and forage in forests and fields.
+- Hidden caches. Walking over one gives a hint, and searching or looking around on that very spot always finds it.
+- Tombstones where people died, with name, time and cause.
+- Weapons from a fork to an automatic, bandages and medicine kits, ammunition, and radars that show where the large places are.
+
+## The hospital
+
+One on each island, not marked on the map until you see it, hear of it or find a radar.
+
+- You walk through it step by step in first person: two floors and 12 rooms, with a floor plan and music of its own.
+- It is full of medicine, partly emptied or stripped, a third of runs each. The signs of which are honest.
+- Others come for medicine, to lie in wait or to look around. You can sneak past them, and running away means running through the rooms.
+- Things to read in most rooms: 7 to 9 of 33 texts in each run. Those you have read can be read again under J (#10).
+
+## Other people
+
+- Everyone has a past, traits, values, a goal, and feelings about others. They live by the same rules as you, on screen or not.
+- About a third know someone else on the island. People look for each other, travel together, share food, argue, steal and part.
+- **Meeting someone:** you or they may notice first. Watch, hide, slip away, sneak past, approach, talk or attack. Startling someone has its risks.
+- **Talking:** conversations with choices. Ask for names, news or food, ask someone to join you, or promise to find somebody for them.
+- **Companions** travel with you, fight beside you as they see fit, and can be talked to at any time.
+- **Fights** in turns, up to three against three: strike, change weapon, protect someone, hold back, ask for peace, or run.
+- **Guns** mostly miss and hit terribly. They are loud and need scarce ammunition. Being shot is told in words of its own (#61).
+- **Threats:** demand food or a weapon. They may give in, refuse, run, attack, or call your bluff.
+- **Betrayal:** you can turn on a companion, awake or asleep, and the others may work out who it was. Companions can plan the same against you.
+  They hint at it first, and you get one chance to change their mind (#56).
+- **Killers:** one to three people whom everyone knows, and who hunt all the others.
+- **Revenge:** those you hurt, or whose companion you killed, may come looking for you. Others warn you, and you can try to talk the hunter down.
+
+## Tools for development
+
+- Every run is recorded, and any moment can be recreated: `doc/replays.md`.
+- `?debug` lists 80 situations to start in, sorted by action and location (#63).
+- `npm run simulate` plays runs without a player and prints figures. `npm run playtest` plays with scripted players, records the runs and flags odd
+  moments (#62): `doc/playtesting.md`.
+- `npm run check` finds type errors, lint problems and unused code. GitHub runs it with the tests on pull requests.
+
+## Not there yet
+
+Described in the design or in an issue, but not in the game:
+
+| What | Where |
+|---|---|
+| Others threatening you, and reading the person in front of you | #6 in progress, then #71 |
+| Locked and dark rooms in the hospital | #8 in progress, then #12 |
+| Better odds with each failed try to run from a fight | #73, next |
+| A second talk about a death that picks up from the first | #74, next |
+| Someone coming in while you search a house: hearing them, hiding, leaving | #35 |
+| Signs in houses of who was there before | #29 |
+| The full story of a run after it ends | #32, #33 |
+| Playing recordings back in the game | #34 |
+| Music for fights. Sound effects are only an idea | #27, #48 |
+| Large places other than the hospital, and what they lead to | design, "The trail and the large places" |
+| Getting into the starting building again | design, "The starting building" |
+| Lying about a death, and sanity | design, "Lying" and "Combat", #36 |
+| Knocking someone out instead of killing them | design, "Combat" |
+| Choosing who you are: the player is always the same person | no issue yet |
+| A use for the binoculars, torch, rope and whistle | no issue yet |
+
+Known to be off balance: too many people are still alive at the end of day 7, about 15 where the target is 10 (#4).
+
+## Keeping this page true
+
+Whoever builds something that a player or contributor would notice updates this page in the same pull request: add it above, and take it out of the table.
