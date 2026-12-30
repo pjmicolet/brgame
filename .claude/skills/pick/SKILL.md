@@ -14,6 +14,7 @@ gh issue list --limit 200 --json number,title,labels,milestone,author --jq '.[] 
   select([.labels[].name] | (index("idea") or index("workflow")) | not) | "#\(.number) \(.title) [\([.labels[].name] | join(", "))] \(.milestone.title // "")"'
 ```
 
+- Something `answered`? Deal with that first, as `CLAUDE.md` says: it may change what comes next.
 - Something `in-progress`? Read its last comment first. Finishing it is usually the best option.
 - Then open at most five, `next` before the rest: `gh issue view <n> --json title,body,comments`. Read no code yet.
 - If the user names a theme, look for that instead. Include `idea` only if they ask for ideas.
