@@ -253,7 +253,17 @@ Asked for by the user on 29 December 2026.
   - fire a round to prove it, which costs a shot, is heard from far away, and makes most people give in;
   - back down, which loses all respect;
   - or attack. With an empty gun there is nothing to prove it with, and the other may well strike.
-- Later: NPCs threaten the player and each other by the same rules.
+- **Others threaten too**, the player and each other, by the same rules (agreed on 30 December 2026):
+  - Proposed: mostly the hungry and the badly armed, who look stronger than the other and are bold enough. Decent people only when
+    desperate. Killers never, as they just attack. Companions don't threaten their own group in the first version.
+  - Proposed: they demand only what they see or have good reason to expect.
+  - **Their way of speaking gives a bluff away** (the user's idea). Whoever threatens with an empty gun hesitates or stammers
+    ("H... hold it right there"). Whoever says it straight ("Stay where you are") is not bluffing. Hesitation makes a bluff more likely
+    but doesn't prove it: someone frightened may stammer with a loaded gun.
+- **Analyse** (the user's idea): the player looks at the person in front of them, and learns whether they are wounded and scared, and how they
+  behave. True, in words, never in numbers, and never outright whether the gun is loaded.
+  - It counts as an action. Once is mostly safe, but whoever keeps looking instead of answering may be shot.
+  - Later: how much it shows may depend on the player's perception, and a companion who sees more may warn them. Waits for the talk about stats.
 
 ### The killers
 
