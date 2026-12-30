@@ -4,8 +4,8 @@ import type { BufferSource, Gain, Recording, SoundContext } from './soundContext
 /** `quiet` is for searching a place. `silent` keeps the place in the music, to go on from there. */
 export type Loudness = 'full' | 'quiet' | 'silent';
 
-/** Whose music it is: the island's, the hospital's, or that of the pages before a run. */
-export type Theme = 'world' | 'hospital' | 'opening';
+/** Whose music it is: the island's, the hospital's, that of the pages before a run, or of a killer's ambush. */
+export type Theme = 'world' | 'hospital' | 'opening' | 'ambush';
 
 /** How much of the recording's own volume each comes out at. */
 const GAINS: Readonly<Record<Loudness, number>> = { full: 0.4, quiet: 0.16, silent: 0 };
@@ -28,6 +28,8 @@ export interface MusicSource {
   loadHospital?(): Promise<readonly [intro: ArrayBuffer, main: ArrayBuffer]>;
   /** The loop for the pages before a run. */
   loadOpening?(): Promise<ArrayBuffer>;
+  /** The loop for a killer's ambush. */
+  loadAmbush?(): Promise<ArrayBuffer>;
   /** Called on a key or click, because browsers allow no sound before that. */
   createContext(): SoundContext;
   storage: Pick<StorageLike, 'getItem' | 'setItem'> | null;
@@ -49,9 +51,9 @@ interface Voice {
 }
 
 /**
- * The world theme, the hospital's music and the opening's. There is one of these for each page. The world theme
- * starts once and is never started again, while the others start over each time. Each has a context of
- * its own, which is suspended while it cannot be heard, so that it goes on from there.
+ * The world theme, the hospital's music, the opening's and the ambush's. There is one of these for each page. The
+ * world theme starts once and is never started again. The hospital's starts over on each visit, and the others each
+ * time. Each has a context of its own, which is suspended while it cannot be heard, so that it goes on from there.
  * Whatever goes wrong here, the game carries on without music.
  */
 export class Music {
@@ -59,6 +61,7 @@ export class Music {
   private readonly world: Track;
   private readonly hospital: Track | null;
   private readonly opening: Track | null;
+  private readonly ambush: Track | null;
   private loudness: Loudness = 'silent';
   private theme: Theme = 'world';
   private isNewVisit = false;
@@ -75,6 +78,8 @@ export class Music {
     this.hospital = hospital ? track('hospital', hospital, true) : null;
     const opening = source.loadOpening?.().then((file) => [file]);
     this.opening = opening ? track('opening', opening, true) : null;
+    const ambush = source.loadAmbush?.().then((file) => [file]);
+    this.ambush = ambush ? track('ambush', ambush, true) : null;
     try {
       this.muted = source.storage?.getItem(MUTED_KEY) === 'yes';
     } catch {
@@ -95,10 +100,11 @@ export class Music {
     this.update(MUSIC_FADE_MS);
   }
 
-  /** Another run is on screen, so its hospital or opening is not the same visit as before. */
+  /** Another run is on screen, so what it has is not the same hospital visit, opening or ambush as before. */
   newVisit(): void {
     this.hospital?.end(MUSIC_FADE_MS);
     this.opening?.end(MUSIC_FADE_MS);
+    this.ambush?.end(MUSIC_FADE_MS);
     this.isNewVisit = true;
   }
 
@@ -124,6 +130,7 @@ export class Music {
     this.world.onGesture();
     this.hospital?.onGesture();
     this.opening?.onGesture();
+    this.ambush?.onGesture();
   }
 
   private volume(): number {
@@ -131,11 +138,14 @@ export class Music {
   }
 
   private update(duration: number): void {
-    if (this.theme !== 'hospital') this.hospital?.end(duration);
+    // An ambush only interrupts a visit to the hospital, which goes on afterwards.
+    if (this.theme === 'world' || this.theme === 'opening') this.hospital?.end(duration);
     if (this.theme !== 'opening') this.opening?.end(duration);
+    if (this.theme !== 'ambush') this.ambush?.end(duration);
     this.world.head(duration);
     this.hospital?.head(duration);
     this.opening?.head(duration);
+    this.ambush?.head(duration);
   }
 }
 

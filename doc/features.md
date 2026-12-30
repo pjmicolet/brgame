@@ -23,7 +23,7 @@ What `main` can do as of 30 December 2026, and what it can't do yet. `doc/design
   A cache is a single crate, and opening it gives everything inside at once.
 - Tombstones where people died, with name, time and cause.
 - Weapons from a fork to an automatic, bandages and medicine kits, ammunition, and radars that show where the large places are.
-- Music for the opening pages, the island and the hospital. One key mutes it, and it pauses while the tab is in the background (#28).
+- Music for the opening pages, the island, the hospital and a killer's ambush. One key mutes it, and it pauses while the tab is in the background (#28).
 
 ## The hospital
 

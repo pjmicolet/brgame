@@ -618,3 +618,99 @@ describe('a tab in the background', () => {
     expect(contexts[2]).toMatchObject({ state: 'running', started: [{ loop: true }] });
   });
 });
+
+describe('ambush music', () => {
+  const LOOP = 29;
+
+  /** A game out on the island. The contexts are in the order world, hospital, ambush. */
+  async function outside() {
+    const music = new Music({
+      load: () => load(),
+      loadHospital: async () => [new ArrayBuffer(11), new ArrayBuffer(43)],
+      loadAmbush: async () => new ArrayBuffer(LOOP),
+      createContext: () => (contexts.push(new FakeContext()), contexts.at(-1) as FakeContext),
+      storage: { getItem: (key) => stored.get(key) ?? null, setItem: (key, value) => void stored.set(key, value) },
+    });
+    music.setLoudness('full', 'world');
+    music.onGesture();
+    await wait();
+    const [world, hospital, ambush] = contexts as [FakeContext, FakeContext, FakeContext];
+    return { music, world, hospital, ambush };
+  }
+
+  it('is silent until there is one, then loops at full volume from the first note', async () => {
+    const { music, world, ambush } = await outside();
+    expect(ambush).toMatchObject({ state: 'suspended', started: [] });
+    music.setLoudness('silent', 'world');
+    music.setLoudness('full', 'ambush');
+    expect(ambush.started).toMatchObject([{ loop: true, buffer: { duration: LOOP } }]);
+    expect(ambush.fadedFrom).toBe(ambush.volume);
+    expect(ambush.volume).toBeGreaterThan(0);
+    expect(world.volume).toBe(0);
+  });
+
+  it('fades out afterwards, and starts over for the next, while the world theme goes on', async () => {
+    const { music, world, ambush } = await outside();
+    music.setLoudness('full', 'ambush');
+    await wait();
+    const { currentTime } = world;
+    await wait(60_000);
+    music.setLoudness('full', 'world');
+    expect(ambush.volume).toBe(0);
+    expect(ambush.fadedFrom).toBeGreaterThan(0);
+    expect(world).toMatchObject({ state: 'running', currentTime });
+    expect(world.started).toHaveLength(1);
+    await wait();
+    expect(ambush.state).toBe('suspended');
+    music.setLoudness('full', 'ambush');
+    expect(ambush.started).toHaveLength(2);
+    expect(ambush.started[0]?.stoppedAt).toBeLessThanOrEqual(ambush.started[1]?.startedAt ?? 0);
+  });
+
+  it('interrupts the hospital music, which goes on afterwards without a new intro', async () => {
+    const { music, hospital, ambush } = await outside();
+    music.setLoudness('full', 'hospital');
+    await wait(3000);
+    music.setLoudness('silent', 'hospital');
+    music.setLoudness('full', 'ambush');
+    await wait(30_000);
+    expect(hospital.state).toBe('suspended');
+    const { currentTime } = hospital;
+    music.setLoudness('full', 'hospital');
+    expect(hospital).toMatchObject({ state: 'running', currentTime });
+    expect(hospital.started).toHaveLength(2);
+    expect(hospital.started.every(({ stoppedAt }) => stoppedAt === Infinity)).toBe(true);
+    expect(ambush.volume).toBe(0);
+  });
+
+  it('ends a visit to the hospital if the player is outside once it is over', async () => {
+    const { music, hospital } = await outside();
+    music.setLoudness('full', 'hospital');
+    await wait();
+    music.setLoudness('full', 'ambush');
+    await wait();
+    music.setLoudness('full', 'world');
+    await wait();
+    music.setLoudness('full', 'hospital');
+    expect(hospital.started).toHaveLength(4);
+  });
+
+  it('can be muted, pauses in a hidden tab, and starts over for another run', async () => {
+    const { music, ambush } = await outside();
+    music.toggleMute();
+    music.setLoudness('full', 'ambush');
+    await wait();
+    expect(ambush.started).toHaveLength(0);
+    music.toggleMute();
+    expect(ambush.started).toHaveLength(1);
+    music.setHidden(true);
+    await wait();
+    expect(ambush.state).toBe('suspended');
+    music.setHidden(false);
+    expect(ambush).toMatchObject({ state: 'running' });
+    expect(ambush.started).toHaveLength(1);
+    music.newVisit();
+    music.setLoudness('full', 'ambush');
+    expect(ambush.started).toHaveLength(2);
+  });
+});

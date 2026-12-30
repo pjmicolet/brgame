@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { fitToWindow } from './fitToWindow.ts';
 import { MapScene } from './mapScene.ts';
+import ambushTheme from './music/encounter-killer.flac';
 import hospitalIntro from './music/hospital-intro.flac';
 import hospitalMain from './music/hospital-main.flac';
 import openingTheme from './music/opening.flac';
@@ -12,7 +13,7 @@ import { Watch } from './watch.ts';
 
 // First, so that nothing goes wrong unseen.
 const watch = new Watch();
-const music = openMusic(worldTheme, { intro: hospitalIntro, main: hospitalMain }, openingTheme);
+const music = openMusic(worldTheme, { intro: hospitalIntro, main: hospitalMain }, openingTheme, ambushTheme);
 const scene = new MapScene(await prepare(), music);
 watch.witness = scene;
 
