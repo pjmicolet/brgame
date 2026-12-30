@@ -84,7 +84,8 @@ export function weighRevenge(me: Npc, target: ContestantId, wrong: Wrong, now: n
 }
 
 /** Those who live for someone else have no time for it, unless it was their own partner or family. */
-function mayTakeUp({ mind }: Npc, { kind }: Wrong): boolean {
+function mayTakeUp({ mind, isKiller }: Npc, { kind }: Wrong): boolean {
+  if (isKiller) return false;
   const { goal, revenge } = mind;
   if ((goal.kind === 'protect' || goal.kind === 'home') && kind !== 'killed-kin') return false;
   return !revenge || GRAVITY[kind] > GRAVITY[revenge.wrong.kind];
@@ -128,7 +129,7 @@ export function considerAvenging(draft: DraftState, id: ContestantId, victim: Co
   if (isYes) takeUp(draft, id, by, wrong, reasons);
 }
 
-/** Someone found out that `by` stole their food. */
+/** `by` took their food, in their sleep or by threat. */
 export function avengeTheft(draft: DraftState, id: ContestantId, by: ContestantId, reason: Reason): void {
   const { position } = someone(draft, id);
   const wrong: Wrong = { kind: 'stole-food', victim: null, harm: 0, wasAttacked: false, time: draft.time, position, toldBy: null };
@@ -225,7 +226,7 @@ const isReallyArmed = (me: Contestant): boolean => profileOf(me.items, bestWeapo
 export function grudgeOf({ mind }: Npc): Reason {
   const { target } = mind.goal;
   const kinds: Record<WrongKind, readonly string[]> = {
-    'stole-food': ['stole-food'],
+    'stole-food': ['stole-food', 'robbed-by'],
     hurt: [],
     'killed-companion': ['killed-companion', 'killed-dear'],
     'killed-kin': ['killed-companion', 'killed-dear'],
@@ -293,17 +294,22 @@ function lookForThem(draft: DraftState, id: ContestantId): void {
   spot(draft, id, target);
 }
 
-/** Someone out in the open can be seen from some way off, by whoever is looking for them. */
-function spot(draft: DraftState, id: ContestantId, target: ContestantId): void {
+/** Someone out in the open can be seen from some way off, by whoever is looking for them. Draws whether they are. */
+export function seesFromAfar(draft: DraftState, id: ContestantId, target: ContestantId): boolean {
   const [me, other] = [someone(draft, id), someone(draft, target)];
   const isInOpen = [me, other].every((one) => buildingOf(draft, one) === null);
-  if (!isInOpen || !isAlive(other) || distance(me.position, other.position) > RULES.sightSteps) return;
+  if (!isInOpen || !isAlive(other) || distance(me.position, other.position) > RULES.sightSteps) return false;
   const isBetween = ({ between }: { between: readonly ContestantId[] }) => between.includes(id) && between.includes(target);
   const isAware = draft.meetings.some((meeting) => isBetween(meeting) && meeting.aware.includes(id));
-  if (isAware || nextInt(draft.rng, 100) >= RULES.sightPercent || !notices(draft, me, other, showing(other))) return;
+  if (isAware || nextInt(draft.rng, 100) >= RULES.sightPercent || !notices(draft, me, other, showing(other))) return false;
   // If they walked past each other before, they get another chance to notice each other from close by.
   draft.meetings = draft.meetings.filter((meeting) => !isBetween(meeting));
-  see(draft, id, { position: other.position, time: draft.time, from: null, isChecked: false });
+  return true;
+}
+
+function spot(draft: DraftState, id: ContestantId, target: ContestantId): void {
+  if (!seesFromAfar(draft, id, target)) return;
+  see(draft, id, { position: someone(draft, target).position, time: draft.time, from: null, isChecked: false });
 }
 
 /** Take in where the other was seen, if that is news. True if it is. */
@@ -341,8 +347,8 @@ export function noteFound(draft: DraftState, id: ContestantId, otherId: Contesta
 
 /** Two people have met, and nobody attacked. Whoever is after someone asks, and the bereaved may learn who did it. */
 export function exchangeNews(draft: DraftState, id: ContestantId, otherId: ContestantId): void {
-  const other = npcOf(draft, otherId);
-  if (!other || !npcOf(draft, id) || isAsleep(other)) return;
+  const [me, other] = [npcOf(draft, id), npcOf(draft, otherId)];
+  if (!me || !other || isAsleep(other) || me.isKiller || other.isKiller) return;
   learnWhoDidIt(draft, id, otherId);
   askAfterTarget(draft, id, otherId);
   passOn(draft, id, otherId);

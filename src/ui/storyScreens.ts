@@ -1,8 +1,9 @@
 import { CONFIG, type Contestant, type GameState } from '../sim/index.ts';
 import { PAGE_LINES, type AnnouncementLine, type AnnouncementPage } from './announcement.ts';
 import type { Clicks } from './clicks.ts';
+import { lineUpMiddle } from './encounterPicture.ts';
 import { drawText } from './font.ts';
-import { drawFrame } from './frame.ts';
+import { drawFrame, drawGlass } from './frame.ts';
 import { textWidth, wrapText } from './glyphs.ts';
 import { drawLines, TEXT_TOP } from './groupTable.ts';
 import { drawClickable, drawHints, WHOLE_SCREEN } from './hints.ts';
@@ -39,11 +40,25 @@ export interface EndMenu {
 export function drawOpening(context: Context, clicks: Clicks, { pages, page }: OpeningMenu): void {
   drawFrame(context, { picture: WINDOW, panel: TEXT_PANEL });
   drawLines(context, wrapText(pages[page]?.text ?? '', TEXT_WIDTH));
+  drawNames(context, pages[page]?.killers ?? []);
   const isLast = page === pages.length - 1;
   clicks.add(WHOLE_SCREEN, { type: 'press', key: 'Enter' });
   const hints = isLast ? 'Enter: begin' : 'Enter: go on   Esc: skip';
   drawHints(context, clicks, hints, LEFT, HINT_Y, UI.grey);
   drawPageCount(context, page, pages.length, RIGHT, HINT_Y);
+}
+
+/** Under each of the killers, their name. */
+function drawNames(context: Context, killers: NonNullable<OpeningPage['killers']>): void {
+  killers.forEach(({ name }, i) => {
+    const middle = lineUpMiddle(i, killers.length);
+    const width = Math.max(textWidth(name.given), textWidth(name.family)) + 8;
+    const top = WINDOW.top + WINDOW.height - 2 * LINE - 4;
+    drawGlass(context, { left: middle - Math.round(width / 2), top, width, height: 2 * LINE + 3 });
+    [name.given, name.family].forEach((text, row) =>
+      drawText(context, text, middle - Math.round(textWidth(text) / 2), top + 2 + row * LINE, UI.white),
+    );
+  });
 }
 
 function drawPageCount(context: Context, page: number, pages: number, right: number, y: number): void {

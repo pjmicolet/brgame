@@ -3,7 +3,10 @@ import { slowdown } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { foodOf, fromFeelings, isAsleep, isHungry, nervesOf, type Npc } from './factors.ts';
 import { companionsInSight } from './groups.ts';
+import { asSeenBy } from './gun-looks.ts';
+import { isGun, isShooter } from './items.ts';
 import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
+import { weighBreakingOff, weighKilling } from './killers.ts';
 import { distance } from './map.ts';
 import { foesOf, handOf, isActive, matesNearby, matesOf, sideOf } from './sides.ts';
 import type { Contestant, ContestantId, Fight, GameState, Item, ItemType, Position, Reason, Situation } from './types.ts';
@@ -13,30 +16,49 @@ import type { Contestant, ContestantId, Fight, GameState, Item, ItemType, Positi
 const RULES = CONFIG.violence;
 const FIGHTING = CONFIG.fighting;
 
-type Shooter = keyof typeof FIGHTING.shots;
-const isShooter = (weapon: ItemType | null): weapon is Shooter =>
-  weapon !== null && Object.hasOwn(FIGHTING.shots, weapon);
-
 /** The one they would fire: of several of a kind, one that is still loaded. */
 export const itemInHand = (items: readonly Item[], weapon: ItemType | null): Item | undefined =>
   items.find(({ type, shots }) => type === weapon && shots !== 0) ?? items.find(({ type }) => type === weapon);
 
-/** What a weapon does in ordinary hands. `null` is bare hands. */
-export function profileOf(items: readonly Item[], weapon: ItemType | null): { hit: number; damage: number } {
-  if (weapon === null) return FIGHTING.bareHands;
-  if (isShooter(weapon) && !itemInHand(items, weapon)?.shots) return FIGHTING.empty;
-  return FIGHTING.weapons[weapon as keyof typeof FIGHTING.weapons] ?? FIGHTING.bareHands;
+interface Profile {
+  /** Of each try. */
+  hit: number;
+  damage: number;
+  /** How often it can hit in one turn. More than once only for a burst. */
+  tries: number;
+  /** Chance that a hit is critical even though the other was aware. */
+  criticalPercent: number;
 }
 
-const worth = (items: readonly Item[], weapon: ItemType | null): number => {
-  const { hit, damage } = profileOf(items, weapon);
-  return hit * damage;
-};
+const ONE_BLOW = { tries: 1, criticalPercent: 0 };
+
+/** What a weapon does in ordinary hands. `null` is bare hands. */
+export function profileOf(items: readonly Item[], weapon: ItemType | null): Profile {
+  const shots = itemInHand(items, weapon)?.shots ?? 0;
+  if (isShooter(weapon) && shots === 0) return { ...FIGHTING.empty, ...ONE_BLOW };
+  const usual = FIGHTING.weapons[weapon as keyof typeof FIGHTING.weapons] ?? FIGHTING.bareHands;
+  if (!isGun(weapon)) return { ...usual, ...ONE_BLOW };
+  const { burst, criticalPercent } = FIGHTING.guns[weapon];
+  return { ...usual, tries: Math.min(burst, shots), criticalPercent };
+}
+
+/** The damage to expect of a turn, in hundredths, leaving aside the most that one can do. */
+export function worth(items: readonly Item[], weapon: ItemType | null): number {
+  const { hit, damage, tries, criticalPercent } = profileOf(items, weapon);
+  const extraPercent = (criticalPercent * (FIGHTING.critical.damagePercent - 100)) / 100;
+  return (tries * hit * damage * (100 + extraPercent)) / 100;
+}
+
+/** Every type of weapon they carry, and null for bare hands. */
+export function weaponChoices({ items }: Contestant): (ItemType | null)[] {
+  const types = items.filter(({ kind }) => kind === 'weapon').map(({ type }) => type);
+  return [...new Set([...types, null])];
+}
 
 /** What someone reaches for first, which is also what others see them carry. */
-export function bestWeapon({ items }: Contestant): ItemType | null {
-  const types = items.filter(({ kind }) => kind === 'weapon').map(({ type }) => type);
-  return types.reduce<ItemType | null>((best, type) => (worth(items, type) > worth(items, best) ? type : best), null);
+export function bestWeapon(contestant: Contestant): ItemType | null {
+  const { items } = contestant;
+  return weaponChoices(contestant).reduce((best, type) => (worth(items, type) > worth(items, best) ? type : best), null);
 }
 
 /** How long someone would last and how much they would deal out, by the look of them. */
@@ -46,9 +68,9 @@ function strengthOf(contestant: Contestant, weapon: ItemType | null, skill: numb
   return worth(contestant.items, weapon) * able * contestant.health;
 }
 
-/** How many times stronger they seem to be than the other, in doublings. Nobody can see skill. */
-export function advantageOver(me: Contestant, other: Contestant, mine = bestWeapon(me), theirs = bestWeapon(other)): number {
-  const ratio = strengthOf(me, mine, me.stats.fighting) / strengthOf(other, theirs, 5);
+/** How many times stronger they seem to be than the other, in doublings. Nobody can see skill, or whether a gun is loaded. */
+export function advantageOver(me: Contestant, other: Contestant, mine = bestWeapon(me), theirs = bestWeapon(asSeenBy(me, other))): number {
+  const ratio = strengthOf(me, mine, me.stats.fighting) / strengthOf(asSeenBy(me, other), theirs, 5);
   return Math.log2(ratio);
 }
 
@@ -63,8 +85,8 @@ export const fromHostility = (me: Npc, other: Contestant, now: number): Factor[]
     .map(({ points, reason }) => ({ points: (-points * RULES.feelingPercent) / 100, reason }));
 
 /** Only one can live, which is a reason to attack. */
-export const fromTime = (me: Npc, now: number): Factor => ({
-  points: (RULES.attack.byDay[clockAt(now).day - 1] ?? 0) * nervesOf(me),
+export const fromTime = (me: Npc, now: number, byDay: readonly number[] = RULES.attack.byDay): Factor => ({
+  points: (byDay[clockAt(now).day - 1] ?? 0) * nervesOf(me),
   reason: because('days-running-out'),
 });
 
@@ -79,6 +101,7 @@ export function isAtBase({ sites }: GameState, position: Position): boolean {
 
 /** Whether to attack someone they have noticed. `more` is what else they have to go by. */
 export function weighAttacking(state: GameState, me: Npc, other: Contestant, more: readonly Factor[] = []): Verdict {
+  if (me.isKiller) return weighKilling(state, me, other);
   const { value } = me.mind;
   if (value === 'no-killing') return refusal({ type: 'value', value });
   return judge([...more, ...attackFactors(state, me, other)]);
@@ -138,6 +161,7 @@ export const lossOf = ({ health, maxHealth }: Contestant): number =>
 
 /** Whether they have had enough of a fight. `other` is whom they are up against. */
 export function weighStopping(me: Npc, other: Contestant, fight: Fight, now: number, more: readonly Factor[] = []): Verdict {
+  if (me.isKiller) return weighBreakingOff(me, other);
   const { mind } = me;
   const { value, goal, outlook } = mind;
   const rules = RULES.stop;
@@ -209,6 +233,7 @@ export function weighSparing(me: Npc, other: Contestant): Verdict {
 
 /** Whether to stop because the other asks for it. */
 export function weighTruce(me: Npc, other: Contestant, fight: Fight, withFood: boolean, now: number): Verdict {
+  if (me.isKiller) return refusal(because('out-to-kill', me.id));
   const { mind } = me;
   const { value } = mind;
   const rules = RULES.truce;

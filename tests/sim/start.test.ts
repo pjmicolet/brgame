@@ -99,7 +99,9 @@ describe('starting bag', () => {
 
   it('leaves things found on the island without an owner', () => {
     expect(full.sites.flatMap(({ items }) => items).every(({ owner }) => owner === null)).toBe(true);
-    expect(createItem('gun')).toEqual({ kind: 'weapon', type: 'gun', shots: CONFIG.fighting.shots.gun, owner: null });
+    for (const type of ['pistol', 'automatic'] as const) {
+      expect(createItem(type)).toEqual({ kind: 'weapon', type, shots: CONFIG.fighting.shots[type], owner: null });
+    }
     expect(createItem('knife')).toEqual({ kind: 'weapon', type: 'knife', owner: null });
     expect(createItem('pot-lid').kind).toBe('weapon');
     expect(createItem('rope').kind).toBe('tool');

@@ -37,6 +37,11 @@ import { NO_VISITS } from '../../src/ui/visits.ts';
 import { carefulPolicy, playRun, randomPolicy, talkingPolicy, type PlayedStep, type Policy } from '../../scripts/player.ts';
 
 const isEncounter = (screen: StepScreen): screen is EncounterMenu => screen.type === 'encounter';
+/** Killers are known by name, and these are about people who are not. */
+const withoutKillers = (state: GameState): GameState => ({
+  ...state,
+  contestants: state.contestants.map(({ isKiller: _, ...one }) => one),
+});
 const playerOf = (state: GameState) => state.contestants[state.playerId] as Contestant;
 
 function collect(): PlayedStep[] {
@@ -254,10 +259,10 @@ describe('what the player can make out', () => {
 });
 
 describe('blows', () => {
-  const base = createGame(3, { contestants: 2 });
+  const base = withoutKillers(createGame(3, { contestants: 2 }));
   const otherId = base.contestants.find(({ id }) => id !== base.playerId)?.id as number;
   const strike = (changes: Partial<Extract<EncounterEvent, { type: 'struck' }>>) => {
-    const event = { type: 'struck', contestantId: base.playerId, otherId, by: 'them', weapon: 'gun', result: 'heavy', damage: 30, isEmpty: false, ...changes } as const;
+    const event = { type: 'struck', contestantId: base.playerId, otherId, by: 'them', weapon: 'pistol', result: 'heavy', damage: 30, isEmpty: false, ...changes } as const;
     const state: GameState = {
       ...base,
       encounter: { other: otherId, stage: 'fight', isWatched: false, cameToTalk: false, asked: [], fight: null },
@@ -267,16 +272,18 @@ describe('blows', () => {
   };
 
   it('says who did what, with what, and what came of it', () => {
-    expect(strike({})).toMatch(/^The (man|woman) hits you hard with the gun: 30 health lost\.$/);
+    expect(strike({})).toMatch(/^The (man|woman) hits you hard with the pistol: 30 health lost\.$/);
     expect(strike({ result: 'missed', damage: 0, isEmpty: true })).toMatch(/and misses\. That was (his|her) last shot\.$/);
     expect(strike({ by: 'you', damage: null, weapon: null, result: 'light' })).toBe('You attack with bare hands: a light hit.');
-    expect(strike({ by: 'you', damage: null, result: 'solid', isEmpty: true })).toBe('You fire the gun: a solid hit. That was the last shot!');
-    expect(strike({ by: 'you', damage: null, result: 'missed' })).toBe('You swing the empty gun and miss.');
+    expect(strike({ by: 'you', damage: null, result: 'solid', isEmpty: true })).toBe('You fire the pistol: a solid hit. That was the last shot!');
+    expect(strike({ by: 'you', damage: null, result: 'missed' })).toBe('You swing the empty pistol and miss.');
+    expect(strike({ by: 'you', damage: null, weapon: 'automatic', isEmpty: true, isCritical: true })).toBe('You fire the automatic: a critical hit! That was the last shot!');
+    expect(strike({ by: 'you', damage: null, weapon: 'knife', isCritical: true })).toBe('Caught unready! You attack with the knife: a critical hit!');
   });
 });
 
 describe('being killed', () => {
-  const base = createGame(3, { contestants: 2 });
+  const base = withoutKillers(createGame(3, { contestants: 2 }));
   const by = base.contestants.find(({ id }) => id !== base.playerId)?.id as number;
   const { given, family } = (base.contestants[by] as Contestant).name;
   const killed = (isNamed: boolean, weapon: ItemType | null): string => {

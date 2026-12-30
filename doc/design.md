@@ -192,6 +192,66 @@ applies for now. All numbers (tune).
 - **Incapacitate**: take one item. They wake later and remember you.
 - **Kill**: take everything, lose sanity.
 
+### Guns
+
+Asked for by the user on 29 December 2026. Numbers to tune.
+
+- A **pistol** and an **automatic**. Nobody here has learned to shoot: they mostly miss, but a hit is usually critical.
+- The automatic fires a burst of three each turn, each bullet with a chance of its own, and is soon empty.
+- One shot or burst still never kills someone healthy, but it can come close. A second one does.
+- Shots are heard from far away and wake everyone near.
+- Ammunition can be found (agreed on 29 December 2026), but is scarce. Pistol and automatic use the same.
+- They are the answer to the soldiers of the harbour later on.
+- An empty gun looks like a loaded one. That makes guns as useful for threatening as for shooting.
+
+### Turning on companions
+
+Asked for by the user on 29 December 2026: only one can live, so the player must be able to kill their own companions.
+
+- The player can attack a companion who is close by, awake or asleep, after a question that names them.
+- **Awake**: an ordinary fight. The player has left the group by it, and the others take sides by who they are.
+- **Asleep**: the first blow is far worse than any other, and may kill outright. This is the one exception to the rule that a blow
+  never kills someone healthy. The weapon decides: a blade most likely kills, bare hands don't. If they live, they wake and it is a fight.
+- Others asleep nearby may wake from it, each by chance, and always from a shot. Whoever is awake sees it.
+- **Unseen** is not unsuspected: those left find the body, and grow wary of whoever was there. The fewer were there, the
+  surer they are. They may say so, stop sleeping near the player, leave, or strike first, by character.
+- **Companions can do it to the player too**, and to each other (agreed on 29 December 2026), by the same rules. The player may die of it
+  without waking. It always follows from who they are and what happened, and mostly comes late in the week.
+  - What they say and do beforehand hints at it, so that remarks about only one surviving are a real threat. Every hint is true.
+  - Anyone else awake nearby keeps it from happening.
+  - First version, over 300 runs each: where the player sleeps in company on day 5 or later, someone plans it in about 28% and tries in about 9%.
+    Among the others it happens in a third of the runs. More for the player would need companions of the player to be treated differently, which we don't want.
+
+### Threatening
+
+Asked for by the user on 29 December 2026.
+
+- Face to face with someone, the player can demand food or their weapon.
+- **How threatening** the player is comes from the look of their weapon and how many are with them, against the same on the other side. Being visibly
+  hurt takes away from it, being known to have killed adds to it. A gun counts for most, loaded or not.
+- **What they do** follows from that and from who they are: hand it over, refuse, run, or attack. Someone starving clings to food.
+- The player can tell beforehand how the other looks at them, in words and never in numbers.
+- It is remembered: they are afraid, don't trust the player, and may come for revenge. Companions who care about fairness mind too.
+- **Calling the bluff** (the user's idea, 29 December 2026): some, mostly the bold and calm, say that the gun isn't loaded. Then the player can:
+  - fire a round to prove it, which costs a shot, is heard from far away, and makes most people give in;
+  - back down, which loses all respect;
+  - or attack. With an empty gun there is nothing to prove it with, and the other may well strike.
+- Later: NPCs threaten the player and each other by the same rules.
+
+### The killers
+
+Asked for by the user on 29 December 2026: too few people die without the player, and there should be a threat that is known.
+
+- One to three of the 50 (1 to 5%) are out to kill everyone, as in the film. They search for people instead of avoiding them, start well armed, and never
+  tire of it. They are dangerous but not invincible: they need food and sleep, and can be shot.
+- They can't be won over, or hardly ever. Nor do they accept a truce. Threats don't impress them.
+- **Everyone knows who they are.** Proposed: they are pointed out at the base before anyone leaves, and have a look of their own, so that the player knows
+  them on sight. People talk about them and where they were seen, truthfully.
+- They kill other people as well as the player, and that is meant to bring down the number alive by day 7 (about 16 now, target 10).
+- First version: they leave everyone alone for the first 6 hours and at the base, go for whoever is easiest (alone, asleep, hurt), and keep away to rest
+  when below 75% health. Over 40 runs they kill about 7 a run, and half of them live until day 7 ends. Even so about 15 people are alive then: many
+  of those they kill would have died anyway. Stronger killers hardly changed that, so reaching 10 needs something else. Open.
+
 ## Persuasion (milestone 3)
 
 - Persona-style conversation to recruit someone or talk them down.

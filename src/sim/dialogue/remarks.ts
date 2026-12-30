@@ -35,6 +35,7 @@ export const HAPPENINGS = {
     { if: { about: 'food' }, text: '{Who} stops. "We have nothing to eat. Is this your plan?"' },
     { if: { about: 'unequal' }, text: '{Who} stops. "Some of us have more than others. I can count, you know."' },
     { if: { about: 'days' }, text: '{Who} stops. "There are not many days left. You know what that means."' },
+    { if: { about: 'threats' }, text: '{Who} stops. "Threatening people. Is that what we do now?"' },
     { if: { about: 'slow' }, text: '{Who} stops. "We are too slow like this. We will all pay for it."' },
     { text: '{Who} stops. "This isn\'t working. I want you to know that."' },
   ],
@@ -49,15 +50,41 @@ export const HAPPENINGS = {
   died: [{ text: '{Who} is dead.' }],
   fought: [{ text: '{Who} is in a fight with someone.' }],
   hungry: [{ text: '{Who} has nothing left to eat, and asks you for food.' }],
+  wary: [
+    { if: { manner: 'frightened' }, text: '{Who} backs away from you. "You were here. The whole time. You were here."' },
+    { if: { manner: 'friendly' }, text: '{Who} looks at you for too long. "You were here... Did you hear nothing?"' },
+    { if: { manner: 'hard' }, text: '{Who} looks at you, then at your hands. "You were here."' },
+    { text: '{Who} looks at you. "You were here. You must have heard something."' },
+  ],
+  // These four are only used for someone who really has a plan to kill in the group, or has just done it.
+  'spoke-darkly': [
+    { if: { manner: 'frightened' }, text: '{Who} does not look at you. "Only one of us can live. I wish I could stop thinking it."' },
+    { if: { manner: 'friendly' }, text: '{Who} smiles, but not for long. "It\'s a shame. That only one can live, I mean."' },
+    { if: { manner: 'hard' }, text: '"Only one goes home," says {who}. "Sooner or later, someone here has to act on that."' },
+    { if: { manner: 'grieving' }, text: '"In the end there is one left," says {who}. "However kind we are until then."' },
+    { text: '"Only one of us will live," says {who}. "We both know it."' },
+  ],
+  'sized-up': [
+    { if: { night: true, youArmed: true }, text: '{Who} looks at your weapon. "Do you keep that beside you when you sleep?"' },
+    { if: { youArmed: true }, text: '{Who} keeps looking at your weapon, and looks away when you notice.' },
+    { if: { night: true }, text: '"You look tired," says {who}. "Go to sleep. I\'ll stay up."' },
+    { if: { manner: 'hard' }, text: '"Who keeps watch tonight?" asks {who}. "Nobody? Good to know."' },
+    { text: '{Who} asks who will keep watch tonight, and how deeply everyone sleeps.' },
+  ],
+  watched: [
+    { if: { night: true }, text: 'Someone in your group whispers to you. "{Who} isn\'t sleeping. Just sits there and looks at us."' },
+    { text: 'Someone in your group takes you aside. "I don\'t like how {who} looks at us. Be careful tonight."' },
+  ],
+  'killed-sleeper': [{ text: 'It was {who}. You saw it. They were asleep.' }],
   brought: [{ text: 'Someone your companion knows has found you. {Who} is coming along.' }],
 } as const satisfies Record<string, readonly Says[]>;
 
 /** Why someone will not talk to the player at all, as far as they let on. */
-export type Unwilling = 'distrust' | 'fear' | 'dislike' | 'survival' | 'refuse' | 'score' | 'days' | 'wronged' | 'history' | 'other';
+export type Unwilling = 'distrust' | 'fear' | 'dislike' | 'survival' | 'refuse' | 'score' | 'days' | 'wronged' | 'history' | 'killer' | 'other';
 
 /** What the player did to them, rather than something that passed between the two. */
 const WRONGS: ReadonlySet<MemoryKind> = new Set([
-  'attacked', 'attacked-companion', 'killed-companion', 'killed-dear', 'attacked-dear', 'needless-attack', 'stole-food', 'refused-food',
+  'attacked', 'attacked-companion', 'killed-companion', 'killed-dear', 'attacked-dear', 'needless-attack', 'stole-food', 'threatened', 'robbed-by', 'refused-food',
   'slipped-away', 'gave-away', 'let-down', 'left-alone', 'left-with-nothing',
 ]);
 
@@ -78,6 +105,7 @@ export function unwillingFor(reasons: readonly Reason[]): Unwilling {
         return WRONGS.has(reason.memory) ? 'wronged' : 'history';
       case 'situation':
         if (reason.situation === 'days-running-out') return 'days';
+        if (reason.situation === 'out-to-kill') return 'killer';
         break;
     }
   }
@@ -86,6 +114,14 @@ export function unwillingFor(reasons: readonly Reason[]): Unwilling {
 
 /** What they say as they turn away. It should hint at the reason, and never explain it. */
 export const WILL_NOT_TALK: Readonly<Record<Unwilling, readonly Says[]>> = {
+  killer: [
+    { if: { youHurt: true }, text: "You're bleeding. Good. That saves me some work." },
+    { if: { youArmed: true }, text: "Go on, lift it. The others tried that too." },
+    { if: { met: true }, text: "You again. I don't leave things half done." },
+    { if: { night: true }, text: 'You should have stayed in the dark.' },
+    { text: 'You know who I am. So you know there is nothing to say.' },
+    { text: "Don't beg. It takes longer, and it changes nothing." },
+  ],
   distrust: [
     { if: { manner: 'frightened' }, text: "No. I don't know what you want. Stay there. Please, just stay there." },
     { if: { manner: 'friendly' }, text: "I'm sorry. I'd like to believe you. I can't." },

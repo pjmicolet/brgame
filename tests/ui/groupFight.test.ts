@@ -166,13 +166,19 @@ describe('fights with several people', () => {
 
   it('end with whoever killed the player', () => {
     const deaths = steps.filter(({ after }) => (after.contestants[after.playerId] as Contestant).death?.cause === 'killed');
-    expect(deaths.length).toBeGreaterThan(0);
+    expect(deaths.filter(({ pages }) => pages.at(-1)?.fighters).length).toBeGreaterThan(0);
     for (const { after, pages } of deaths) {
       const last = pages.at(-1) as EncounterPage;
       const by = after.contestants[after.playerId]?.death?.by;
       expect(last.view?.otherId).toBe(by);
-      expect(foesIn(last.fighters ?? []).map(({ id }) => id)).toEqual([by]);
-      expect(last.lines.map(({ text }) => text).join(' ')).toMatch(/You are dead\. .* killed you\./);
+      const text = last.lines.map((line) => line.text).join(' ');
+      if (last.fighters) {
+        expect(foesIn(last.fighters).map(({ id }) => id)).toEqual([by]);
+        expect(text).toMatch(/You are dead\. .* killed you\./);
+      } else {
+        // Someone who ran and was caught dies in a fight of two, told without a line-up.
+        expect(text).toMatch(/You are dead\./);
+      }
     }
   });
 

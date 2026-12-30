@@ -1,3 +1,4 @@
+import { createAmmunition } from './ammunition.ts';
 import { CONFIG } from './config.ts';
 import { canSay, newTalk, weighAsking } from './conversation.ts';
 import { STRANGER } from './dialogue/stranger.ts';
@@ -7,6 +8,7 @@ import type { Npc } from './factors.ts';
 import { ROOMS } from './furniture.ts';
 import { weighChasing } from './getaway.ts';
 import { HOSPITAL_ROOMS } from './hospital.ts';
+import { createItem } from './items.ts';
 import { wantsToAsk, wantsWords } from './revenge.ts';
 import { deriveRng, RNG_STREAM, type Rng } from './rng.ts';
 import { wantsToWarn } from './warnings.ts';
@@ -20,12 +22,15 @@ import {
   restockHospital,
   setHunter,
   standAtHospital,
-  standByRadar,
+  standByItem,
   standInRoom,
   standOutside,
   type Meeting,
 } from './staging.ts';
+import { campWithCompanions, outliveAllBut } from './staging-companions.ts';
 import { standAmongGraves } from './staging-graves.ts';
+import { campWithPlotter } from './staging-plotters.ts';
+import { arm, faceDoubter, faceWithWeapon } from './staging-threats.ts';
 import { enterAmongVisitors } from './staging-visitors.ts';
 import { insistenceWith, mannerOf } from './facts.ts';
 import { copyState, step, takeTurn } from './step.ts';
@@ -76,6 +81,8 @@ const TOUGH: Meeting['characters'] = [
   { traits: { loyal: 55, generous: 60, bold: 60, calm: 70, trusting: 44, honest: 75 }, value: 'family', goal: { kind: 'truth', target: null } },
   { traits: { loyal: 55, generous: 70, bold: 50, calm: 80, trusting: 44, honest: 80 }, value: 'fairness', goal: { kind: 'company', target: null } },
 ];
+/** Not the kind to fight over a loaf of bread. */
+const WEARY = { traits: { loyal: 50, generous: 50, bold: 30, calm: 40, trusting: 50, honest: 60 }, value: 'no-killing', goal: { kind: 'truth', target: null } } as const;
 /** They talk to strangers, but would rather go their own way. */
 const RESERVED: Meeting['characters'] = [
   { traits: { loyal: 50, generous: 50, bold: 45, calm: 75, trusting: 50, honest: 70 }, value: 'own-life', goal: { kind: 'truth', target: null } },
@@ -121,7 +128,7 @@ const fight = (label: string, healthPercent: number): Scenario =>
   });
 
 /** The player comes across someone who has not noticed them. */
-const seenFirst = (label: string, hours: number, meeting: Pick<Meeting, 'strangerDoes' | 'room'>): Scenario =>
+const seenFirst = (label: string, hours: number, meeting: Pick<Meeting, 'strangerDoes' | 'room' | 'isKiller'>): Scenario =>
   encounter(label, hours, {
     ...meeting,
     suits: () => true,
@@ -302,12 +309,12 @@ const ALL = {
   }),
   /**
    * Someone hostile attacks as soon as they notice the player, unless they think they would lose.
-   * This one would attack the player, if it were not for the gun.
+   * This one would attack the player, if it were not for the pistol.
    */
   'meet-hostile': encounter('Meet: hostile, armed', RULES.dayHours, {
     healthPercent: 100,
     strangerNeeds: 'knife',
-    playerNeeds: 'gun',
+    playerNeeds: 'pistol',
     suits: (state, stranger) =>
       bestWeapon(stranger) !== null &&
       attacks(state, stranger, unarmed(state)) &&
@@ -329,6 +336,14 @@ const ALL = {
   'fight-hurt': fight('Fight: hurt', (unhurtFrom + hurtFrom) / 2),
   'fight-badly-hurt': fight('Fight: badly hurt', (hurtFrom + badlyHurtFrom) / 2),
   'fight-barely-standing': fight('Fight: barely standing', badlyHurtFrom / 2),
+  'killer-met': encounter('Killer: face to face', RULES.dayHours, {
+    isKiller: true,
+    playerNeeds: 'pistol',
+    suits: (state, stranger) => attacks(state, stranger, playerIn(state)),
+    characters: [],
+    isRight: ({ encounter }) => encounter?.fight?.isSurprise === false,
+  }),
+  'killer-seen-first': seenFirst('Killer: has not seen you', RULES.dayHours, { isKiller: true, strangerDoes: { type: 'rest' } }),
   'attacked-asleep': encounter(
     'Attacked in your sleep',
     RULES.asleepHours,
@@ -428,7 +443,16 @@ const ALL = {
     label: 'Radar',
     hours: RULES.dayHours,
     set: (draft, rng) => {
-      standByRadar(draft, rng);
+      standByItem(draft, rng, createItem('radar'));
+      return draft;
+    },
+  },
+  'ammunition-found': {
+    label: 'Ammunition found',
+    hours: RULES.dayHours,
+    set: (draft, rng) => {
+      arm(draft, { ...createItem('pistol'), shots: 0 });
+      standByItem(draft, rng, createAmmunition(CONFIG.sites.ammunition.rounds.max));
       return draft;
     },
   },
@@ -531,6 +555,48 @@ const ALL = {
     }),
     needs: 3,
     then: (state) => askAlong(act(unsaid(state), { type: 'talk' })),
+  },
+  'threat-gun': {
+    label: 'Threaten: loaded pistol',
+    hours: RULES.dayHours,
+    set: (draft, rng) => faceWithWeapon(draft, rng, createItem('pistol'), { characters: [WEARY] }),
+    needs: 2,
+  },
+  'threat-empty-gun': {
+    label: 'Threaten: empty pistol',
+    hours: RULES.dayHours,
+    set: (draft, rng) => faceDoubter(draft, rng, TOUGH),
+    needs: 2,
+  },
+  'threat-group': {
+    label: 'Threaten: three of you',
+    hours: RULES.dayHours,
+    set: (draft, rng) => faceWithWeapon(draft, rng, createItem('knife'), { characters: [WEARY], company: { player: [LOYAL, LOYAL], stranger: [] } }),
+    needs: 4,
+  },
+  'companions-asleep': {
+    label: 'Two companions asleep',
+    hours: RULES.asleepHours,
+    set: (draft, rng) => campWithCompanions(draft, rng, 2),
+    needs: 8,
+  },
+  'companion-plans-it': {
+    label: 'A companion plans it',
+    hours: RULES.plotter.eveningHours,
+    set: (draft, rng) => campWithPlotter(draft, rng, RULES.plotter.plansAgo, 0),
+    needs: 2,
+  },
+  'companion-strikes': {
+    label: 'Sleep, and be attacked',
+    hours: RULES.asleepHours,
+    set: (draft, rng) => campWithPlotter(draft, rng, RULES.plotter.struckPlansAgo, RULES.plotter.struckHintAgo),
+    needs: 2,
+  },
+  'companion-last': {
+    label: 'The last one, asleep',
+    hours: RULES.asleepHours,
+    set: (draft, rng) => outliveAllBut(campWithCompanions(draft, rng, 1)),
+    needs: 8,
   },
   night: { label: 'Night, outdoors', hours: RULES.nightHours, set: outside },
   'before-dawn': {

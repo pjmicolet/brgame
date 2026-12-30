@@ -148,12 +148,12 @@ export function rethinkGoal(
   kind: SocialKind,
   who: ContestantId,
 ): void {
-  const { mind } = npcIn(draft, id);
-  if (!mind || mind.goal.kind === 'protect' || mind.goal.kind === 'home') return;
+  const { mind, isKiller } = npcIn(draft, id);
+  if (!mind || isKiller || mind.goal.kind === 'protect' || mind.goal.kind === 'home') return;
   const { avengeFromBold, repayFromLoyal } = RULES;
   const reason: Reason = { type: 'memory', memory: kind, of: who, time: draft.time };
   const { bold, loyal } = mind.traits;
-  const isWrong = kind === 'stole-food' || kind === 'killed-companion';
+  const isWrong = kind === 'stole-food' || kind === 'robbed-by' || kind === 'killed-companion';
   if (isWrong && bold >= avengeFromBold && mind.value !== 'no-killing') {
     if (CONFIG.revenge.isOn) avengeTheft(draft, id, who, reason);
     else changeGoal(draft, id, { kind: 'score', target: who }, [reason]);
@@ -315,6 +315,7 @@ const reasonOf = ({ kind, who, time }: Memory): Reason => ({ type: 'memory', mem
 /** Lose hope or find it again. In between, things stay as they are. */
 function takeHeart(draft: DraftState, id: ContestantId): void {
   const me = npcIn(draft, id);
+  if (me.isKiller) return;
   const { lostBelow, foundFrom } = RULES.hope;
   const isAlone = groupOf(draft, id) === null;
   const isLost = me.mind.outlook !== 'steady';

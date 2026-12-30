@@ -1,10 +1,11 @@
+import { createAmmunition } from './ammunition.ts';
 import { CONFIG } from './config.ts';
 import { neighbours, SIZE, tilesWhere, toPosition } from './grid.ts';
 import { stockHospital } from './hospital-loot.ts';
 import { createItem, drawWeighted } from './items.ts';
 import { distance, isWalkable, quadrantAt, TERRAIN_CODES } from './map.ts';
-import { createRng, nextFloat, nextInt, RNG_STREAM, shuffle, type Rng } from './rng.ts';
-import type { IslandMap, Item, ItemType, Position, Site, SiteKind, Terrain } from './types.ts';
+import { between, createRng, nextFloat, nextInt, RNG_STREAM, shuffle, type Rng } from './rng.ts';
+import type { IslandMap, Item, Position, Site, SiteKind, Terrain } from './types.ts';
 import { escapeCheck, quadrantOfTile } from './zones.ts';
 
 export interface Island {
@@ -42,7 +43,8 @@ export function generateIsland(seed: number): Island {
   const base = placeBase(rng, terrain, walkable);
   const sites = placeSites(rng, walkable, base);
   const hospital = placeHospital(seed, walkable, sites, base);
-  return { map, sites: [...hideBandages(seed, hideRadars(seed, sites, base), base), hospital], start: base };
+  const stocked = hideAmmunition(seed, hideBandages(seed, hideRadars(seed, sites, base), base), base);
+  return { map, sites: [...stocked, hospital], start: base };
 }
 
 /**
@@ -237,20 +239,33 @@ function placeHospital(seed: number, tiles: readonly number[], sites: readonly S
 function hideRadars(seed: number, sites: readonly Site[], base: Position): Site[] {
   const rng = createRng(seed, RNG_STREAM.radars);
   const suitable = sites.filter((site) => canHoldRadar(site) && !isSameQuadrant(site.position, base));
-  return addToSome(rng, sites, suitable, CONFIG.sites.radars, 'radar');
+  return addToSome(rng, sites, suitable, CONFIG.sites.radars, () => createItem('radar'));
 }
 
 /** Add bandages to random lots. Comes after the radars, so that those lie where they always did. */
 function hideBandages(seed: number, sites: readonly Site[], base: Position): Site[] {
   const rng = createRng(seed, RNG_STREAM.bandages);
   const suitable = sites.filter((site) => site.kind === 'lot' && hasRoom(site) && !isSameQuadrant(site.position, base));
-  return addToSome(rng, sites, suitable, CONFIG.sites.bandages, 'bandages');
+  return addToSome(rng, sites, suitable, CONFIG.sites.bandages, () => createItem('bandages'));
 }
 
-function addToSome(rng: Rng, sites: readonly Site[], suitable: Site[], count: number, type: ItemType): Site[] {
+/** Comes after the bandages, for the same reason. */
+function hideAmmunition(seed: number, sites: readonly Site[], base: Position): Site[] {
+  const rng = createRng(seed, RNG_STREAM.ammunition);
+  const { rounds, ...counts } = CONFIG.sites.ammunition;
+  const hideIn = (kind: 'cache' | 'lot', all: readonly Site[]): Site[] => {
+    const suitable = all.filter((site) => site.kind === kind && hasRoom(site) && !isSameQuadrant(site.position, base));
+    const count = between(rng, counts[kind].min, counts[kind].max);
+    return addToSome(rng, all, suitable, count, () => createAmmunition(between(rng, rounds.min, rounds.max)));
+  };
+  return hideIn('lot', hideIn('cache', sites));
+}
+
+/** `create` may draw on `rng`. */
+function addToSome(rng: Rng, sites: readonly Site[], suitable: Site[], count: number, create: () => Item): Site[] {
   shuffle(rng, suitable);
   const chosen = suitable.slice(0, count);
-  return sites.map((site) => (chosen.includes(site) ? { ...site, items: [...site.items, createItem(type)] } : site));
+  return sites.map((site) => (chosen.includes(site) ? { ...site, items: [...site.items, create()] } : site));
 }
 
 /** A full lot may have nothing left to keep it in. */

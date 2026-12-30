@@ -1,4 +1,4 @@
-import type { ContestantId, ItemType, MedicineType, Position, Ticks } from './world.ts';
+import type { ContestantId, GunType, ItemType, MedicineType, Position, Ticks } from './world.ts';
 
 export type Direction = 'north' | 'east' | 'south' | 'west';
 
@@ -27,10 +27,17 @@ export type Action =
   | { type: 'eat' }
   /** Heals when it ends, and only then is the medicine used up. */
   | { type: 'use-medicine'; medicine: MedicineType }
+  /** Fill a gun up with ammunition. Nothing is used up until it ends. See `ammunitionView`. */
+  | { type: 'load-gun'; gun: GunType }
   /** `hours` is how long it would take at full health. */
   | { type: 'sleep'; hours: number }
   /** Speak to someone who travels with the player and is close by. See `companionsView`. */
   | { type: 'talk-to'; companion: ContestantId }
+  /**
+   * Turn on them, awake or asleep, when they are as near as for `talk-to`. The player leaves the group if anyone sees it.
+   * `weapon` is one of `weaponChoices`, and their best weapon if it is left out.
+   */
+  | { type: 'attack-companion'; companion: ContestantId; weapon?: ItemType | null }
   /** Stop pursuing one of the player's goals, by its id in `goalsView`. Takes no time. */
   | { type: 'drop-goal'; goalId: number }
   | EncounterAction
@@ -83,6 +90,12 @@ export type EncounterAction =
   /** In a fight: to get them to stop. They only get it if they do. `target` as for `attack`. */
   | { type: 'give-food'; target?: ContestantId }
   | { type: 'ask-food' }
+  /** Face to face with someone who is not a companion: hand it over, or else. */
+  | { type: 'demand-food' }
+  | { type: 'demand-weapon' }
+  /** They say the gun is not loaded. Firing a round uses up a shot, and an empty gun only clicks. */
+  | { type: 'fire-round' }
+  | { type: 'back-down' }
   /** End the conversation, or leave the body. */
   | { type: 'walk-away' };
 

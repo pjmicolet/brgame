@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import {
+  ammunitionView,
   checkScenario,
   clockAt,
   companionsView,
@@ -176,8 +177,8 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
   'meet-hostile': (state) => {
     expectFaceOff(state);
     expect(encounterView(state)?.weapon).not.toBe('none');
-    expect(playerOf(state).items.some(({ type }) => type === 'gun')).toBe(true);
-    // Only the gun holds them back.
+    expect(playerOf(state).items.some(({ type }) => type === 'pistol')).toBe(true);
+    // Only the pistol holds them back.
     expect(attacks(state, playerOf(state))).toBe(false);
     expect(attacks(state, { ...playerOf(state), items: [] })).toBe(true);
   },
@@ -195,6 +196,14 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
     expect(playerOf(state).location?.stance).toBeDefined();
     expect(encounterView(state)).toMatchObject({ stage: 'spotted', attention: 'turned-away' });
     expect(encounterChoices(state)).toContainEqual({ type: 'sneak-past' });
+  },
+  'killer-met': (state) => {
+    expect(encounterView(state)).toMatchObject({ isKiller: true, name: otherIn(state).name });
+    expect(playerOf(state).items).toContainEqual(expect.objectContaining({ type: 'pistol' }));
+    expect(state.encounter?.stage).toBe('fight');
+  },
+  'killer-seen-first': (state) => {
+    expect(encounterView(state)).toMatchObject({ stage: 'spotted', isKiller: true, name: otherIn(state).name });
   },
   'seen-first-asleep': (state) => {
     expect(encounterView(state)).toMatchObject({ stage: 'spotted', attention: 'asleep' });
@@ -290,6 +299,45 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
     expect(state.encounter?.fight).toMatchObject({ between: [otherIn(state).id, 0], turns: 0, isSurprise: false });
     expect(state.history.at(-1)).toMatchObject({ who: otherIn(state).id, type: 'attacked', with: [0] });
   },
+  'threat-gun': (state) => {
+    expectFaceOff(state);
+    expect(playerOf(state).items).toContainEqual(expect.objectContaining({ type: 'pistol', shots: 6 }));
+    expect(encounterChoices(state)).toEqual(expect.arrayContaining([{ type: 'demand-food' }, { type: 'demand-weapon' }]));
+    expect(otherIn(state).items.some(({ kind }) => kind === 'food')).toBe(true);
+  },
+  'threat-empty-gun': (state) => {
+    expectFaceOff(state);
+    expect(playerOf(state).items).toContainEqual(expect.objectContaining({ type: 'pistol', shots: 0 }));
+    for (const type of ['demand-food', 'demand-weapon'] as const) {
+      expect(encounterView(accept(step(state, { type })))?.stage).toBe('bluff');
+    }
+  },
+  'threat-group': (state) => {
+    expectFaceOff(state);
+    expect(companionsView(state)).toHaveLength(2);
+    expect(playerOf(state).items.some(({ type }) => type === 'pistol' || type === 'automatic')).toBe(false);
+    expect(encounterView(state)?.impression).not.toBe('unimpressed');
+  },
+  'companions-asleep': (state) => {
+    expect(companionsView(state)).toMatchObject([{ canAttack: true, canTalk: false }, { canAttack: true, canTalk: false }]);
+    expect(playerOf(state).items.map(({ type }) => type)).toContain('knife');
+  },
+  'companion-plans-it': (state) => {
+    expect(clockAt(state.time).isNight).toBe(false);
+    expect(companionsView(state)).toMatchObject([{ canTalk: true }]);
+    const result = step(state, { type: 'rest' });
+    expect(result.ok && result.events).toContainEqual(expect.objectContaining({ type: 'companion', what: 'spoke-darkly' }));
+  },
+  'companion-strikes': (state) => {
+    const { encounter, contestants } = accept(step(state, { type: 'sleep', hours: 3 }));
+    const { death } = contestants[state.playerId] as Contestant;
+    if (death) expect(death).toMatchObject({ cause: 'killed', weapon: 'bat', inSleep: true });
+    else expect(encounter).toMatchObject({ stage: 'fight', fight: { isSurprise: false } });
+  },
+  'companion-last': (state) => {
+    expect(companionsView(state)).toMatchObject([{ canAttack: true, canTalk: false }]);
+    expect(state.contestants.filter(({ health }) => health > 0)).toHaveLength(2);
+  },
   night: (state) => {
     expectOutdoorsAlone(state);
     expect(clockAt(state.time)).toMatchObject({ day: 1, isNight: true });
@@ -355,6 +403,15 @@ export const checks: Partial<Record<ScenarioId, (state: GameState) => void>> = {
     expect(place.things[thing]?.room).toBe(location?.room);
     const result = step(state, { type: 'inspect', thing });
     expect(result.ok && result.events).toContainEqual(expect.objectContaining({ type: 'learned-of-place', how: 'radar' }));
+  },
+  'ammunition-found': (state) => {
+    const { items, location } = playerOf(state);
+    expect(items).toContainEqual(expect.objectContaining({ type: 'pistol', shots: 0 }));
+    const place = describePlace(state, location?.place as string);
+    const thing = hoardsIn(state, place).findLast(({ item }) => item.type === 'ammunition')?.thing as number;
+    expect(place.things[thing]?.room).toBe(location?.room);
+    const found = accept(step(state, { type: 'inspect', thing }));
+    expect(ammunitionView(found).loadable).toMatchObject([{ gun: 'pistol', shots: 0 }]);
   },
   graves: (state) => {
     expectOutdoorsAlone(state);

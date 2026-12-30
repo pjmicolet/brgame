@@ -6,7 +6,7 @@ import { isStarving } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { foodOf, fromFeelings, fromPressure, isAsleep, isHungry, npcOf, type Npc } from './factors.ts';
 import { fightItOut } from './fight.ts';
-import { feelingToward, getToKnow, isFondOf } from './feelings.ts';
+import { feelingToward, getToKnow, isFondOf, suspects } from './feelings.ts';
 import {
   areCompanions,
   companionsInSight,
@@ -23,9 +23,11 @@ import {
 import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
 import { reflect, rethinkGoal, undergo } from './lives.ts';
 import { distance } from './map.ts';
+import { lookForPrey } from './prowling.ts';
 import { beSpokenTo, confront, exchangeNews, haveHadItOut, isAfter, noteFound, pursueRevenge, wantsToConfront } from './revenge.ts';
+import { noticeLosses } from './suspicion.ts';
 import { deriveRng, RNG_STREAM } from './rng.ts';
-import { weighAttacking } from './violence.ts';
+import { refusal, weighAttacking } from './violence.ts';
 import { lookOutForPlayer } from './warnings.ts';
 import type {
   Concern,
@@ -83,6 +85,9 @@ function fromBadBlood({ ties }: Npc, others: readonly Contestant[], what: 'join'
 
 /** Whether to travel with these people. `more` is what else they have to go by. */
 export function weighJoining(me: Npc, others: readonly Contestant[], now: number, more: readonly Factor[] = []): Verdict {
+  if (me.isKiller) return refusal(because('out-to-kill', me.id));
+  const killer = others.find(({ isKiller }) => isKiller);
+  if (killer) return refusal(because('known-killer', killer.id));
   const { stranger, familiar, trustingPercent, timidPercent, noFood } = RULES.join;
   const { outlook } = me.mind;
   const strangers = others.filter(({ id }) => !me.ties.some((tie) => tie.with === id));
@@ -251,7 +256,7 @@ export function meet(
     // Someone they met a moment ago may have made companions of the two.
     if (areCompanions(draft, id, otherId)) continue;
     // Those who only want food from a sleeper take it and go.
-    if (isAsleep(other) && !isAfter(me.mind, otherId) && robSleeper(draft, id, otherId)) return [];
+    if (isAsleep(other) && !me.isKiller && !isAfter(me.mind, otherId) && robSleeper(draft, id, otherId)) return [];
     const verdict = weighAttacking(draft, me, other);
     if (!verdict.isYes) continue;
     record(draft, id, 'attacked', [otherId], verdict.reasons);
@@ -315,6 +320,11 @@ function approach(draft: DraftState, id: ContestantId, otherId: ContestantId, fi
   let me = npcOf(draft, id);
   const other = npcOf(draft, otherId);
   if (!me || !other) return null;
+  if (me.isKiller) return null;
+  if (other.isKiller) {
+    keepAway(draft, id, otherId, [because('known-killer', otherId)]);
+    return null;
+  }
   const kin = kinAmong(draft, id, otherId);
   if (kin && !areKin(me, otherId)) {
     // Whoever has a partner or relative among the others is the one to speak to them.
@@ -599,9 +609,11 @@ export function leave(
 /** What an NPC does about other people when they are free, before choosing their next action. */
 export function considerOthers(draft: DraftState, id: ContestantId): void {
   if (!npcOf(draft, id)) return;
+  noticeLosses(draft, id);
   reflect(draft, id);
   missFood(draft, id);
   pursueRevenge(draft, id);
+  lookForPrey(draft, id);
   lookOutForPlayer(draft, id);
   if (!groupOf(draft, id)) return;
   if (hasLostThem(draft, id)) {
@@ -745,11 +757,13 @@ function thinkAgain(draft: DraftState, id: ContestantId): void {
     'slowed-down': others.some(isSlow),
     clash: mind.clash !== null,
     death: recentDeath(mind, draft.time) !== undefined,
+    suspicion: others.some((other) => suspects(mind, other.id)),
   };
   const fresh = (Object.keys(concerns) as Concern[]).filter(
     (concern) => concerns[concern] && mind.weighed[concern] !== day,
   );
-  if (fresh.length === 0) return;
+  // Someone who means to kill a companion does not leave before that.
+  if (fresh.length === 0 || mind.plot) return;
 
   const verdict = weighStaying(me, others, draft.time);
   const weighed = { ...mind.weighed, ...Object.fromEntries(fresh.map((concern) => [concern, day])) };

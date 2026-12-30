@@ -13,6 +13,12 @@ export const firstFeeling = ({ feelings }: Mind, id: ContestantId): Feeling =>
 export const strengthOf = ({ kind, time, count }: Memory, now: Ticks): number =>
   count * 0.5 ** ((now - time) / hoursToTicks(CONFIG.memories.kinds[kind].halfLifeHours));
 
+/** The same for what someone did, and 0 if they did not. */
+export function memoryStrength({ memories }: Mind, kind: MemoryKind, id: ContestantId, now: Ticks): number {
+  const memory = memories.find((one) => one.kind === kind && one.who === id);
+  return memory ? strengthOf(memory, now) : 0;
+}
+
 /** What a memory still does to feelings. */
 export function effectOf(memory: Memory, now: Ticks): Feeling {
   const effect = CONFIG.memories.kinds[memory.kind];
@@ -41,6 +47,10 @@ export function feelingToward(mind: Mind, id: ContestantId, now: Ticks): Feeling
     fear: clamp(sum.fear, 0),
   };
 }
+
+/** Whether they think that someone may have killed a companion of theirs. */
+export const suspects = (mind: Mind, id: ContestantId): boolean =>
+  mind.memories.some(({ kind, who }) => kind === 'suspected' && who === id);
 
 export const isFondOf = (mind: Mind, id: ContestantId, now: Ticks): boolean =>
   feelingToward(mind, id, now).affection >= CONFIG.social.fondFrom;

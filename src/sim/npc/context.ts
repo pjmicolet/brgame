@@ -3,6 +3,7 @@ import { temperamentOf } from '../character.ts';
 import { clockAt, hoursToTicks, startOfDay } from '../clock.ts';
 import { isStarving, slowdown } from '../condition.ts';
 import { CONFIG } from '../config.ts';
+import { suspects } from '../feelings.ts';
 import { nextInt, type Rng } from '../rng.ts';
 import { isBelievedAlive } from '../social.ts';
 import type { Action, Contestant, ContestantId, Mind, Position, Revenge, Ticks, Zones } from '../types.ts';
@@ -110,13 +111,14 @@ export function createContext(view: View, current: Mind, rng: Rng): Context {
     leader: companions.find(({ id }) => id === view.leader),
     sought: soughtBy(view, mind),
     ...needsOf(view, mind, temper, mustLeave),
-    // Someone who means to slip away waits for the others to fall asleep first.
-    isWaiting: mind.plan !== null && companions.length > 0,
-    // The last one awake keeps watch for a while.
+    // Someone who means to slip away, or to kill one of them, waits for the others to fall asleep first.
+    isWaiting: (mind.plan !== null || mind.plot !== undefined) && companions.length > 0,
+    // The last one awake keeps watch for a while. Nobody sleeps beside someone they suspect if they can help it.
     isOnWatch:
-      companions.length > 0 &&
-      companions.every(isAsleep) &&
-      companions.some(({ activity }) => time - (activity?.startedAt ?? 0) < hoursToTicks(CONFIG.npc.watchHours)),
+      companions.some(({ id }) => suspects(mind, id)) ||
+      (companions.length > 0 &&
+        companions.every(isAsleep) &&
+        companions.some(({ activity }) => time - (activity?.startedAt ?? 0) < hoursToTicks(CONFIG.npc.watchHours))),
   };
 }
 
@@ -154,7 +156,7 @@ function hearAnnouncement(
   // Companions tell each other.
   if (companions.length > 0) mind.announcement = { ...mind.announcement, isMissed: false };
   // Someone who goes looking for trouble keeps track of where not to go.
-  if (mind.revenge) mind.announcement = { ...mind.announcement, isMissed: false };
+  if (mind.revenge || mind.prowl) mind.announcement = { ...mind.announcement, isMissed: false };
   return mind.announcement.isMissed ? [] : zones.announced;
 }
 
@@ -168,16 +170,17 @@ function soughtBy({ companions }: View, mind: Mind): ContestantId | null {
     : null;
 }
 
-/** What they need, and how badly. Someone after revenge makes do with less. */
+/** What they need, and how badly. Someone who hunts makes do with less. */
 function needsOf({ me, time, nearby, companions }: View, mind: Mind, temper: Temper, mustLeave: boolean) {
-  const { goal, revenge, outlook } = mind;
+  const { goal, revenge, prowl, outlook } = mind;
   const { provisions, fitPercent } = CONFIG.revenge;
   const isRecoveringFirst = revenge?.stage === 'recovering';
-  const isAfterThem = revenge !== null && !isRecoveringFirst;
+  const isHunting = prowl !== undefined || (revenge !== null && !isRecoveringFirst);
   const plenty = temper.foodWanted + CONFIG.social.goals[goal.kind].foodWanted;
-  const foodWanted = outlook === 'give-up' ? 0 : isAfterThem ? Math.min(plenty, provisions) : plenty;
+  const foodWanted = outlook === 'give-up' ? 0 : isHunting ? Math.min(plenty, provisions) : plenty;
   const food = me.items.filter(({ kind }) => kind === 'food').length;
-  const isHurt = me.health * 100 < me.maxHealth * (isRecoveringFirst ? fitPercent : CONFIG.npc.restBelowHealthPercent);
+  const usualRest = prowl ? CONFIG.killers.breakOffPercent : CONFIG.npc.restBelowHealthPercent;
+  const isHurt = me.health * 100 < me.maxHealth * (isRecoveringFirst ? fitPercent : usualRest);
   // Sleep heals those who are not hungry.
   const isAmongFriends = nearby.every(({ id }) => companions.some((companion) => companion.id === id));
   const isRecovering = isHurt && food > 0 && !isStarving(me, time) && isAmongFriends && !mustLeave;

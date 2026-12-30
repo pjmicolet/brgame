@@ -24,7 +24,8 @@ export const start = {
 export const items = {
   /** The one random item that each contestant leaves with. */
   bag: [
-    { type: 'gun', weight: 2 },
+    { type: 'pistol', weight: 3 },
+    { type: 'automatic', weight: 1 },
     { type: 'crossbow', weight: 2 },
     { type: 'axe', weight: 3 },
     { type: 'sickle', weight: 4 },
@@ -47,7 +48,8 @@ export const items = {
     { type: 'frying-pan', weight: 3 },
   ],
   cache: [
-    { type: 'gun', weight: 2 },
+    { type: 'pistol', weight: 3 },
+    { type: 'automatic', weight: 1 },
     { type: 'crossbow', weight: 3 },
     { type: 'axe', weight: 3 },
     { type: 'knife', weight: 3 },
@@ -200,6 +202,8 @@ export const sites = {
   radars: 4,
   /** Placeholder: bandages in all lots together, on top of what else they hold. */
   bandages: 5,
+  /** To tune: how many caches and lots hold ammunition on top of what else they hold, and the rounds in each, inclusive. */
+  ammunition: { cache: { min: 3, max: 5 }, lot: { min: 1, max: 2 }, rounds: { min: 3, max: 6 } },
   /** Placeholder: tiles from which a large place can be seen. */
   largeSeenFrom: 8,
 } as const;

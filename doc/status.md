@@ -4,10 +4,27 @@ Where work stopped, so a new session can pick it up. The Game Designer updates t
 
 **Last updated:** 30 December 2026. The user agreed to a local commit for each finished task.
 
-**Milestone 1 goes to `main`** by pull request from branch `m1-release`: `milestone-1` as of `e4b8886`, the build the user last played, plus notes.
+**Milestone 1 is in `main`**, by pull request 1 from branch `m1-release`: `milestone-1` as of `e4b8886`, the build the user last played, plus notes.
 - Checked: build, all 1568 tests, 180 runs without a player (about 16 live as day 7 ends, target 10), a short look in a browser.
 - Not built, carried over: 6e, 6d, 10c, R3. See `doc/milestones/m1.md`.
-- Left out on purpose: `worktree-hospital-music` (guns, betrayal, threats, killers), which the user has not played yet. It comes next, on top of `main`.
+- Guns, betrayal, threats and killers came right after, on top of it: merged into `main` on 30 December, at the user's word. Not balanced yet.
+
+**Newest, 29 December:** the user's review "music works well", then companions, guns, threats and killers: `doc/milestones/betrayal.md`, all tasks done
+up to X1. In `main`, from branch `worktree-hospital-music`. Playable commit: `5b69d7a` or later. **Rough first version: the user
+has to play it before any balancing.**
+- Things to try, by scenario (`?debug`): `companions-asleep`, `companion-last` (win by killing the last one), `companion-plans-it`, `companion-strikes`,
+  `threat-gun`, `threat-empty-gun`, `threat-group`, `killer-met`, `killer-seen-first`, `ammunition-found`.
+- **Ask:** are killers pointed out at the start right (my assumption)? Do guns turn up too often (about 12 per island, 8 lying about and 5 in bags)? Is losing to
+  a killer in 39 of 60 stand-up pistol fights right? Can the player tell that a companion is planning something?
+- **Figures** (300 runs without a player, 200 with the talking player): alive at the end of days 1 to 7: 45.2 42.4 38.8 32.9 25.2 18.9 15.1 (6 to 26). Killers make 6.5
+  kills a run, half of them live. Deaths: others 69%, killers 19%, hunger 10%, asleep 1%, zones 1%. The player: median death on day 4, 60% by others, 21.5% by
+  killers, 3 of 200 asleep by a companion, 30 alive when the collars went off, no wins, but this player never turns on anyone.
+- **Open: still 15 alive, target 10.** Stronger killers don't help: most of their victims would have died anyway. 28% of those alive at the end never fought anyone.
+  Ideas to put to the user: fewer places to stay at the end, or the last days driving people together.
+- Not seen in a browser: a burst, interrupted loading, a round that proves the gun is loaded, a killer's cold refusal, someone telling of a killer, the
+  "B: bag" hint indoors, the ending with reasons.
+- NPCs don't threaten anyone yet. There are no sound effects at all. The full story of a run (6d/10c) still has no screen.
+- `social.ts`, `staging.ts`, `scenarios.ts`, `revenge.ts` are far too long: split them before the next rules task.
 
 **First, the code for cheaper reading:** types, config, `npc.ts` and `encounters.ts` are split, with a map in `doc/code-map.md`. What comes
 next is under "Next in the code" in `doc/usage.md`. The next `ui-coder` task is the trial on Sonnet: tell the user how it compares.
@@ -26,8 +43,8 @@ next is under "Next in the code" in `doc/usage.md`. The next `ui-coder` task is 
      Nothing reads image files yet: `src/ui/crawl/art.ts` is the one place for the user's own art.
    - H4a: 48 of 115 who set out for medicine have no recorded end of the trip, not looked into.
    - Test browsers must be muted: the user makes music meanwhile.
-   - **Hospital and introduction music** are in, on branch `worktree-hospital-music`. Nobody has listened to them yet.
-     Ask: is there a click where the hospital's intro goes over into the main part, or each time the introduction's loop comes round
+   - **Hospital and introduction music** are in `main`. The user says the music works well.
+     Still to ask: is there a click where the hospital's intro goes over into the main part, or each time the introduction's loop comes round
      (every 12 s, the largest jump in that track)? Hospital intro on every entry, or once per run? Leaving the hospital and
      encounters in it were tested with a fake sound context, not in a browser.
 

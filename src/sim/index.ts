@@ -1,3 +1,4 @@
+export { ammunitionView } from './ammunition.ts';
 export { actionCost, previewRest, previewSleep } from './actions.ts';
 export { beside, Building, isSameSpot, spotKey } from './building.ts';
 export { clockAt, type ClockTime } from './clock.ts';
@@ -11,7 +12,10 @@ export { createContestant, createGame, departureOrder, simulateGame, type GameOp
 export { goalsView } from './goals.ts';
 export { gravesInSight } from './graves.ts';
 export { HOSPITAL } from './hospital-plan.ts';
+export { isShooter } from './items.ts';
+export { knownKillers } from './killers.ts';
 export { isWalkable, quadrantAt, siteAt, terrainAt, TERRAIN_CODES } from './map.ts';
+export { whyKilledAsleep } from './plotting.ts';
 export {
   parseReplay,
   playReplay,
@@ -28,6 +32,7 @@ export {
 } from './replay.ts';
 export { isValidSeed } from './rng.ts';
 export { checkScenario, isScenario, SCENARIOS, type ScenarioId } from './scenarios.ts';
+export { weaponChoices } from './violence.ts';
 export { accusersView, warningsView } from './warnings.ts';
 export { visibleSites } from './knowledge.ts';
 export { visibleScene } from './places.ts';

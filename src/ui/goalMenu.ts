@@ -1,4 +1,4 @@
-import { goalsView, type GameState, type GoalStatus, type GoalView } from '../sim/index.ts';
+import { goalsView, knownKillers, type KnownKiller, type GameState, type GoalStatus, type GoalView } from '../sim/index.ts';
 import type { KeyPress } from './clicks.ts';
 import { directionOf } from './controls.ts';
 import { wrapText } from './glyphs.ts';
@@ -6,7 +6,7 @@ import { describeHunter, listHunters, type Hunter, type HunterLine } from './hun
 import { TEXT_WIDTH, UI } from './style.ts';
 import { formatDayAndTime } from './text.ts';
 
-/** What the player has taken on for others, and who is looking for them: a list, and everything they know about one of them. */
+/** What the player has taken on for others, who is looking for them, and who the killers are: a list, and everything they know about one of them. */
 export interface GoalMenu {
   type: 'goal-list';
   /** Index into `listEntries`. */
@@ -28,21 +28,34 @@ export function listGoals(state: GameState): GoalView[] {
   return [...latest.filter(isOpen), ...latest.filter((goal) => !isOpen(goal))];
 }
 
-export type GoalEntry = { type: 'goal'; goal: GoalView } | { type: 'hunter'; hunter: Hunter };
+export type GoalEntry =
+  | { type: 'goal'; goal: GoalView }
+  | { type: 'hunter'; hunter: Hunter }
+  | { type: 'killer'; killer: KnownKiller };
 
-/** Everything there is to choose from: the goals, and then those who are looking for the player. */
+/** Everything there is to choose from: the goals, those who are looking for the player, and then the killers. */
 export const listEntries = (state: GameState): GoalEntry[] => [
   ...listGoals(state).map((goal) => ({ type: 'goal', goal }) as const),
   ...listHunters(state).map((hunter) => ({ type: 'hunter', hunter }) as const),
+  ...knownKillers(state).map((killer) => ({ type: 'killer', killer }) as const),
 ];
 
 export const HUNTERS_HEADING = 'Looking for you';
+export const KILLERS_HEADING = 'The killers';
 
-/** The part of the list to show. `index` is into `entries`, and null for a heading. */
-export function rowsInView(entries: readonly GoalEntry[], choice: number): { entry: GoalEntry | null; index: number | null }[] {
-  const rows = entries.flatMap((entry, index) => {
-    const isFirst = entry.type === 'hunter' && entries[index - 1]?.type !== 'hunter';
-    return [...(isFirst ? [{ entry: null, index: null }] : []), { entry, index }];
+export interface GoalRow {
+  entry: GoalEntry | null;
+  /** Into the entries, and null for a heading. */
+  index: number | null;
+  heading?: string;
+}
+
+/** The part of the list to show. */
+export function rowsInView(entries: readonly GoalEntry[], choice: number): GoalRow[] {
+  const rows = entries.flatMap((entry, index): GoalRow[] => {
+    const isFirst = entry.type !== 'goal' && entries[index - 1]?.type !== entry.type;
+    const heading = entry.type === 'killer' ? KILLERS_HEADING : HUNTERS_HEADING;
+    return [...(isFirst ? [{ entry: null, index: null, heading }] : []), { entry, index }];
   });
   const at = rows.findIndex(({ index }) => index === choice);
   const first = Math.max(0, at - GOAL_ROWS + 1);
@@ -54,6 +67,10 @@ export function describeEntry(entry: GoalEntry): { title: string; status: string
   if (entry.type === 'goal') {
     const { label, colour } = STATUS[entry.goal.status];
     return { title: entry.goal.title, status: label, colour };
+  }
+  if (entry.type === 'killer') {
+    const { name, isKnownDead } = entry.killer;
+    return { title: `${name.given} ${name.family}`, status: isKnownDead ? 'Dead' : '', colour: UI.grey };
   }
   const { title, isOver, latest } = entry.hunter;
   return { title, status: isOver ? 'Over' : formatDayAndTime(latest.time), colour: isOver ? UI.grey : UI.amber };
@@ -90,7 +107,15 @@ const HUNTER_COLOURS: Readonly<Record<HunterLine['kind'], string>> = { end: UI.g
 
 /** Everything about an entry, in pages. */
 export const pagesOf = (entry: GoalEntry, state: GameState): GoalLine[][] =>
-  entry.type === 'goal' ? describeGoal(entry.goal) : paginate(describeHunter(entry.hunter, state).flatMap(({ text, kind }) => write(text, HUNTER_COLOURS[kind])));
+  entry.type === 'goal' ? describeGoal(entry.goal)
+    : entry.type === 'killer' ? paginate(describeKiller(entry.killer))
+    : paginate(describeHunter(entry.hunter, state).flatMap(({ text, kind }) => write(text, HUNTER_COLOURS[kind])));
+
+/** Who they are, and whether the player knows them to be dead. Never anything about where they are. */
+const describeKiller = ({ sex, apparentAge, isKnownDead }: KnownKiller): GoalLine[] => [
+  ...write(`${sex === 'female' ? 'Woman' : 'Man'}, about ${apparentAge}. One of the killers.`, UI.white),
+  ...write(isKnownDead ? `You know that ${sex === 'female' ? 'she' : 'he'} is dead.` : `You have not learned that ${sex === 'female' ? 'she' : 'he'} is dead.`, isKnownDead ? UI.green : UI.amber),
+];
 
 /** The menu after a direction key. */
 export function steerGoals(menu: GoalMenu, state: GameState, event: KeyPress): GoalMenu {

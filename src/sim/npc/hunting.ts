@@ -1,7 +1,8 @@
+import { required } from '../assert.ts';
 import { CONFIG } from '../config.ts';
 import { distance, quadrantAt, siteAt } from '../map.ts';
 import { nearest } from '../paths.ts';
-import type { Bearing, Position, Revenge } from '../types.ts';
+import type { Bearing, Mind, Position, Search } from '../types.ts';
 import { act, isClosing, type Context, type Decision } from './context.ts';
 import { goSearching, hasWork, workHere } from './searching.ts';
 import { isIn } from './tiles.ts';
@@ -9,12 +10,22 @@ import { EVERYWHERE, lookAround, randomIndex, walkTo } from './travel.ts';
 
 const HUNT = CONFIG.revenge;
 
+const searchOf = ({ prowl, revenge }: Mind): Search => required(prowl ?? revenge, 'Someone hunts without looking for anyone');
+
+function noteSearch(mind: Mind, changes: Partial<Search>): void {
+  if (mind.prowl) mind.prowl = { ...mind.prowl, ...changes };
+  else if (mind.revenge) mind.revenge = { ...mind.revenge, ...changes };
+}
+
 /** Arm themselves and go after someone, once they are fit to. */
 export function takeRevenge(ctx: Context): Decision | null {
   const { revenge, isRecoveringFirst } = ctx;
   if (revenge === null || isRecoveringFirst) return null;
   return revenge.stage === 'arming' ? lookForWeapon(ctx) : hunt(ctx);
 }
+
+/** Look for anyone at all. */
+export const prowl = (ctx: Context): Decision | null => (ctx.mind.prowl ? hunt(ctx) : null);
 
 /** Look for a weapon in the places where there may be one. Null once there is none left around here. */
 function lookForWeapon(ctx: Context): Decision | null {
@@ -38,7 +49,7 @@ function lookForWeapon(ctx: Context): Decision | null {
 function hunt(ctx: Context): Decision | null {
   const { mind } = ctx;
   const { me } = ctx.view;
-  const { heading, lead } = mind.revenge as Revenge;
+  const { heading, lead } = searchOf(mind);
   if (heading !== null) return headFor(ctx, heading) ?? goThrough(ctx);
   if (lead && !lead.isChecked) {
     const inside = distance(me.position, lead.position) === 0 ? lookInside(ctx) : null;
@@ -48,7 +59,7 @@ function hunt(ctx: Context): Decision | null {
     const there = index > 0 ? walkTo(ctx, reach, index) : null;
     if (there) return there;
     // Either they are here and there is nobody, or there is no way.
-    mind.revenge = { ...(mind.revenge as Revenge), lead: { ...lead, isChecked: true } };
+    noteSearch(mind, { lead: { ...lead, isChecked: true } });
   }
   return goThrough(ctx);
 }
@@ -82,14 +93,14 @@ function goThrough(ctx: Context): Decision | null {
   if (inside) return inside;
   const { mind } = ctx;
   const { me, sites } = ctx.view;
-  const { areas, spots } = mind.revenge as Revenge;
+  const { areas, spots } = searchOf(mind);
   const here = quadrantAt(me.position);
   const isHere = (tile: Position) => distance(quadrantAt(tile), here) === 0;
   const reach = lookAround(ctx, HUNT.searchSteps);
   const note = (index: number): Decision | null => {
     if (index < 0) return null;
-    const spots = [...(mind.revenge as Revenge).spots, reach.tile(index)].slice(-HUNT.spotsRemembered);
-    mind.revenge = { ...(mind.revenge as Revenge), spots };
+    const spots = [...searchOf(mind).spots, reach.tile(index)].slice(-HUNT.spotsRemembered);
+    noteSearch(mind, { spots });
     return walkTo(ctx, reach, index);
   };
   if (!isIn(areas, me.position) && !isClosing(ctx, me.position)) {
@@ -98,23 +109,23 @@ function goThrough(ctx: Context): Decision | null {
     const isFresh = (tile: Position) => isHere(tile) && spots.every((spot) => distance(spot, tile) > HUNT.spotRange);
     const next = building >= 0 ? walkTo(ctx, reach, building) : inTheOpen < HUNT.spotsPerArea ? note(randomIndex(ctx, reach, isFresh)) : null;
     if (next) return next;
-    mind.revenge = { ...(mind.revenge as Revenge), areas: [...areas, here].slice(-HUNT.areasRemembered) };
+    noteSearch(mind, { areas: [...areas, here].slice(-HUNT.areasRemembered) });
   }
-  const seen = (mind.revenge as Revenge).areas;
+  const seen = searchOf(mind).areas;
   const isNew = (tile: Position) => !isHere(tile) && !isClosing(ctx, tile) && !isIn(seen, tile);
   // The other was that way when last they knew, so that comes first.
-  const { cameBy } = mind.revenge as Revenge;
+  const { cameBy } = searchOf(mind);
   const isAhead = (tile: Position) => cameBy !== null && progress(here, quadrantAt(tile), cameBy) > 0;
   const further = cameBy === null ? -1 : randomIndex(ctx, reach, (tile) => isNew(tile) && isAhead(tile));
   const onward = further >= 0 ? further : randomIndex(ctx, reach, isNew);
   if (onward >= 0) return note(onward);
   // They have been everywhere around here, so they start over with those they went through first.
-  mind.revenge = { ...(mind.revenge as Revenge), areas: seen.slice(Math.ceil(seen.length / 2)), spots: [] };
+  noteSearch(mind, { areas: seen.slice(Math.ceil(seen.length / 2)), spots: [] });
   return note(randomIndex(ctx, reach, (tile) => !isHere(tile) && !isClosing(ctx, tile)));
 }
 
 function isUnseenBuilding(ctx: Context, tile: Position): boolean {
-  const { spots, lead } = ctx.mind.revenge as Revenge;
+  const { spots, lead } = searchOf(ctx.mind);
   const kind = siteAt(ctx.view.sites, tile)?.kind;
   // The hospital is only worth it if the other was seen there.
   const isPromising = kind === 'lot' || (kind === 'hospital' && lead !== null && distance(lead.position, tile) === 0);
@@ -130,6 +141,6 @@ function lookInside(ctx: Context): Decision | null {
   mind.finishedRooms = [...mind.finishedRooms, scene.room];
   const next = scene.doors.find((door) => !mind.finishedRooms.includes(door)) ?? wayBack[0];
   if (next !== undefined) return act(ctx, { type: 'go', room: next });
-  mind.revenge = { ...(mind.revenge as Revenge), spots: [...(mind.revenge as Revenge).spots, me.position].slice(-HUNT.spotsRemembered) };
+  noteSearch(mind, { spots: [...searchOf(mind).spots, me.position].slice(-HUNT.spotsRemembered) });
   return null;
 }

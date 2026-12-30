@@ -11,7 +11,7 @@ import { deriveRng, nextInt, RNG_STREAM } from '../rng.ts';
 import { leave } from '../social.ts';
 import { weighTalking } from '../talking.ts';
 import type { ContestantId, DraftState, GameEvent, GameState, Reason, TalkOutcome } from '../types.ts';
-import { situation } from '../violence.ts';
+import { situation, weighAttacking } from '../violence.ts';
 import { testimonyOf } from '../warnings.ts';
 import { change, conversationIn, encounterIn, npcIn, playerIn, tell } from './basics.ts';
 import { stopForPlayer } from './beginning.ts';
@@ -30,9 +30,17 @@ export function startTalking(draft: DraftState): GameEvent[] {
     return [tell(draft, otherId, { type: 'agreed-to-talk' })];
   }
   record(draft, otherId, 'refused-talk', [draft.playerId], verdict.reasons);
+  if (other.isKiller) return speakColdly(draft, otherId, verdict.reasons);
   if (startled === 'raises-weapon') return attackPlayer(draft, otherId, false, verdict.reasons);
   const text = partingWords(draft, otherId, verdict.reasons);
   return [tell(draft, otherId, { type: 'would-not-talk', ...(text !== null && { text }) }), ...walkOff(draft, otherId)];
+}
+
+/** A killer says a few words at most, and then goes for the player, unless too strong for them. */
+export function speakColdly(draft: DraftState, id: ContestantId, reasons: readonly Reason[]): GameEvent[] {
+  const words = tell(draft, id, { type: 'would-not-talk', text: word(WILL_NOT_TALK[unwillingFor(reasons)], draft, id, null) });
+  const attack = weighAttacking(draft, npcIn(draft, id), playerIn(draft));
+  return [words, ...(attack.isYes ? attackPlayer(draft, id, false, attack.reasons) : walkOff(draft, id))];
 }
 
 /** What someone says who will not talk. Null if they leave without a word. */

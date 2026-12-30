@@ -1,11 +1,11 @@
 import type { Action } from './actions.ts';
-import type { Question, Startled } from './encounters.ts';
+import type { Question, Startled, ThreatAnswer } from './encounters.ts';
 import type { GoalStatus } from './goals.ts';
 import type { DeathCause, Name } from './people.ts';
 import type { GameState, Outcome } from './state.ts';
 import type { CompanionHappening, TalkOutcome, Testimony } from './talk.ts';
 import type { Compass } from './views.ts';
-import type { ContestantId, Item, ItemType, MedicineType, PlaceId, PlaceKind, Position, ThingKind } from './world.ts';
+import type { ContestantId, GunType, Item, ItemType, MedicineType, PlaceId, PlaceKind, Position, ThingKind } from './world.ts';
 
 export type RejectionReason =
   /** Not a well-formed action. */
@@ -34,6 +34,10 @@ export type RejectionReason =
   /** They do not carry that kind of medicine. */
   | 'no-medicine'
   | 'full-health'
+  /** They do not carry that kind of gun. */
+  | 'no-gun'
+  | 'gun-full'
+  | 'no-ammunition'
   /** There is someone to deal with first. See `encounterChoices`. */
   | 'in-encounter'
   /** There is nobody there. */
@@ -91,13 +95,15 @@ export type ContestantEvent = { contestantId: ContestantId } & (
   | ({ type: 'rested' } & RestEffect)
   | { type: 'ate'; food: Item }
   | { type: 'used-medicine'; medicine: MedicineType; healed: number }
+  /** `rounds` went into it, and it has `shots` now. */
+  | { type: 'loaded-gun'; gun: GunType; rounds: number; shots: number }
   /** Fell asleep from exhaustion. `slept` or `woken` follows, as with any other sleep. */
   | { type: 'collapsed' }
   | ({ type: 'slept' } & SleepEffect)
   /** Sleep cut short because the dawn announcement named the quadrant they are in. */
   | ({ type: 'woken'; cause: 'zone-announced' } & SleepEffect)
-  /** `by` and `weapon` as in `Death`. */
-  | { type: 'died'; cause: DeathCause; by?: ContestantId; weapon?: ItemType | null }
+  /** `by`, `weapon` and `inSleep` as in `Death`. */
+  | { type: 'died'; cause: DeathCause; by?: ContestantId; weapon?: ItemType | null; inSleep?: true }
   /**
    * The player noticed someone close by. Nothing tells the player when only the other did. Away
    * from the base an `encounter` follows, now or after the one that is going on.
@@ -164,6 +170,10 @@ export type EncounterEvent = { otherId: ContestantId } & (
   | { type: 'gave-weapon'; item: Item }
   | { type: 'got-food'; food: Item }
   | { type: 'no-food-given'; why: 'has-none' | 'will-not-share' }
+  /** `text` is what they say, and `items` what they hand over. After running or attacking, more events follow. */
+  | { type: 'threat-answered'; answer: ThreatAnswer; text: string; items: readonly Item[] }
+  | { type: 'fired-round'; weapon: ItemType }
+  | { type: 'gun-clicked'; weapon: ItemType }
   /**
    * With surprise on their side, whoever attacked has struck already, and a `struck` follows. Only when
    * the player has caught up with someone (`you-caught-up`) is that first move still up to them.
@@ -187,8 +197,10 @@ export type EncounterEvent = { otherId: ContestantId } & (
       damage: number | null;
       /** That was the last shot. */
       isEmpty: boolean;
-      /** It hit someone who was unaware, and was much harder for it. */
+      /** It was much harder than usual: a hit on someone who was unaware, or a lucky one with a gun. */
       isCritical?: true;
+      /** Only there for a burst: how many of its bullets hit. */
+      hits?: number;
       /** Only there if whoever was hit stepped in the way: whom the blow was meant for. */
       meantFor?: ContestantId;
     }
@@ -221,8 +233,9 @@ export type Deeds =
       weapon: ItemType | null;
       result: 'missed' | 'light' | 'solid' | 'heavy';
       isEmpty: boolean;
-      /** This and the next as in `struck`. */
+      /** This and the next two as in `struck`. */
       isCritical?: true;
+      hits?: number;
       meantFor?: ContestantId;
     }
   | { deed: 'killed'; target: ContestantId; weapon: ItemType | null }

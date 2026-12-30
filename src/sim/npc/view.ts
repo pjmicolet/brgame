@@ -1,6 +1,7 @@
 import { nearbyContestants } from '../contacts.ts';
 import { wayToLeader } from '../getaway.ts';
 import { companionsInSight, groupOf } from '../groups.ts';
+import { isDangerous } from '../killers.ts';
 import { visibleSites } from '../knowledge.ts';
 import { describePlace, visibleScene, wayBack } from '../places.ts';
 import type {
@@ -22,6 +23,7 @@ export interface Sighting {
   id: ContestantId;
   position: Position;
   activity: Activity | null;
+  isDangerous: boolean;
 }
 
 /** People who travel together tell each other whether they have food. */
@@ -59,7 +61,12 @@ export interface View {
   wayBack: readonly number[];
 }
 
-const sightingOf = ({ id, position, activity }: Contestant): Sighting => ({ id, position, activity });
+const sightingOf = (state: GameState, me: Contestant, other: Contestant): Sighting => ({
+  id: other.id,
+  position: other.position,
+  activity: other.activity,
+  isDangerous: isDangerous(state, me, other),
+});
 
 export function viewOf(state: GameState, id: ContestantId): View {
   const me = state.contestants[id] as Contestant;
@@ -69,9 +76,9 @@ export function viewOf(state: GameState, id: ContestantId): View {
     map: state.map,
     zones: state.zones,
     sites: visibleSites(state, id),
-    nearby: nearbyContestants(state, id).map(sightingOf),
+    nearby: nearbyContestants(state, id).map((other) => sightingOf(state, me, other)),
     companions: companionsInSight(state, id).map((companion) => ({
-      ...sightingOf(companion),
+      ...sightingOf(state, me, companion),
       hasFood: companion.items.some(({ kind }) => kind === 'food'),
       isPlayer: companion.mind === null,
       isInside: companion.location !== null,

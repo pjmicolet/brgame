@@ -1,4 +1,5 @@
 import { actionCost } from '../actions.ts';
+import { loadableGuns } from '../ammunition.ts';
 import { hoursToTicks } from '../clock.ts';
 import { isExhausted, isStarving } from '../condition.ts';
 import { CONFIG } from '../config.ts';
@@ -28,6 +29,11 @@ export function treatWounds(ctx: Context): Decision | null {
 }
 
 const BEST_FIRST: readonly MedicineType[] = ['medicine-kit', 'bandages'];
+
+export function loadGun(ctx: Context): Decision | null {
+  const [first] = loadableGuns(ctx.view.me.items);
+  return first && ctx.isAmongFriends ? act(ctx, { type: 'load-gun', gun: first.gun }) : null;
+}
 
 /** Get out of an area that is about to close, if it is time to. */
 export function leaveInTime(ctx: Context): Decision | null {

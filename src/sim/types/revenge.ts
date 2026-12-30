@@ -44,8 +44,21 @@ export interface Lead {
   isChecked: boolean;
 }
 
+/** Where someone who looks for people has been, and what they have to go by. */
+export interface Search {
+  /** Which way to go, while the person is far off. Null close by, where they have to ask and search. */
+  heading: Bearing | null;
+  /** Which way they last knew the other to be, for as long as they have nothing better to go by. */
+  cameBy: Bearing | null;
+  /** The latest one. */
+  lead: Lead | null;
+  /** Quadrants they have gone through and spots they have looked at, oldest first. They forget in time. */
+  areas: readonly Position[];
+  spots: readonly Position[];
+}
+
 /** How far someone has got with their revenge on the target of their goal. See revenge.ts. */
-export interface Revenge {
+export interface Revenge extends Search {
   wrong: Wrong;
   since: Ticks;
   /** First getting fit again, then looking for a weapon, then for the person. */
@@ -53,17 +66,8 @@ export interface Revenge {
   /** When they stop looking for a weapon. */
   armUntil: Ticks | null;
   setOutAt: Ticks | null;
-  /** Which way to go, while the person is far off. Null close by, where they have to ask and search. */
-  heading: Bearing | null;
-  /** Which way they last knew the other to be, for as long as they have nothing better to go by. */
-  cameBy: Bearing | null;
   /** The last time they had a new lead or knew which way to go. */
   newsAt: Ticks;
-  /** The latest one. */
-  lead: Lead | null;
-  /** Quadrants they have gone through and spots they have looked at, oldest first. They forget in time. */
-  areas: readonly Position[];
-  spots: readonly Position[];
   /** When they last noticed the person. */
   foundAt: Ticks | null;
   /** They are having it out with the player at this moment. */

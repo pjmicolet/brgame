@@ -180,7 +180,7 @@ export function weighChasing(state: GameState, me: Npc, other: Contestant, rooms
     .filter(({ reason }) => reason.type === 'feeling' && reason.feeling === 'fear')
     .map(({ points, reason }): Factor => ({ points: (points * fearPercent) / 100, reason }));
   return judge([
-    ...attackFactors(state, me, other),
+    ...(me.isKiller ? [situation(CONFIG.killers.chase, 'out-to-kill', me.id)] : attackFactors(state, me, other)),
     ...fear,
     situation(reluctance, 'no-harm-in-it', other.id),
     situation((lossOf(me) * hurtPercent) / 100, 'badly-hurt', other.id),
@@ -248,6 +248,7 @@ export function matesWith(state: GameState, id: ContestantId): Contestant[] {
       !isAsleep(mate) &&
       mate.activity?.action.type !== 'eat' &&
       mate.activity?.action.type !== 'use-medicine' &&
+      mate.activity?.action.type !== 'load-gun' &&
       distance(mate.position, position) === 0 &&
       mate.location?.place === location?.place &&
       mate.location?.room === location?.room &&

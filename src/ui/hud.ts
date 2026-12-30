@@ -1,16 +1,17 @@
 import {
   actionCost,
   companionsView,
-  CONFIG,
   goalsView,
   previewSleep,
   type Action,
   type Contestant,
+  type ContestantId,
   type GameState,
   type Grave,
-  type MedicineType,
   type Position,
 } from '../sim/index.ts';
+import { bagEntries, medicinesIn } from './bag.ts';
+import { attackQuestion, companyEntries } from './betrayal.ts';
 import type { Clicks } from './clicks.ts';
 import type { Risk } from './danger.ts';
 import { keysFor } from './controls.ts';
@@ -25,7 +26,6 @@ import { drawBox, drawFrame, drawGlass } from './frame.ts';
 import type { GoalMenu } from './goalMenu.ts';
 import { drawGoals } from './goalScreen.ts';
 import type { Ground } from './ground.ts';
-import { shortNameOf } from './companionText.ts';
 import { drawGroup } from './groupTable.ts';
 import { drawClickable, drawHints, WHOLE_SCREEN } from './hints.ts';
 import { isWarned } from './hunters.ts';
@@ -51,7 +51,7 @@ import { drawPlaceScreen, type PlaceModel } from './placeScreen.ts';
 import { drawWalkScreen, type WalkModel } from './walkScreen.ts';
 import { drawStrip } from './strip.ts';
 import { LEFT, LINE, TEXT_WIDTH, textLines, UI } from './style.ts';
-import { formatDuration, formatTime, itemLabel, listItems, quadrantName } from './text.ts';
+import { formatDuration, formatTime, listItems, quadrantName } from './text.ts';
 import { describeSleepAhead } from './sleepText.ts';
 import { describeWaste, type Waste } from './waste.ts';
 
@@ -66,8 +66,9 @@ export type Menu =
   | EncounterMenu
   /** The player noticed someone. */
   | { type: 'sighting'; lines: readonly string[] }
-  /** Something happened to a companion, or about a goal. */
-  | { type: 'news'; title: string; lines: readonly string[] }
+  /** Something happened to a companion, or about a goal. `isAlarm` if it may be a warning. */
+  | { type: 'news'; title: string; lines: readonly string[]; isAlarm?: boolean }
+  | AttackMenu
   | GoalMenu
   | CompanyMenu
   | MapMenu
@@ -85,14 +86,20 @@ export type QuestionMenu =
   /** Asking whether to spend time on something that would do nothing. */
   | { type: 'waste'; action: Action; waste: Waste; choice: QuestionChoice };
 
-/** Which companion to talk to. */
+/** What to do with whoever is beside the player. */
 export interface CompanyMenu {
   type: 'company';
-  /** Index into `companionsToTalkTo`. */
+  /** Index into `companyEntries`. */
   choice: number;
 }
 
-export const companionsToTalkTo = (state: GameState) => companionsView(state).filter(({ canTalk }) => canTalk);
+/** Asking whether to turn on a companion, and with what. */
+export interface AttackMenu {
+  type: 'attack';
+  companion: ContestantId;
+  /** Index into the options of `attackQuestion`. Going back is first. */
+  choice: number;
+}
 
 export interface MapMenu {
   type: 'map';
@@ -173,9 +180,10 @@ function drawScreen(context: Context, clicks: Clicks, model: HudModel): void {
   if (menu?.type === 'danger') drawDanger(context, clicks, player, menu);
   if (menu?.type === 'waste') drawWaste(context, clicks, state, player, menu);
   if (menu?.type === 'sighting') drawSighting(context, clicks, menu.lines);
-  if (menu?.type === 'news') drawNews(context, clicks, menu.title, menu.lines);
+  if (menu?.type === 'news') drawNews(context, clicks, menu);
+  if (menu?.type === 'attack') drawAttack(context, clicks, state, menu);
   if (menu?.type === 'company') drawCompany(context, clicks, state, menu);
-  if (menu?.type === 'bag') drawBag(context, clicks, player, menu.choice);
+  if (menu?.type === 'bag') drawBag(context, clicks, state, menu.choice);
 }
 
 /** Everything around and over the world view. */
@@ -250,8 +258,8 @@ function drawHelp(context: Context, clicks: Clicks, { state, player, place, walk
     ['B', medicinesIn(player).length > 0 ? 'Bag, and medicine' : 'Look in your bag', 'no time'],
     ['M', 'Look at the map', 'no time'],
     ['N', 'Write a note', 'no time'],
-    ['J', 'Look at your goals', 'no time'],
-    ...(companionsView(state).length > 0 ? ([['G', 'Talk to your group', 'no time']] as const) : []),
+    ['J', 'Goals and the killers', 'no time'],
+    ...(companionsView(state).length > 0 ? ([['G', 'Turn to your group', 'no time']] as const) : []),
     ['P or F2', 'Flag this moment', 'no time'],
     ['V', isMuted ? 'Turn the music on' : 'Turn the music off', 'no time'],
     ...(writesFiles ? [] : ([['X', 'Save run to a file', 'no time']] as const)),
@@ -355,26 +363,31 @@ function drawSighting(context: Context, clicks: Clicks, [seen = '', ...rest]: re
   clicks.add(WHOLE_SCREEN, { type: 'press', key: 'Enter' });
 }
 
-function drawNews(context: Context, clicks: Clicks, title: string, lines: readonly string[]): void {
-  drawDialog(context, clicks, [grey(title), ...lines.map((text) => ({ text, colour: UI.amber })), grey('Enter to go on')]);
+function drawNews(context: Context, clicks: Clicks, { title, lines, isAlarm = false }: Extract<Menu, { type: 'news' }>): void {
+  const colour = isAlarm ? UI.red : UI.amber;
+  drawDialog(context, clicks, [
+    isAlarm ? { text: title, colour } : grey(title),
+    ...lines.map((text) => (isAlarm ? white(text) : { text, colour })),
+    grey('Enter to go on'),
+  ]);
   clicks.add(WHOLE_SCREEN, { type: 'press', key: 'Enter' });
 }
 
 function drawCompany(context: Context, clicks: Clicks, state: GameState, { choice }: CompanyMenu): void {
-  const people = companionsToTalkTo(state);
-  const box = { left: 48, top: 72, width: 160, height: 30 + (people.length + 1) * LINE };
+  const entries = companyEntries(state);
+  const box = { left: 48, top: 60, width: 160, height: 30 + (entries.length + 1) * LINE };
   const left = box.left + 12;
   clicks.clear();
   drawBox(context, box);
-  drawText(context, 'Talk to whom?', left, box.top + 9, UI.grey);
-  people.forEach((one, i) => {
+  drawText(context, 'Your group', left, box.top + 9, UI.grey);
+  entries.forEach(({ label }, i) => {
     const y = box.top + 12 + (i + 1) * LINE;
     const isChosen = i === choice;
     clicks.add({ left: box.left, top: y - 2, width: box.width, height: LINE }, { type: 'choose', choice: i });
     if (isChosen) drawText(context, '>', left, y, UI.amber);
-    drawText(context, shortNameOf(one), left + 10, y, isChosen ? UI.white : UI.grey);
+    drawText(context, label, left + 10, y, isChosen ? UI.white : UI.grey);
   });
-  drawHints(context, clicks, 'Enter to talk, Esc to go on', left, box.top + box.height - 14, UI.grey);
+  drawHints(context, clicks, 'Enter: choose, Esc to go on', left, box.top + box.height - 14, UI.grey);
 }
 
 const FORECAST_COLOURS = { plain: UI.grey, warning: UI.amber, alarm: UI.red } as const;
@@ -391,32 +404,43 @@ function drawSleep(context: Context, clicks: Clicks, state: GameState, player: C
   ]);
 }
 
-function drawBag(context: Context, clicks: Clicks, player: Contestant, choice: number): void {
+function drawAttack(context: Context, clicks: Clicks, state: GameState, { companion, choice }: AttackMenu): void {
+  const question = attackQuestion(state, companion);
+  if (!question) return;
+  const [asked = '', ...facts] = question.lines;
+  drawDialog(context, clicks, [
+    { text: asked, colour: UI.amber },
+    ...facts.map(white),
+    white(''),
+    ...question.options.map(({ label }, i) => {
+      const isChosen = i === choice;
+      return { text: label, colour: !isChosen ? UI.grey : i === 0 ? UI.white : UI.red, option: { index: i, isChosen } };
+    }),
+    white(''),
+    grey(QUESTION_HINTS),
+  ]);
+}
+
+function drawBag(context: Context, clicks: Clicks, state: GameState, choice: number): void {
+  const player = state.contestants[state.playerId] as Contestant;
   const medicines = medicinesIn(player);
   const { health, maxHealth, items } = player;
   const others = listItems(items.filter(({ type }) => !medicines.some((medicine) => medicine === type)));
   const isHurt = health < maxHealth;
-  const options = medicines.map((medicine, index): DialogLine => {
-    const count = items.filter(({ type }) => type === medicine).length;
-    const name = `${itemLabel(medicine)}${count > 1 ? ` x${count}` : ''}`;
-    const takes = formatDuration(actionCost(player, { type: 'use-medicine', medicine }));
-    return {
-      text: `${name}: heals ${CONFIG.medicine[medicine].healing}, ${takes}`,
-      colour: !isHurt ? UI.grey : index === choice ? UI.white : UI.grey,
-      option: { index, isChosen: index === choice },
-    };
-  });
+  const entries = bagEntries(state);
+  const canUse = entries.some(({ isUsable }) => isUsable);
   drawDialog(context, clicks, [
     grey('Your bag'),
     ...(items.length > 0 ? others.map(white) : [white('Empty')]),
+    ...entries.map(({ label, isUsable }, index): DialogLine => ({
+      text: label,
+      colour: isUsable && index === choice ? UI.white : UI.grey,
+      option: { index, isChosen: index === choice },
+    })),
     ...(medicines.length > 0
-      ? [...options, { text: isHurt ? `Your health: ${health} of ${maxHealth}` : 'You are not hurt.', colour: isHurt ? UI.amber : UI.grey }]
+      ? [{ text: isHurt ? `Your health: ${health} of ${maxHealth}` : 'You are not hurt.', colour: isHurt ? UI.amber : UI.grey }]
       : []),
-    grey(medicines.length > 0 && isHurt ? 'Enter: use it   B: close' : 'B to close'),
+    grey(canUse ? 'Enter: do it   B: close' : 'B to close'),
   ]);
-  if (medicines.length === 0) clicks.add(WHOLE_SCREEN, { type: 'press', key: 'B' });
+  if (entries.length === 0) clicks.add(WHOLE_SCREEN, { type: 'press', key: 'B' });
 }
-
-/** The kinds of medicine carried, in the order the bag lists them. */
-export const medicinesIn = ({ items }: Contestant): MedicineType[] =>
-  (Object.keys(CONFIG.medicine) as MedicineType[]).filter((medicine) => items.some(({ type }) => type === medicine));

@@ -5,6 +5,7 @@ import { CONFIG } from './config.ts';
 import { loseToDeath } from './groups.ts';
 import { forgetOldTraces } from './places.ts';
 import type {
+  Death,
   Contestant,
   ContestantId,
   DeathCause,
@@ -94,7 +95,7 @@ export function kill(
   draft: DraftState,
   id: ContestantId,
   cause: DeathCause,
-  killer?: { by: ContestantId; weapon: ItemType | null },
+  killer?: Pick<Death, 'inSleep'> & { by: ContestantId; weapon: ItemType | null },
 ): GameEvent[] {
   const contestant = draft.contestants[id] as Contestant;
   const death = { cause, time: draft.time, ...killer };

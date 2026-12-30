@@ -524,7 +524,7 @@ describe('looking for food together', () => {
 
 describe('whole runs', () => {
   const HAPPENINGS = [
-    'killed', 'broke-off', 'stood-up-for', 'left-alone', 'lost', 'died', 'heard-death', 'starving', 'saved-by-food', 'close-call', 'already-searched', 'robbed',
+    'killed', 'broke-off', 'stood-up-for', 'left-alone', 'lost', 'died', 'found-body', 'missed-someone', 'heard-death', 'got-out', 'starving', 'saved-by-food', 'close-call', 'already-searched', 'robbed',
     'lonely', 'at-peace', 'found-weapon', 'stocked-up', 'holed-up', 'searched-for', 'scouted-coast', 'watched-base',
   ];
   /** Things that only concern whoever went through them. */
@@ -675,7 +675,7 @@ describe('what the UI can see', () => {
   it('says nothing of them in what the functions for the UI return', () => {
     // Whole states and contestants hold hidden fields, which src/ui must leave alone: see below.
     const RETURNS_STATE = ['createContestant', 'createGame', 'simulateGame', 'step', 'takeTurn', 'playReplay'];
-    const NOT_ABOUT_STATE = ['CONFIG', 'TERRAIN_CODES', 'REPLAY_FORMAT', 'parseReplay', 'startReplay', 'recordAction', 'SCENARIOS', 'isScenario', 'checkScenario'];
+    const NOT_ABOUT_STATE = ['CONFIG', 'TERRAIN_CODES', 'REPLAY_FORMAT', 'parseReplay', 'startReplay', 'recordAction', 'SCENARIOS', 'isScenario', 'checkScenario', 'isShooter', 'weaponChoices'];
     const FLOOR_PLAN = ['beside', 'Building', 'isSameSpot', 'spotKey', 'DIRECTIONS', 'nextTile', 'turned', 'HOSPITAL'];
     const state = sim.createGame(4);
     const someone = state.contestants[7] as Contestant;
@@ -696,8 +696,11 @@ describe('what the UI can see', () => {
     expect(sim.walkView(chased)).not.toBeNull();
     const amongGraves = sim.createGame(4, { scenario: 'graves' });
     expect(sim.gravesInSight(amongGraves)).toHaveLength(2);
+    const killed = accept(sim.step(sim.createGame(4, { contestants: 12, scenario: 'companion-strikes' }), { type: 'sleep', hours: 3 }));
+    expect(sim.whyKilledAsleep(killed)).toHaveLength(1);
     const results: Record<string, unknown> = {
       actionCost: sim.actionCost(someone, REST),
+      ammunitionView: sim.ammunitionView(state),
       clockAt: sim.clockAt(0),
       companionsView: sim.companionsView(inCompany),
       conversationView: sim.conversationView(inTalk),
@@ -716,6 +719,7 @@ describe('what the UI can see', () => {
       isInActiveZone: sim.isInActiveZone(state, position),
       isInAnnouncedZone: sim.isInAnnouncedZone(state, position),
       isStarving: sim.isStarving(someone, 0),
+      knownKillers: sim.knownKillers(state),
       isValidSeed: sim.isValidSeed(1),
       isWalkable: sim.isWalkable('field'),
       landQuadrants: sim.landQuadrants(state.map),
@@ -731,6 +735,7 @@ describe('what the UI can see', () => {
       visibleScene: state.contestants.map(({ id }) => sim.visibleScene(state, id)),
       visibleSites: sim.visibleSites(state, 7),
       walkView: sim.walkView(chased),
+      whyKilledAsleep: sim.whyKilledAsleep(killed),
       wouldDieInZone: sim.wouldDieInZone(state, someone, REST),
     };
     // A new export has to be put in one of these lists on purpose.

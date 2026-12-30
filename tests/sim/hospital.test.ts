@@ -15,6 +15,7 @@ import {
   type Contestant,
   type GameState,
   type HospitalRoomKind,
+  type ItemType,
   type Position,
   type Scene,
   type Site,
@@ -55,12 +56,39 @@ const placeOn = ({ map, sites }: Island, seed: number): Place =>
 const PLACES = ISLANDS.map(placeOn);
 const numberOf = (kind: HospitalRoomKind) => HOSPITAL_ROOMS.indexOf(kind);
 
-/** Radars and bandages came later as well. */
+/** What came later as well. */
+const LATER_ITEMS: readonly ItemType[] = ['radar', 'bandages', 'ammunition'];
 const withoutLaterItems = (sites: readonly Site[]): Site[] =>
-  sites.map((site) => ({ ...site, items: site.items.filter(({ type }) => type !== 'radar' && type !== 'bandages') }));
+  sites.map((site) => ({ ...site, items: site.items.filter(({ type }) => !LATER_ITEMS.includes(type)) }));
+
+/** Back then the only gun was one that hit often, and never critically. */
+function useFormerGun(): void {
+  const { items, fighting } = CONFIG;
+  const { bag, cache } = items;
+  const { weapons, shots, guns, gunMostDamagePercent } = fighting;
+  onTestFinished(() => {
+    Object.assign(items, { bag, cache });
+    Object.assign(fighting, { weapons, shots, guns, gunMostDamagePercent });
+  });
+  const formerly = (table: readonly { type: string; weight: number }[]) =>
+    table.filter(({ type }) => type !== 'automatic').map((one) => (one.type === 'pistol' ? { ...one, weight: 2 } : one));
+  Object.assign(items, { bag: formerly(bag), cache: formerly(cache) });
+  Object.assign(fighting, {
+    weapons: { ...weapons, pistol: { hit: 72, damage: 44 } },
+    shots: { ...shots, pistol: 5 },
+    guns: { ...guns, pistol: { criticalPercent: 0, burst: 1 } },
+    gunMostDamagePercent: fighting.mostDamagePercent,
+  });
+}
+
+/** With that gun under its former name. */
+const formerFingerprint = <T>(value: T): string =>
+  fingerprint(JSON.parse(JSON.stringify(value).replaceAll('"pistol"', '"gun"')));
 
 describe('the rest of the island', () => {
   it('is what it was before there was a hospital', () => {
+    useFormerGun();
+    const islands = range(200).map(generateIsland);
     // From the commit before it was added, each for twenty seeds.
     const BEFORE = [
       'd6a9a47dad48e03f', 'cbaaa8d61431722b', 'dc5f4f486bb1886c', 'a9904ebdbe5e2266', '2101669127cfcbe4',
@@ -80,21 +108,25 @@ describe('the rest of the island', () => {
       return { map, start, sites: others, places };
     };
     const now = BEFORE.map((_, i) =>
-      fingerprint(ISLANDS.slice(20 * i, 20 * (i + 1)).map((island, j) => describeIsland(island, 20 * i + j))),
+      formerFingerprint(islands.slice(20 * i, 20 * (i + 1)).map((island, j) => describeIsland(island, 20 * i + j))),
     );
     expect(now).toEqual(BEFORE);
   });
 
   it('is lived on as before, by everyone, when the hospital is taken away', { timeout: 60_000 }, () => {
+    useFormerGun();
     // `simulateGame` for each seed, from the commit before the hospital was added.
     const BEFORE = { 1: '300e175a46f6c151', 2: 'ae970f6fd053e986' };
-    // Food lasted less long and sleep did not heal anyone then, nobody was out for revenge, and being unaware made no difference beyond the free first blow.
-    const { sleep, hunger, npc, revenge, fighting, encounters } = CONFIG;
+    // Food lasted less long and sleep did not heal anyone then, there were no killers, anyone could tell an empty gun, nobody was out for revenge or killed a sleeping companion, and being unaware made no difference beyond the free first blow.
+    const { sleep, hunger, npc, revenge, killers, threats, fighting, encounters, betrayal } = CONFIG;
     const { hoursPerFood } = hunger;
     const [critical, startled] = [fighting.critical, encounters.alarm.startled];
     const [healing, hurtSleepsEarlierHours] = [sleep.healing, npc.hurtSleepsEarlierHours];
     onTestFinished(() => {
       Object.assign(revenge, { isOn: true });
+      Object.assign(killers, { isOn: true });
+      Object.assign(betrayal, { isOn: true });
+      Object.assign(threats, { hidesEmptyGuns: true });
       Object.assign(fighting, { critical });
       Object.assign(encounters.alarm, { startled });
       Object.assign(sleep, { healing });
@@ -102,6 +134,9 @@ describe('the rest of the island', () => {
       Object.assign(npc, { hurtSleepsEarlierHours });
     });
     Object.assign(revenge, { isOn: false });
+    Object.assign(killers, { isOn: false });
+    Object.assign(betrayal, { isOn: false });
+    Object.assign(threats, { hidesEmptyGuns: false });
     Object.assign(fighting, { critical: { damagePercent: 100, mostDamagePercent: fighting.mostDamagePercent } });
     Object.assign(encounters.alarm, { startled: -1000 });
     Object.assign(sleep, { healing: 0 });
@@ -125,15 +160,15 @@ describe('the rest of the island', () => {
       const { inquiries, warnings, accusations, rumours, seenDead, killings, heading: _, ...rest } = state;
       expect([inquiries, warnings, accusations, rumours, seenDead, killings]).toEqual([[], [], [], [], [], []]);
       const people = state.contestants.map((one) => {
-        const { revenge: none, visit, ...mind } = one.mind as Mind;
-        expect([none, visit]).toEqual([null, null]);
+        const { revenge: none, visit, missed, ...mind } = one.mind as Mind;
+        expect([none, visit, missed]).toEqual([null, null, []]);
         return { ...one, mind };
       });
       // Who took what was not kept track of.
       const traces = Object.fromEntries(
         Object.entries(rest.traces).map(([place, trace]) => [place, { ...trace, taken: trace.taken.map(({ item }) => item) }]),
       );
-      expect(fingerprint({ ...rest, traces, contestants: people } as unknown as GameState), `seed ${seed}`).toBe(before);
+      expect(formerFingerprint({ ...rest, traces, contestants: people }), `seed ${seed}`).toBe(before);
     }
   });
 });

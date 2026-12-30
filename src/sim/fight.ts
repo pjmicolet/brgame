@@ -6,6 +6,7 @@ import { compassTo } from './encounter-view.ts';
 import { isAsleep, npcOf, type Npc } from './factors.ts';
 import { answerFlight, flightOf, getAway } from './getaway.ts';
 import { companionsOf, groupOf, record, tellPlayer } from './groups.ts';
+import { isGun } from './items.ts';
 import { undergo } from './lives.ts';
 import { distance } from './map.ts';
 import { gather, judgeAttack, takeMeleeTurn, takeNpcMeleeTurn, tellWitnesses } from './melee.ts';
@@ -223,7 +224,7 @@ const everyoneIn = (fight: Fight): ContestantId[] => [...partyIn(fight, 0), ...p
 const shotsOf = (draft: DraftState, fight: Fight): number =>
   everyoneIn(fight)
     .flatMap((id) => someone(draft, id).items)
-    .reduce((sum, { type, shots }) => sum + (type === 'gun' ? (shots ?? 0) : 0), 0);
+    .reduce((sum, { type, shots }) => sum + (isGun(type) ? (shots ?? 0) : 0), 0);
 
 /** Guns are heard from far away, though not by those who sleep. */
 function hearShots(draft: DraftState, shooterId: ContestantId): GameEvent[] {

@@ -1,7 +1,7 @@
 import type { Contestant, GameState } from '../sim/index.ts';
 import type { Clicks } from './clicks.ts';
 import { entriesOf, isDeciding, isUnanswered, unansweredHint, type EncounterMenu, type EncounterPage } from './encounterMenu.ts';
-import { describeLook, headingFor, TONE_COLOURS } from './encounterText.ts';
+import { describeLook, headingFor, IMPRESSIONS, TONE_COLOURS } from './encounterText.ts';
 import { drawText } from './font.ts';
 import { drawFrame, drawGlass } from './frame.ts';
 import { wrapText } from './glyphs.ts';
@@ -10,7 +10,7 @@ import { drawHints, WHOLE_SCREEN } from './hints.ts';
 import { HINT_Y, TEXT_PANEL, WINDOW } from './screen.ts';
 import { drawStrip } from './strip.ts';
 import { LEFT, LINE, UI } from './style.ts';
-import { hasRoomForHint, layoutTalk, placesInView, SPEECH, SPEECH_WIDTH, TALK_LINES } from './talkLayout.ts';
+import { hasRoomForHint, layoutTalk, placesInView, PORTRAIT, SPEECH, SPEECH_WIDTH, TALK_LINES } from './talkLayout.ts';
 
 type Context = CanvasRenderingContext2D;
 
@@ -20,6 +20,7 @@ export function drawTalk(context: Context, clicks: Clicks, state: GameState, pla
   drawFrame(context, { picture: WINDOW, panel: TEXT_PANEL, ...accentFor(page) });
   drawStrip(context, state, player, { end: describeLook(page.view) });
   drawSpeech(context, page);
+  drawImpression(context, page);
 
   const isChoosing = isDeciding(menu, state);
   if (!isChoosing) clicks.add(WHOLE_SCREEN, { type: 'press', key: 'Enter' });
@@ -30,6 +31,14 @@ export function drawTalk(context: Context, clicks: Clicks, state: GameState, pla
   const isWaiting = isUnanswered(menu, state);
   const hint = isWaiting ? unansweredHint(menu, state) + more : isChoosing ? `Up, down: choose   Enter: do it   P: flag${more}` : 'Enter: go on   P: flag';
   drawHints(context, clicks, hint, LEFT, HINT_Y, isWaiting ? (blink ? UI.white : UI.amber) : UI.grey);
+}
+
+/** How they look at the player, under their picture, to know before threatening them. */
+function drawImpression(context: Context, { view }: EncounterPage): void {
+  if (!view?.impression) return;
+  const top = PORTRAIT.top + PORTRAIT.height - LINE - 3;
+  drawGlass(context, { left: PORTRAIT.left, top, width: PORTRAIT.width, height: LINE + 3 });
+  drawText(context, IMPRESSIONS[view.impression], PORTRAIT.left + 4, top + 2, view.impression === 'unimpressed' ? UI.white : UI.amber);
 }
 
 /** An amber edge for as long as someone stands there who has said that they are after the player. */

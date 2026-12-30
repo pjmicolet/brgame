@@ -14,6 +14,7 @@ export function createMind(character: Character, past: Past, aloneSince: Ticks):
     aloneSince,
     isStarving: false,
     isRobbed: false,
+    missed: [],
     inClosingArea: false,
     deed: null,
     entered: [],

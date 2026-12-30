@@ -155,7 +155,7 @@ describe('what an NPC knows', () => {
       expect(view.warnAt).toBeNull();
       for (const other of view.nearby) {
         expect(gap(other.position, position)).toBeLessThanOrEqual(CONFIG.contact.distance);
-        expect(Object.keys(other).sort()).toEqual(['activity', 'id', 'position']);
+        expect(Object.keys(other).sort()).toEqual(['activity', 'id', 'isDangerous', 'position']);
       }
     }
   });

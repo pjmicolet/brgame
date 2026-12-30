@@ -7,7 +7,7 @@ import type { Facts, Level, Manner, Says, When } from './dialogue/types.ts';
 import { CALLS_OUT, WARNINGS } from './dialogue/warnings.ts';
 import { appearanceOf, conditionOf } from './encounter-view.ts';
 import { foodOf, isHungry, npcOf, type Npc } from './factors.ts';
-import { feelingToward } from './feelings.ts';
+import { feelingToward, suspects } from './feelings.ts';
 import { areCompanions, companionsInSight, companionsOf, partyOf } from './groups.ts';
 import { distance, quadrantAt } from './map.ts';
 import { goalAbout, goalFrom, goalToAskAbout, answerOf, isKnown, isReadOut, lastSeenBy, newsOf } from './player-goals.ts';
@@ -141,6 +141,7 @@ const aboutOf = (reason: Reason | null): Facts['about'] => {
   if (reason === null) return 'none';
   if (reason.type === 'need') return 'food';
   if (reason.type === 'situation' && reason.situation === 'has-more-food') return 'unequal';
+  if (reason.type === 'situation' && reason.situation === 'was-threatened') return 'threats';
   if (reason.type === 'situation' && reason.situation === 'days-running-out') return 'days';
   if (reason.type === 'situation' && (reason.situation === 'looked-for' || reason.situation === 'familiar-face')) return 'someone';
   return reason.type === 'situation' && reason.situation === 'slowed-down' ? 'slow' : 'other';
@@ -305,6 +306,9 @@ export function factsOf(state: GameState, id: ContestantId, talk: Talk | null, r
     youKilled: killsOf(state),
     content: !isCompanion || weighStaying(me, companionsOf(state, id), time).isYes,
     leaving: mind.plan !== null,
+    plotting: !mind.plot ? 'no' : mind.plot.victim === playerId ? 'you' : 'other',
+    hinted: (mind.plot?.hinted ?? null) !== null,
+    wary: suspects(mind, playerId),
     about: aboutOf(reason),
   };
 }
@@ -484,7 +488,8 @@ export function detailsOf(state: GameState, id: ContestantId): AccusationDetails
 
 const CONDITION_WORDS = { hurt: 'hurt', 'badly-hurt': 'badly hurt', 'barely-standing': 'barely able to stand' } as const;
 const WEAPON_WORDS: Readonly<Partial<Record<ItemType, string>>> = {
-  gun: 'a gun',
+  pistol: 'a pistol',
+  automatic: 'an automatic',
   crossbow: 'a crossbow',
   axe: 'an axe',
   sickle: 'a sickle',

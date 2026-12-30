@@ -1,8 +1,9 @@
 import { CONFIG } from '../config.ts';
 import { feelingToward, firstFeeling, scariestMemory, worstMemory } from '../feelings.ts';
+import { because } from '../judge.ts';
 import { distance, siteAt, terrainAt } from '../map.ts';
 import { nearest } from '../paths.ts';
-import type { ContestantId, Position, Reason } from '../types.ts';
+import type { Position, Reason } from '../types.ts';
 import { act, isClosing, REST, type Context, type Decision } from './context.ts';
 import { lookAround, randomIndex, walkTo } from './travel.ts';
 import type { Sighting } from './view.ts';
@@ -11,7 +12,7 @@ const { unwelcomeBelow, unwelcomeFromFear } = CONFIG.npc;
 
 /** Get away from those they would rather not meet. */
 export function avoidOthers(ctx: Context): Decision | null {
-  const unwelcome = ctx.view.nearby.filter(({ id }) => isUnwelcome(ctx, id));
+  const unwelcome = ctx.view.nearby.filter((one) => isUnwelcome(ctx, one));
   if (unwelcome.length === 0) return null;
   const reach = lookAround(ctx, CONFIG.npc.avoidSteps);
   const away = randomIndex(
@@ -24,15 +25,16 @@ export function avoidOthers(ctx: Context): Decision | null {
   const apart = walkTo(ctx, reach, away);
   if (apart) {
     const [first] = unwelcome as [Sighting];
-    ctx.mind.deed ??= { type: 'hid', who: first.id, reasons: whyAvoid(ctx, first.id) };
+    ctx.mind.deed ??= { type: 'hid', who: first.id, reasons: whyAvoid(ctx, first) };
   }
   return apart;
 }
 
-function isUnwelcome({ view, mind, temper, isReckless, isSeeking, isRecoveringFirst }: Context, id: ContestantId): boolean {
+function isUnwelcome({ view, mind, temper, isReckless, isSeeking, isRecoveringFirst }: Context, { id, isDangerous }: Sighting): boolean {
   const { goal } = mind;
   // Someone with a score to settle is not the one to give way.
   if (goal.kind === 'score' && goal.target === id && !isRecoveringFirst) return false;
+  if (view.me.isKiller || isDangerous) return isDangerous;
   const { affection, fear } = feelingToward(mind, id, view.time);
   const isStranger = !view.me.ties.some((tie) => tie.with === id);
   const isWary = goal.kind === 'refuse' || goal.kind === 'home';
@@ -40,8 +42,9 @@ function isUnwelcome({ view, mind, temper, isReckless, isSeeking, isRecoveringFi
   return affection <= unwelcomeBelow || fear >= unwelcomeFromFear || (isStranger && keepsAway);
 }
 
-function whyAvoid({ view, mind }: Context, id: ContestantId): Reason[] {
-  const { time } = view;
+function whyAvoid({ view, mind }: Context, { id, isDangerous }: Sighting): Reason[] {
+  const { time, me } = view;
+  if (isDangerous) return [because(me.isKiller ? 'outmatched' : 'known-killer', id)];
   const { goal } = mind;
   const { affection, fear } = feelingToward(mind, id, time);
   const reasons: Reason[] = [];

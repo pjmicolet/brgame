@@ -50,11 +50,23 @@ export type SocialKind =
   | 'slipped-away'
   | 'stole-food'
   | 'attacked'
+  /** Demanded something from them by threat. */
+  | 'threatened'
+  /** The same, and they handed it over. */
+  | 'robbed-by'
+  /** Threatened them with a gun, and gave up when they said it was empty. */
+  | 'backed-down'
+  /** Their gun turned out to be empty. */
+  | 'saw-empty'
+  /** Threatened someone else, which they did not like. */
+  | 'threatened-someone'
   /** Attacked someone who was with them, or killed them. */
   | 'attacked-companion'
   | 'killed-companion'
   /** Killed someone they cared about who was not with them. They saw it, or were told by someone who did. */
   | 'killed-dear'
+  /** Was there when a companion was killed or went missing, and may have done it. More often for being surer. */
+  | 'suspected'
   /** Fought on their side, shielded them or spoke up for them. */
   | 'stood-up-for'
   /** The one remembering did that for them. */

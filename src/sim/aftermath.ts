@@ -1,6 +1,7 @@
 import { moveItem, someone } from './blows.ts';
 import { foodOf, isAsleep, npcOf } from './factors.ts';
 import { record } from './groups.ts';
+import { isGun } from './items.ts';
 import { undergo } from './lives.ts';
 import type { Ending } from './moves.ts';
 import { foesOf, isIn, isPrincipal, partyIn } from './sides.ts';
@@ -104,9 +105,10 @@ export function shareSpoils(draft: DraftState, { dead, helpers, hasTaken }: Spoi
   });
 }
 
-/** Food for those who are short of it, medicine for the hurt, or a better weapon than they have. */
+/** Food for those who are short of it, medicine for the hurt, ammunition for a gun, or a better weapon than they have. */
 function isUseful(me: Contestant, item: Item): boolean {
   if (item.kind === 'food') return foodOf(me) < 2;
   if (item.kind === 'medicine') return me.health < me.maxHealth;
+  if (item.type === 'ammunition') return me.items.some(({ type }) => isGun(type));
   return item.kind === 'weapon' && bestWeapon({ ...me, items: [...me.items, item] }) !== bestWeapon(me);
 }

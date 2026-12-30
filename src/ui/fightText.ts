@@ -2,6 +2,7 @@ import {
   companionsView,
   encounterView,
   isAlive,
+  isShooter,
   type Contestant,
   type ContestantEvent,
   type EncounterView,
@@ -9,7 +10,7 @@ import {
   type GameState,
   type ItemType,
 } from '../sim/index.ts';
-import { AFTER_YOU, countShots, introduce, lookAt, personOf, type Person, type Said, type Telling, type Tone } from './encounterText.ts';
+import { AFTER_YOU, countShots, describeBurst, introduce, lookAt, personOf, type Person, type Said, type Telling, type Tone } from './encounterText.ts';
 import { itemLabel, itemName } from './text.ts';
 
 /** Words for fights with companions on either side: who did what to whom, one short line each. */
@@ -148,18 +149,19 @@ interface FightBlow {
   damage: number | null;
   isEmpty: boolean;
   isCritical: boolean;
+  hits: number | undefined;
 }
 
 /** A blow, whichever of the two events it comes as. */
 function blowOf(event: ContestantEvent, playerId: number): FightBlow | null {
   if (event.type === 'struck') {
-    const { otherId, weapon, result, damage, isEmpty, meantFor } = event;
+    const { otherId, weapon, result, damage, isEmpty, meantFor, hits } = event;
     const [by, target] = event.by === 'you' ? [playerId, otherId] : [otherId, playerId];
-    return { by, target, weapon, result, damage, isEmpty, meantFor, isCritical: event.isCritical === true };
+    return { by, target, weapon, result, damage, isEmpty, meantFor, hits, isCritical: event.isCritical === true };
   }
   if (event.type !== 'deed' || event.deed !== 'struck') return null;
-  const { by, target, weapon, result, isEmpty, meantFor } = event;
-  return { by, target, weapon, result, damage: null, isEmpty, meantFor, isCritical: event.isCritical === true };
+  const { by, target, weapon, result, isEmpty, meantFor, hits } = event;
+  return { by, target, weapon, result, damage: null, isEmpty, meantFor, hits, isCritical: event.isCritical === true };
 }
 
 // Names
@@ -239,7 +241,7 @@ function describeBlow(blow: FightBlow, nameOf: (id: number) => Named, { before, 
   const shots = (state: GameState) =>
     (state.contestants[blow.by] as Contestant).items.reduce((sum, item) => sum + (item.type === weapon ? (item.shots ?? 0) : 0), 0);
   // Others may do as they like with an empty gun, but the player has to know.
-  const isSpent = by.isYou && !isEmpty && (weapon === 'gun' || weapon === 'crossbow') && shots(before) === shots(after);
+  const isSpent = by.isYou && !isEmpty && isShooter(weapon) && shots(before) === shots(after);
   const what = weapon === null ? 'bare hands' : `the ${isSpent ? 'empty ' : ''}${itemLabel(weapon).toLowerCase()}`;
   const cost = damage ? `: ${damage} health lost.` : '.';
   const last = isEmpty ? `That was ${by.isYou ? 'your' : by.his} last shot.` : '';
@@ -248,17 +250,18 @@ function describeBlow(blow: FightBlow, nameOf: (id: number) => Named, { before, 
     guarded,
     isCritical ? 'A critical blow!' : '',
     `${capital(by.who)} ${by.isYou ? own : other} ${whom}${how} with ${what}${cost}`,
+    result === 'missed' ? '' : describeBurst(blow.hits),
     last,
   );
 }
 
-type Circumstances = Pick<Telling, 'wasAsleep' | 'caught'> & { isRunDown?: boolean };
+type Circumstances = Pick<Telling, 'wasAsleep' | 'caught' | 'isSleeper' | 'isTurnedOn'> & { isRunDown?: boolean };
 
 function describeStart(
   { between, isSurprise }: Pick<FightStart, 'isSurprise'> & { between: readonly [number, number] },
   fighters: Fighters,
   nameOf: (id: number) => Named,
-  { wasAsleep, caught, isRunDown = false }: Circumstances,
+  { wasAsleep, caught, isSleeper, isTurnedOn, isRunDown = false }: Circumstances,
 ): Told[] {
   const [attacker, victim] = [nameOf(between[0]), nameOf(between[1])];
   const foes = foesIn(fighters);
@@ -277,6 +280,11 @@ function describeStart(
   const joined = company ? tell('plain', company) : [];
   if (isRunDown && attacker.isYou) return [...news('alert', `You catch up with ${victim.who}. The first move is yours.`), ...joined];
   const cut = caught ? `You only get as far as ${caught.where}.` : '';
+  if (isSleeper && attacker.isYou) return [...news('alert', `${capital(victim.who)} is asleep. You strike.`), ...joined];
+  if (isTurnedOn && victim.isYou) {
+    const turns = wasAsleep ? `You wake to ${attacker.who} attacking you!` : `${capital(attacker.who)} turns on you!`;
+    return [...news('alert', turns), ...joined];
+  }
   return [
     ...news('alert', cut, woken, `${capital(who)} ${attacker.isYou ? 'attack' : 'attacks'} ${victim.who}${how}`),
     ...joined,
@@ -303,7 +311,10 @@ export function describeFightEvent(event: ContestantEvent, fighters: Fighters, t
   const actor = (by: number | 'you' | 'them', otherId: number) => nameOf(by === 'you' ? playerId : by === 'them' ? otherId : by);
   switch (event.type) {
     case 'fight-started':
-      return event.between ? describeStart({ ...event, between: event.between }, fighters, nameOf, { wasAsleep, ...(caught && { caught }), isRunDown: action.type === 'chase' }) : null;
+      const { isSleeper = false, isTurnedOn = false } = telling;
+      return event.between
+        ? describeStart({ ...event, between: event.between }, fighters, nameOf, { wasAsleep, isSleeper, isTurnedOn, ...(caught && { caught }), isRunDown: action.type === 'chase' })
+        : null;
     case 'you-killed':
       return describeKill(nameOf(event.otherId), YOU, false);
     case 'changed-weapon':

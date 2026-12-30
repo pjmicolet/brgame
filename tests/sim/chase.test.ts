@@ -137,7 +137,7 @@ describe('the ways to run', () => {
     for (const location of [null, { place: placeOfSite(site), room: 0 }]) {
       const at = { position: site.position, location };
       const state = facing(inside('ward', [{ ...KILLER, ...at }], at));
-      expect(encounterChoices(state)).toEqual([{ type: 'talk' }, { type: 'attack' }, { type: 'flee' }]);
+      expect(encounterChoices(state)).toEqual([{ type: 'talk' }, { type: 'demand-food' }, { type: 'attack' }, { type: 'flee' }]);
       expect(step(state, flee('ward'))).toMatchObject({ ok: false, reason: 'not-a-choice' });
       const after = take(state, { type: 'flee' }).state;
       expect(playerOf(after).location).toBeNull();
@@ -724,7 +724,7 @@ describe('someone who was after the player, once the player is done with someone
       expect(state.encounter).toMatchObject({ other: 1, stage: 'face-off', fight: null });
       expect(playerOf(state).health).toBe(playerOf(start).health);
       const kinds = new Set(encounterChoices(state).map(({ type }) => type));
-      expect(kinds).toEqual(new Set(['talk', 'attack', 'flee']));
+      expect(kinds).toEqual(new Set(['talk', 'demand-food', 'attack', 'flee']));
       expect(entries(state, 'caught-up')).toMatchObject([{ who: 1, with: [0] }]);
       // The chase is over, so it does not happen again.
       expect(state.flights).toBeUndefined();

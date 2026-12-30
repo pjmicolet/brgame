@@ -1,7 +1,7 @@
 import type { Clash, Reason, VisitKind } from './history.ts';
 import type { Memory, Outlook } from './memories.ts';
 import type { Feeling, Goal, Past, Traits, Value } from './people.ts';
-import type { Deed, Revenge } from './revenge.ts';
+import type { Deed, Revenge, Search } from './revenge.ts';
 import type { ContestantId, PlaceId, Position, Ticks } from './world.ts';
 
 /** People who travel together. */
@@ -12,7 +12,23 @@ export interface Group {
 }
 
 /** Why someone would think again about the company they keep. */
-export type Concern = 'new-day' | 'food-short' | 'slowed-down' | 'clash' | 'death';
+export type Concern = 'new-day' | 'food-short' | 'slowed-down' | 'clash' | 'death' | 'suspicion';
+
+/** A companion who was killed while they slept, and everyone else who was there. */
+export interface Loss {
+  victim: ContestantId;
+  suspects: readonly ContestantId[];
+}
+
+export interface Plot {
+  victim: ContestantId;
+  since: Ticks;
+  reasons: readonly Reason[];
+  /** What they had against the victim then, in points. Less than nothing if they liked them. */
+  hostility: number;
+  /** When the player could last notice something, and how often. */
+  hinted: { at: Ticks; times: number } | null;
+}
 
 /** Who an NPC is, and what they remember and intend. Sim internal, and never for the UI. */
 export interface Mind {
@@ -22,6 +38,8 @@ export interface Mind {
   goal: Goal;
   /** Only while their goal is a `score` that they have taken up during the run. */
   revenge: Revenge | null;
+  /** How the search for anyone at all is going. Only for the killers. */
+  prowl?: Search;
   past: Past;
   outlook: Outlook;
   /** How they felt about people to begin with. Memories come on top: see `feelingToward`. */
@@ -29,6 +47,10 @@ export interface Mind {
   memories: readonly Memory[];
   /** Has decided to leave the group as soon as the others sleep. */
   plan: { type: 'slipped-away' | 'stole-food'; reasons: readonly Reason[] } | null;
+  /** Means to kill a companion in their sleep. */
+  plot?: Plot;
+  /** The last day on which they thought about doing that. */
+  plottedOn?: number;
   /** The last day on which each concern made them think again. */
   weighed: Readonly<Partial<Record<Concern, number>>>;
   /** Their last visit to the hospital. */
@@ -49,6 +71,8 @@ export interface Mind {
   isStarving: boolean;
   /** Their food was taken in their sleep, and they have yet to find out. */
   isRobbed: boolean;
+  /** Companions killed in their sleep, until they wake up and notice. */
+  missed: readonly Loss[];
   /** Was in an area about to close when they were last free. */
   inClosingArea: boolean;
   /** Something they just did for the first time or in a new place, until it is recorded. */

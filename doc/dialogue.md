@@ -9,6 +9,7 @@ Everything people say in a conversation is data. Changing it needs no code.
 | `src/sim/dialogue/goals.ts` | Looking for someone for somebody else: the parts shared by both trees, and the texts of the list of goals |
 | `src/sim/dialogue/remarks.ts` | Hints about how they are taking it, what companions do, what people say who will not talk, and how they give their name on joining |
 | `src/sim/dialogue/warnings.ts` | Someone was asking about the player: calling out (`CALLS_OUT`), the warning, and what they answered |
+| `src/sim/dialogue/threats.ts` | What people answer when the player demands their food or their weapon |
 | `src/sim/dialogue/hunter.ts` | Someone who is after the player: what they say was done to them, and the talk about it |
 | `src/sim/dialogue/types.ts` | Every condition there is, with its values |
 
@@ -46,7 +47,8 @@ All parts of an `if` must hold. A list means any of them: `manner: ['hard', 'pla
 - `manner`: `frightened`, `friendly`, `hard`, `grieving` or `plain`. Worked out from who they are and whom they lost.
 - `said`: the id of the line the player just said. Use it to have them react.
 - `goal`, `value`, `outlook`, `likes`, `trusts`, `fears`, `health`, `hungry`, `company`, `seeking`, `guarding`, `lost`, `day`, `night`.
-- `met`, `last` (how the last conversation ended), `watched`.
+- `met`, `last` (how the last conversation ended), `watched`. For companions `content`, `leaving` and `wary` (they suspect the player of a killing), `plotting`
+  (they plan to kill `you` or an`other` companion) and `hinted` (the player could have noticed that).
 - `insisting` (they said no not long ago, and nothing has changed), `warned` (they told the player to stop asking) and
   `insisted` (how they take it, right after the player asked: `warned`, `again` or `gave-in`).
 - `youArmed`, `youFood`, `youAlone`, `youHurt`, `youKilled`, `sought` (what the player knows of the person they seek).

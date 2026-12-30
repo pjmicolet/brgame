@@ -19,16 +19,17 @@ import {
   visibleScene,
   warningsView,
 } from '../sim/index.ts';
+import { describeTurning } from './betrayal.ts';
 import type { KeyPress } from './clicks.ts';
 import { directionOf, isConfirmKey } from './controls.ts';
 import { orderOf } from './crowdLayout.ts';
-import { describeEncounterEvent, describeGuess, describeOutcome, describeScene, describeSpeaker, describeStartled, describeTestimony, lookAt, nameSpoil, personOf, nameWeapon, viewWith, type Said, type Telling, type Tone } from './encounterText.ts';
+import { describeEncounterEvent, describeGuess, describeOutcome, describeScene, describeSpeaker, describeStartled, describeTestimony, lookAt, nameSpoil, personOf, nameWeapon, shotsLeft, countShots, viewWith, type Said, type Telling, type Tone } from './encounterText.ts';
 import { describeFightEvent, describeOwnMove, fightersIn, FightTracker, foesIn, gatherFighters, isOut, nameAll, type Fighters, type Told } from './fightText.ts';
 import { textWidth, wrapText } from './glyphs.ts';
-import { describeEvent, describeNeeds, playerEvents, TREATMENT_CUT_SHORT } from './messages.ts';
+import { describeEvent, describeNeeds, LOADING_CUT_SHORT, playerEvents, TREATMENT_CUT_SHORT } from './messages.ts';
 import { describeSighting } from './sighting.ts';
 import { describeCutShort } from './sleepText.ts';
-import { formatDuration } from './text.ts';
+import { formatDuration, itemLabel } from './text.ts';
 import { TEXT_WIDTH, TEXT_LINES, textLines } from './style.ts';
 import { fitsWithChoices } from './talkLayout.ts';
 import { describeCompany, describeRun, describeRunning, facing, hereIn, type OnTheRun } from './onTheRun.ts';
@@ -140,7 +141,7 @@ export function unansweredHint(menu: EncounterMenu, state: GameState): string {
 /** What is selected when the choices come up. */
 const firstChoice = (state: GameState): number | null => {
   const view = encounterView(state);
-  return view?.fight?.offer || view?.stage === 'chase' || isReunionOpen(state, view) || couldGiveAway(state) ? null : 0;
+  return view?.fight?.offer || view?.stage === 'chase' || view?.stage === 'bluff' || isReunionOpen(state, view) || couldGiveAway(state) ? null : 0;
 };
 
 /** Someone who is after the player has only just said so, and the player has not answered in any way. */
@@ -337,10 +338,32 @@ function labelOf(action: EncounterAction, view: EncounterView, { items }: Contes
       return 'Protect';
     case 'hold-back':
       return 'Stand back';
+    case 'demand-food':
+      return 'Demand food';
+    case 'demand-weapon':
+      return demandWeaponLabel(view);
+    case 'fire-round':
+      return `Fire (${countShots(shotsLeft(items))})`;
+    case 'back-down':
+      return 'Back down';
     case 'walk-away':
       // Turning away from a companion is not the end of anything.
       return view.stage === 'spoils' ? 'Leave body' : isCompanion ? 'Go on' : 'Say goodbye';
   }
+}
+
+/** Names what is in their hand, if that is in sight and fits. */
+function demandWeaponLabel({ weapon }: EncounterView): string {
+  const named = weapon && weapon !== 'none' ? `Demand the ${itemLabel(weapon).toLowerCase()}` : '';
+  return named && textWidth(named) <= CHOICES_WIDTH - 13 ? named : 'Demand weapon';
+}
+
+/** What the player has just said by demanding something. */
+function describeDemand(action: Action, view: EncounterView | null): string {
+  if (action.type === 'demand-food') return 'You demand food.';
+  if (action.type !== 'demand-weapon' || !view) return '';
+  const { weapon } = view;
+  return `You demand ${weapon && weapon !== 'none' ? `the ${itemLabel(weapon).toLowerCase()}` : `${personOf(view).his} weapon`}.`;
 }
 
 // Pages
@@ -409,6 +432,12 @@ class PageWriter {
     if (view) for (const one of describeSpeaker(view, after, isUnseen)) this.write(one);
     this.scene = { ...this.scene, screen: 'sight', speech: null, isReunion: false, isCallOut: false, isNews: false };
     this.isElsewhere = true;
+  }
+
+  /** A threat ends any conversation: from here on they only face each other. */
+  demand(text: string): void {
+    this.scene = { ...this.scene, screen: 'sight', speech: null };
+    this.write({ text, tone: 'own' });
   }
 
   /** Something to keep in mind, after whatever else there is to tell. */
@@ -634,6 +663,7 @@ const INTERRUPTED: Readonly<Partial<Record<Action['type'], string>>> = {
   'slip-away': 'You do not get far.',
   'sneak-past': 'You do not get far.',
   'use-medicine': TREATMENT_CUT_SHORT,
+  'load-gun': LOADING_CUT_SHORT,
   flee: 'You do not get far.',
 };
 
@@ -655,6 +685,9 @@ const ENCOUNTER_EVENTS: Readonly<Record<EncounterEvent['type'], true>> = {
   'gave-weapon': true,
   'got-food': true,
   'no-food-given': true,
+  'threat-answered': true,
+  'fired-round': true,
+  'gun-clicked': true,
   'fight-started': true,
   struck: true,
   'changed-weapon': true,
@@ -678,7 +711,7 @@ export type StepScreen =
   /** Nobody to deal with: only a notice. */
   | { type: 'sighting'; lines: readonly string[] }
   /** Something about a companion or a goal, which should not be missed while walking on. */
-  | { type: 'news'; title: string; lines: readonly string[] }
+  | { type: 'news'; title: string; lines: readonly string[]; isAlarm?: boolean }
   /** Placeholders, as these need more than the events. */
   | { type: 'dawn'; event: Extract<GameEvent, { type: 'dawn' }> }
   | { type: 'scanned'; event: Extract<ContestantEvent, { type: 'scanned' }> };
@@ -707,6 +740,12 @@ export function writeStep(
   const started = own.find((event) => event.type === 'fight-started');
   const isCaught = isOnTheRun && started?.by === 'them' && started.isSurprise;
   const telling: Telling = { action, before, after, wasAsleep: own.some((event) => event.type === 'interrupted' && event.action === 'sleep') };
+  /** Whom the player turned on. */
+  const victim = action.type === 'attack-companion' ? action.companion : null;
+  const group = companionsView(before);
+  if (victim !== null) telling.isSleeper = group.some(({ id, doing }) => id === victim && doing === 'sleeping');
+  else if (started?.by === 'them') telling.isTurnedOn = group.some(({ id }) => id === started.otherId);
+  const hasKilled = own.some((event) => event.type === 'you-killed');
   if (isCaught) {
     const from = run?.from ?? facing(before);
     telling.caught = { where: hereIn(after), isSame: from.includes(started.otherId) };
@@ -720,6 +759,10 @@ export function writeStep(
   const hasEncounter = encounterView(before) !== null || encounterView(after) !== null || own.some(isEncounterEvent);
   const writer = new PageWriter(telling, own);
   writer.tellMove();
+  const demand = describeDemand(action, encounterView(before));
+  if (demand) writer.demand(demand);
+  /** They run from a threat, which is more than turning to go. */
+  const isRout = own.some((event) => event.type === 'threat-answered' && event.answer === 'ran');
   /** Companions the player has seen fall already. */
   const fallen = new Set(own.flatMap((event) => (event.type === 'deed' && event.deed === 'killed' ? [event.target] : [])));
 
@@ -755,7 +798,14 @@ export function writeStep(
     } else if (isEncounterEvent(event)) {
       // Leaving without a word has been told by then.
       const isTold = event.type === 'encounter-over' && own.some((one) => one.type === 'would-not-talk' && one.text === undefined);
-      writer.add(event, isTold ? [] : describeEncounterEvent(event, telling));
+      const ran = isRout && event.type === 'encounter-over' && event.how === 'they-left';
+      writer.add(event, isTold ? [] : ran ? [{ text: describeRout(viewWith(event.otherId, telling)), tone: 'alert' }] : describeEncounterEvent(event, telling));
+      // Who woke and who takes sides, once the first blow has been told.
+      const isFirstBlowDone = event.type === 'you-killed' || (event.type === 'struck' && event.by === 'you' && !hasKilled);
+      if (victim !== null && isFirstBlowDone) {
+        const turning = describeTurning(before, after, victim);
+        if (turning) writer.remind(turning);
+      }
     } else if (event.type === 'said') {
       writer.add(event, wrapText(`You: ${event.text}`, TEXT_WIDTH).map((text) => ({ text, tone: 'own' })));
     } else if (event.type === 'talk-over') {
@@ -763,8 +813,10 @@ export function writeStep(
     } else if (event.type === 'companion') {
       if (event.what === 'died' && fallen.has(event.otherId)) continue;
       const text = event.what === 'warned' ? `${event.text} ${READ_AGAIN}` : event.text;
+      // A hint or a killing may be the only warning there is, so it looks like one.
+      const title = ALARMS[event.what];
       if (hasEncounter) writer.addNews(text);
-      else written.screens.push({ type: 'news', title: 'Your companion', lines: wrapText(text, NEWS_WIDTH) });
+      else written.screens.push({ type: 'news', title: title ?? 'Your companion', lines: wrapText(text, NEWS_WIDTH), ...(title && { isAlarm: true }) });
     } else if (event.type === 'goal') {
       const text = event.what === 'taken' ? `${event.text} ${READ_AGAIN}` : event.text;
       if (hasEncounter) writer.add(event, [{ text, tone: 'alert' }]);
@@ -821,6 +873,17 @@ export function writeStep(
   }
   return { screens: written.screens, message: [...(isFree ? [arrival, company] : []), ...looked, describeNeeds(before, after, events)].filter(Boolean).join(' ') };
 }
+
+const describeRout = (view: EncounterView | null): string => (view?.sex === 'female' ? 'She runs.' : 'He runs.');
+
+/** News that must not pass for small talk, by what it is headed with. */
+const ALARMS: Readonly<Partial<Record<Extract<ContestantEvent, { type: 'companion' }>['what'], string>>> = {
+  wary: 'Something has changed',
+  'spoke-darkly': 'Something you notice',
+  'sized-up': 'Something you notice',
+  watched: 'Something you notice',
+  'killed-sleeper': 'In your group',
+};
 
 /** Goals and warnings are kept. */
 const READ_AGAIN = 'Press J to read it again.';

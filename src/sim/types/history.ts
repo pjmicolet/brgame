@@ -40,6 +40,10 @@ export type Situation =
   | 'wanted-to-hunt'
   /** Nothing about them, or about `about`, spoke against it. */
   | 'no-harm-in-it'
+  /** `about` is one of the killers. */
+  | 'known-killer'
+  /** They are one of the killers themselves. */
+  | 'out-to-kill'
   /** `about` is weaker, by the look of them, or stronger. */
   | 'easy-target'
   | 'outmatched'
@@ -132,6 +136,24 @@ export type Situation =
   | 'stayed-long-enough'
   /** Someone was there whom they did not want to be near. */
   | 'not-alone-there'
+  /** `about` was there when a companion was killed or went missing, along with others or as the only one. */
+  | 'was-there'
+  | 'only-one-there'
+  /** `about` threatens them, or for a companion: was threatened by the player. */
+  | 'was-threatened'
+  | 'stands-ground'
+  | 'not-impressed'
+  | 'known-to-kill'
+  /** `about` has threatened them before. */
+  | 'asked-again'
+  /** They do not believe that the gun of `about` is loaded, have seen that it is, or that it is not. */
+  | 'doubts-the-gun'
+  | 'proved-loaded'
+  | 'gun-not-loaded'
+  /** Not many people are alive any more. */
+  | 'few-left'
+  /** They do not travel with `about` any more, or `about` is dead. */
+  | 'no-longer-together'
   /** `about` leads them, and went somewhere else. */
   | 'went-with-leader';
 
@@ -185,6 +207,11 @@ export type DecisionKind =
   | 'gave-last-food'
   /** Would not give food to `with`, who had none. */
   | 'refused-food'
+  /** Handed something over to `with`, the player, who threatened them, or did not. */
+  | 'gave-in'
+  | 'stood-firm'
+  /** Told `with`, the player, that the gun was not loaded. */
+  | 'called-bluff'
   | 'changed-goal'
   /** Began to see to their wounds. */
   | 'used-medicine'
@@ -214,6 +241,14 @@ export type DecisionKind =
   /** Would not answer a question of `with`, the player or someone on a hunt. */
   | 'kept-quiet'
   | 'attacked'
+  /** Went along with a companion who turned on another. `with` is the companion, and whom they attacked. */
+  | 'sided-with'
+  /** Made up their mind to kill `with`, a companion, in their sleep. `attacked` or `gave-up-plan` follows, or not. */
+  | 'planned-to-kill'
+  /** Will not kill `with` after all. */
+  | 'gave-up-plan'
+  /** Suspects a companion of having killed another. `with` is the suspect, and the victim. */
+  | 'suspected'
   /** What they did about a fight of a companion: strike at `with`, shield `with`, or stay out of it. */
   | 'joined-fight'
   | 'protected'
@@ -270,6 +305,8 @@ export type DecisionKind =
   | 'gave-up-revenge';
 
 export type HappeningKind =
+  /** Let the player, in `with`, see or hear something of their plan to kill a companion. */
+  | 'gave-hint'
   /** Lost track of the group. */
   | 'lost'
   /** Died as part of a group. */
@@ -284,12 +321,19 @@ export type HappeningKind =
   /** How they behaved towards companions `with` in a fight, looking back. */
   | 'stood-up-for'
   | 'left-alone'
+  /** Woke up to find the body of `with`, a companion, or found that they were not there any more. */
+  | 'found-body'
+  | 'missed-someone'
   /** Heard at dawn that `with`, whom they knew, is dead. */
   | 'heard-death'
   /** Things the player did for a goal. `with` is who asked, and whom they seek. No reasons are known. */
   | 'promised-to-look'
   | 'brought-word'
   | 'gave-up-looking'
+  /** Things the player did to threaten `with`. No reasons are known. */
+  | 'demanded-food'
+  | 'demanded-weapon'
+  | 'backed-down'
   /** Found `with`, the person they sought, and the player was there. */
   | 'found-each-other'
   | SoloKind;

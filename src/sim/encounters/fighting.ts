@@ -2,19 +2,20 @@ import { required } from '../assert.ts';
 import { startFight, takeFightTurn } from '../fight.ts';
 import { record } from '../groups.ts';
 import type { Move } from '../moves.ts';
-import { isIn, passTurn } from '../sides.ts';
-import type { DraftState, GameEvent } from '../types.ts';
-import { change, encounterIn } from './basics.ts';
+import { isIn, passTurn, takeInHand } from '../sides.ts';
+import type { DraftState, GameEvent, ItemType } from '../types.ts';
+import { bestWeapon } from '../violence.ts';
+import { change, encounterIn, playerIn } from './basics.ts';
 import { face, opening } from './beginning.ts';
 import { goOn } from './course.ts';
 
-export function attack(draft: DraftState): GameEvent[] {
+export function attack(draft: DraftState, weapon: ItemType | null = bestWeapon(playerIn(draft))): GameEvent[] {
   const { other, stage } = encounterIn(draft);
   const { playerId } = draft;
   const isSurprise = stage === 'spotted';
   if (isSurprise) face(draft);
   record(draft, playerId, 'attacked', [other]);
-  const fight = startFight(draft, playerId, other, isSurprise);
+  const fight = takeInHand(startFight(draft, playerId, other, isSurprise), playerId, weapon);
   change(draft, { stage: 'fight', fight });
   const events = opening(draft, other, fight);
   if (!isSurprise) {

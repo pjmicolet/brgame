@@ -60,6 +60,8 @@ export function dangerLabels(action: Action, risk: Risk): Labels {
       return ['Do not look around', 'Look around and die'];
     case 'eat':
       return ['Do not eat', 'Eat and die'];
+    case 'load-gun':
+      return ['Do not load', 'Load and die'];
     case 'enter':
       return ['Stay outside', 'Go in and die'];
     case 'leave':

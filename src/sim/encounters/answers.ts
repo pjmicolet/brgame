@@ -52,7 +52,7 @@ function testify(draft: DraftState, me: Npc): Testimony {
   const warning = warningFrom(draft, me.id);
   if (warning !== null) return giveWarning(draft, me.id, warning);
   return (
-    tellOfAttacker(draft, me) ?? showHiddenPlace(draft, me) ?? tellOfPerson(draft, me) ?? tellOfSearch(draft, me) ?? { kind: 'nothing' }
+    tellOfKiller(draft, me) ?? tellOfAttacker(draft, me) ?? showHiddenPlace(draft, me) ?? tellOfPerson(draft, me) ?? tellOfSearch(draft, me) ?? { kind: 'nothing' }
   );
 }
 
@@ -77,9 +77,15 @@ function showHiddenPlace(draft: DraftState, me: Npc): Testimony | null {
   return { kind: 'hidden-place', site: place.id, siteKind: place.kind, position: place.position };
 }
 
+function tellOfKiller(draft: DraftState, me: Npc): Testimony | null {
+  const seen = lastContact(draft, me, (contact) => isNews(draft, contact) && personIn(draft, otherThan(me.id, contact)).isKiller === true);
+  return seen && describe(draft, me, seen);
+}
+
+const isNews = ({ time }: DraftState, contact: Contact): boolean => contact.time >= time - hoursToTicks(RULES.newsHours);
+
 function tellOfPerson(draft: DraftState, me: Npc): Testimony | null {
-  const since = draft.time - hoursToTicks(RULES.newsHours);
-  const seen = lastContact(draft, me, ({ between, time }) => !between.includes(draft.playerId) && time >= since);
+  const seen = lastContact(draft, me, (contact) => !contact.between.includes(draft.playerId) && isNews(draft, contact));
   return seen && describe(draft, me, seen);
 }
 

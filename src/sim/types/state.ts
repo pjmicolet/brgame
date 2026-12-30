@@ -27,6 +27,8 @@ export interface Contestant {
   name: Name;
   age: number;
   sex: Sex;
+  /** Seeks people out to kill them. Everyone knows from the start. */
+  isKiller?: true;
   /**
    * The UI must not show these, or anything worked out from them. The player has to learn of a tie
    * by inspecting people, which is not possible yet.

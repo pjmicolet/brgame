@@ -6,6 +6,7 @@ import {
   createContestant,
   encounterChoices,
   encounterView,
+  knownKillers,
   step,
   takeTurn,
   type Action,
@@ -50,7 +51,7 @@ describe('noticing someone', () => {
   it('is a face-off if both notice', () => {
     const { state, events } = arrive(scene([person(1, STILL)]), 0, noticed(0, 1));
     expect(events.at(-1)).toMatchObject({ type: 'encounter', how: 'both-noticed' });
-    expect(encounterChoices(state)).toEqual([{ type: 'talk' }, { type: 'attack' }, { type: 'flee' }]);
+    expect(encounterChoices(state)).toEqual([{ type: 'talk' }, { type: 'demand-food' }, { type: 'attack' }, { type: 'flee' }]);
     // They stop what they were doing.
     expect(state.contestants[1]?.activity).toBeNull();
   });
@@ -315,7 +316,7 @@ describe('what the player can make out', () => {
     draft.encounter = { other: 1, stage: 'face-off', isWatched: false, cameToTalk: false, asked: [], fight: null };
     expect(encounterView(draft)).toEqual({
       stage: 'face-off', otherId: 1, sex: 'male', apparentAge: 30, name: null, hasMet: false, condition: 'badly-hurt',
-      weapon: 'bat', doing: 'facing-you', attention: null, hasAccused: false, accusation: null, warnedOf: [], companions: [{ sex: 'female', apparentAge: 70 }], direction: 'east', distance: 1, fight: null, spoils: [],
+      weapon: 'bat', doing: 'facing-you', attention: null, hasAccused: false, accusation: null, warnedOf: [], companions: [{ sex: 'female', apparentAge: 70 }], direction: 'east', distance: 1, impression: 'unimpressed', fight: null, spoils: [],
     });
   });
 
@@ -373,7 +374,7 @@ describe('a partner or relative of a companion', () => {
 });
 
 describe('whole runs with a player who tries everything', () => {
-  const runs = [1, 2, 3, 4, 5, 6, 7, 8].map((seed): PlayedStep[] => [...playRun(seed)]);
+  const runs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((seed): PlayedStep[] => [...playRun(seed)]);
 
   it('never leave an encounter stuck, and offer a choice for everyone noticed', { timeout: 60_000 }, () => {
     let met = 0;
@@ -407,9 +408,9 @@ describe('whole runs with a player who tries everything', () => {
     expect(state).toStrictEqual(steps.at(-1)?.after);
   });
 
-  it('never give away a name before it was told', () => {
+  it('never give away a name before it was told, but for the killers', () => {
     for (const steps of runs) {
-      const named = new Set<number>();
+      const named = new Set(knownKillers((steps[0] as PlayedStep).before).map(({ id }) => id));
       for (const { after, events } of steps) {
         for (const event of events) {
           // Someone a companion brings along is introduced by name.

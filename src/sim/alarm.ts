@@ -3,7 +3,8 @@ import { fromFeelings, fromPressure, type Npc } from './factors.ts';
 import { isFondOf } from './feelings.ts';
 import { getAway, takeMatesAlong } from './getaway.ts';
 import { record } from './groups.ts';
-import { fromTrait, judge, type Factor, type Verdict } from './judge.ts';
+import { asSeenBy } from './gun-looks.ts';
+import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
 import type { Contestant, ContestantId, DecisionKind, DraftState, Reason, Startled } from './types.ts';
 import { advantageOver, bestWeapon, situation, within } from './violence.ts';
 
@@ -29,6 +30,7 @@ const isFriendly = (me: Npc, id: ContestantId, now: number): boolean =>
   me.ties.some((tie) => tie.with === id && FRIENDLY.has(tie.kind)) || isFondOf(me.mind, id, now);
 
 export function weighReaction(me: Npc, approach: Approach, now: number): Reaction {
+  if (me.isKiller) return { reaction: 'raises-weapon', reasons: [because('out-to-kill', me.id)] };
   const alarm = weighAlarm(me, approach, now);
   if (!alarm.isYes) return { reaction: 'calms-down', reasons: alarm.reasons };
   const stand = weighRaising(me, approach, now);
@@ -46,7 +48,8 @@ function weighAlarm(me: Npc, { by, how, wasAsleep }: Approach, now: number): Ver
     fromTrait(mind, 'calm', RULES.calmPercent),
     fromTrait(mind, 'trusting', RULES.trustingPercent),
     ...(wasAsleep ? [situation(RULES.asleep, 'asleep', me.id)] : []),
-    ...(bestWeapon(by) === null ? [] : [situation(RULES.armed, 'armed', by.id)]),
+    ...(bestWeapon(asSeenBy(me, by)) === null ? [] : [situation(RULES.armed, 'armed', by.id)]),
+    ...(by.isKiller ? [situation(CONFIG.killers.alarm, 'known-killer', by.id)] : []),
     ...(isFriendly(me, by.id, now) ? [situation(RULES.familiar, 'familiar-face', by.id)] : []),
   ]);
 }

@@ -1,7 +1,7 @@
 import type { BuildingPlan, GridSpot, GridStance, PlanLink } from './building.ts';
-import type { Encounter, EncounterStage } from './encounters.ts';
+import type { Encounter, EncounterStage, Impression } from './encounters.ts';
 import type { DeathCause, Name, Sex } from './people.ts';
-import type { ContestantId, Item, ItemType, LootState, Position, ThingKind, Ticks } from './world.ts';
+import type { ContestantId, GunType, Item, ItemType, LootState, Position, ThingKind, Ticks } from './world.ts';
 
 /** What the player knows of a large place while they are in it. The plan is the same object on every call. */
 export interface WalkView {
@@ -65,6 +65,8 @@ export interface CompanionView extends Appearance {
   distance: number | null;
   /** Whether `talk-to` is possible. */
   canTalk: boolean;
+  /** Whether `attack-companion` is possible. `doing` says whether they are asleep. */
+  canAttack: boolean;
 }
 
 export type Compass =
@@ -81,6 +83,15 @@ export type Compass =
 export interface Appearance {
   sex: Sex;
   apparentAge: number;
+  /** Everyone knows the killers when they see one. */
+  isKiller?: true;
+}
+
+export interface KnownKiller extends Appearance {
+  id: ContestantId;
+  name: Name;
+  /** The player heard it at dawn, saw it, or did it. */
+  isKnownDead: boolean;
 }
 
 /** What the player can make out about the person in front of them. */
@@ -104,6 +115,8 @@ export interface EncounterView extends Appearance {
   runsTo?: number;
   /** They have told the player to their face what they hold against them. */
   hasAccused: boolean;
+  /** Only there face to face with someone who can be threatened. */
+  impression?: Impression;
   /** What they said, if it was in this encounter and is still true. */
   accusation: string | null;
   /** The warning that they called out as they met. `id` as in `warningsView`. */
@@ -163,4 +176,18 @@ export interface FighterView extends Appearance {
   doing: 'ready' | 'striking' | 'trying-to-run' | 'protecting' | 'asking-to-stop' | 'holding-back' | 'stopped' | 'fled' | 'dead';
   /** Whom they last struck at, or are protecting. */
   about: ContestantId | null;
+}
+
+export interface AmmunitionView {
+  /** In everything they carry together. */
+  rounds: number;
+  /** One for each kind of gun that can be loaded now. */
+  loadable: readonly LoadableGun[];
+}
+
+/** `shots` is what is in it now. */
+export interface LoadableGun {
+  gun: GunType;
+  shots: number;
+  capacity: number;
 }

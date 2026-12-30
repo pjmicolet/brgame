@@ -1,13 +1,17 @@
-import { CONFIG, departureOrder, isAlive, type Death, type DeathCause, type GameState } from '../sim/index.ts';
-import { describeLooks, viewOfKiller } from './encounterText.ts';
+import { CONFIG, departureOrder, isAlive, knownKillers, type Death, type DeathCause, type GameState, type KnownKiller, whyKilledAsleep, type Reason } from '../sim/index.ts';
+import { describeLooks, personOf, viewOfKiller, type Person } from './encounterText.ts';
+import { wrapText } from './glyphs.ts';
+import { TEXT_WIDTH } from './style.ts';
 import { formatTime, itemName } from './text.ts';
 
 /** Words for the beginning and the end of a run. */
 
 export interface OpeningPage {
   /** Which way the picture looks: at the base from outside, or away from its doors. */
-  view: 'base' | 'outside';
+  view: 'base' | 'outside' | 'killers';
   text: string;
+  /** Those who are shown, on the page that points them out. */
+  killers?: readonly KnownKiller[];
 }
 
 export function writeOpening(state: GameState): OpeningPage[] {
@@ -27,6 +31,7 @@ export function writeOpening(state: GameState): OpeningPage[] {
       view: 'base',
       text: `The rules are read out once. One of you goes home. You have ${days} days. If more than one is alive when they end, every collar goes off.`,
     },
+    ...pointOut(knownKillers(state)),
     {
       view: 'outside',
       text: 'Each dawn the loudspeakers name the dead, and the areas that will be danger zones a day later. The first ones are on your map.',
@@ -36,6 +41,19 @@ export function writeOpening(state: GameState): OpeningPage[] {
       text: `You are sent out one at a time, with a bag each. ${left} It is ${formatTime(state.time)}. The doors lock behind you.`,
     },
   ];
+}
+
+const HOW_MANY = ['', 'One of you', 'These two', 'These three'];
+
+/** The page that shows everyone who is out to kill them. None on an island without killers. */
+function pointOut(killers: readonly KnownKiller[]): OpeningPage[] {
+  if (killers.length === 0) return [];
+  const names = killers.map(({ name }) => `${name.given} ${name.family}`);
+  const isOne = names.length === 1;
+  const all = isOne ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+  const many = HOW_MANY[names.length] ?? 'These';
+  const text = `${many} asked to be here: ${all}. ${isOne ? (killers[0]?.sex === 'female' ? 'She means' : 'He means') : 'They mean'} to kill all of you. Look at ${isOne ? (killers[0]?.sex === 'female' ? 'her' : 'him') : 'them'} well.`;
+  return [{ view: 'killers', text, killers }];
 }
 
 export interface Ending {
@@ -52,14 +70,64 @@ const DEATHS: Readonly<Record<Exclude<DeathCause, 'killed'>, string>> = {
   detonation: 'The last day ended with more than one of you alive. Every collar went off.',
 };
 
-/** By whom, as far as the player knew them, and with what. */
-function describeKilling(state: GameState, { weapon }: Death): string {
+/** Lines that the end screen has room for. */
+export const ENDING_LINES = 3;
+
+/** By whom, as far as the player knew them, with what, and for someone killed in their sleep, why. */
+function describeKilling(state: GameState, death: Death): string {
+  const { weapon, inSleep } = death;
   const view = viewOfKiller(state);
   const name = view?.name;
   const who = name ? `${name.given} ${name.family}` : view ? describeLooks(view) : 'someone';
   const how = weapon === undefined ? '' : ` with ${weapon ? itemName(weapon) : 'bare hands'}`;
-  const text = `${who} killed you${how}.${name ? '' : ' You never learned their name.'}`;
-  return text.charAt(0).toUpperCase() + text.slice(1);
+  const text = `${who} killed you${inSleep ? ' in your sleep' : ''}${how}.${name ? '' : ' You never learned their name.'}`;
+  const told = text.charAt(0).toUpperCase() + text.slice(1);
+  if (!inSleep) return told;
+  // As many reasons as there is room for, the weightiest first.
+  let all = told;
+  for (const sentence of describeMotives(state, personOf(view))) {
+    if (wrapText(`${all} ${sentence}`, TEXT_WIDTH).length <= ENDING_LINES) all = `${all} ${sentence}`;
+  }
+  return all;
+}
+
+function describeMotives(state: GameState, person: Person): string[] {
+  const sentences = (whyKilledAsleep(state) ?? []).map((reason) => describeMotive(reason, state.playerId, person));
+  return [...new Set(sentences.filter((sentence) => sentence !== ''))];
+}
+
+/** Empty for anything that does not speak for a killing. */
+export function describeMotive(reason: Reason, playerId: number, { he, his, him }: Person): string {
+  const He = he.charAt(0).toUpperCase() + he.slice(1);
+  const His = his.charAt(0).toUpperCase() + his.slice(1);
+  switch (reason.type) {
+    case 'trait':
+      if (reason.trait === 'bold') return `${He} had the nerve for it.`;
+      if (reason.trait === 'loyal') return `Loyalty meant little to ${him}.`;
+      if (reason.trait === 'generous') return `${He} looked after ${him}self first.`;
+      return reason.trait === 'honest' ? `Lying came easily to ${him}.` : '';
+    case 'value':
+      return reason.value === 'own-life' ? `${His} own life came first.` : '';
+    case 'goal':
+      if (reason.target === playerId) return `${He} was out to get you.`;
+      if (reason.goal === 'home') return `${He} meant to get home.`;
+      return reason.goal === 'survive' ? `${He} meant to live, whatever it cost.` : '';
+    case 'feeling':
+      if (reason.toward !== playerId) return '';
+      if (reason.feeling === 'trust') return `${He} did not trust you.`;
+      return reason.feeling === 'affection' ? `${He} had no love for you.` : '';
+    case 'memory':
+      return `${He} had not forgotten what passed between you.`;
+    case 'need':
+      if (reason.need === 'no-food') return `${He} had nothing left to eat.`;
+      return reason.need === 'hungry' ? `${He} was hungry.` : '';
+    case 'situation':
+      if (reason.situation === 'days-running-out') return 'Days were short, and only one goes home.';
+      if (reason.situation === 'few-left') return 'Few were left alive.';
+      return reason.situation === 'bad-blood' ? 'There was bad blood between you.' : '';
+    case 'outlook':
+      return '';
+  }
 }
 
 /** Null while the run is still going. */

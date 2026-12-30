@@ -53,7 +53,8 @@ export function drawEncounter(
   } else {
     if (page.view && page.figure !== 'gone' && !isChase) drawLooks(context, state, page, top);
     if (isChoosing) drawChoices(context, clicks, entriesOf(state, menu.isArming, menu.aim), menu, top);
-    if (isChoosing && page.view?.stage === 'spotted') drawMeaning(context, entriesOf(state, menu.isArming, menu.aim)[menu.choice ?? -1]);
+    const meanings = page.view?.stage === 'spotted' ? MEANINGS : encounterView(state)?.stage === 'bluff' ? BLUFF_MEANINGS : null;
+    if (isChoosing && meanings) drawMeaning(context, meanings, entriesOf(state, menu.isArming, menu.aim)[menu.choice ?? -1]);
   }
 
   // Only a fight has someone's weapon in the state, and only while it lasts.
@@ -106,9 +107,16 @@ const MEANINGS: Readonly<Partial<Record<Action['type'], string>>> = {
   attack: 'Strike before they know: a far heavier blow.',
 };
 
+/** The same when someone says that the gun is empty. */
+export const BLUFF_MEANINGS: typeof MEANINGS = {
+  'fire-round': 'Prove it. The shot is heard far off.',
+  'back-down': 'They will know you would not.',
+  attack: 'Go for them.',
+};
+
 /** Along the bottom of the picture, under the choice that is selected. */
-function drawMeaning(context: Context, entry: Entry | undefined): void {
-  const text = typeof entry?.use === 'object' ? MEANINGS[entry.use.type] : undefined;
+function drawMeaning(context: Context, meanings: typeof MEANINGS, entry: Entry | undefined): void {
+  const text = typeof entry?.use === 'object' ? meanings[entry.use.type] : undefined;
   if (!text) return;
   const top = WINDOW.top + WINDOW.height - LINE - 3;
   drawGlass(context, { left: WINDOW.left, top, width: WINDOW.width, height: LINE + 3 });

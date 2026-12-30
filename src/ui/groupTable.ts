@@ -76,8 +76,9 @@ export function drawGroup(
   if (!isArmed && companions.length > 0) {
     y += ROW;
     drawHeadings('Doing', 'Where');
-    if (canTalk && companions.some((one) => one.canTalk)) {
-      drawClickable(context, clicks, 'G: talk', COLUMNS.key, y, UI.grey, { type: 'press', key: 'G' });
+    if (canTalk && companions.some((one) => one.canTalk || one.canAttack)) {
+      const label = companions.some((one) => one.canTalk) ? 'G: talk' : 'G: act';
+      drawClickable(context, clicks, label, COLUMNS.key, y, UI.grey, { type: 'press', key: 'G' });
     }
   }
   companions.forEach((companion, i) => {

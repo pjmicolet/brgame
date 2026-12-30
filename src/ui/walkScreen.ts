@@ -74,7 +74,7 @@ export function drawWalkScreen(
 
   drawLines(context, message.map((text) => ({ text, colour: run?.isHeard ? UI.amber : UI.white })));
   drawGroup(context, clicks, state, { contestant: { ...player, health: healthBefore ?? player.health }, canTalk: isFree }, blink);
-  if (isFree) drawHints(context, clicks, 'Enter: search   Tab: plan   H: help', LEFT, HINT_Y, UI.grey);
+  if (isFree) drawHints(context, clicks, 'Enter: search   Tab: plan   B: bag   H: help', LEFT, HINT_Y, UI.grey);
 }
 
 /** What is right in front of the player, and what it takes to do something with it. Null for nothing worth a word. */

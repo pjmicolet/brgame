@@ -1,9 +1,12 @@
+import { betrayal } from './config/betrayal.ts';
 import { actions, contestant, forage, hunger, injury, medicine, perception, rest, sleep } from './config/body.ts';
 import { contact, encounters, goals } from './config/encounters.ts';
+import { killers } from './config/killers.ts';
 import { npc, social, visits } from './config/npc.ts';
 import { cast, character, lives, memories } from './config/people.ts';
 import { revenge } from './config/revenge.ts';
 import { replay, scenarios } from './config/tools.ts';
+import { threats } from './config/threats.ts';
 import { fighting, violence } from './config/violence.ts';
 import { graves, hospital, items, locations, map, run, scan, sites, start, time, zones } from './config/world.ts';
 
@@ -33,11 +36,14 @@ export const CONFIG = {
   encounters, // encounters.ts: encounters of the player, and conversations
   goals, // encounters.ts: what the player takes on for others
   fighting, // violence.ts: the rules of a fight
+  betrayal, // betrayal.ts: planning to kill a sleeping companion, doing it, and being suspected of it
   violence, // violence.ts: how NPCs decide to attack, stop or accept a truce
   character, // people.ts: traits, first impressions and goals of NPCs
   memories, // people.ts: what memories do to feelings and hope, and how they fade
   lives, // people.ts: what people go through by themselves
   revenge, // revenge.ts: taking up revenge, hunting, and how it ends
+  killers, // killers.ts: how many there are, their weapons, and when they back down
+  threats, // threats.ts: demanding things, who gives in, and calling the bluff
   social, // npc.ts: how NPCs decide about each other
   npc, // npc.ts: how NPCs behave otherwise
   visits, // npc.ts: why NPCs go to the hospital, and how long they stay

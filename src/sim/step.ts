@@ -3,7 +3,7 @@ import { arrive, closeIn, isAfterSomeone, keepUp } from './chase.ts';
 import { clockAt, startOfDay } from './clock.ts';
 import { hasDeparted, isAlive, isExhausted, nextHungerLoss } from './condition.ts';
 import { updateContacts } from './contacts.ts';
-import { finishWatching, respond, say, talkToCompanion } from './encounters.ts';
+import { attackCompanion, carryOutPlot, finishWatching, respond, say, strikeFirst, talkToCompanion } from './encounters.ts';
 import { tellCompanionNews } from './companions.ts';
 import { dropGoal, followGoals } from './goals.ts';
 import { takeMatesAlong } from './getaway.ts';
@@ -12,6 +12,7 @@ import { noticeLargePlaces } from './knowledge.ts';
 import { record } from './groups.ts';
 import { recordHiding } from './lives.ts';
 import { recordVisit } from './visits.ts';
+import { considerPlot } from './plotting.ts';
 import { breakDawn, endIfDecided, killIfInZone, starve, wakeEndangered } from './run.ts';
 import { nextLook, planLooks, takeLooks } from './looks.ts';
 import { showing } from './noticing.ts';
@@ -76,6 +77,13 @@ export function playNpcs(state: GameState): { state: GameState; events: GameEven
   for (let id = nextActor(draft); id !== null; id = nextActor(draft)) {
     if (!draft.contestants[id]?.mind) break;
     considerOthers(draft, id);
+    considerPlot(draft, id);
+    const struck = strikeFirst(draft, id) ?? carryOutPlot(draft, id);
+    if (struck) {
+      events.push(...struck, ...endIfDecided(draft, struck));
+      advanceClock(draft, events);
+      continue;
+    }
     const npc = draft.contestants[id] as Contestant;
     if (!npc.mind) break;
     const { action, mind } = decide(viewOf(draft, id), npc.mind, draft.rng);
@@ -114,15 +122,8 @@ function act(
   const actor = draft.contestants[id];
   const reason = checkTurn(draft, actor, action);
   if (reason !== null || actor === undefined) return reason ?? 'unknown-contestant';
-  if (action.type === 'say' || action.type === 'talk-to' || action.type === 'drop-goal' || isEncounterAction(action)) {
-    const happened =
-      action.type === 'say'
-        ? say(draft, action.line)
-        : action.type === 'talk-to'
-          ? talkToCompanion(draft, action.companion)
-          : action.type === 'drop-goal'
-            ? dropGoal(draft, action.goalId)
-            : respond(draft, action);
+  const happened = actAtOnce(draft, action);
+  if (happened) {
     events.push(...happened, ...endIfDecided(draft, happened));
     advanceClock(draft, events);
     return null;
@@ -139,6 +140,22 @@ function act(
   takeMatesAlong(draft, id);
   advanceClock(draft, events);
   return null;
+}
+
+/** What is done without the clock running, or null for anything that takes time. */
+function actAtOnce(draft: DraftState, action: Action): GameEvent[] | null {
+  switch (action.type) {
+    case 'say':
+      return say(draft, action.line);
+    case 'talk-to':
+      return talkToCompanion(draft, action.companion);
+    case 'attack-companion':
+      return attackCompanion(draft, action.companion, action.weapon);
+    case 'drop-goal':
+      return dropGoal(draft, action.goalId);
+    default:
+      return isEncounterAction(action) ? respond(draft, action) : null;
+  }
 }
 
 function turnTo(draft: DraftState, actor: Contestant, facing: Direction): void {

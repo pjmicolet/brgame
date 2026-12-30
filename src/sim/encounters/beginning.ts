@@ -37,7 +37,7 @@ function headingOf(state: DraftState): Direction | undefined {
   return state.heading?.time === state.time ? state.heading.direction : undefined;
 }
 
-function interruptPlayer(draft: DraftState): GameEvent[] {
+export function interruptPlayer(draft: DraftState): GameEvent[] {
   const player = playerIn(draft);
   if (!player.activity) return [];
   const { contestant, ...gain } = interrupt(player, draft.time);

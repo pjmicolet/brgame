@@ -39,6 +39,7 @@ const SHOWS: Partial<Record<Action['type'], Showing>> = {
   rest: 'resting',
   eat: 'resting',
   'use-medicine': 'resting',
+  'load-gun': 'resting',
   sleep: 'sleeping',
   watch: 'watching',
   hide: 'hiding',

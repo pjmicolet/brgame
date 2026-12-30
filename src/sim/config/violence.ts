@@ -1,10 +1,12 @@
 /** Placeholder: everything about fighting. Two people take turns, one move each. */
 export const fighting = {
-  /** What a gun or crossbow is loaded with. There is no way to get more. */
-  shots: { gun: 5, crossbow: 4 },
-  /** Chance to hit in percent, and health lost, for someone of ordinary skill. */
+  /** What a gun or crossbow is loaded with, and the most it holds. Nothing more can be found for the crossbow. */
+  shots: { pistol: 6, automatic: 12, crossbow: 4 },
+  loadMinutes: 3,
+  /** Chance to hit in percent, and health lost, for someone of ordinary skill. For guns, of each bullet. */
   weapons: {
-    gun: { hit: 72, damage: 44 },
+    pistol: { hit: 34, damage: 44 },
+    automatic: { hit: 22, damage: 36 },
     crossbow: { hit: 64, damage: 37 },
     axe: { hit: 60, damage: 33 },
     sickle: { hit: 66, damage: 27 },
@@ -13,6 +15,11 @@ export const fighting = {
     'frying-pan': { hit: 68, damage: 18 },
     fork: { hit: 70, damage: 16 },
     'pot-lid': { hit: 66, damage: 13 },
+  },
+  /** Chance that a bullet that hits does critical damage, and how many are fired in a turn. */
+  guns: {
+    pistol: { criticalPercent: 65, burst: 1 },
+    automatic: { criticalPercent: 50, burst: 3 },
   },
   bareHands: { hit: 68, damage: 11 },
   /** A gun or crossbow with nothing left to fire. */
@@ -30,8 +37,12 @@ export const fighting = {
   hitOdds: { least: 10, most: 95 },
   /** No blow costs more than this share of full health, so nobody healthy dies of one. */
   mostDamagePercent: 55,
-  /** A blow at someone unaware does this much of the usual damage, under a limit of its own. */
+  /** The same for everything that a gun fires in one turn, critical or not. */
+  gunMostDamagePercent: 85,
+  /** A critical hit does this much of the usual damage. The limit is for all but guns. */
   critical: { damagePercent: 175, mostDamagePercent: 59 },
+  /** The first blow against a sleeping companion, or each bullet of it. Nothing limits it. */
+  asleep: { hit: 100, damagePercent: 450 },
   /** From how much of full health lost a blow looks solid or heavy. */
   solidFromPercent: 12,
   heavyFromPercent: 25,
