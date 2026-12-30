@@ -546,8 +546,11 @@ describe('whole runs', () => {
             return hasChanged || mind.goal.kind === reason.goal;
           }
           case 'feeling': {
-            const feeling = mind.feelings.find(({ toward }) => toward === reason.toward);
-            return !feeling || feeling[reason.feeling] > 0 === reason.isHigh;
+            // `mind.feelings` leaves out what they still remember, and some of what they remembered then is forgotten by now.
+            const rest = mind.feelings.find(({ toward }) => toward === reason.toward);
+            const known = { ...mind, memories: mind.memories.filter((memory) => memory.time <= time) };
+            const then = feelingToward(known, reason.toward, time);
+            return !rest || [rest, then].some((feeling) => feeling[reason.feeling] > 0 === reason.isHigh);
           }
           case 'memory': {
             if (reason.of === null) return reason.time <= time && HAPPENINGS.includes(reason.memory);
