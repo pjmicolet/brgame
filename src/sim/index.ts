@@ -16,6 +16,7 @@ export { isShooter } from './items.ts';
 export { knownKillers } from './killers.ts';
 export { isWalkable, quadrantAt, siteAt, terrainAt, TERRAIN_CODES } from './map.ts';
 export { whyKilledAsleep } from './plotting.ts';
+export { readingsView } from './readings.ts';
 export {
   parseReplay,
   playReplay,

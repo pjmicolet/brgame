@@ -3,6 +3,7 @@ import {
   companionsView,
   goalsView,
   previewSleep,
+  readingsView,
   type Action,
   type Contestant,
   type ContestantId,
@@ -34,6 +35,8 @@ import { drawLook, type LookMenu } from './lookScreen.ts';
 import type { NoteDraft } from './noteEditor.ts';
 import { drawIcon, ICON_NAMES, ICON_SIZE } from './noteIcons.ts';
 import { NOTE_ICONS, type MapNotes } from './notes.ts';
+import type { ReadingMenu } from './reading.ts';
+import { drawReading } from './readingScreen.ts';
 import { dangerLabels, GO_ON, QUESTION_HINTS, wasteLabels, type QuestionChoice } from './question.ts';
 import { drawResume, type ResumeMenu } from './resumeScreen.ts';
 import {
@@ -70,6 +73,7 @@ export type Menu =
   | { type: 'news'; title: string; lines: readonly string[]; isAlarm?: boolean }
   | AttackMenu
   | GoalMenu
+  | ReadingMenu
   | CompanyMenu
   | MapMenu
   | LookMenu
@@ -184,6 +188,7 @@ function drawScreen(context: Context, clicks: Clicks, model: HudModel): void {
   if (menu?.type === 'attack') drawAttack(context, clicks, state, menu);
   if (menu?.type === 'company') drawCompany(context, clicks, state, menu);
   if (menu?.type === 'bag') drawBag(context, clicks, state, menu.choice);
+  if (menu?.type === 'reading') drawReading(context, clicks, menu);
 }
 
 /** Everything around and over the world view. */
@@ -192,7 +197,7 @@ function drawMap(context: Context, clicks: Clicks, { state, player, message, bli
   drawFrame(context, layout);
   drawStrip(context, state, player);
   drawGroup(context, clicks, state, { contestant: player, canTalk: true }, blink);
-  drawKeys(context, clicks, HINT_Y, isMuted, keysFor(isWarned(state) || goalsView(state).some(({ status }) => status === 'open')));
+  drawKeys(context, clicks, HINT_Y, isMuted, keysFor(isWarned(state) || goalsView(state).some(({ status }) => status === 'open'), readingsView(state).length > 0));
   if (message.length === 0) return;
   // Only up for a moment, so it goes over the picture, right above where a place has its text.
   const { left, top, width, height } = layout.picture;
@@ -258,7 +263,7 @@ function drawHelp(context: Context, clicks: Clicks, { state, player, place, walk
     ['B', medicinesIn(player).length > 0 ? 'Bag, and medicine' : 'Look in your bag', 'no time'],
     ['M', 'Look at the map', 'no time'],
     ['N', 'Write a note', 'no time'],
-    ['J', 'Goals and the killers', 'no time'],
+    ['J', 'Goals, killers, reading', 'no time'],
     ...(companionsView(state).length > 0 ? ([['G', 'Turn to your group', 'no time']] as const) : []),
     ['P or F2', 'Flag this moment', 'no time'],
     ['V', isMuted ? 'Turn the music on' : 'Turn the music off', 'no time'],

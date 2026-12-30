@@ -4,7 +4,7 @@ import type { GoalStatus } from './goals.ts';
 import type { DeathCause, Name } from './people.ts';
 import type { GameState, Outcome } from './state.ts';
 import type { CompanionHappening, TalkOutcome, Testimony } from './talk.ts';
-import type { Compass } from './views.ts';
+import type { Compass, ReadingView } from './views.ts';
 import type { ContestantId, GunType, Item, ItemType, MedicineType, PlaceId, PlaceKind, Position, ThingKind } from './world.ts';
 
 export type RejectionReason =
@@ -94,6 +94,8 @@ export type ContestantEvent = { contestantId: ContestantId } & (
       discovered: readonly number[];
       /** There is no wild food here because someone foraged nearby recently. */
       pickedClean: boolean;
+      /** Only for the player, and only if there is something to read in it, whether or not they have read it before. */
+      reading?: ReadingView;
     }
   | { type: 'scanned'; discovered: readonly number[] }
   /** Came close to a large place or got hold of a radar. If the player is told of one, `told-seen` says so instead. */

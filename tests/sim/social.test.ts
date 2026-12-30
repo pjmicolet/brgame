@@ -725,6 +725,7 @@ describe('what the UI can see', () => {
       previewRest: sim.previewRest(someone, 0),
       previewSleep: sim.previewSleep(someone, 0, 8),
       quadrantAt: sim.quadrantAt(position),
+      readingsView: sim.readingsView({ ...state, readings: [{ text: 'islander-cat', room: 'waiting-room' }] }),
       siteAt: sim.siteAt(state.sites, position),
       targetZoneCount: sim.targetZoneCount(state.map, 2),
       terrainAt: sim.terrainAt(state.map, position),
