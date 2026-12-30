@@ -125,11 +125,18 @@ const paginate = (lines: readonly GoalLine[]): GoalLine[][] =>
 const HUNTER_COLOURS: Readonly<Record<HunterLine['kind'], string>> = { end: UI.green, known: UI.amber, told: UI.white, source: UI.blue };
 
 /** Everything about an entry, in pages. */
-export const pagesOf = (entry: GoalEntry, state: GameState): GoalLine[][] =>
-  entry.type === 'goal' ? describeGoal(entry.goal)
-    : entry.type === 'killer' ? paginate(describeKiller(entry.killer))
-    : entry.type === 'reading' ? paginate(write(entry.reading.text, UI.white))
-    : paginate(describeHunter(entry.hunter, state).flatMap(({ text, kind }) => write(text, HUNTER_COLOURS[kind])));
+export function pagesOf(entry: GoalEntry, state: GameState): GoalLine[][] {
+  switch (entry.type) {
+    case 'goal':
+      return describeGoal(entry.goal);
+    case 'killer':
+      return paginate(describeKiller(entry.killer));
+    case 'reading':
+      return paginate(write(entry.reading.text, UI.white));
+    case 'hunter':
+      return paginate(describeHunter(entry.hunter, state).flatMap(({ text, kind }) => write(text, HUNTER_COLOURS[kind])));
+  }
+}
 
 /** Who they are, and whether the player knows them to be dead. Never anything about where they are. */
 const describeKiller = ({ sex, apparentAge, isKnownDead }: KnownKiller): GoalLine[] => [
