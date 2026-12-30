@@ -3,6 +3,7 @@ import {
   CONFIG, encounterChoices, encounterView, parseReplay, playReplay, recordAction, startReplay, createGame, step,
   type Contestant, type ContestantId, type DraftState, type EncounterAction, type GameEvent, type GameState,
 } from '../../src/sim/index.ts';
+import { memoriesOf } from '../../src/sim/memories.ts';
 import { planThreat } from '../../src/sim/demanding.ts';
 import { readingOf, weighHurting } from '../../src/sim/demeanour.ts';
 import { openThreat } from '../../src/sim/encounters/threat-opening.ts';
@@ -236,7 +237,7 @@ describe('defying them', () => {
 
   it('by refusing food is remembered', () => {
     const { state } = does(threatened({ ...STEADY, ...carrying('knife') }), 'refuse');
-    expect((state.contestants[1] as Npc).mind.memories).toContainEqual(expect.objectContaining({ kind: 'refused-food', who: 0 }));
+    expect(memoriesOf((state.contestants[1] as Npc).mind)).toContainEqual(expect.objectContaining({ kind: 'refused-food', who: 0 }));
   });
 });
 

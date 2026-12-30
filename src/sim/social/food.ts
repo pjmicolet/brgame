@@ -6,6 +6,7 @@ import { companionsInSight, record, tellPlayer, updateMind } from '../groups.ts'
 import { because, type Factor, fromTrait, judge, type Verdict } from '../judge.ts';
 import { rethinkGoal, undergo } from '../lives.ts';
 import { distance } from '../map.ts';
+import { memoriesAbout } from '../memories.ts';
 import type { Contestant, ContestantId, DraftState, Reason } from '../types.ts';
 import { impress } from './impressions.ts';
 
@@ -123,9 +124,7 @@ export function missFood(draft: DraftState, id: ContestantId): void {
   const { mind } = draft.contestants[id] as Npc;
   const { askedPlayerAt: askedAt } = mind;
   if (askedAt === null) return;
-  const isFed = mind.memories.some(
-    ({ kind, who, time: when }) => (kind === 'shared-food' || kind === 'gave-last-food') && who === playerId && when >= askedAt,
-  );
+  const isFed = memoriesAbout(mind, playerId, ['shared-food', 'gave-last-food']).some((meal) => meal.time >= askedAt);
   if (!isFed && time - askedAt < hoursToTicks(RULES.playerAnswerHours)) return;
   updateMind(draft, id, (current) => ({ ...current, askedPlayerAt: null }));
   if (isFed) return;

@@ -55,7 +55,8 @@ One on each island, not marked on the map until you see it, hear of it or find a
 
 ## Tools for development
 
-- Every run is recorded, and any moment can be recreated: `doc/replays.md`.
+- Every run is recorded, and any moment can be recreated: `doc/replays.md`. `npm run replay -- <file> --explain <name>` says
+  what made someone as they are (#87).
 - `?debug` lists 80 situations to start in, sorted by action and location (#63).
 - `npm run simulate` plays runs without a player and prints figures. `npm run playtest` plays with scripted players, records the runs and flags odd
   moments (#62): `doc/playtesting.md`.

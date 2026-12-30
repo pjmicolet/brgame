@@ -8,10 +8,10 @@ import {
   type ContestantId,
   type DraftState,
   type GameState,
-  type Memory,
   type Mind,
   type Traits,
 } from '../../src/sim/index.ts';
+import { memoriesOf } from '../../src/sim/memories.ts';
 import { createCharacter } from '../../src/sim/character.ts';
 import { createCast } from '../../src/sim/cast.ts';
 import { createItem } from '../../src/sim/items.ts';
@@ -23,7 +23,7 @@ import { considerOthers } from '../../src/sim/social/considering.ts';
 import { weighRobbing } from '../../src/sim/social/food.ts';
 import { meet } from '../../src/sim/social/meeting.ts';
 import { unite } from '../../src/sim/groups.ts';
-import { deepFreeze, FOOD, NO_PAST, soloGame, WEAPON, WELL_FED } from './helpers.ts';
+import { deepFreeze, FOOD, lived, NO_PAST, soloGame, WEAPON, WELL_FED } from './helpers.ts';
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -74,7 +74,6 @@ const change = (draft: DraftState, id: ContestantId, changes: Partial<Contestant
   draft.contestants[id] = { ...(draft.contestants[id] as Contestant), ...changes };
 };
 const asleep = { activity: { action: { type: 'sleep', hours: 8 }, startedAt: 0, endsAt: DAY } } as const;
-const memory = (kind: Memory['kind'], time: number, who: ContestantId | null = null): Memory => ({ kind, who, time, count: 1 });
 
 describe('pasts', () => {
   const casts = Array.from({ length: 150 }, (_, seed) => {
@@ -200,7 +199,7 @@ describe('what people go through', () => {
 
   it('is changed by some of it, within bounds', () => {
     const draft = scene([person(1, { traits: { trusting: 10 } })]);
-    const { trait, by } = CONFIG.lives.shifts.robbed;
+    const { trait, by } = CONFIG.experiences.kinds.robbed.shift as { trait: keyof Traits; by: number };
     undergo(draft, 1, 'robbed');
     expect(mindOf(draft, 1).traits).toEqual({ ...ORDINARY, trusting: CONFIG.character.traits.min });
     expect([trait, by < 0]).toEqual(['trusting', true]);
@@ -212,26 +211,26 @@ describe('hope', () => {
 
   it('follows from who they are and what they remember', () => {
     expect(hope({ traits: { calm: 90 } })).toBeGreaterThan(hope({ traits: { calm: 10 } }));
-    expect(hope({ mind: { memories: [memory('starving', DAY)] } })).toBeLessThan(hope({}));
-    expect(hope({ mind: { memories: [memory('saved-by-food', DAY)] } })).toBeGreaterThan(hope({}));
+    expect(hope({ mind: { experiences: [lived('starving', DAY)] } })).toBeLessThan(hope({}));
+    expect(hope({ mind: { experiences: [lived('saved-by-food', DAY)] } })).toBeGreaterThan(hope({}));
     expect(hope({}, 6 * DAY)).toBeLessThan(hope({}));
     expect(hope({}, DAY, false)).toBeGreaterThan(hope({}));
     // It wears off.
-    const starved = { mind: { memories: [memory('starving', 0)] } };
-    expect(hope(starved, 5 * DAY)).toBeGreaterThan(hope({}, 5 * DAY) + CONFIG.memories.kinds.starving.hope / 2);
+    const starved = { mind: { experiences: [lived('starving', 0)] } };
+    expect(hope(starved, 5 * DAY)).toBeGreaterThan(hope({}, 5 * DAY) + CONFIG.experiences.kinds.starving.hope / 2);
   });
 
   it('takes grief for those they cared about', () => {
     const grief = (affection: number) =>
-      hope({ mind: { memories: [memory('death', DAY, 7)], feelings: [{ toward: 7, affection, trust: 0, fear: 0 }] } });
+      hope({ mind: { experiences: [lived('death', DAY, 7)], feelings: [{ toward: 7, affection, trust: 0, fear: 0 }] } });
     expect(grief(80)).toBeLessThan(grief(30));
     expect(grief(0)).toBe(hope({}));
     expect(grief(-50)).toBeGreaterThan(hope({}));
   });
 
-  const blows = [memory('robbed', DAY), memory('starving', DAY), memory('lonely', DAY), memory('slipped-away', DAY, 9)];
+  const blows = [lived('robbed', DAY), lived('starving', DAY), lived('lonely', DAY), lived('slipped-away', DAY, 9)];
   const lose = (changes: Changes) => {
-    const draft = scene([person(1, { ...changes, mind: { memories: blows, ...changes.mind } })], DAY);
+    const draft = scene([person(1, { ...changes, mind: { experiences: blows, ...changes.mind } })], DAY);
     reflect(draft, 1);
     return draft;
   };
@@ -285,7 +284,7 @@ describe('strangers and food', () => {
     reflect(draft, 2);
     // They do not know who it was.
     expect(draft.history.slice(1)).toMatchObject([{ who: 2, type: 'robbed', with: [] }]);
-    expect(mindOf(draft, 2).memories).toMatchObject([{ kind: 'robbed', who: null }]);
+    expect(memoriesOf(mindOf(draft, 2))).toMatchObject([{ kind: 'robbed', who: null }]);
   });
 
   it('is safe with the honest, the fed, a tie, and under the eyes of a companion', () => {

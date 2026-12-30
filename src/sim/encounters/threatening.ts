@@ -9,6 +9,7 @@ import { companionsInSight, record, tellPlayer } from '../groups.ts';
 import { noticeLoaded } from '../gun-looks.ts';
 import { because, type Factor } from '../judge.ts';
 import { undergo } from '../lives.ts';
+import { lastTime } from '../memories.ts';
 import { nextInt } from '../rng.ts';
 import { giveUpFood, giveUpWeapon } from '../robbing.ts';
 import {
@@ -52,8 +53,8 @@ function upsetCompanions(draft: DraftState, victimId: ContestantId): void {
     if (!me || isAsleep(me)) continue;
     const { isYes, reasons } = weighMinding(draft, me, playerId, victimId);
     if (!isYes) continue;
-    const hasSaidSo = me.mind.memories.some(({ kind, who, time }) => kind === 'threatened-someone' && who === playerId && time === draft.time);
-    undergo(draft, id, 'threatened-someone', playerId);
+    const hasSaidSo = lastTime(me.mind, 'threatened-someone', playerId) === draft.time;
+    undergo(draft, id, 'threatened-someone', playerId, { to: victimId, how: 'saw' });
     record(draft, id, 'disapproved', [playerId, victimId], reasons);
     if (!hasSaidSo) tellPlayer(draft, id, 'argued', [playerId], because('was-threatened', victimId));
   }

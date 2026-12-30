@@ -193,7 +193,7 @@ export function place({ x, y }: Position): string {
   return `(${x}, ${y}) in ${quadrantLabel(quadrant)}`;
 }
 
-function timeLabel(time: Ticks): string {
+export function timeLabel(time: Ticks): string {
   const { day, hour, minute } = clockAt(time);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `day ${day} ${pad(hour)}:${pad(minute)}`;

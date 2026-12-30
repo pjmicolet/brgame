@@ -35,6 +35,7 @@ import {
   type ScenarioId,
 } from '../../src/sim/index.ts';
 import type { Manner } from '../../src/sim/dialogue/types.ts';
+import { memoriesOf } from '../../src/sim/memories.ts';
 import { insistenceWith, mannerOf } from '../../src/sim/facts.ts';
 import { weighTalking } from '../../src/sim/encounters.ts';
 import { ROOMS } from '../../src/sim/furniture.ts';
@@ -135,7 +136,7 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
   'talk-hard': expectTalk('hard'),
   'talk-grieving': (state) => {
     expectTalk('grieving')(state);
-    const lost = otherIn(state).mind.memories.find(({ kind }) => kind === 'death')?.who;
+    const lost = memoriesOf(otherIn(state).mind).find(({ kind }) => kind === 'death')?.who;
     expect(state.contestants[lost as number]?.health).toBe(0);
   },
   'with-companion': (state) => {
@@ -175,7 +176,7 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
     expect(goalsView(state)).toMatchObject([{ status: 'open', asker: { id: otherIn(state).id }, sought: { id: expect.any(Number) } }]);
     expect(state.contestants[state.goals[0]?.target as number]?.health).toBe(0);
     // They have not heard.
-    expect(otherIn(state).mind.memories.some(({ kind, who }) => kind === 'death' && who === state.goals[0]?.target)).toBe(false);
+    expect(memoriesOf(otherIn(state).mind).some(({ kind, who }) => kind === 'death' && who === state.goals[0]?.target)).toBe(false);
     const talking = accept(step(state, { type: 'talk' }));
     const report = accept(step(talking, { type: 'say', line: 'raise-goal' }));
     expect(conversationView(report)?.lines.map(({ id }) => id)).toContain('tell-dead');
