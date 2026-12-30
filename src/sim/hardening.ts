@@ -23,9 +23,12 @@ const isInSameFight = (experiences: readonly Experience[], { who: attacker, time
   experiences.some(({ kind, who, time }) => kind === 'attacked' && who === attacker && time === now);
 
 export const fromHardening = ({ experiences }: Mind, now: Ticks): Factor => ({
-  points: experiences.reduce((sum, { hardening, time }) => sum + hardening * sunkIn(now - time), 0),
+  points: experiences.reduce((sum, experience) => sum + hardeningFrom(experience, now), 0),
   reason: because('hardened'),
 });
+
+/** What one experience adds to it by now. */
+export const hardeningFrom = ({ hardening, time }: Experience, now: Ticks): number => hardening * sunkIn(now - time);
 
 /** From 0 to 1. */
 const sunkIn = (since: Ticks): number => Math.min(1, since / hoursToTicks(RULES.sinksInHours));

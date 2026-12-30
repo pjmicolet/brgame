@@ -280,8 +280,10 @@ export function recordHiding(draft: DraftState, id: ContestantId): void {
 }
 
 /** How much hope someone has, from who they are and what they remember. */
-export function weighHope(me: Npc, isAlone: boolean, now: number, threshold = 0): Verdict {
-  const { mind } = me;
+export const weighHope = (me: Npc, isAlone: boolean, now: number, threshold = 0): Verdict =>
+  judge(hopeFactors(me, isAlone, now), threshold);
+
+export function hopeFactors({ mind }: Npc, isAlone: boolean, now: number): Factor[] {
   const { calmPercent, deathPercent, company, days, hungry } = RULES.hope;
   const memories = memoriesOf(mind).map((memory): Factor => {
     const { hope } = CONFIG.experiences.kinds[memory.kind];
@@ -298,7 +300,7 @@ export function weighHope(me: Npc, isAlone: boolean, now: number, threshold = 0)
   ];
   if (!isAlone) factors.push({ points: company, reason: because('used-to-company') });
   if (mind.isStarving) factors.push({ points: hungry, reason: { type: 'need', need: 'hungry' } });
-  return judge(factors, threshold);
+  return factors;
 }
 
 const reasonOf = ({ kind, who, time }: Memory): Reason => ({ type: 'memory', memory: kind, of: who, time });
