@@ -1,10 +1,10 @@
-import { spotKey, type Building, type Direction, type GridSpot as Spot, type GridStance as Stance } from '../../sim/index.ts';
+import { spotKey, type Building, type Direction, type GridSpot as Spot, type GridStance as Stance, type PlanLink } from '../../sim/index.ts';
 import { DIRECTIONS } from '../directions.ts';
 import type { Box } from '../screen.ts';
 
 /** A small plan of the building that fills in, in the green of the island map. */
 
-const COLOURS = { black: '#020c06', grid: '#062010', floor: '#0c4420', corridor: '#146030', wall: '#48e070', door: '#78f8a0', gap: '#020c06', stairs: '#78f8a0', exit: '#f0b030', player: '#f8f8f8' } as const;
+const COLOURS = { black: '#020c06', grid: '#062010', floor: '#0c4420', corridor: '#146030', wall: '#48e070', door: '#78f8a0', gap: '#020c06', stairs: '#78f8a0', exit: '#f0b030', locked: '#f86050', player: '#f8f8f8' } as const;
 /** Pixels from one tile to the next. Walls are shared, and one pixel thick. */
 const CELL = 4;
 
@@ -29,6 +29,7 @@ export function drawFloorMap(
   seen: ReadonlySet<string>,
   player: Stance,
   exits: readonly (Spot & { side: Direction })[],
+  locked: readonly PlanLink[],
 ): void {
   const fill = (x: number, y: number, width: number, height: number, colour: string) => {
     context.fillStyle = colour;
@@ -58,6 +59,8 @@ export function drawFloorMap(
       else if (edge.kind === 'door') line(1, CELL - 1, COLOURS.floor);
       // A door has a block across the gap, and stairs have lines.
       if (edge.kind === 'door') line(2, 1, COLOURS.door);
+      // Locked, the whole way through is barred in red.
+      if (locked.includes(edge)) line(1, CELL - 1, COLOURS.locked);
       if (edge.kind === 'stairs') line(1, CELL - 1, COLOURS.gap), line(2, 1, COLOURS.stairs);
     }
   }

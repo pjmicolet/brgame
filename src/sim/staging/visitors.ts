@@ -3,7 +3,9 @@ import { CONFIG } from '../config.ts';
 import { separate, updateMind } from '../groups.ts';
 import { HOSPITAL_ROOMS } from '../hospital.ts';
 import { signsFor } from '../hospital-loot.ts';
+import { createItem, type PlainItemType } from '../items.ts';
 import { learnOf } from '../knowledge.ts';
+import { unlockFor } from '../locks.ts';
 import { describePlace, placeOfSite } from '../places.ts';
 import type { Rng } from '../rng.ts';
 import type { Contestant, ContestantId, DraftState, HospitalRoomKind, Site, VisitKind } from '../types.ts';
@@ -15,6 +17,8 @@ export interface Visitor {
   character: Persona;
   room: HospitalRoomKind;
   healthPercent: number;
+  /** Their only one. What they had to begin with if left out. */
+  weapon?: PlainItemType;
 }
 
 /** Put the player in the entrance hall of the hospital, with others in rooms further on. */
@@ -26,8 +30,9 @@ export function enterAmongVisitors(draft: DraftState, rng: Rng, visitors: readon
   return draft;
 }
 
-function placeVisitor(draft: DraftState, id: ContestantId, { kind, character, room, healthPercent }: Visitor): void {
+function placeVisitor(draft: DraftState, id: ContestantId, { kind, character, room, healthPercent, weapon }: Visitor): void {
   const site = draft.sites.find((one) => one.kind === 'hospital') as Site;
+  unlockFor(draft, site, HOSPITAL_ROOMS.indexOf(room));
   const place = describePlace(draft, placeOfSite(site));
   separate(draft, id);
   bring(draft, id, site.position);
@@ -36,7 +41,7 @@ function placeVisitor(draft: DraftState, id: ContestantId, { kind, character, ro
   const { maxHealth, items } = draft.contestants[id] as Contestant;
   change(draft, id, {
     health: Math.round((maxHealth * healthPercent) / 100),
-    items: items.filter((item) => item.kind !== 'medicine'),
+    items: [...items.filter((item) => item.kind !== 'medicine' && !(weapon && item.kind === 'weapon')), ...(weapon ? [createItem(weapon)] : [])],
     nourishedUntil: draft.time + hoursToTicks(CONFIG.hunger.fullHours),
     location: { place: place.id, room: HOSPITAL_ROOMS.indexOf(room), signs: signsFor(draft, id, place) },
   });

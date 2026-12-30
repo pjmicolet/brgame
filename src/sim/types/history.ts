@@ -132,6 +132,10 @@ export type Situation =
   /** They have the medicine they came for, or there is none left as far as they can tell. */
   | 'found-enough'
   | 'nothing-left'
+  /** A door stayed locked to them, whether or not they tried to break in. */
+  | 'door-held'
+  /** Someone was breaking into a room. */
+  | 'heard-break-in'
   /** Nothing came of it in all the time they wanted to give it. */
   | 'stayed-long-enough'
   /** Someone was there whom they did not want to be near. */
@@ -235,6 +239,10 @@ export type DecisionKind =
   | 'used-medicine'
   | 'headed-for-hospital'
   | 'left-hospital'
+  /** Heard someone breaking into a room: went there, stayed where they were, or left. */
+  | 'went-to-look'
+  | 'kept-clear'
+  | 'made-off'
   /** Noticed `with` and got out of their way. */
   | 'hid'
   /** Took the food of `with`, a sleeping stranger. `robbed` follows when they wake up. */

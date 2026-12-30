@@ -25,6 +25,7 @@ const KINDS: Readonly<Record<PlainItemType, ItemKind>> = {
   rope: 'tool',
   whistle: 'tool',
   radar: 'tool',
+  keys: 'tool',
   bandages: 'medicine',
   'medicine-kit': 'medicine',
 };

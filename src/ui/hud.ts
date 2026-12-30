@@ -2,6 +2,7 @@ import {
   actionCost,
   companionsView,
   goalsView,
+  lockedDoorView,
   previewSleep,
   readingsView,
   type Action,
@@ -50,6 +51,7 @@ import {
 import { HINT_Y, mapLayout, SCREEN } from './screen.ts';
 import type { ScenarioTag } from './scenarioMenu.ts';
 import { drawScenarioTag } from './scenarioScreen.ts';
+import { lockedDoorLines, type LockedDoorMenu } from './lockedDoor.ts';
 import { drawPlaceScreen, type PlaceModel } from './placeScreen.ts';
 import { drawWalkScreen, type WalkModel } from './walkScreen.ts';
 import { drawStrip } from './strip.ts';
@@ -75,6 +77,7 @@ export type Menu =
   | GoalMenu
   | ReadingMenu
   | CompanyMenu
+  | LockedDoorMenu
   | MapMenu
   | LookMenu
   | OpeningMenu
@@ -188,6 +191,7 @@ function drawScreen(context: Context, clicks: Clicks, model: HudModel): void {
   if (menu?.type === 'attack') drawAttack(context, clicks, state, menu);
   if (menu?.type === 'company') drawCompany(context, clicks, state, menu);
   if (menu?.type === 'bag') drawBag(context, clicks, state, menu.choice);
+  if (menu?.type === 'locked-door') drawLockedDoor(context, clicks, state, menu);
   if (menu?.type === 'reading') drawReading(context, clicks, menu);
 }
 
@@ -424,6 +428,11 @@ function drawAttack(context: Context, clicks: Clicks, state: GameState, { compan
     white(''),
     grey(QUESTION_HINTS),
   ]);
+}
+
+function drawLockedDoor(context: Context, clicks: Clicks, state: GameState, { choice }: LockedDoorMenu): void {
+  const view = lockedDoorView(state);
+  if (view) drawDialog(context, clicks, lockedDoorLines(view, choice));
 }
 
 function drawBag(context: Context, clicks: Clicks, state: GameState, choice: number): void {

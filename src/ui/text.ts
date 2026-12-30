@@ -64,6 +64,7 @@ const ITEMS: Readonly<Record<string, readonly [label: string, phrase: string]>> 
   'pot-lid': ['Pot lid', 'a pot lid'],
   binoculars: ['Binoculars', 'a pair of binoculars'],
   torch: ['Torch', 'a torch'],
+  keys: ['Bunch of keys', 'a bunch of keys'],
   rope: ['Rope', 'a length of rope'],
   whistle: ['Whistle', 'a whistle'],
   radar: ['Radar', 'a radar'],

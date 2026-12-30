@@ -66,10 +66,10 @@ describe('medicine in the hospital', () => {
     }
   });
 
-  it('lies in things of its own that nobody has opened', () => {
+  it('lies in things of its own that nobody has opened, and so do the keys', () => {
     for (const game of GAMES) {
       const things = hoardsIn(game, placeIn(game)).map(({ thing }) => thing);
-      expect(things).toHaveLength(hospitalOf(game).items.length);
+      expect(things).toHaveLength(hospitalOf(game).items.length + 1);
       expect(new Set(things).size).toBe(things.length);
       expect(things.filter((thing) => openedIn(game).includes(thing))).toEqual([]);
     }
@@ -89,13 +89,13 @@ describe('medicine in the hospital', () => {
     expect(pharmacy).toBeGreaterThan(Object.values(others).reduce((a, b) => a + b, 0));
   });
 
-  it('leaves nothing opened when full, some things when partly emptied, and everything when stripped', () => {
+  it('leaves nothing opened when full, some things when partly emptied, and everything but what holds the keys when stripped', () => {
     for (const game of gamesWith('full')) expect(openedIn(game)).toEqual([]);
     for (const game of gamesWith('partly-emptied')) {
       expect(openedIn(game).length).toBeGreaterThan(0);
       expect(openedIn(game).length).toBeLessThan(placeIn(game).things.length);
     }
-    for (const game of gamesWith('stripped')) expect(openedIn(game)).toHaveLength(placeIn(game).things.length);
+    for (const game of gamesWith('stripped')) expect(openedIn(game)).toHaveLength(placeIn(game).things.length - 1);
   });
 });
 

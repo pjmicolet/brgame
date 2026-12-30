@@ -1,4 +1,4 @@
-import type { BuildingPlan } from '../../sim/index.ts';
+import type { BuildingPlan, PlanLink } from '../../sim/index.ts';
 import { createRoomPalette } from '../palette.ts';
 import { artFor } from './art.ts';
 import { drawCrawl, type Tile } from './crawlView.ts';
@@ -14,17 +14,18 @@ export class Corridor {
   private drawn = '';
 
   /** Draw it if anything changed since the last time. Returns whether it did. */
-  draw(target: Uint32Array, plan: BuildingPlan, walker: Walker, night: number): boolean {
+  draw(target: Uint32Array, plan: BuildingPlan, walker: Walker, night: number, locked: readonly PlanLink[]): boolean {
     const { look, furniture } = artFor(plan);
     const pose: Pose = walker.pose();
     const open = look.doors.map(({ link }) => walker.opennessOf(link));
-    const key = `${night}/${pose.level}/${pose.x}/${pose.y}/${pose.quarters}/${pose.dark}/${open.join()}`;
+    const shut = look.doors.map(({ link }) => (locked.includes(link) ? 1 : 0));
+    const key = `${shut.join('')}/${night}/${pose.level}/${pose.x}/${pose.y}/${pose.quarters}/${pose.dark}/${open.join()}`;
     if (key === this.drawn) return false;
     this.drawn = key;
     if (night !== this.night) this.colours = createRoomPalette(night);
     this.night = night;
-    look.doors.forEach(({ edges }, i) => {
-      for (const edge of edges) edge.openness = open[i] as number;
+    look.doors.forEach(({ edges, ...door }, i) => {
+      for (const edge of edges) Object.assign(edge, shut[i] ? door.locked : door.unlocked, { openness: open[i] as number });
     });
     const tiles = look.tiles[pose.level] as (Tile | null)[][];
     drawCrawl(target, this.colours, {

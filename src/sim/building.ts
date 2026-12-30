@@ -11,11 +11,14 @@ export const beside = (spot: GridSpot, side: Direction): GridSpot => ({ level: s
  */
 export class Building {
   readonly plan: BuildingPlan;
+  readonly locked: readonly PlanLink[];
   private readonly links = new Map<string, PlanLink>();
   private readonly furniture = new Map<string, PlanFurniture>();
 
-  constructor(plan: BuildingPlan) {
+  /** `locked` are links of the plan that nobody gets through. */
+  constructor(plan: BuildingPlan, locked: readonly PlanLink[] = []) {
     this.plan = plan;
+    this.locked = locked;
     for (const link of plan.links) {
       this.links.set(`${spotKey(link)}/${link.side}`, link);
       const isTwoSided = link.kind === 'door' || link.kind === 'opening';
@@ -40,12 +43,12 @@ export class Building {
     return room !== null && room === this.roomAt(beside(spot, side)) ? 'none' : 'wall';
   }
 
-  /** Where a step leads, whoever or whatever may be standing there. Null at a wall or a way outside. */
+  /** Where a step leads, whoever or whatever may be standing there. Null at a wall, a locked door or a way outside. */
   stepFrom(spot: GridSpot, side: Direction): { to: GridSpot; link: PlanLink | null } | null {
     const edge = this.edgeAt(spot, side);
     if (edge === 'wall') return null;
     if (edge === 'none') return { to: beside(spot, side), link: null };
-    if (edge.kind === 'outside') return null;
+    if (edge.kind === 'outside' || this.locked.includes(edge)) return null;
     return { to: edge.to ?? beside(spot, side), link: edge };
   }
 
