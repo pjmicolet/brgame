@@ -9,17 +9,7 @@ run into people, and find the first part of the trail, which leads on to the min
 Agreed with the user on 28 December 2026. See "The trail and the large places" in the design. Rough first, as always.
 Disarming collars, the guards who come after it, and the other places are not part of this.
 
-| # | Owner | Task | Depends on | Acceptance |
-|---|---|---|---|---|
-| H1 (done) | sim | A large place: one hospital per island, two floors, rooms joined by corridors, a floor plan of what was seen, fixed layouts with small differences. Debug scenarios for the entrance and each room | - | On every seed it exists, can be reached, and stays open through day 3; every room can be reached; normal buildings are unchanged |
-| H1b (done) | sim, then ui | Running away inside the hospital: from room to room towards a way out, and whether the other comes after you. Same rules for everyone. Companions stay in the same room as their leader | H1 | Nobody who flees lands outside at once; whether someone gives chase follows from who they are and has a recorded reason; a chase always ends |
-| H2 (done) | sim | Medicine, and loot as a gamble: untouched, partly emptied or stripped, with honest signs | H1 | Signs always match what is there; medicine helps, but never makes someone careless of wounds |
-| H3 | sim | Obstacles: locked and dark rooms, each with several ways through, and noise that others hear | H1 | No seed locks the trail away for good; every way costs something different |
-| H4 | sim | People come here: the hurt, the hungry, those after the truth or a way out. Hearing somebody in another room, meeting in the same one | H1, H3 | Clearly more people are met here than in other buildings; those who come have a recorded reason |
-| H5 | sim | The trail: clues as data, and leads in the list of goals. The trail starts inside the hospital: nothing points to it (decided by the user) | H1 | Every clue is true for that run; no text of the game says that escape is possible, though the last of the medical staff believes it; each fact can be had in more than one way |
-| H5b | sim, words, ui | The last of the medical staff: who they are, where they are, what they know, and talking to them. See the design. Open points with the user first | H4, H5 | Pity and anger are both well founded; killing them doesn't lock the trail away |
-| H6 | ui | Seen from afar, corridors, floor plan, dark and locked rooms, noises | H1, H3 | The player always knows where they are and how to get out |
-| H7 | ui | Art of the eight rooms, clues to look at closely, leads in the list | H5, H6 | Nothing hides anything else; clues can be read at 256x224 |
+H1, H1b, H2 and H4a are built. The other tasks are in the milestone "The hospital" on GitHub.
 
 ## H2: medicine and the gamble
 

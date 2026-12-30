@@ -1,0 +1,84 @@
+# What the user said after playing
+
+History, newest first. Not a list of tasks: open work and questions are GitHub issues, and what is said here about "next" or "being fixed" was
+true on that day. Read it only when a task needs the background. Add a section after each game the user talks about.
+
+## From the user's seventh game (29 December, `43cdd78`, seed 1936301839, two runs)
+
+- Always starving in the end: 56 of 120 hours in the first run (1 food found in 5 days), the last 43 hours in the second.
+  Done in `0e87657`: an item of food lasts 14 hours, not 10. The amount of food is unchanged.
+- Over 160 runs hunger deaths fell from 8.2 to 4.2 per run, and 16.3 instead of 13.6 live as day 7 ends (target 10).
+  Ask whether food feels right first, then bring the number alive down some other way than hunger.
+- Wanted tombstones where people died. Done in `0e87657`, scenario `graves`, "Graves" in the design. The user has not seen them yet.
+  Ask: should graves hold what the dead carried, and should people react to the grave of someone they knew?
+- `ui-coder` on Sonnet did the tombstones in one round, without fixes: about 156k tokens, 6 minutes.
+
+## From the user's sixth game (29 December, `1cd65be`, seed 2976653153)
+
+- Explored the hospital. Doors in a picture are confusing: make it a dungeon crawler to walk through, with recognisable walls.
+- Special buildings must not be obvious on the map at once. Finding a radar reveals them. They need a look of their own.
+- Plan and everything known about it: `doc/dungeon.md`. C1 is approved.
+
+## From the user's fifth game (28 December, `239fc70`, seed 3221424486)
+
+- Good: the conversation, and being turned down because the other already had too many people with them.
+- Died on day 3 by walking into a danger zone. The game asked first, but Enter meant "do it anyway" and only Esc turned back:
+  the user saw no way to stop. Fixed: "Turn back" is selected first.
+- Two of the three people met walked off without a word (`refused-talk`). Fixed: they say why, in their own manner.
+- Aimless: 271 of 348 actions were steps, and three people were met in two and a half days.
+- Wants next: interesting places to explore, dungeon-like, with clues and tools for escaping, which guide a playthrough.
+  Design the story and what is found there with the user before any rooms.
+
+## From the user's fourth game and design notes (28 December, `c3f59c4`, seed 2420891070)
+
+Said by the user. Still being discussed unless `doc/design.md` or `CLAUDE.md` says otherwise:
+
+- **Look**: borders change between the map and interiors. Make it consistent, and have an agent watch over it.
+- **Rooms** look messy. Put rules on the objects themselves, such as no two shelves side by side.
+- **People**: rework them in the direction of Persona 1 and 2 (`doc/references/characters*`).
+- **Hurt people** should look hurt: palette swap, blood, torn clothes. Combat is otherwise fine.
+- **Ways of working**: show the user a rough version before perfecting it, define roles and feedback better, decide when
+  cheaper models will do, and build debug rooms (meeting a person, being in a room, and so on).
+- **To do later: names.** They read oddly. Decide how names are chosen.
+
+The bare-handed fight in that run was the user trying things out, not a fault.
+
+## From the user's first game with fights (28 December, `02cc31d`, seed 2605121357)
+
+- Met three people. Attacked one, who fled after 7 rounds and left the player on 32 health. Slept 12 hours later, was
+  attacked asleep, died on day 3. Chose Attack every time "because it was fun".
+- Sleep healed nothing, so one bad fight nearly decided a run. Fixed: V1.
+- Being attacked in their sleep felt fine: keep surprise attacks as they are.
+- Wants to be able to chase someone who flees: issue #43.
+- The user is making a short transition clip into battle, then battle music.
+- `npm run play:update` looks stuck during the tests. It should say they are running and take about a minute.
+
+## From the user's second game (28 December, `e2898c2`, seed 730492240, recorded in `replays/`)
+
+- Alive until the collars detonated after day 7. No crash.
+- Houses were ransacked fast: 17 of 24 buildings searched by dawn of day 2 (about 13 on average over 8 other seeds),
+  and 8 of the 10 the player entered. Agreed: task 6e. More buildings is parked in issue #42.
+- After leaving the base, 30 people passed close and the player noticed 2, though often asleep or very tired.
+  The Game Designer thinks that is too few: look at it with E1. The user expected sightings to lead somewhere.
+
+## From the user's first full game
+
+- No crash on the stable build. Earlier crashes were on the dev server while agents were editing; the cause is likely, not proven.
+- Saw nobody: sightings had no screen. Resting gave no clear result. Both are being fixed.
+- Starved after a few days. The hunger pressure felt right ("it pushed me to just enter every house"), so keep it.
+  Foraging outdoors takes about 40 clicks per food against 11 in buildings: fix the clicking, not the pressure.
+
+## Figures and notes as of 29 December 2026
+
+**Figures to keep in mind**
+- Revenge, per run: 7 take it up, 2.5 set out, 42% of those find the person. A player who stays put is found within 2 days by 17 of 40
+  hunters from far away and 31 of 40 from nearby. If the user finds it too rare: help more of them recover and set out, not know more.
+- At 40 health about 8 in 10 die before they get out of a fight. By day 5, 93% of attackers give chase (55% on day 1).
+- About 14 live as day 7 ends, target 10. Balance only after revenge has been played.
+- Word of who killed someone hardly spreads, so killing unseen is nearly safe. The user was asked whether rumours should travel.
+
+**Other**
+- Recordings from before H1 only play back up to `933b753`, and any rule change since breaks older ones.
+- In ordinary buildings companions still mostly wait outside. The user was told, and has not asked to change it.
+- Not seen in a browser: slipping away by a door, being woken from a healing sleep, a reunion with a hunter in a group fight or asleep,
+  peace with a hunter.

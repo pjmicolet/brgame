@@ -35,16 +35,7 @@ searches, and they got lost. Goes before H2 in `hospital.md`, and replaces the f
 
 ## Tasks
 
-| # | Owner | Task | Depends on | Acceptance |
-|---|---|---|---|---|
-| C1 (done, approved) | ui | A rough walkable hospital, without rules | - | The user says whether it feels right |
-| C2 (done) | sim | The hospital as a grid for the player: position and facing, time per step, searching what one faces, encounters while walking, being chased while walking | C1 | The section on C2 below; ordinary houses and open ground give the same results as before |
-| C2b (done) | sim | Seeing them first: sneaking past, a critical first blow, and talking that may startle | C2 | Each choice has a real risk; how someone reacts follows from who they are, with a recorded reason |
-| C3a (done) | ui | The real walking screens on top of C2: map that fills in, searching, encounters and chases from the corridor | C2 | The player always knows where they are and how to get out; no quick or held key walks them into something |
-| C3b (done) | ui | Someone seen first (from behind, busy, asleep), medicine in the bag and in use, signs of what was taken. An ambusher is never shown before the attack | C2b, H2, C3a | Every choice of C2b can be made; medicine can be used in a few keys |
-| C4 (done) | sim, then ui | Not on the map until found, the radar, and a look of its own in the landscape | - | Recognised by sight; nobody, NPCs included, knows of it without having seen it, been told or used a radar |
-
-C4 doesn't depend on the others, so it can run beside C2.
+C1 to C4 are built. What is open is in the milestone "The hospital" on GitHub. The sections below are the rules they were built to.
 
 ## C1: what is there
 
@@ -116,7 +107,7 @@ hospital to be 24 searches for nothing, so H2 comes right after C3.
   from companions, 2.4 by radar. Scenario `radar`. Still to do on screen: its look in the landscape, a note on the map, how a radar looks
   in the bag.
 - Decided by the user: no note or lead points to the hospital. Finding it is chance, helped by a building that is easy to see.
-- Agreed: a few radars, hidden on the island, which only show where the important places are. Detecting people is in `doc/ideas.md`.
+- Agreed: a few radars, hidden on the island, which only show where the important places are. Detecting people is a parked idea, issue #47.
 - Chosen by the Game Designer, to try: 4 radars (tune). One shows all large places at once and doesn't run out. It works as soon as it is
   picked up. NPCs use them by the same rules, and what they learn spreads as other places do: to companions, and by telling.
 - A large place is also learned by coming close enough to see it.
