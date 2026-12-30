@@ -26,7 +26,9 @@ import {
   newsOf,
   personIn,
 } from './player-goals.ts';
-import { impress, joinUp, leave, weighBeingFound, weighJoining, weighStaying } from './social.ts';
+import { impress } from './social/impressions.ts';
+import { joinUp, weighBeingFound, weighJoining } from './social/joining.ts';
+import { leave, weighStaying } from './social/leaving.ts';
 import type {
   Contestant,
   ContestantId,

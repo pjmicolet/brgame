@@ -14,7 +14,7 @@ import type {
   Reason,
 } from './types.ts';
 
-/** Who travels with whom. Why they do is decided in social.ts. */
+/** Who travels with whom. */
 
 export const groupOf = ({ groups }: GameState, id: ContestantId): Group | null =>
   groups.find(({ members }) => members.includes(id)) ?? null;

@@ -5,7 +5,7 @@ import { getAway } from './getaway.ts';
 import { companionsInSight, record } from './groups.ts';
 import { undergo } from './lives.ts';
 import { moveAgainst, rearm, type Decision, type Move, type Turn } from './moves.ts';
-import { witnessKilling } from './revenge.ts';
+import { witnessKilling } from './revenge/asking.ts';
 import { nextInt } from './rng.ts';
 import { kill } from './run.ts';
 import { addHarm, fighterIn, foesOf, frontOf, isActive, isIn, isPrincipal, matesOf, muster, patchFighter, sideOf } from './sides.ts';

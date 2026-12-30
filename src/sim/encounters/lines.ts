@@ -7,7 +7,7 @@ import { actOnGoal, pointTo } from '../goals.ts';
 import { partyOf, record } from '../groups.ts';
 import { undergo } from '../lives.ts';
 import { personIn } from '../player-goals.ts';
-import { answerHunter, askPlayer, wantsToAsk } from '../revenge.ts';
+import { answerHunter, askPlayer, wantsToAsk } from '../revenge/asking.ts';
 import type { ContestantId, DraftState, Feeling, GameEvent, GameState, Reason, Talk, TalkOutcome } from '../types.ts';
 import { admit, giveWarning, warningFrom } from '../warnings.ts';
 import { ask, askMissing } from './answers.ts';

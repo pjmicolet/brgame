@@ -4,7 +4,7 @@ import { isAsleep, npcOf, type Npc } from './factors.ts';
 import { updateMind } from './groups.ts';
 import { weighKilling } from './killers.ts';
 import { distance } from './map.ts';
-import { seesFromAfar } from './revenge.ts';
+import { seesFromAfar } from './revenge/leads.ts';
 import type { Contestant, ContestantId, DraftState, Position } from './types.ts';
 
 /** How killers get to know where people are: by what they see and hear, like anyone. npc/hunting.ts does the searching. */

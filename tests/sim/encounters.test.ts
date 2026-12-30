@@ -22,7 +22,7 @@ import { updateContacts } from '../../src/sim/contacts.ts';
 import { compassTo } from '../../src/sim/encounter-view.ts';
 import { weighAnswering, weighTalking } from '../../src/sim/encounters.ts';
 import { unite } from '../../src/sim/groups.ts';
-import { meet } from '../../src/sim/social.ts';
+import { meet } from '../../src/sim/social/meeting.ts';
 import { accept, deepFreeze, FOOD, patchContestant, playerOf, roundTrip, soloGame, WEAPON } from './helpers.ts';
 import {
   arrive, ASLEEP, busy, GUARDED, HERE, HOUR, noticed, person, scene, stageOf, STILL, typesOf, until, type Changes, type Npc,

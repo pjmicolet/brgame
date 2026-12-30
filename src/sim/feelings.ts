@@ -1,4 +1,4 @@
-import { hoursToTicks } from './clock.ts';
+import { hoursToTicks, startOfDay } from './clock.ts';
 import { CONFIG } from './config.ts';
 import type { ContestantId, Feeling, Memory, MemoryKind, Mind, Ticks } from './types.ts';
 
@@ -54,6 +54,17 @@ export const suspects = (mind: Mind, id: ContestantId): boolean =>
 
 export const isFondOf = (mind: Mind, id: ContestantId, now: Ticks): boolean =>
   feelingToward(mind, id, now).affection >= CONFIG.social.fondFrom;
+
+/** Of someone they cared about. */
+export const recentDeath = (mind: Mind, now: number) =>
+  mind.memories.findLast(
+    ({ kind, who, time }) =>
+      kind === 'death' && now - time <= startOfDay(2) && who !== null && isFondOf(mind, who, now),
+  );
+
+/** Still alive, as far as they know. */
+export const isBelievedAlive = ({ memories }: Mind, id: ContestantId): boolean =>
+  !memories.some(({ kind, who }) => kind === 'death' && who === id);
 
 /** What they hold against someone most, if anything. */
 export function worstMemory(mind: Mind, id: ContestantId, now: Ticks): Memory | null {

@@ -23,7 +23,7 @@ import { decide, viewOf } from '../../src/sim/npc.ts';
 import { directionOf } from '../../src/sim/paths.ts';
 import { describePlace, hoardsIn, placeOfSite } from '../../src/sim/places.ts';
 import { createRng } from '../../src/sim/rng.ts';
-import { considerOthers } from '../../src/sim/social.ts';
+import { considerOthers } from '../../src/sim/social/considering.ts';
 import { playNpcs } from '../../src/sim/step.ts';
 import { accept, FOOD, patchContestant, playerOf, soloGame } from './helpers.ts';
 import { HERE, HOUR, person, scene, type Changes } from './people.ts';

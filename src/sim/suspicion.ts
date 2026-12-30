@@ -5,8 +5,8 @@ import { because } from './judge.ts';
 import { undergo } from './lives.ts';
 import { distance } from './map.ts';
 import { isInOtherRoom } from './places.ts';
-import { considerAvenging } from './revenge.ts';
-import { leave } from './social.ts';
+import { considerAvenging } from './revenge/taking-up.ts';
+import { leave } from './social/leaving.ts';
 import type { Contestant, ContestantId, DraftState, GameState, Killing, Loss } from './types.ts';
 
 /** What those who slept through a killing make of it once they are awake. They only know who was there. */

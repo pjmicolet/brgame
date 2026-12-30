@@ -1,0 +1,134 @@
+import { required } from '../assert.ts';
+import { isAlive } from '../condition.ts';
+import { CONFIG } from '../config.ts';
+import { tilesWhere, toPosition } from '../grid.ts';
+import { earlierTraces, stockHospital } from '../hospital-loot.ts';
+import { canHoldRadar, stock } from '../island.ts';
+import { learnOf } from '../knowledge.ts';
+import { distance, isWalkable, siteAt, terrainAt } from '../map.ts';
+import { explore } from '../paths.ts';
+import { describePlace, hoardsIn, placeOfSite, traceOf } from '../places.ts';
+import { nextInt, type Rng } from '../rng.ts';
+import type {
+  BuildingRoomKind,
+  Contestant,
+  ContestantId,
+  DraftState,
+  GameState,
+  HospitalRoomKind,
+  Item,
+  Location,
+  LootState,
+  Position,
+  Site,
+} from '../types.ts';
+import { isAtBase } from '../violence.ts';
+import { playerInRoom } from '../walking.ts';
+import { isInAnnouncedZone } from '../zones.ts';
+import { bring, change, playerIn } from './basics.ts';
+
+/** Put the player outdoors, away from everyone. */
+export function standOutside(draft: DraftState, rng: Rng): void {
+  change(draft, draft.playerId, { position: quietest(draft, rng, openGround(draft)) });
+}
+
+const openGround = ({ map, sites }: GameState): Position[] =>
+  tilesWhere((tile) => isWalkable(terrainAt(map, toPosition(tile))))
+    .map(toPosition)
+    .filter((position) => siteAt(sites, position) === null);
+
+/** One of these positions with nobody around, or else the one furthest from anyone. Never where it is about to close. */
+function quietest(draft: DraftState, rng: Rng, positions: readonly Position[]): Position {
+  const others = draft.contestants.filter((one) => one.id !== draft.playerId && isAlive(one));
+  // Beyond a certain distance it makes no difference.
+  const roomAround = (position: Position) =>
+    Math.min(CONFIG.contact.endDistance + 1, ...others.map((other) => distance(other.position, position)));
+  const safe = positions
+    .filter((position) => !isInAnnouncedZone(draft, position) && !isAtBase(draft, position))
+    .map((position) => ({ position, room: roomAround(position) }));
+  const most = Math.max(...safe.map(({ room }) => room));
+  const best = safe.filter(({ room }) => room === most);
+  return (best[nextInt(rng, best.length)] as { position: Position }).position;
+}
+
+/** Tiles without a site that the player can walk to in so many steps, nearest first, around closed and closing areas. */
+export function groundWithin(draft: DraftState, steps: number): { tile: Position; steps: number }[] {
+  const { map, sites, zones } = draft;
+  const { position } = playerIn(draft);
+  const reach = explore(map, position, [...zones.active, ...zones.announced], steps);
+  return Array.from({ length: reach.size }, (_, i) => ({ tile: reach.tile(i), steps: reach.steps(i) })).filter(
+    ({ tile }) => siteAt(sites, tile) === null,
+  );
+}
+
+/** Whether nobody alive is so close to a tile, whoever is about to be put there aside. */
+export const isClear = (draft: DraftState, tile: Position, within: number, forWhom?: ContestantId): boolean =>
+  draft.contestants.every((one) => one.id === forWhom || !isAlive(one) || distance(one.position, tile) > within);
+
+const roomOf = (state: GameState, site: Site, kind: BuildingRoomKind): number =>
+  site.kind === 'lot' ? describePlace(state, placeOfSite(site)).rooms.findIndex((room) => room.kind === kind) : -1;
+
+const buildingsWith = (state: GameState, kind: BuildingRoomKind): Site[] =>
+  state.sites.filter((site) => roomOf(state, site, kind) >= 0 && !isInAnnouncedZone(state, site.position));
+
+/** Not every island has every room. Before anyone sets out, add buildings until one of them has it. */
+export function buildUntilThereIs(draft: DraftState, rng: Rng, kind: BuildingRoomKind): void {
+  while (buildingsWith(draft, kind).length === 0) {
+    const position = quietest(draft, rng, openGround(draft));
+    draft.sites.push({ id: draft.sites.length, kind: 'lot', position, items: stock(rng, 'lot') });
+  }
+}
+
+/** Put the player in a room of this kind, with the building to themselves. */
+export function standInRoom(draft: DraftState, rng: Rng, kind: BuildingRoomKind): void {
+  const buildings = buildingsWith(draft, kind);
+  const position = quietest(draft, rng, buildings.map((site) => site.position));
+  const site = siteAt(buildings, position) as Site;
+  standAlone(draft, rng, position, { place: placeOfSite(site), room: roomOf(draft, site, kind) });
+}
+
+/** Put the player in a room of the hospital, or on its doorstep for null, with nobody else there. */
+export function standAtHospital(draft: DraftState, rng: Rng, kind: HospitalRoomKind | null): void {
+  const site = draft.sites.find((one) => one.kind === 'hospital') as Site;
+  const place = placeOfSite(site);
+  const room = describePlace(draft, place).rooms.findIndex((one) => one.kind === kind);
+  standAlone(draft, rng, site.position, kind && playerInRoom(draft, describePlace(draft, place), room));
+  learnOf(draft, draft.playerId, site);
+}
+
+/** Before anyone sets out, change how much medicine there is in the hospital. */
+export function restockHospital(draft: DraftState, loot: LootState): void {
+  draft.sites = draft.sites.map((site) => (site.kind === 'hospital' ? { ...site, ...stockHospital(draft.seed, loot) } : site));
+  draft.traces = earlierTraces(draft);
+}
+
+/** Add an item to a building that nobody has touched, where it is not well hidden, and put the player in that room. */
+export function standByItem(draft: DraftState, rng: Rng, item: Item): void {
+  // Bandages and ammunition make way, as there may be few buildings to choose from.
+  const choices = draft.sites
+    .map((site) => (site.kind === 'lot' ? { ...site, items: site.items.filter(({ kind, type }) => kind !== 'medicine' && type !== 'ammunition') } : site))
+    .filter((site) => site.kind === 'lot' && canHoldRadar(site) && traceOf(draft, placeOfSite(site)) === null && !isInAnnouncedZone(draft, site.position))
+    .flatMap((lot) => {
+      const site = { ...lot, items: [...lot.items, item] };
+      const place = describePlace(draft, placeOfSite(site));
+      const hoard = hoardsIn(draft, { ...place, site }).at(-1);
+      const room = hoard && place.things[hoard.thing]?.room;
+      return room === undefined || hoard?.isWellHidden ? [] : [{ site, location: { place: place.id, room } }];
+    });
+  const position = quietest(draft, rng, choices.map(({ site }) => site.position));
+  const { site, location } = required(choices.find((one) => one.site.position === position), `No building for ${item.type}`);
+  draft.sites[site.id] = site;
+  standAlone(draft, rng, position, location);
+}
+
+/** Put the player somewhere, and whoever is in the way somewhere else. */
+function standAlone(draft: DraftState, rng: Rng, position: Position, location: Location | null): void {
+  change(draft, draft.playerId, { position, location });
+
+  const isInTheWay = (one: Contestant) =>
+    one.id !== draft.playerId && isAlive(one) && distance(one.position, position) <= CONFIG.contact.distance;
+  const crowd = draft.contestants.filter(isInTheWay);
+  if (crowd.length === 0) return;
+  const elsewhere = quietest(draft, rng, openGround(draft));
+  for (const { id } of crowd) bring(draft, id, elsewhere);
+}

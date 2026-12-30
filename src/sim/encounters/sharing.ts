@@ -3,7 +3,7 @@ import { handOver, moveItem } from '../blows.ts';
 import { foodOf, type Npc } from '../factors.ts';
 import { areCompanions, record } from '../groups.ts';
 import { undergo } from '../lives.ts';
-import { weighSharing } from '../social.ts';
+import { weighSharing } from '../social/food.ts';
 import type { ContestantId, DraftState, GameEvent } from '../types.ts';
 import { bestWeapon, itemInHand } from '../violence.ts';
 import { playerIn, tell, type Told } from './basics.ts';

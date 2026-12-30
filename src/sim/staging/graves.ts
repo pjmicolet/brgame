@@ -1,13 +1,13 @@
-import { hoursToTicks } from './clock.ts';
-import { hasDeparted, isAlive } from './condition.ts';
-import { CONFIG } from './config.ts';
-import { separate } from './groups.ts';
-import { distance, siteAt } from './map.ts';
-import { explore } from './paths.ts';
-import { nextInt, type Rng } from './rng.ts';
-import { kill } from './run.ts';
-import { bring, change, playerIn, standOutside } from './staging.ts';
-import type { ContestantId, Death, DraftState, Position } from './types.ts';
+import { hoursToTicks } from '../clock.ts';
+import { hasDeparted, isAlive } from '../condition.ts';
+import { CONFIG } from '../config.ts';
+import { separate } from '../groups.ts';
+import { distance } from '../map.ts';
+import { nextInt, type Rng } from '../rng.ts';
+import { kill } from '../run.ts';
+import type { ContestantId, Death, DraftState, Position } from '../types.ts';
+import { bring, change, playerIn } from './basics.ts';
+import { groundWithin, standOutside } from './places.ts';
 
 const RULES = CONFIG.scenarios.graves;
 
@@ -46,12 +46,8 @@ function findGround(draft: DraftState, rng: Rng): [Position, Position, Position]
 
 /** Open ground exactly so many steps from the player, without a detour. Null if there is none. */
 function tileAway(draft: DraftState, rng: Rng, steps: number): Position | null {
-  const { map, sites, zones } = draft;
   const { position } = playerIn(draft);
-  const reach = explore(map, position, [...zones.active, ...zones.announced], steps);
-  const tiles = Array.from({ length: reach.size }, (_, i) => reach.tile(i)).filter(
-    (tile) => distance(tile, position) === steps && siteAt(sites, tile) === null,
-  );
+  const tiles = groundWithin(draft, steps).map(({ tile }) => tile).filter((tile) => distance(tile, position) === steps);
   return tiles.length === 0 ? null : (tiles[nextInt(rng, tiles.length)] as Position);
 }
 

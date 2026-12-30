@@ -32,7 +32,7 @@ import { feelingToward } from '../../src/sim/feelings.ts';
 import { unite } from '../../src/sim/groups.ts';
 import { undergo } from '../../src/sim/lives.ts';
 import { kill } from '../../src/sim/run.ts';
-import { weighPeace } from '../../src/sim/revenge.ts';
+import { weighPeace } from '../../src/sim/revenge/words.ts';
 import { giveWarning, passOn, placeToWarn, warningFrom } from '../../src/sim/warnings.ts';
 import { accept, deepFreeze, FOOD, roundTrip, WEAPON } from './helpers.ts';
 import { ASLEEP, HERE, HOUR, linesOf, outcomeOf, person, replyOf, say, scene, talking, type Changes, type Npc } from './people.ts';

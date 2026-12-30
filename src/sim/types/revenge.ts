@@ -57,7 +57,7 @@ export interface Search {
   spots: readonly Position[];
 }
 
-/** How far someone has got with their revenge on the target of their goal. See revenge.ts. */
+/** How far someone has got with their revenge on the target of their goal. */
 export interface Revenge extends Search {
   wrong: Wrong;
   since: Ticks;

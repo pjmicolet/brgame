@@ -24,7 +24,7 @@ import { dropGoal, followGoals, takeOn } from '../../src/sim/goals.ts';
 import { unite } from '../../src/sim/groups.ts';
 import { newTalk } from '../../src/sim/conversation.ts';
 import { decide, viewOf } from '../../src/sim/npc.ts';
-import { considerOthers } from '../../src/sim/social.ts';
+import { considerOthers } from '../../src/sim/social/considering.ts';
 import { copyState } from '../../src/sim/step.ts';
 import { accept, FOOD, playerOf, roundTrip } from './helpers.ts';
 import { HERE, HOUR, linesOf, outcomeOf, person, replyOf, say, scene, STILL, talking, type Changes, type Npc } from './people.ts';

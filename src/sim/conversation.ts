@@ -11,8 +11,11 @@ import { areCompanions, partyOf, record, updateMind } from './groups.ts';
 import { because, fromTrait, type Factor, type Verdict } from './judge.ts';
 import { answerOf, goalAbout, isNamed } from './player-goals.ts';
 import { nextInt } from './rng.ts';
-import { weighPeace } from './revenge.ts';
-import { impress, joinUp, kinAmong, leave, recentDeath, weighJoining, weighStaying } from './social.ts';
+import { recentDeath } from './feelings.ts';
+import { weighPeace } from './revenge/words.ts';
+import { impress } from './social/impressions.ts';
+import { joinUp, kinAmong, weighJoining } from './social/joining.ts';
+import { leave, weighStaying } from './social/leaving.ts';
 import { weighTalking } from './talking.ts';
 import type {
   Contestant,

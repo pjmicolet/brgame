@@ -17,7 +17,7 @@ import { breakDawn, endIfDecided, killIfInZone, starve, wakeEndangered } from '.
 import { nextLook, planLooks, takeLooks } from './looks.ts';
 import { showing } from './noticing.ts';
 import { isFacingPlayer } from './sides.ts';
-import { considerOthers } from './social.ts';
+import { considerOthers } from './social/considering.ts';
 import type {
   Action,
   Contestant,
