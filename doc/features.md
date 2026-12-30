@@ -47,6 +47,7 @@ One on each island, not marked on the map until you see it, hear of it or find a
 - **Threats:** demand food or a weapon. They may give in, refuse, run, attack, or call your bluff.
   Desperate people threaten you too (#6, #71). Give in, refuse, call the bluff, attack, run, or analyse them first. An empty gun shows in how they
   speak, and giving in is a gamble. Still rarer than intended.
+  Whoever has been attacked, robbed or threatened before grows readier to attack without a word (#82).
 - **Betrayal:** you can turn on a companion, awake or asleep, and the others may work out who it was. Companions can plan the same against you.
   They hint at it first, and you get one chance to change their mind (#56).
 - **Killers:** one to three people whom everyone knows, and who hunt all the others.

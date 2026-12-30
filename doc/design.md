@@ -273,6 +273,15 @@ Asked for by the user on 29 December 2026.
   - **It follows from how destitute they are** (agreed on 30 December 2026): hungry, without food, badly armed, and more so as the days run out.
     Who they are decides how far down they must be. Killers never do it, as they just attack. Companions don't threaten their own group for now.
   - **Nobody tries it when clearly outmatched**, by weapon or by numbers: not a bat against a gun, nor one knife against three or four people.
+  - **Threaten or attack: what they have lived through decides** (the user's idea, 30 December 2026), not the day. Someone desperate without a grudge
+    threatens first. Each time they are attacked, robbed or threatened, or lose a companion to violence, it hardens them, and the hardened attack
+    without a word. So people come to kill more as the days pass, except those who met nobody or were left in peace.
+    - It holds towards everyone, not only towards whoever did it, from the next meeting on: a timid witness still runs in the moment itself.
+      Proposed: it never counts towards family, a partner or whoever they mean to protect. Friends are not spared.
+    - **It sinks in**: the longer they survive after it, the more it counts, so what happened on day 1 shows little that day and fully some days later.
+      It goes by the time since it happened, never by the date. That is what makes the killing rise towards the end ("Pace").
+    - Proposed: it doesn't wear off, and gentle people harden more slowly.
+    - Killers, and people out for revenge, attack as before. Those who refuse to kill still do.
   - The player should meet it once or twice in a full game. That is a target for tuning, not a quota: it depends on their weapon and company.
   - Proposed: they demand only what they see or have good reason to expect.
   - **Their way of speaking gives a bluff away** (the user's idea). Whoever threatens with an empty gun hesitates or stammers

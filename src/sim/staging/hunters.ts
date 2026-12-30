@@ -82,8 +82,9 @@ export function hunt(draft: DraftState, id: ContestantId, people: readonly Conte
 /** Have someone who is after the player ask this person about them, and go on. */
 export function beAsked(draft: DraftState, id: ContestantId, people: readonly ContestantId[], rng: Rng): boolean {
   const { position } = draft.contestants[id] as Contestant;
-  const [hunter] = others(draft, id, people);
-  if (hunter === undefined) return false;
+  const candidates = others(draft, id, people);
+  if (candidates.length === 0) return false;
+  const hunter = candidates[nextInt(rng, candidates.length)] as ContestantId;
   giveCharacter(draft, hunter, BOLD);
   separate(draft, hunter);
   bring(draft, hunter, position);

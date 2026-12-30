@@ -7,10 +7,11 @@ import { personIn } from '../player-goals.ts';
 import { confront, goOnHunting, wantsWords } from '../revenge/words.ts';
 import { tileAhead } from '../sneaking.ts';
 import type { DraftState, EncounterAction, EncounterStart, GameEvent } from '../types.ts';
+import { weighAttacking } from '../violence.ts';
 import { change, encounterIn, npcIn, playerIn, tell } from './basics.ts';
 import { face, greet } from './beginning.ts';
 import { considerAttack, end } from './course.ts';
-import { openThreat, planAgainstPlayer } from './threat-opening.ts';
+import { fromHoldingBack, openThreat, planAgainstPlayer } from './threat-opening.ts';
 
 export function finishWatching(draft: DraftState): GameEvent[] {
   if (!draft.encounter) return [];
@@ -65,10 +66,11 @@ export function comeFaceToFace(draft: DraftState, how: EncounterStart): GameEven
     confront(draft, other, draft.playerId);
     change(draft, { cameToTalk: true });
   } else {
-    const attack = considerAttack(draft, other, false);
+    const attack = considerAttack(draft, other, false, fromHoldingBack(draft, other));
     const met = tell(draft, other, { type: 'encounter', how, asksForFood: false });
     if (attack) return [met, ...attack];
-    const plan = how === 'they-noticed-you' ? planAgainstPlayer(draft, other) : null;
+    const wouldAttack = weighAttacking(draft, npcIn(draft, other), playerIn(draft)).isYes;
+    const plan = wouldAttack || how === 'they-noticed-you' ? planAgainstPlayer(draft, other) : null;
     if (plan) return [met, ...openThreat(draft, other, plan)];
   }
   return [tell(draft, other, { type: 'encounter', how, asksForFood: false, ...greet(draft, other) })];
