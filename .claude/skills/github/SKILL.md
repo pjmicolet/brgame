@@ -91,6 +91,9 @@ The main folder is the user's. Don't switch its branch, pull or delete files the
 
 ## Improving the workflow
 
+The Game Designer reports friction in issues labelled `workflow`, which the audit lists. Tell the user which are worth fixing, which are not and why,
+and let them choose. Fix each in a pull request of its own with `Closes #n`, and close the ones you both turn down with the reason.
+
 Friction is your concern even when nobody reports it. Signs: the same mistake or review remark twice, a rule that agents keep missing, a step
 that must be remembered, a question that a newcomer would have to ask, documents that disagree with the code.
 
@@ -100,7 +103,7 @@ Fix it with the first of these that can:
 3. **Put it where it is needed:** the agent's file for agents, a template for issues and pull requests, `CONTRIBUTING.md` for people.
 4. **Write a rule** in `CLAUDE.md`, last, as every session pays to read it.
 
-Say a thing in one place and link to it. Propose one improvement at a time, with the friction it removes, as an issue labelled `code` or a small pull
+Say a thing in one place and link to it. Propose one improvement at a time, with the friction it removes, as an issue labelled `workflow` or a small pull
 request of its own, never mixed into work on the game. After a few tasks, look at whether it helped, and take it out if it did not.
 
 ## Releases

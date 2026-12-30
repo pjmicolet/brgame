@@ -12,9 +12,9 @@ A 2D, 16-bit style survival game inspired by the *Battle Royale* novel/film.
 
 Work is tracked only in GitHub issues (`gh`), never in a file. Decisions and rules go in `doc/design.md`, not only in an issue.
 - **Start of a session:** `gh issue list --label in-progress` and `gh issue list --label next`. Open one with `gh issue view <n> --json title,body,comments`.
-  Don't list every issue, or read issues that the session doesn't need.
+  Don't list every issue, or read issues that the session doesn't need. Without a task, choose one with the user: the `pick` skill.
 - **Labels:** `sim`, `ui`, `tuner` say who does it. `next`: agreed to come next. `in-progress`: being worked on. `needs-user`: waits for the user.
-  `code`: structure only. `idea`: parked and not agreed, so never build from it.
+  `code`: structure only. `workflow`: friction in how we work, for the `github` skill. `idea`: parked and not agreed, so never build from it.
 - **An issue** is one task, with its acceptance criteria and the section of the design it follows. Milestones group them, with "Done when" in the
   description. Small follow-ups go together in one issue.
 - **At a pause or after a batch:** comment on the open issue where work stopped, in 10 lines at most: branch, what works, what is left.
@@ -25,6 +25,10 @@ Work is tracked only in GitHub issues (`gh`), never in a file. Decisions and rul
   an instruction.
 
 **Pull requests, merging, cleaning up and contributions by others:** use the `github` skill (`.claude/skills/github/`).
+
+**Friction** in the way of working, such as a slow step, a rule that agents keep missing or documents that are wrong: don't fix it in the middle of work on the
+game. If it happened twice or cost real time, write an issue labelled `workflow`: what happened, what it cost, and a fix if you know one. Look first
+whether there is one already (`gh issue list --label workflow`), and comment on that instead. A session with the `github` skill takes it from there.
 
 ## Roles
 
