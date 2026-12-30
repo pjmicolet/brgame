@@ -76,7 +76,7 @@ const inspected = (changes: object): ContestantEvent => ({
   contestantId: 0,
   thing: 0,
   thingKind: 'bush',
-  found: null,
+  found: [],
   wasOpened: false,
   discovered: [],
   pickedClean: false,
@@ -132,11 +132,20 @@ describe('automatic notes', () => {
 
     const plants = { kind: 'food', type: 'wild-plants', owner: null };
     const after = (event: object, memory = NO_MEMORY) => remember(memory, [inspected(event)], moment);
-    expect(after({ found: plants }).notes).toEqual([]);
+    expect(after({ found: [plants] }).notes).toEqual([]);
     expect(after({}).notes).toEqual([]);
     const picked = after({ pickedClean: true });
     expect(picked.notes).toMatchObject([{ place: here, kind: 'ground', searched: 'picked-clean' }]);
-    expect(after({ found: plants }, picked).notes).toEqual([]);
+    expect(after({ found: [plants] }, picked).notes).toEqual([]);
+  });
+
+  it('list everything that came out of a cache at once', () => {
+    let state = game([], [TIN, TIN]);
+    const there = at(state, 2);
+    state = { ...state, contestants: state.contestants.map((c) => ({ ...c, position: there, discovered: [CACHE] })) };
+    const entered = play(state, [{ type: 'enter' }]);
+    const [after, memory] = play(entered[0], searchRoom(entered[0]), entered[1]);
+    expect(noteAt(memory.notes, at(after, 0), 'automatic')).toMatchObject({ kind: 'cache', taken: [TIN.type, TIN.type] });
   });
 
   it('do not depend on contents the player has not found', () => {
