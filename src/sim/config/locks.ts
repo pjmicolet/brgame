@@ -34,6 +34,8 @@ export const locks = {
   /** From which chance, and up to how many rooms away, each word is used. */
   chanceWords: { good: 40, fair: 20, poor: 10 },
   noiseWords: { quiet: 1, loud: 3 },
+  /** Up to so many rooms away, the player hears a break-in as close by. */
+  nearRooms: 1,
   /** How often someone who needs medicine tries a door before they give up on it. */
   npcTries: 5,
   /** What people do who hear someone breaking in. Points as in `social`: zero or more means yes, or `threshold` where there is one. */

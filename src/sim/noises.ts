@@ -27,7 +27,7 @@ export function soundBreakIn(draft: DraftState, makerId: ContestantId, action: O
     const from = one.location?.place === place.id ? reached.get(one.location.room) : undefined;
     if (!from || one.id === makerId || !isAlive(one) || isAsleep(one)) continue;
     if (one.id === draft.playerId) {
-      events.push({ type: 'heard-break-in', contestantId: one.id, through: from.through, isNear: from.away <= 1, way: action.way, gaveWay: tried.outcome === 'opened' });
+      events.push({ type: 'heard-break-in', contestantId: one.id, through: from.through, isNear: from.away <= CONFIG.locks.nearRooms, way: action.way, gaveWay: tried.outcome === 'opened' });
     } else if (!areCompanions(draft, one.id, makerId) && !isTakenUp(draft, one.id)) {
       react(draft, one.id, room);
     }
