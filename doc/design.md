@@ -119,6 +119,8 @@ The game never states that escape is possible. It is only hinted at in the world
 - Things to click: drawers, cupboards, beds, notes, doors, windows. Each takes a few minutes, and supplies are in
   specific places. This replaces the one-hour search everywhere.
 - Outdoor places have things to click too: bushes, fallen logs, tracks, disturbed earth.
+- **A hidden cache is one crate and nothing else** (agreed on 30 December 2026). It holds everything that was hidden there, one thing or
+  more. Opening it once gives all of it, and nothing in it can be missed. Finding a cache is the reward: no searching around it.
 - NPCs search by the same rules and costs, without the view.
 - Opened drawers and taken items stay that way. The player can notice that someone was here before, and so can others.
 - People rarely search a place completely. They often leave once they have found something, depending on their character

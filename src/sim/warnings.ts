@@ -28,7 +28,7 @@ import type {
   WarningView,
 } from './types.ts';
 import { lastSighting } from './sightings.ts';
-import { bestWeapon, isAtBase } from './violence.ts';
+import { isAtBase, weaponSeenOn } from './violence.ts';
 
 /**
  * What people tell the player about someone who was asking about them, and what the player makes of
@@ -269,7 +269,7 @@ export function noteLooks(draft: DraftState, id: ContestantId): void {
   const last = draft.accusations.findLastIndex(({ by }) => by === id);
   const one = someone(draft, id);
   if (last < 0 || !isAlive(one)) return;
-  const { condition, weapon } = looksNow(one);
+  const { condition, weapon } = looksNow(draft, one);
   const seen = { condition: condition === 'unhurt' ? null : condition, weapon, position: someone(draft, draft.playerId).position, time: draft.time };
   draft.accusations = draft.accusations.map((accusation, i) => (i === last ? { ...accusation, seen } : accusation));
 }
@@ -306,4 +306,6 @@ export function accusersView(state: GameState): AccuserView[] {
   });
 }
 
-export const looksNow = (one: Contestant): Inquiry['looks'] => ({ ...appearanceOf(one), condition: conditionOf(one), weapon: bestWeapon(one) });
+/** As the player would see them, so that they can be known by it from what others say. */
+export const looksNow = (state: GameState, one: Contestant): Inquiry['looks'] =>
+  ({ ...appearanceOf(one), condition: conditionOf(one), weapon: weaponSeenOn(someone(state, state.playerId), one) });

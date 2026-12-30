@@ -86,8 +86,8 @@ export type ContestantEvent = { contestantId: ContestantId } & (
       type: 'inspected';
       thing: number;
       thingKind: ThingKind;
-      /** Null if nothing turned up, even if something well hidden is still in there. */
-      found: Item | null;
+      /** Empty if nothing turned up, even if something well hidden is still in there. Only a cache gives more than one. */
+      found: readonly Item[];
       /** It had been opened before, by anyone. */
       wasOpened: boolean;
       /** Ids of hidden sites close by that came to light. Only outdoors. */

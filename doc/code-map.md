@@ -58,7 +58,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
   - `joining`: whether to travel with someone or be found by them, making one group, keeping away. `leaving`: whether to stay, and arguing, parting, slipping away or stealing.
   - `food`: sharing, asking for it and robbing sleepers. `impressions`: first impressions, and being spoken to.
 - `groups.ts`: who travels with whom, and changes to minds and history.
-- `violence.ts`: whether to attack, stop or accept a truce. `talking.ts`: whether to talk and answer.
+- `violence.ts`: whether to attack, stop or accept a truce, someone's best weapon, and the weapon others see on them. `talking.ts`: whether to talk and answer.
 - `revenge/`: getting even with someone.
   - `taking-up`: who wants revenge, and for what: harm in a fight, a killing, a theft. `grudge`: what they hold against the other, whether they are after them, and letting go of it.
   - `pursuing`: getting ready, setting out, and when to give up. `leads`: which way the other is, seeing them from afar, and finding them.

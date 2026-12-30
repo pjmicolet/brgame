@@ -15,7 +15,7 @@ import {
   fromProvocation, gunShownTo, weighCallingBluff, weighGivingIn, weighMinding, weighRunningOff,
 } from '../threats.ts';
 import type { ContestantId, Demand, DraftState, GameEvent, Item, ThreatAnswer } from '../types.ts';
-import { bestWeapon, situation } from '../violence.ts';
+import { situation, weaponSeenOn } from '../violence.ts';
 import { change, encounterIn, npcIn, playerIn, tell } from './basics.ts';
 import { considerAttack } from './course.ts';
 import { speakColdly, walkOff } from './talk.ts';
@@ -84,7 +84,7 @@ function answerThreat(draft: DraftState, id: ContestantId, demand: Demand): Game
   if (isYes) {
     record(draft, id, 'gave-in', [playerId], reasons);
     if (demand === 'food') return [answer(draft, id, 'gave-food', giveUpFood(draft, id, playerId))];
-    return [answer(draft, id, 'gave-weapon', [giveUpWeapon(draft, id, playerId, bestWeapon(me))])];
+    return [answer(draft, id, 'gave-weapon', [giveUpWeapon(draft, id, playerId, weaponSeenOn(player, me))])];
   }
   const attack = strikeBack(draft, id, 'attacked', provocation);
   if (attack) return attack;

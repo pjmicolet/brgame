@@ -14,6 +14,7 @@ import {
 } from '../../src/sim/index.ts';
 import { createCharacter } from '../../src/sim/character.ts';
 import { createCast } from '../../src/sim/cast.ts';
+import { createItem } from '../../src/sim/items.ts';
 import { undergo, reflect, rethinkGoal, weighHope } from '../../src/sim/lives.ts';
 import { createMind } from '../../src/sim/npc.ts';
 import { createPasts } from '../../src/sim/pasts.ts';
@@ -136,7 +137,7 @@ describe('what people go through', () => {
     reflect(draft, 1);
     reflect(draft, 1);
     expect(typesOf(draft)).toEqual(['1 starving']);
-    change(draft, 1, { items: [FOOD], mind: { ...mindOf(draft, 1), searched: { found: true, pickedClean: false } } });
+    change(draft, 1, { items: [FOOD], mind: { ...mindOf(draft, 1), searched: { found: [FOOD], pickedClean: false } } });
     reflect(draft, 1);
     expect(typesOf(draft)).toEqual(['1 starving', '1 saved-by-food']);
     expect(mindOf(draft, 1).isStarving).toBe(false);
@@ -144,7 +145,7 @@ describe('what people go through', () => {
 
   it('is not saved by a find that was not food, or by food that was given', () => {
     const starving = { nourishedUntil: 0, mind: { isStarving: true } };
-    const armed = scene([person(1, { ...starving, items: [WEAPON], mind: { isStarving: true, searched: { found: true, pickedClean: false } } })], DAY);
+    const armed = scene([person(1, { ...starving, items: [WEAPON], mind: { isStarving: true, searched: { found: [WEAPON], pickedClean: false } } })], DAY);
     reflect(armed, 1);
     expect(typesOf(armed)).toEqual(['1 found-weapon']);
     expect(armed.history[0]?.item).toBe(WEAPON.type);
@@ -152,6 +153,13 @@ describe('what people go through', () => {
     reflect(fed, 1);
     expect(fed.history).toEqual([]);
     expect(mindOf(fed, 1).isStarving).toBe(false);
+  });
+
+  it('notices everything it found at once, in whatever order', () => {
+    const found = [WEAPON, FOOD, createItem('radar')];
+    const draft = scene([person(1, { nourishedUntil: 0, items: found, mind: { isStarving: true, searched: { found, pickedClean: false } } })], DAY);
+    reflect(draft, 1);
+    expect(typesOf(draft)).toEqual(['1 found-weapon', '1 saved-by-food']);
   });
 
   it('gets out of a closing area at the last moment, or in good time', () => {

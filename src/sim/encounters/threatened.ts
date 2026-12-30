@@ -1,7 +1,6 @@
 import { required } from '../assert.ts';
 import { fire, strike } from '../blows.ts';
 import { CONFIG } from '../config.ts';
-import { weaponSeenOn } from '../demanding.ts';
 import { weighHurting } from '../demeanour.ts';
 import { record } from '../groups.ts';
 import { because, fromTrait, judge, type Factor } from '../judge.ts';
@@ -11,7 +10,7 @@ import { nextInt } from '../rng.ts';
 import { giveUpFood, giveUpWeapon } from '../robbing.ts';
 import { loadedGunOf } from '../threats.ts';
 import type { ContestantId, DraftState, Encounter, GameEvent, ItemType, Reason, Threat, ThreatMoment } from '../types.ts';
-import { bestWeapon, situation, weighAttacking } from '../violence.ts';
+import { bestWeapon, situation, weaponSeenOn, weighAttacking } from '../violence.ts';
 import { change, encounterIn, npcIn, playerIn, tell } from './basics.ts';
 import { attackPlayer } from './course.ts';
 import { flee } from './facing.ts';

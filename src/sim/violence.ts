@@ -56,10 +56,17 @@ export function weaponChoices({ items }: Contestant): (ItemType | null)[] {
   return [...new Set([...types, null])];
 }
 
-/** What someone reaches for first, which is also what others see them carry. */
+/** What someone reaches for first. */
 export function bestWeapon(contestant: Contestant): ItemType | null {
   const { items } = contestant;
   return weaponChoices(contestant).reduce((best, type) => (worth(items, type) > worth(items, best) ? type : best), null);
+}
+
+/** The weapon that `me` sees on someone: a gun before anything else, unless they know that it is empty. */
+export function weaponSeenOn(me: Contestant, other: Contestant): ItemType | null {
+  const seen = asSeenBy(me, other);
+  const guns = seen.items.filter(({ type, shots }) => isGun(type) && shots !== 0);
+  return bestWeapon({ ...seen, items: guns }) ?? bestWeapon(seen);
 }
 
 /** How long someone would last and how much they would deal out, by the look of them. */

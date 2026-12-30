@@ -9,9 +9,9 @@ import { canSee } from './noticing.ts';
 import { isNamed } from './player-goals.ts';
 import { fighterIn, foesOf, handOf, matesOf, sideOf } from './sides.ts';
 import { canSneakPast } from './sneaking.ts';
-import { answersToThreat, viewThreat, weaponShown } from './threat-view.ts';
+import { answersToThreat, viewThreat } from './threat-view.ts';
 import { impressionOn } from './threats.ts';
-import { bestWeapon, itemInHand, weaponChoices } from './violence.ts';
+import { itemInHand, weaponChoices, weaponSeenOn } from './violence.ts';
 import { recognise } from './warnings.ts';
 import type {
   Compass,
@@ -41,18 +41,17 @@ export function encounterView(state: GameState): EncounterView | null {
     isAlive(one) &&
     distance(one.position, me.position) <= CONFIG.encounters.companionRange &&
     (one.location === null || canSee(state, me, one));
-  const seen: Pick<EncounterView, 'condition' | 'weapon'> = {
-    condition: isClear ? conditionOf(other) : null,
-    weapon: isClear ? ((theirs === undefined ? weaponShown(state, other) : theirs) ?? 'none') : null,
-  };
+  const condition = isClear ? conditionOf(other) : null;
+  const carried = isClear ? (weaponSeenOn(me, other) ?? 'none') : null;
   return {
     stage: encounter.stage,
     otherId: other.id,
     ...appearanceOf(other),
     name: isNamed(state, other.id) ? other.name : null,
     hasMet: known !== undefined,
-    ...seen,
-    ...recognise(state, other, seen),
+    condition,
+    weapon: theirs === undefined ? carried : (theirs ?? 'none'),
+    ...recognise(state, other, { condition, weapon: carried }),
     ...(isThreatenable(state) && { impression: impressionOn(state, other as Npc, me) }),
     ...(encounter.threat && { threat: viewThreat(state, encounter.threat, other as Npc) }),
     accusation: isAlive(other) ? accusationOf(state, other.id) : null,
@@ -238,8 +237,9 @@ function isThreatenable({ encounter, contestants }: GameState): boolean {
 /** They may turn out to have no food, but a weapon can be seen. */
 function demandsOf(state: GameState): EncounterAction[] {
   if (!isThreatenable(state)) return [];
-  const other = state.contestants[state.encounter?.other ?? -1] as Contestant;
-  return [{ type: 'demand-food' }, ...(bestWeapon(other) === null ? [] : [{ type: 'demand-weapon' } as const])];
+  const { contestants, playerId, encounter } = state;
+  const seen = weaponSeenOn(contestants[playerId] as Contestant, contestants[encounter?.other ?? -1] as Contestant);
+  return [{ type: 'demand-food' }, ...(seen === null ? [] : [{ type: 'demand-weapon' } as const])];
 }
 
 /**

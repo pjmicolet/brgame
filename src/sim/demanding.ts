@@ -7,8 +7,8 @@ import { asSeenBy } from './gun-looks.ts';
 import { fromTrait, judge, type Factor } from './judge.ts';
 import { kinAmong } from './social/joining.ts';
 import { lookOf, threatShownTo } from './threats.ts';
-import type { Contestant, ContestantId, Demand, GameState, ItemType, Reason } from './types.ts';
-import { bestWeapon, fromHostility, situation } from './violence.ts';
+import type { Contestant, ContestantId, Demand, GameState, Reason } from './types.ts';
+import { fromHostility, situation, weaponSeenOn } from './violence.ts';
 
 /** Who threatens whom, and what they demand. */
 
@@ -42,9 +42,6 @@ const hasThreatenedLately = ({ history, time }: GameState, id: ContestantId, oth
 function isOutmatched(state: GameState, me: Npc, other: Contestant): boolean {
   return lookOf(asSeenBy(other, me)) < RULES.leastLook || threatShownTo(state, other, me) < -RULES.mostOutmatched;
 }
-
-/** The weapon that someone seems to have, for whoever can't tell that a gun is empty. */
-export const weaponSeenOn = (me: Contestant, other: Contestant): ItemType | null => bestWeapon(asSeenBy(me, other));
 
 const isBadlyArmed = (me: Contestant): boolean => lookOf(me) <= RULES.badlyArmedUpTo;
 
