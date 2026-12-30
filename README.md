@@ -14,9 +14,12 @@ threaten or fight, and so can they: everyone on the island lives by the same rul
 - **People with pasts, goals and grudges,** who form groups, betray each other and seek revenge.
 - **Closing danger zones,** announced every dawn.
 - **Conversations and turn-based fights,** alone or in groups.
+- **Threats, bluffs and betrayal.** You can demand food at gunpoint, or turn on a sleeping companion. Companions can turn on you, too.
+- **One to three killers** each run, known to everyone, who hunt all the others.
+- **An abandoned hospital** to find and walk through in first person, for medicine and for what was left behind to read.
 
 The game is in development. It can be played from start to end, but it is not balanced yet, and changes to the rules can stop unfinished
-runs from resuming.
+runs from resuming. [What is in the game now](doc/features.md) lists what is built and what is still missing.
 
 ## Play
 
@@ -36,7 +39,10 @@ Then open the address it prints. Add `?seed=123` to it to play a certain island.
 | Arrows or WASD | Walk |
 | E / F | Go in and search / look around |
 | R / T / C | Rest / sleep / eat |
-| B / M / J | Bag / map / goals |
+| B / M / N | Bag / map / write a note on the map |
+| J | Goals, killers and what you have read |
+| G | Turn to your group, once you have company |
+| P | Flag this moment in the recording, when something looks wrong |
 | V | Music on or off |
 | H | Help, with every key for where you are |
 
