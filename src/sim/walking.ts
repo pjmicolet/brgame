@@ -1,5 +1,5 @@
 import { required } from './assert.ts';
-import { spotKey, type Building } from './building.ts';
+import { beside, spotKey, type Building } from './building.ts';
 import { turned } from './directions.ts';
 import { roomNumberAt } from './hospital.ts';
 import { signsFor } from './hospital-loot.ts';
@@ -41,6 +41,13 @@ export function thingAhead({ building, things }: Place, stance: GridStance): num
   if (!ahead) return null;
   const id = things.findIndex(({ at }) => at && spotKey(at) === spotKey(ahead.to));
   return id < 0 ? null : id;
+}
+
+/** The room behind the locked door right in front of someone, or null. */
+export function lockedDoorAhead({ building }: Place, stance: GridStance): number | null {
+  const edge = building?.edgeAt(stance, stance.facing);
+  if (!building || typeof edge !== 'object' || !building.locked.includes(edge)) return null;
+  return roomNumberAt(building, beside(stance, stance.facing));
 }
 
 const buildingIn = ({ id, building }: Place): Building => required(building, `Place ${id} has no tiles`);
@@ -91,6 +98,7 @@ export function walkView(state: GameState): WalkView | null {
     stance,
     facedThing: thingAhead(place, stance),
     isFacingExit: stepTo(buildingIn(place), stance, 'forward') === 'outside',
+    lockedDoors: buildingIn(place).locked,
     exits: plan.links.filter(({ kind }) => kind === 'outside'),
     things,
     signs: required(location.signs, `The player saw no signs in ${place.id}`),

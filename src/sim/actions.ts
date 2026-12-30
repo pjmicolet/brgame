@@ -1,5 +1,6 @@
 import { checkLoading, loadGun } from './ammunition.ts';
 import { required } from './assert.ts';
+import { checkDoor, effortOf, tryDoor } from './break-in.ts';
 import { hoursToTicks } from './clock.ts';
 import { hungerLosses, injurySlowdown, isStarving, slowdown } from './condition.ts';
 import { CONFIG } from './config.ts';
@@ -84,6 +85,8 @@ export function checkAction(
       const here = describePlace(state, location.place).rooms[location.room];
       return here?.doors.includes(room) ? null : 'out-of-reach';
     }
+    case 'open-door':
+      return checkDoor(state, contestant, action);
     case 'leave':
       if (!location) return 'not-in-location';
       return !location.stance && describePlace(state, location.place).rooms[location.room]?.canLeave ? null : 'no-way-out';
@@ -128,7 +131,7 @@ export function checkAction(
 }
 
 const MAP_ACTIONS: ReadonlySet<unknown> = new Set<Action['type']>([
-  'move', 'enter', 'inspect', 'go', 'leave', 'step', 'turn', 'scan', 'rest', 'eat', 'use-medicine', 'load-gun', 'sleep', 'talk-to', 'attack-companion', 'drop-goal',
+  'move', 'enter', 'inspect', 'go', 'open-door', 'leave', 'step', 'turn', 'scan', 'rest', 'eat', 'use-medicine', 'load-gun', 'sleep', 'talk-to', 'attack-companion', 'drop-goal',
 ]);
 const ENCOUNTER_ACTIONS: Readonly<Record<EncounterAction['type'], true>> = {
   watch: true,
@@ -194,6 +197,8 @@ export function baseCost(action: Action): Ticks {
       return hoursToTicks(stepSeconds / 3600);
     case 'inspect':
       return hoursToTicks(inspectMinutes / 60);
+    case 'open-door':
+      return hoursToTicks(effortOf(action).minutes / 60);
     case 'move':
       return hoursToTicks(1) / walkTilesPerHour;
     case 'scan':
@@ -277,6 +282,11 @@ export function completeAction(
       update({ ...learnFrom(contestant, result), fatigue });
       const reading = contestantId === draft.playerId ? readText(draft, place, thing) : null;
       return [{ type: 'inspected', contestantId, thing, thingKind, ...result, ...(reading && { reading }) }];
+    }
+    case 'open-door': {
+      const { items, strain, event } = tryDoor(draft, contestant, action);
+      update({ items, fatigue: fatigue + strain });
+      return [event];
     }
     case 'scan': {
       const discovered = scan(draft, { ...contestant, fatigue });

@@ -9,7 +9,9 @@ import {
   type Past,
   type StepResult,
 } from '../../src/sim/index.ts';
-import { walkFor } from '../../src/sim/ways.ts';
+import { CONFIG } from '../../src/sim/config.ts';
+import { HOSPITAL_ROOMS } from '../../src/sim/hospital.ts';
+import { isRoomAction, walkFor } from '../../src/sim/ways.ts';
 
 /** Freeze a state all the way down, so any attempt to mutate it throws. */
 export function deepFreeze<T>(value: T): T {
@@ -26,6 +28,12 @@ export function roundTrip<T>(value: T): T {
 
 /** A game with nobody but the player, who can act from the start. */
 export const soloGame = (seed: number): GameState => createGame(seed, { contestants: 1 });
+
+/** With every room of the hospital open, for tests that have nothing to do with locks. */
+export const unlocked = <State extends GameState>(state: State): State => ({
+  ...state,
+  openedDoors: CONFIG.locks.rooms.map((kind) => HOSPITAL_ROOMS.indexOf(kind)),
+});
 
 /** Copy a state with one contestant changed. */
 export function patchContestant(
@@ -73,8 +81,7 @@ export function perform(start: GameState, action: Action): { state: GameState; e
     const onward = perform(fled.state, action.room === 'outside' ? { type: 'leave' } : { type: 'go', room: action.room });
     return { state: onward.state, events: [...fled.events, ...onward.events] };
   }
-  const isWalk = action.type === 'go' || action.type === 'leave' || action.type === 'inspect';
-  const actions = isOnFoot && isWalk && !start.encounter ? walkFor(start, action) : [action];
+  const actions = isOnFoot && isRoomAction(action) && !start.encounter ? walkFor(start, action) : [action];
   let state = start;
   const events: GameEvent[] = [];
   for (const one of actions) {

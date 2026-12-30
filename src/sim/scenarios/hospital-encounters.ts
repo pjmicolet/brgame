@@ -83,4 +83,15 @@ export const HOSPITAL_ENCOUNTERS = {
         { kind: 'ambush', character: KILLER, room: 'pharmacy', healthPercent: 100 },
       ]),
   },
+  /** The player hears it from the entrance hall. */
+  'pharmacy-break-in': {
+    label: 'Pharmacy: break-in',
+    hours: RULES.dayHours,
+    needs: 2,
+    prepare: (draft) => restockHospital(draft, 'full'),
+    set: (draft, rng) =>
+      enterAmongVisitors(draft, rng, [
+        { kind: 'medicine', character: TIMID, room: 'front-corridor', healthPercent: RULES.woundedPercent, weapon: 'axe' },
+      ]),
+  },
 } satisfies Record<string, Scenario>;

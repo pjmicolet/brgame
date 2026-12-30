@@ -1,4 +1,4 @@
-import type { Action } from './actions.ts';
+import type { Action, DoorWay } from './actions.ts';
 import type { Question, Startled, ThreatAnswer } from './encounters.ts';
 import type { GoalStatus } from './goals.ts';
 import type { DeathCause, Name } from './people.ts';
@@ -129,6 +129,13 @@ export type ContestantEvent = { contestantId: ContestantId } & (
   | { type: 'heard-shots'; direction: Compass | null; isNear: boolean }
   /** Someone is running after the player, who has just come from `room`. Hearing nothing does not mean that nobody is. */
   | { type: 'heard-footsteps'; room: number }
+  /** `broke` is the tool, if it did. The door may have been opened by someone else meanwhile. */
+  | { type: 'tried-door'; room: number; way: DoorWay; outcome: 'opened' | 'failed' | 'open-already'; broke: ItemType | null }
+  /**
+   * Someone else tried to break into a room. `through` is the room next to the player that the noise
+   * comes from, or their own.
+   */
+  | { type: 'heard-break-in'; through: number; isNear: boolean; way: Exclude<DoorWay, 'unlock'>; gaveWay: boolean }
   | EncounterEvent
   | ConversationEvent
   /**

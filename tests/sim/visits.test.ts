@@ -9,7 +9,7 @@ import { placeOfSite } from '../../src/sim/places.ts';
 import { createRng } from '../../src/sim/rng.ts';
 import { playNpcs } from '../../src/sim/step.ts';
 import { startOfDay } from '../../src/sim/clock.ts';
-import { deepFreeze, FOOD } from './helpers.ts';
+import { deepFreeze, FOOD, unlocked } from './helpers.ts';
 import { busy, HERE, HOUR, person, scene, type Changes } from './people.ts';
 
 const RULES = CONFIG.visits;
@@ -92,8 +92,8 @@ describe('someone hurt', () => {
 });
 
 describe('a visit for medicine', () => {
-  it('starts in the pharmacy, and ends once they have enough', () => {
-    const { state, events } = playNpcs(meadow({ ...HURT, health: 55 }));
+  it('starts in the pharmacy if it is open, and ends once they have enough', () => {
+    const { state, events } = playNpcs(unlocked(meadow({ ...HURT, health: 55 })));
     const rooms = events.flatMap((event) => (event.type === 'changed-room' ? [HOSPITAL_ROOMS[event.room]] : []));
     const firstSearch = events.findIndex(({ type }) => type === 'inspected');
     expect(rooms.slice(0, 2)).toEqual(['front-corridor', 'pharmacy']);
@@ -120,15 +120,15 @@ describe('a visit for medicine', () => {
     const location = { place: placeOfSite(draft.sites[0] as Site), room: HOSPITAL_ROOMS.indexOf('pharmacy'), signs: 'full' } as const;
     draft.contestants[1] = { ...me, nourishedUntil: draft.time + 12 * HOUR, location };
     draft.contestants[0] = { ...(draft.contestants[0] as Contestant), ...busy({ type: 'rest' }, HOUR, startOfDay(2) + HOUR) };
-    const { state } = playNpcs(draft);
+    const { state } = playNpcs(unlocked(draft));
     expect(visitsIn(state)[0]).toEqual({ type: 'left-hospital', visit: 'medicine', reason: because('area-closing') });
     expect(state.contestants[1]?.death).toBeNull();
   });
 });
 
 describe('others', () => {
-  it('lie in wait in the pharmacy if they are out to kill, for as long as they are willing to', () => {
-    const { state, events } = playNpcs(meadow(KILLER));
+  it('lie in wait in the open pharmacy if they are out to kill, for as long as they are willing to', () => {
+    const { state, events } = playNpcs(unlocked(meadow(KILLER)));
     const rooms = events.flatMap((event) => (event.type === 'changed-room' ? [HOSPITAL_ROOMS[event.room]] : []));
     expect(rooms).toEqual(['front-corridor', 'pharmacy', 'front-corridor', 'entrance-hall']);
     expect(visitsIn(state)).toEqual([

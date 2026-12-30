@@ -5,6 +5,7 @@ import { goWarn, keepWaiting, passTime, pursueGoal, scatter } from './npc/errand
 import { continueVisit, followVisit, lookForOthersOrAnswers, seekMedicine } from './npc/hospital.ts';
 import { avoidOthers } from './npc/hiding.ts';
 import { prowl, takeRevenge } from './npc/hunting.ts';
+import { answerNoise } from './npc/noises.ts';
 import { eat, leaveInTime, loadGun, recover, sleep, treatWounds } from './npc/needs.ts';
 import { findFood } from './npc/searching.ts';
 import { walk } from './npc/travel.ts';
@@ -43,6 +44,7 @@ export function decide(view: View, current: Mind, rng: Rng): Decision {
     walk(ctx) ??
     scatter(ctx) ??
     avoidOthers(ctx) ??
+    answerNoise(ctx) ??
     continueVisit(ctx) ??
     seekMedicine(ctx) ??
     recover(ctx) ??

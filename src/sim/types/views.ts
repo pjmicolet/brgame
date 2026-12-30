@@ -1,7 +1,8 @@
+import type { OpenDoorAction } from './actions.ts';
 import type { BuildingPlan, GridSpot, GridStance, PlanLink } from './building.ts';
 import type { Encounter, EncounterStage, Impression } from './encounters.ts';
 import type { DeathCause, Name, Sex } from './people.ts';
-import type { ContestantId, GunType, HospitalRoomKind, Item, ItemType, LootState, Position, ThingKind, Ticks, Voice } from './world.ts';
+import type { ContestantId, GunType, HospitalRoomKind, Item, ItemType, LootState, Position, RoomKind, ThingKind, Ticks, Voice } from './world.ts';
 
 /** What the player knows of a large place while they are in it. The plan is the same object on every call. */
 export interface WalkView {
@@ -11,11 +12,32 @@ export interface WalkView {
   facedThing: number | null;
   /** Whether a step forward leads out of the building. */
   isFacingExit: boolean;
+  /** Links of the plan that are locked now. */
+  lockedDoors: readonly PlanLink[];
   exits: readonly PlanLink[];
   /** Everything to search in the room they are in. */
   things: readonly { id: number; kind: ThingKind; at: GridSpot; isOpened: boolean }[];
   /** What wrappers, dust and the like say about the medicine left in the whole building. Always true, and seen from the entrance on. */
   signs: LootState;
+}
+
+/** The locked door right in front of the player, and what they can do about it. */
+export interface LockedDoorView {
+  room: number;
+  roomKind: RoomKind;
+  /** Bare hands are always among them. */
+  ways: readonly DoorWayView[];
+}
+
+export interface DoorWayView {
+  action: OpenDoorAction;
+  /** Falls as the player gets tired, but for the keys. */
+  chance: 'certain' | 'good' | 'fair' | 'poor' | 'slight';
+  noise: 'silent' | 'quiet' | 'loud' | 'very-loud';
+  minutes: number;
+  mayBreak: boolean;
+  /** Leaves the player more tired than the time it takes would. */
+  isTiring: boolean;
 }
 
 /** Something the player has read, and where. */

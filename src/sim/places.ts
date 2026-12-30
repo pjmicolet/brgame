@@ -14,6 +14,7 @@ import { drawMedicineSpots, layOutHospital } from './hospital.ts';
 import { toPosition } from './grid.ts';
 import { createItem } from './items.ts';
 import { isPickedClean, isVisibleTo } from './knowledge.ts';
+import { drawKeySpot, lockedRooms } from './locks.ts';
 import { siteAt, terrainAt } from './map.ts';
 import { between, deriveRng, nextInt, RNG_STREAM, shuffle, type Rng } from './rng.ts';
 import { spotsOn, takeSpots } from './spots.ts';
@@ -47,6 +48,8 @@ export interface Room {
   kind: RoomKind;
   /** Other rooms that can be reached from here. */
   doors: readonly number[];
+  /** Other rooms behind a door that is locked. Only in the hospital. */
+  lockedDoors: readonly number[];
   secondExit: SecondExit;
   /** Whether people can go straight outside from here. */
   canLeave: boolean;
@@ -108,7 +111,7 @@ export function describePlace(state: GameState, id: PlaceId): Place {
     const site = state.sites[number] as Site;
     const rng = deriveRng(state.seed, RNG_STREAM.siteLayout, number);
     if (site.kind === 'lot') return { id, site, ...layOutBuilding(rng) };
-    if (site.kind === 'hospital') return { id, site, ...layOutHospital(rng) };
+    if (site.kind === 'hospital') return { id, site, ...layOutHospital(rng, lockedRooms(state, site)) };
     return { id, site, ...layOutScenery(rng, site.kind === 'cache' ? 'cache' : 'food-source') };
   }
   const terrain = terrainAt(state.map, toPosition(number));
@@ -134,14 +137,14 @@ function layOutBuilding(rng: Rng): Layout {
     const hasExit = nextInt(rng, 100) < secondExitPercent;
     const secondExit = hasExit ? (nextInt(rng, 2) === 0 ? 'window' : 'back-door') : null;
     things.push(...furnish(rng, ROOMS[roomKind], thingsPerRoom, room, secondExit));
-    return { kind: roomKind, doors: room === 0 ? inner : [0], secondExit, canLeave: true };
+    return { kind: roomKind, doors: room === 0 ? inner : [0], lockedDoors: [], secondExit, canLeave: true };
   });
   return { kind, rooms, things };
 }
 
 function layOutScenery(rng: Rng, kind: OutdoorKind): Layout {
   const things = furnish(rng, SCENERY[kind], CONFIG.locations.thingsOutdoors, 0, null);
-  const room: Room = { kind: 'outdoors', doors: [], secondExit: null, canLeave: true };
+  const room: Room = { kind: 'outdoors', doors: [], lockedDoors: [], secondExit: null, canLeave: true };
   return { kind, rooms: [room], things };
 }
 
@@ -225,7 +228,8 @@ function hoardsAtSite(state: GameState, { things }: Place, site: Site): Hoard[] 
     ({ item, thing, isWellHidden: nextInt(rng, 100) < CONFIG.locations.wellHiddenPercent });
   if (site.kind === 'hospital') {
     const spots = drawMedicineSpots(rng, site.items, things);
-    return site.items.map((item, i) => hide(item, spots[i] as number));
+    const keys: Hoard = { item: createItem('keys'), thing: drawKeySpot(state.seed, things, spots), isWellHidden: false };
+    return [...site.items.map((item, i) => hide(item, spots[i] as number)), keys];
   }
   const free = things.flatMap(({ kind }, id) => (THINGS[kind].suits.length > 0 ? [id] : []));
   shuffle(rng, free);
@@ -254,7 +258,7 @@ export function visibleScene(state: GameState, id: ContestantId): Scene | null {
   if (!location) return null;
   const { place, room } = location;
   const { kind: placeKind, rooms, things } = describePlace(state, place);
-  const { kind: roomKind, doors, secondExit, canLeave } = rooms[room] as Room;
+  const { kind: roomKind, doors, lockedDoors, secondExit, canLeave } = rooms[room] as Room;
   const opened = traceOf(state, place)?.opened ?? [];
   const inRoom = things
     .map(({ kind, spot, room }, id) => ({
@@ -263,5 +267,5 @@ export function visibleScene(state: GameState, id: ContestantId): Scene | null {
     }))
     .filter((entry) => entry.room === room)
     .map(({ thing }) => thing);
-  return { place, placeKind, room, roomKind, doors, secondExit, canLeave, things: inRoom };
+  return { place, placeKind, room, roomKind, doors, lockedDoors, secondExit, canLeave, things: inRoom };
 }

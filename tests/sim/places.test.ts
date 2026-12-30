@@ -298,7 +298,7 @@ describe('inspecting', () => {
     const scene = sceneOf(state, 1);
     expect(scene.things.find(({ id }) => id === plain.thing)?.isOpened).toBe(true);
     expect(Object.keys(scene).sort()).toEqual(
-      ['canLeave', 'doors', 'place', 'placeKind', 'room', 'roomKind', 'secondExit', 'things'],
+      ['canLeave', 'doors', 'lockedDoors', 'place', 'placeKind', 'room', 'roomKind', 'secondExit', 'things'],
     );
     for (const thing of scene.things) {
       expect(Object.keys(thing).sort()).toEqual(['canHide', 'id', 'isOpened', 'kind', 'spot']);

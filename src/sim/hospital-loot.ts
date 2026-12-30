@@ -35,7 +35,8 @@ export function earlierTraces(state: GameState): Record<string, Trace> {
 /** What the hospital looks like to someone who comes in now. What they took themselves counts as still there. */
 export function signsFor(state: GameState, visitor: ContestantId, { id, site }: Place): LootState {
   const hospital = required(site, `Place ${id} is not the hospital`);
-  const takenByOthers = traceOf(state, id)?.taken.filter(({ by }) => by !== visitor).length ?? 0;
+  const isMedicine = (item: number) => item < hospital.items.length;
+  const takenByOthers = traceOf(state, id)?.taken.filter(({ item, by }) => isMedicine(item) && by !== visitor).length ?? 0;
   if (takenByOthers === 0) return lootOf(hospital);
   return takenByOthers < hospital.items.length ? 'partly-emptied' : 'stripped';
 }

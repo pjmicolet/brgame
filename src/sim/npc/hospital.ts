@@ -5,6 +5,7 @@ import { because, fromTrait, judge, type Factor } from '../judge.ts';
 import { distance } from '../map.ts';
 import { nearest, type Reach } from '../paths.ts';
 import type { HospitalRoomKind, MedicineType, Reason, Scene, Visit, VisitKind } from '../types.ts';
+import { openLockedDoor } from './break-in.ts';
 import { act, isClosing, REST, type Context, type Decision } from './context.ts';
 import { goSearching, isFed, unopenedIn } from './searching.ts';
 import { goOut, lookAround, walkTo } from './travel.ts';
@@ -100,10 +101,17 @@ function carryOn(ctx: Context, visit: Visit): Decision {
   const ending = visit.ending ?? whyLeave(ctx, visit);
   if (ending) return leaveFor(ctx, visit, ending);
   if (visit.kind === 'ambush') return lieInWait(ctx, scene);
-  return searchLikelyRooms(ctx, scene) ?? leaveFor(ctx, visit, because('nothing-left'));
+  const lockedRoom = scene.lockedDoors.find((room) => appealOf(room) > 0);
+  const opening = lockedRoom === undefined ? null : openLockedDoor(ctx, visit, lockedRoom);
+  return opening ?? searchLikelyRooms(ctx, scene) ?? leaveFor(ctx, visit, because(isShutOut(ctx, visit) ? 'door-held' : 'nothing-left'));
 }
 
-function leaveFor(ctx: Context, visit: Visit, ending: Reason): Decision {
+const PHARMACY = HOSPITAL_ROOMS.indexOf('pharmacy');
+
+const isShutOut = ({ mind }: Context, { doorTries = 0 }: Visit): boolean =>
+  doorTries >= CONFIG.locks.npcTries && !mind.finishedRooms.includes(PHARMACY);
+
+export function leaveFor(ctx: Context, visit: Visit, ending: Reason): Decision {
   const { mind, view } = ctx;
   if (visit.ending === null && ending.type === 'situation' && ending.situation === 'nothing-left') {
     const hospital = view.sites.filter(({ kind }) => kind === 'hospital').map(({ id }) => id);
@@ -140,7 +148,7 @@ function searchLikelyRooms(ctx: Context, scene: Scene): Decision | null {
 /** Wait where whoever wants medicine is likely to come. */
 function lieInWait(ctx: Context, scene: Scene): Decision {
   const { mind } = ctx;
-  if (scene.roomKind === 'pharmacy') return act(ctx, REST);
+  if (scene.room === PHARMACY || scene.lockedDoors.includes(PHARMACY)) return act(ctx, REST);
   mind.finishedRooms = [...mind.finishedRooms, scene.room];
   const next = mostPromisingDoor(ctx, scene);
   return act(ctx, next === undefined ? REST : { type: 'go', room: next });

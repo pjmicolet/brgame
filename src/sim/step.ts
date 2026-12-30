@@ -15,6 +15,7 @@ import { recordVisit } from './visits.ts';
 import { considerPlot } from './plotting.ts';
 import { breakDawn, endIfDecided, killIfInZone, starve, wakeEndangered } from './run.ts';
 import { nextLook, planLooks, takeLooks } from './looks.ts';
+import { soundBreakIn } from './noises.ts';
 import { showing } from './noticing.ts';
 import { isFacingPlayer } from './sides.ts';
 import { considerOthers } from './social/considering.ts';
@@ -233,7 +234,9 @@ function finishActivities(draft: DraftState): GameEvent[] {
     const { activity } = contestant;
     const freed = { ...contestant, activity: null };
     draft.contestants[id] = freed;
-    events.push(...completeAction(draft, freed, activity), ...killIfInZone(draft, id));
+    const outcome = completeAction(draft, freed, activity);
+    events.push(...outcome, ...killIfInZone(draft, id));
+    if (activity.action.type === 'open-door') events.push(...soundBreakIn(draft, id, activity.action, outcome));
     if (draft.flights) events.push(...arrive(draft, id));
     if (CHANGES_PLACE.has(activity.action.type)) events.push(...updateContacts(draft, id));
     if (activity.action.type === 'watch') events.push(...finishWatching(draft));

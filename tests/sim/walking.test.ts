@@ -22,7 +22,7 @@ import { describePlace, placeOfSite } from '../../src/sim/places.ts';
 import { createRng } from '../../src/sim/rng.ts';
 import { playerInRoom } from '../../src/sim/walking.ts';
 import { walkFor } from '../../src/sim/ways.ts';
-import { accept, patchContestant, perform, playerOf, soloGame, WELL_FED } from './helpers.ts';
+import { accept, patchContestant, perform, playerOf, soloGame, unlocked, WELL_FED } from './helpers.ts';
 import { person, type Changes } from './people.ts';
 
 const HOUR = 3600;
@@ -129,7 +129,7 @@ it('turning takes no time and draws nothing', () => {
 describe('the whole hospital', () => {
   it('can be searched, thing by thing, from the entrance', () => {
     for (const game of ISLANDS) {
-      const start = inside('entrance-hall', [], game);
+      const start = unlocked(inside('entrance-hall', [], game));
       placeIn(game).things.forEach(({ room }, thing) => {
         const { state } = perform(start, { type: 'inspect', thing });
         expect(playerOf(state).location?.room).toBe(room);

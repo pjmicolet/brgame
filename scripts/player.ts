@@ -5,6 +5,7 @@ import {
   encounterChoices,
   encounterView,
   fightChoices,
+  lockedDoorView,
   step,
   type Action,
   type Contestant,
@@ -18,7 +19,7 @@ import {
   type StepResult,
 } from '../src/sim/index.ts';
 import { createMind, decide, viewOf } from '../src/sim/npc.ts';
-import { walkFor } from '../src/sim/ways.ts';
+import { isRoomAction, walkFor } from '../src/sim/ways.ts';
 import { createRng, nextInt, type Rng } from '../src/sim/rng.ts';
 
 /**
@@ -131,12 +132,12 @@ export function* playRun(seed: number, { contestants, scenario, policy = randomP
       action = policy(before, encounterChoices(before), rng);
       // They may end up somewhere else.
       mind = { ...mind, route: '' };
-    } else if (next) {
+    } else if (next && (next.type !== 'open-door' || lockedDoorView(before))) {
       action = next;
       walk = rest;
     } else {
       ({ action, mind } = decide(viewOf(before, before.playerId), mind, rng));
-      if (before.contestants[before.playerId]?.location?.stance && (action.type === 'go' || action.type === 'leave' || action.type === 'inspect')) {
+      if (before.contestants[before.playerId]?.location?.stance && isRoomAction(action)) {
         [action, ...walk] = walkFor(before, action) as [Action, ...Action[]];
       }
     }
