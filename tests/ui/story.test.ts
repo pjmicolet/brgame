@@ -111,7 +111,7 @@ describe('the end', () => {
       ended('died', 'detonation'),
       ended('sole-survivor'),
       ended('time-up'),
-    ].map(writeEnding);
+    ].map((state) => writeEnding(state));
     expect(new Set(endings.map((ending) => ending?.text)).size).toBe(5);
     expect(endings[0]).toMatchObject({ title: 'You are dead', survived: '2 days and 2 hours' });
     expect(endings[3]?.title).toBe('The last one alive');

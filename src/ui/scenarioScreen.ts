@@ -1,10 +1,18 @@
-import { SCENARIOS } from '../sim/index.ts';
 import type { Clicks } from './clicks.ts';
 import { drawText } from './font.ts';
 import { drawFrame } from './frame.ts';
 import { textWidth } from './glyphs.ts';
 import { drawHints } from './hints.ts';
-import { layoutTag, SCENARIO_HINTS, SCENARIO_ROWS, TAG, type ScenarioMenu, type ScenarioTag } from './scenarioMenu.ts';
+import {
+  CATEGORY_HINTS,
+  layoutTag,
+  menuRows,
+  menuTitle,
+  SCENARIO_HINTS,
+  TAG,
+  type ScenarioMenu,
+  type ScenarioTag,
+} from './scenarioMenu.ts';
 import { HINT_Y, PAGE, SCREEN } from './screen.ts';
 import { LEFT, LINE, RIGHT, STEEL, TEXT_WIDTH, UI } from './style.ts';
 import { tinyWidth } from './tinyGlyphs.ts';
@@ -12,11 +20,12 @@ import { drawTinyText } from './tinyText.ts';
 
 type Context = CanvasRenderingContext2D;
 
-export function drawScenarios(context: Context, clicks: Clicks, { choice, first, seed, notice }: ScenarioMenu): void {
+export function drawScenarios(context: Context, clicks: Clicks, menu: ScenarioMenu): void {
+  const { opened, choice, seed, notice } = menu;
   clicks.clear();
   drawFrame(context, { panel: PAGE });
   let y = PAGE.top + 4;
-  drawText(context, 'Start in a situation', LEFT, y, UI.amber);
+  drawText(context, menuTitle(menu), LEFT, y, UI.amber);
   if (seed === null) {
     const island = 'Random island';
     drawText(context, island, RIGHT - textWidth(island), y, UI.grey);
@@ -30,16 +39,23 @@ export function drawScenarios(context: Context, clicks: Clicks, { choice, first,
   drawText(context, notice, LEFT, y, UI.red);
 
   y += LINE + 1;
-  SCENARIOS.slice(first, first + SCENARIO_ROWS).forEach(({ label }, i) => {
-    const row = y + i * LINE;
-    const index = first + i;
-    const isChosen = index === choice;
-    clicks.add({ left: LEFT, top: row - 2, width: TEXT_WIDTH, height: LINE }, { type: 'choose', choice: index });
-    if (isChosen) drawText(context, '>', LEFT, row, UI.amber);
-    drawText(context, label, LEFT + 10, row, isChosen ? UI.white : UI.grey);
-  });
-  drawHints(context, clicks, SCENARIO_HINTS, LEFT, HINT_Y, UI.grey);
-  const count = `${choice + 1}/${SCENARIOS.length}`;
+  const rows = menuRows(menu);
+  for (const item of rows) {
+    if ('heading' in item) {
+      drawText(context, item.heading, LEFT, y, UI.blue);
+    } else {
+      const isChosen = item.choice === choice;
+      const colour = isChosen ? UI.white : UI.grey;
+      clicks.add({ left: LEFT, top: y - 2, width: TEXT_WIDTH, height: LINE }, { type: 'choose', choice: item.choice });
+      if (isChosen) drawText(context, '>', LEFT, y, UI.amber);
+      drawText(context, item.label, LEFT + 10, y, colour);
+      if (item.count !== null) drawText(context, `${item.count}`, RIGHT - textWidth(`${item.count}`), y, colour);
+    }
+    y += LINE;
+  }
+  drawHints(context, clicks, opened ? SCENARIO_HINTS : CATEGORY_HINTS, LEFT, HINT_Y, UI.grey);
+  const length = rows.filter((item) => !('heading' in item)).length;
+  const count = `${choice + 1}/${length}`;
   drawText(context, count, RIGHT - textWidth(count), HINT_Y, UI.amber);
 }
 

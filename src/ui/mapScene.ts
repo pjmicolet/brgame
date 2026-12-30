@@ -9,7 +9,6 @@ import {
   isAlive,
   isStarving,
   isWalkable,
-  SCENARIOS,
   terrainAt,
   visibleScene,
   visibleSites,
@@ -48,7 +47,8 @@ import { tileAt } from './islandMap.ts';
 import { describeRunning } from './onTheRun.ts';
 import { readGrave } from './graves.ts';
 import { NO_MEMORY, rememberAction, rememberStart, type Memory } from './memory.ts';
-import { describeRejection, describeSigns, describeStep } from './messages.ts';
+import { describeRejection, describeSigns, describeStep, playerEvents } from './messages.ts';
+import { wasClubbed } from './shots.ts';
 import { draftFor, editDraft, saveDraft, typeKey } from './noteEditor.ts';
 import type { Loudness, Music, Theme } from './music.ts';
 import { putNote, removeNote, type MapNotes } from './notes.ts';
@@ -62,7 +62,9 @@ import { answerClick, answerQuestion, BACK, QUESTION_MS, type Answer } from './q
 import { RESUME_CHOICES, type ResumeMenu } from './resumeScreen.ts';
 import type { FlagView } from './runUi.ts';
 import {
+  chosenScenario,
   isScenarioKey,
+  openCategory,
   openScenarios,
   pickScenario,
   steerScenarios,
@@ -421,11 +423,16 @@ export class MapScene extends Phaser.Scene implements Witness {
 
   private onScenarioListKey(menu: ScenarioMenu, event: KeyPress): void {
     if (isConfirmKey(event.code)) {
-      const chosen = SCENARIOS[menu.choice];
-      if (chosen && !event.repeat && this.newScreenFor === 0) this.startScenario(chosen.id, menu.seed ?? randomSeed(), menu.seed);
-      return;
-    }
-    this.scenarios = steerScenarios(menu, event);
+      // A new list waits a moment, so that one press does not both open a category and start in it.
+      if (event.repeat || this.newScreenFor > 0) return;
+      const id = chosenScenario(menu);
+      if (id) {
+        this.startScenario(id, menu.seed ?? randomSeed(), menu.seed);
+        return;
+      }
+      this.scenarios = openCategory(menu);
+      this.newScreenFor = NEW_SCREEN_MS;
+    } else this.scenarios = steerScenarios(menu, event);
     this.hudIsStale = true;
   }
 
@@ -1259,7 +1266,7 @@ export class MapScene extends Phaser.Scene implements Witness {
       this.queuePause = 0;
       this.openMenu({ type: 'map', cursor: this.player.position });
     } else if (menu.type === 'end') {
-      if (direction) this.openMenu({ type: 'end', choice: (menu.choice + 1) % END_CHOICES.length });
+      if (direction) this.openMenu({ ...menu, choice: (menu.choice + 1) % END_CHOICES.length });
       else if (isConfirm) this.playOn(menu.choice === 0);
     } else if (menu.type === 'bag' && (direction || isConfirm)) {
       const entries = bagEntries(this.state);
@@ -1568,6 +1575,8 @@ export class MapScene extends Phaser.Scene implements Witness {
     this.accept(action, result);
     this.walk = { from, to: this.player.position, progress };
     this.strides++;
+    // A held key would carry them past what there is to notice here.
+    if (result.events.some((event) => event.type === 'moved' && event.onHiddenCache)) this.letGo();
   }
 
   private accept(action: Action, { state, events }: Stepped): void {
@@ -1616,7 +1625,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     }
     if (state.outcome !== null) {
       if (this.queue.length === 0) this.queuePause = END_PAUSE_MS;
-      this.queue.push({ type: 'end', choice: 0 });
+      this.queue.push({ type: 'end', choice: 0, isClubbed: wasClubbed(state, playerEvents(state, events)) });
     }
   }
 

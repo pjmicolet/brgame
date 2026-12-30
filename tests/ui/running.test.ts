@@ -170,7 +170,7 @@ describe('getting away and walking on', () => {
       const menu = one.written.screens.find(({ type }) => type === 'encounter') as EncounterMenu;
       const text = menu.pages[0]?.lines.map((line) => line.text).join(' ') ?? '';
       expect(menu.pages[0]).toMatchObject({ screen: 'fight', isAttack: true });
-      expect(text).toMatch(/^You only get as far as the .*attacks you before you see it coming!$/);
+      expect(text).toMatch(/^You only get as far as the .*(attacks you|opens fire on you|shoots at you) before you see it coming!$/);
       expect(textOf(one.written)).not.toMatch(/You get away|hear no footsteps|Footsteps/);
       expect(one.memory.run).toBeNull();
     }
