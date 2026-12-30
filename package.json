@@ -20,6 +20,7 @@
     "check": "npm run typecheck && npm run lint && npm run unused",
     "music": "node scripts/music.ts",
     "map": "node scripts/dump-map.ts",
+    "playtest": "node scripts/playtest.ts",
     "replay": "node scripts/replay.ts",
     "simulate": "node scripts/simulate.ts",
     "usage": "node scripts/usage.ts"
