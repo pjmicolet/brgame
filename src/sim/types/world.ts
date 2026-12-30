@@ -47,6 +47,8 @@ export type ItemType =
   | 'rope'
   | 'whistle'
   | 'radar'
+  /** One bunch, for every locked room of the hospital. */
+  | 'keys'
   | 'ammunition'
   | MedicineType;
 
@@ -222,6 +224,8 @@ export interface Scene {
   roomKind: RoomKind;
   /** Rooms that can be reached from this one with the `go` action. */
   doors: readonly number[];
+  /** Rooms behind a door of this one that is locked. See `open-door`. */
+  lockedDoors: readonly number[];
   /** Another way out of the building, also among the things. No effect yet. */
   secondExit: 'window' | 'back-door' | null;
   /** Whether the `leave` action works from this room. */

@@ -36,7 +36,7 @@ import { createRng, nextInt } from '../../src/sim/rng.ts';
 import { copyState } from '../../src/sim/step.ts';
 import { justInside, playerInRoom } from '../../src/sim/walking.ts';
 import { walkFor } from '../../src/sim/ways.ts';
-import { deepFreeze, FOOD, lived, patchContestant, perform, playerOf, roundTrip, soloGame, WELL_FED } from './helpers.ts';
+import { deepFreeze, FOOD, lived, patchContestant, perform, playerOf, roundTrip, soloGame, unlocked, WELL_FED } from './helpers.ts';
 import { GUARDED, person, typesOf, type Changes } from './people.ts';
 
 const HOUR = 3600;
@@ -57,7 +57,7 @@ const KILLER: Changes = {
 };
 const siteOf = (game: GameState) => game.sites.find(({ kind }) => kind === 'hospital') as Site;
 const [FRONT_ONLY, WITH_BACK_DOOR] = [false, true].map((hasBackDoor) =>
-  range(30).map(soloGame).find((game) => describePlace(game, placeOfSite(siteOf(game))).rooms[numberOf('back-corridor')]?.canLeave === hasBackDoor),
+  range(30).map(soloGame).map(unlocked).find((game) => describePlace(game, placeOfSite(siteOf(game))).rooms[numberOf('back-corridor')]?.canLeave === hasBackDoor),
 ) as [GameState, GameState];
 
 const placeIn = (game: GameState) => describePlace(game, placeOfSite(siteOf(game)));

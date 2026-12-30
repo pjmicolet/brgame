@@ -1,4 +1,5 @@
 import { nearbyContestants } from '../contacts.ts';
+import { nextDoor } from '../doors.ts';
 import { wayToLeader } from '../getaway.ts';
 import { companionsInSight, groupOf } from '../groups.ts';
 import { isDangerous } from '../killers.ts';
@@ -51,6 +52,8 @@ export interface View {
   leader: ContestantId | null;
   /** How to stay with the leader inside a large place. See `wayToLeader` in getaway.ts. */
   wayToLeader: ReturnType<typeof wayToLeader>;
+  /** The next door on the way to the noise they heard, or null if they are there or heard none. */
+  wayToNoise: number | null;
   /** The player leads, and has promised to look for the person they are seeking. */
   isHelped: boolean;
   /** The room or spot they are searching, if they are in one. */
@@ -67,6 +70,12 @@ const sightingOf = (state: GameState, me: Contestant, other: Contestant): Sighti
   activity: other.activity,
   isDangerous: isDangerous(state, me, other),
 });
+
+function wayToNoise(state: GameState, me: Contestant): number | null {
+  const noise = me.mind?.noise;
+  if (!noise || !me.location || me.location.room === noise.room) return null;
+  return nextDoor(state, me, null, (room) => room === noise.room);
+}
 
 export function viewOf(state: GameState, id: ContestantId): View {
   const me = state.contestants[id] as Contestant;
@@ -85,6 +94,7 @@ export function viewOf(state: GameState, id: ContestantId): View {
     })),
     leader: groupOf(state, id)?.leader ?? null,
     wayToLeader: wayToLeader(state, id),
+    wayToNoise: wayToNoise(state, me),
     isHelped: state.goals.some(({ asker, ending }) => asker === id && ending === null),
     scene: visibleScene(state, id),
     warnAt: placeToWarn(state, id),

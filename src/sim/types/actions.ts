@@ -14,6 +14,7 @@ export type Action =
   | { type: 'inspect'; thing: number }
   /** Go through a door to another room. Not for the player in a large place, who takes steps. */
   | { type: 'go'; room: number }
+  | OpenDoorAction
   /** For the player in a large place: walk one tile, through a door or out of the building if there is one. See `walkView`. */
   | { type: 'step'; way: StepWay }
   /** For the player in a large place: look another way. Takes no time. */
@@ -42,6 +43,19 @@ export type Action =
   | { type: 'drop-goal'; goalId: number }
   | EncounterAction
   | SayAction;
+
+/** Unlocking always works. The other ways can fail and be tried again, and are heard. */
+export type DoorWay = 'unlock' | 'pry' | 'break';
+
+/** Try to open a locked door from beside it, or for the player from right in front of it. See `lockedDoorView`. */
+export interface OpenDoorAction {
+  type: 'open-door';
+  /** The room behind it. */
+  room: number;
+  way: DoorWay;
+  /** Null is bare hands. */
+  tool: ItemType | null;
+}
 
 /** In a conversation: say one of the lines of `conversationView`. */
 export interface SayAction {

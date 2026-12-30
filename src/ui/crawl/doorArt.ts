@@ -167,6 +167,39 @@ export function paintDoorway(wall: Sketch, look: DoorLook, name: string | null):
   if (name) namePlate(wall, name, 2, ...plate);
 }
 
+/** A leaf that is locked: whole, with a chain across it and a padlock. The hacked one is painted before anyone got at it. */
+export function paintLockedLeaf(look: DoorLook): Sketch | null {
+  const { from, to, top, leaf } = doorArt(look);
+  if (!leaf) return null;
+  const sketch = new Sketch(WIDTH, HEIGHT);
+  const box = { x: from, y: top, width: to - from, height: HEIGHT - top };
+  if (look === 'broken') {
+    sketch.box(box.x, box.y, box.width, box.height, { light: 'sheet', main: 'mint', dark: 'mintDark' });
+    sketch.box(box.x + 7, box.y + 8, box.width - 14, 26, { light: 'mintDark', main: 'mint', dark: 'sheet' });
+    sketch.box(box.x + 7, box.y + 48, box.width - 14, 28, { light: 'mintDark', main: 'mint', dark: 'sheet' });
+  } else leaf(sketch, box);
+  chain(sketch, box.x, box.y + 30, box.x + box.width, box.y + 52);
+  chain(sketch, box.x, box.y + 52, box.x + box.width, box.y + 30);
+  padlock(sketch, box.x + box.width / 2, box.y + 34);
+  return sketch;
+}
+
+function chain(s: Sketch, x: number, y: number, toX: number, toY: number): void {
+  s.line([x, y], [toX - 1, toY], 'ink', 4);
+  const links = Math.floor((toX - x) / 6);
+  for (let i = 0; i < links; i++) s.rect(x + i * 6 + 1, Math.round(y + ((toY - y) * (i + 0.5)) / links), 4, 2, 'metalLight');
+}
+
+function padlock(s: Sketch, x: number, y: number): void {
+  s.rect(x - 7, y - 2, 14, 12, 'ink');
+  s.rect(x - 4, y, 8, 8, null);
+  s.rect(x - 6, y - 1, 12, 10, 'metalLight');
+  s.rect(x - 3, y + 2, 6, 7, 'ink');
+  s.box(x - 10, y + 8, 20, 17, { light: 'sheet', main: 'brass', dark: 'earth' });
+  s.oval(x, y + 14, 3, 3, 'ink');
+  s.rect(x - 1, y + 15, 2, 6, 'ink');
+}
+
 export function paintLeaf(look: DoorLook): Sketch | null {
   const { from, to, top, leaf } = doorArt(look);
   if (!leaf) return null;

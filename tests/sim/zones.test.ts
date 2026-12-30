@@ -3,6 +3,7 @@ import {
   actionCost,
   CONFIG,
   createContestant,
+  createGame,
   isInActiveZone,
   isInAnnouncedZone,
   isWalkable,
@@ -23,6 +24,7 @@ import {
   type Position,
   type StepResult,
 } from '../../src/sim/index.ts';
+import { HOSPITAL_ROOMS } from '../../src/sim/hospital.ts';
 import { createRng } from '../../src/sim/rng.ts';
 import { drawZones } from '../../src/sim/zones.ts';
 import { accept, deepFreeze, patchContestant, playerOf, roundTrip, soloGame, FOOD, WELL_FED } from './helpers.ts';
@@ -457,6 +459,19 @@ describe('wouldDieInZone', () => {
       const state = setUp([{ position: from, fatigue }], { time, announced: [from] });
       expect(wouldDieInZone(state, playerOf(state), REST)).toBe(expected);
       expect(playerOf(accept(step(state, REST))).death !== null).toBe(expected);
+    }
+  });
+
+  it('counts how tiring it is to break a door with bare hands', () => {
+    const door = createGame(1, { contestants: 1, scenario: 'pharmacy-hands' });
+    const { position } = playerOf(door);
+    const action: Action = { type: 'open-door', room: HOSPITAL_ROOMS.indexOf('pharmacy'), way: 'break', tool: null };
+    const strained = (CONFIG.sleep.exhaustedAfterHours - CONFIG.locks.ways.break.hands.tiringHours) * HOUR;
+    const cost = actionCost({ ...playerOf(door), fatigue: strained }, action);
+    for (const [fatigue, expected] of [[strained - 1, true], [strained - cost - 1, false]] as const) {
+      const state = patchContestant({ ...door, time: DAY - 4 * HOUR, zones: { active: [], announced: [quadrantAt(position)] } }, 0, { fatigue });
+      expect(wouldDieInZone(state, playerOf(state), action)).toBe(expected);
+      expect(playerOf(accept(step(state, action))).death?.cause === 'kill-zone').toBe(expected);
     }
   });
 

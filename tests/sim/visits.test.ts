@@ -9,7 +9,7 @@ import { placeOfSite } from '../../src/sim/places.ts';
 import { createRng } from '../../src/sim/rng.ts';
 import { playNpcs } from '../../src/sim/step.ts';
 import { startOfDay } from '../../src/sim/clock.ts';
-import { deepFreeze, FOOD } from './helpers.ts';
+import { deepFreeze, FOOD, patchContestant, unlocked } from './helpers.ts';
 import { busy, HERE, HOUR, person, scene, type Changes } from './people.ts';
 
 const RULES = CONFIG.visits;
@@ -92,8 +92,8 @@ describe('someone hurt', () => {
 });
 
 describe('a visit for medicine', () => {
-  it('starts in the pharmacy, and ends once they have enough', () => {
-    const { state, events } = playNpcs(meadow({ ...HURT, health: 55 }));
+  it('starts in the pharmacy if it is open, and ends once they have enough', () => {
+    const { state, events } = playNpcs(unlocked(meadow({ ...HURT, health: 55 })));
     const rooms = events.flatMap((event) => (event.type === 'changed-room' ? [HOSPITAL_ROOMS[event.room]] : []));
     const firstSearch = events.findIndex(({ type }) => type === 'inspected');
     expect(rooms.slice(0, 2)).toEqual(['front-corridor', 'pharmacy']);
@@ -120,15 +120,15 @@ describe('a visit for medicine', () => {
     const location = { place: placeOfSite(draft.sites[0] as Site), room: HOSPITAL_ROOMS.indexOf('pharmacy'), signs: 'full' } as const;
     draft.contestants[1] = { ...me, nourishedUntil: draft.time + 12 * HOUR, location };
     draft.contestants[0] = { ...(draft.contestants[0] as Contestant), ...busy({ type: 'rest' }, HOUR, startOfDay(2) + HOUR) };
-    const { state } = playNpcs(draft);
+    const { state } = playNpcs(unlocked(draft));
     expect(visitsIn(state)[0]).toEqual({ type: 'left-hospital', visit: 'medicine', reason: because('area-closing') });
     expect(state.contestants[1]?.death).toBeNull();
   });
 });
 
 describe('others', () => {
-  it('lie in wait in the pharmacy if they are out to kill, for as long as they are willing to', () => {
-    const { state, events } = playNpcs(meadow(KILLER));
+  it('lie in wait in the open pharmacy if they are out to kill, for as long as they are willing to', () => {
+    const { state, events } = playNpcs(unlocked(meadow(KILLER)));
     const rooms = events.flatMap((event) => (event.type === 'changed-room' ? [HOSPITAL_ROOMS[event.room]] : []));
     expect(rooms).toEqual(['front-corridor', 'pharmacy', 'front-corridor', 'entrance-hall']);
     expect(visitsIn(state)).toEqual([
@@ -150,6 +150,38 @@ describe('others', () => {
   it('do so only once', () => {
     const { state } = playNpcs(meadow(CURIOUS));
     expect(visitsIn(state).map(({ type }) => type)).toEqual(['headed-for-hospital', 'left-hospital']);
+  });
+});
+
+describe('a hospital with a locked pharmacy', () => {
+  const lookedAround = () => playNpcs(meadow(CURIOUS)).state;
+  /** The same person, badly hurt, so many hours after they left the hospital. */
+  const hurtAfter = (hours: number): GameState => {
+    const state = lookedAround();
+    const mind = { ...mindOf(state), route: '' };
+    const time = (mind.visit?.since ?? 0) + hours * HOUR;
+    return patchContestant({ ...state, time }, 1, { ...HURT, mind, activity: null, fatigue: 0, position: HERE, nourishedUntil: time + 24 * HOUR });
+  };
+
+  it('is not finished for those who looked around and never got in', () => {
+    const state = lookedAround();
+    expect(visitsIn(state).at(-1)).toEqual({ type: 'left-hospital', visit: 'look-around', reason: because('door-held') });
+    expect(mindOf(state).finishedSites).toEqual([]);
+  });
+
+  it('is finished for those who found it open', () => {
+    const { state } = playNpcs(unlocked(meadow(CURIOUS)));
+    expect(mindOf(state).finishedSites).toEqual([0]);
+  });
+
+  it('is worth going back to for those hurt later, after a while', () => {
+    expect(visitChosen(hurtAfter(RULES.againAfterHours))).toMatchObject({ kind: 'medicine', stage: 'on-the-way' });
+    expect(visitChosen(hurtAfter(RULES.againAfterHours - 1))).toMatchObject({ kind: 'look-around', stage: 'over' });
+  });
+
+  it('is entered only once by those who look around', () => {
+    const entered = playNpcs(meadow(CURIOUS)).events.filter(({ type }) => type === 'entered');
+    expect(entered).toHaveLength(1);
   });
 });
 

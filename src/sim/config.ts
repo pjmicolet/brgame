@@ -3,6 +3,7 @@ import { actions, contestant, forage, hunger, injury, medicine, perception, rest
 import { contact, encounters, goals } from './config/encounters.ts';
 import { experiences } from './config/experiences.ts';
 import { killers } from './config/killers.ts';
+import { locks } from './config/locks.ts';
 import { npc, social, visits } from './config/npc.ts';
 import { cast, character, lives } from './config/people.ts';
 import { revenge } from './config/revenge.ts';
@@ -22,6 +23,7 @@ export const CONFIG = {
   injury, // body.ts: how being hurt slows people down
   locations, // world.ts: searching places
   hospital, // world.ts: the hospital, and chases through it
+  locks, // locks.ts: locked rooms of the hospital, breaking in, and who hears it
   scan, // world.ts: finding hidden sites from a distance
   forage, // body.ts: food in the wild
   rest, // body.ts: health from resting

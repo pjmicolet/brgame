@@ -1,5 +1,5 @@
 import { assert, required } from './assert.ts';
-import { Building, spotKey } from './building.ts';
+import { beside, Building, spotKey } from './building.ts';
 import { CONFIG } from './config.ts';
 import { HOSPITAL, HOSPITAL_FURNITURE, type HospitalFurniture } from './hospital-plan.ts';
 import type { Layout, Room, Thing } from './places.ts';
@@ -7,7 +7,7 @@ import { THINGS } from './furniture.ts';
 import { drawWeighted, isMedicine } from './items.ts';
 import { nextInt, type Rng } from './rng.ts';
 import { spotsOn, takeSpots } from './spots.ts';
-import type { GridSpot, HospitalRoomKind, Item } from './types.ts';
+import type { BuildingPlan, GridSpot, HospitalRoomKind, Item, PlanLink } from './types.ts';
 
 /** The hospital as a place with rooms and things, worked out from its plan. */
 
@@ -28,11 +28,31 @@ export const HOSPITAL_ROOMS = [
 ] as const satisfies readonly HospitalRoomKind[];
 
 /** Every island has one of these two. */
-const WITH_BACK_DOOR = layOut(new Building(HOSPITAL));
-const FRONT_ONLY = layOut(new Building({ ...HOSPITAL, links: HOSPITAL.links.filter(({ look }) => look !== 'back-door') }));
+const WITH_BACK_DOOR = HOSPITAL;
+const FRONT_ONLY = { ...HOSPITAL, links: HOSPITAL.links.filter(({ look }) => look !== 'back-door') };
 
-export const layOutHospital = (rng: Rng): Layout =>
-  nextInt(rng, 100) < CONFIG.hospital.backDoorPercent ? WITH_BACK_DOOR : FRONT_ONLY;
+/** Every layout asked for so far, as working one out takes long. */
+const LAYOUTS = new Map<string, Layout>();
+
+export function layOutHospital(rng: Rng, lockedRooms: readonly number[]): Layout {
+  const hasBackDoor = nextInt(rng, 100) < CONFIG.hospital.backDoorPercent;
+  const key = `${hasBackDoor}/${lockedRooms.join()}`;
+  const known = LAYOUTS.get(key);
+  if (known) return known;
+  const layout = layOut(lockUp(hasBackDoor ? WITH_BACK_DOOR : FRONT_ONLY, lockedRooms));
+  LAYOUTS.set(key, layout);
+  return layout;
+}
+
+function lockUp(plan: BuildingPlan, rooms: readonly number[]): Building {
+  const open = new Building(plan);
+  const isLocked = (link: PlanLink) => link.kind === 'door' && roomsOf(open, link).some((room) => rooms.includes(room));
+  return new Building(plan, plan.links.filter(isLocked));
+}
+
+/** On both sides of a door. */
+const roomsOf = (building: Building, door: PlanLink): number[] =>
+  [door, beside(door, door.side)].map((spot) => roomNumberAt(building, spot));
 
 /** Number of the room that a tile belongs to. */
 export function roomNumberAt(building: Building, spot: GridSpot): number {
@@ -47,6 +67,7 @@ function layOut(building: Building): Layout {
     return {
       kind,
       doors: roomsBeside(building, number),
+      lockedDoors: roomsLockedOff(building, number),
       secondExit: exits.some(({ look }) => look === 'back-door') ? 'back-door' : null,
       canLeave: exits.length > 0,
     };
@@ -63,6 +84,12 @@ function roomsBeside(building: Building, room: number): number[] {
     return a === room ? [b] : b === room ? [a] : [];
   });
   return [...new Set(beside)].sort((a, b) => a - b);
+}
+
+function roomsLockedOff(building: Building, room: number): number[] {
+  return building.locked
+    .map((door) => roomsOf(building, door))
+    .flatMap((rooms) => (rooms.includes(room) ? rooms.filter((other) => other !== room) : []));
 }
 
 function thingsIn(building: Building, room: number): Thing[] {

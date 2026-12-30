@@ -1,5 +1,5 @@
 import { CONFIG } from '../config.ts';
-import { planThreat, type ThreatPlan } from '../demanding.ts';
+import { planThreat, wouldDemand, type ThreatPlan } from '../demanding.ts';
 import { isHesitant } from '../demeanour.ts';
 import { THREATENING_WORDS } from '../dialogue/demands.ts';
 import { isAsleep, npcOf } from '../factors.ts';
@@ -7,6 +7,7 @@ import { record } from '../groups.ts';
 import type { Factor } from '../judge.ts';
 import { undergo } from '../lives.ts';
 import { tellWitnesses } from '../melee.ts';
+import { wrongBy } from '../siding.ts';
 import type { Contestant, ContestantId, DraftState, GameEvent, GameState, ThreatMoment } from '../types.ts';
 import { situation } from '../violence.ts';
 import { wantsToWarn } from '../warnings.ts';
@@ -22,7 +23,15 @@ export function planAgainstPlayer(state: GameState, id: ContestantId): ThreatPla
 
 /** Towards attacking the player. It takes a grudge, or having been hardened, to skip the threat. */
 export const fromHoldingBack = (state: GameState, id: ContestantId): Factor[] =>
-  planAgainstPlayer(state, id) ? [situation(CONFIG.threats.couldThreaten, 'no-harm-in-it', state.playerId)] : [];
+  holdsBack(state, id) ? [situation(CONFIG.threats.wouldRatherDemand, 'no-harm-in-it', state.playerId)] : [];
+
+/** Being unable to threaten the player lifts the restraint only for those with a grudge. */
+function holdsBack(state: GameState, id: ContestantId): boolean {
+  const me = npcOf(state, id);
+  const player = state.contestants[state.playerId] as Contestant;
+  if (!me || isAsleep(player)) return false;
+  return (wrongBy(me, player.id) ? planAgainstPlayer(state, id) : wouldDemand(state, me, player)) !== null;
+}
 
 /** Someone who stands in front of the player threatens them. */
 export function openThreat(draft: DraftState, id: ContestantId, { demand, reasons }: ThreatPlan): GameEvent[] {

@@ -10,7 +10,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 
 **Shared**
 - `types/`: `world`, `actions`, `people`, `memories`, `history`, `revenge`, `mind`, `encounters`, `talk`, `goals`, `fights`, `views`, `state`, `events`. `types.ts` says what is in each.
-- `config/`: `world`, `body`, `people`, `experiences`, `encounters`, `violence`, `betrayal`, `revenge`, `killers`, `threats`, `npc`, `tools`. `config.ts` says which has each section of `CONFIG`.
+- `config/`: `world`, `body`, `people`, `experiences`, `encounters`, `violence`, `betrayal`, `revenge`, `killers`, `threats`, `npc`, `tools`, `locks`. `config.ts` says which has each section of `CONFIG`.
 - `rng.ts`: the seeded generator and its streams. `judge.ts`: adding up points and reasons in decisions of NPCs.
 - `clock.ts`: hours, days and ticks. `fingerprint.ts`: a short code for equal data.
 - `assert.ts`: `assert` for what must never happen, and `required` for a value that can never be missing.
@@ -34,6 +34,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `island.ts`: generating the island, radars and ammunition included. `map.ts`: terrain, quadrants and distance. `grid.ts`: tiles as flat indexes. `paths.ts`: walking routes.
 - `places.ts`: rooms, doors and things of a place. `furniture.ts`: which kinds there are. `spots.ts`: where in a room things stand.
 - `hospital.ts`: rooms, doors and things of the hospital, taken from its plan. `hospital-plan.ts`: the plan itself, drawn by hand. `building.ts`: a building on tiles. `hospital-loot.ts`: how much medicine is left there, and the signs of it.
+- `locks.ts`: which rooms are locked, and where the keys are. `break-in.ts`: opening a locked door, and the odds. `locked-door-view.ts`: the door in front of the player (`lockedDoorView`). `noises.ts`: who hears a break-in, and what they decide.
 - `readings.ts`: where the things to read in the hospital are, reading them, and what the player has read (`readingsView`). `hospital-texts.ts`: their words.
 - `walking.ts`: the player on the tiles of a large place, and what they see of it (`walkView`). `ways.ts`: the turns and steps to a room, a thing or out, for scenarios and tests. `directions.ts`: north, east, south and west.
 - `doors.ts`: from room to room in a large place: the way out, or further in.
@@ -51,6 +52,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
   - `context`: what all steps of one decision share. Read it before changing a step. `view`: what they can see. `mind`: a new mind, and what they learn.
   - `needs`: eating, sleeping, recovering, leaving closing areas. `searching`: food, in rooms and outdoors.
   - `company`: following, waiting for and finding companions. `hiding`: avoiding people. `hunting`: searching for someone, for revenge or as a killer. `hospital`: why they go to the hospital, and what they do there.
+  - `break-in`: getting through a locked door. `noises`: acting on a break-in they heard.
   - `errands`: scattering, warning the player, looking for someone, passing the time. `travel`, `tiles`: walking and positions.
 - `visits.ts`: notes in the history why they went to the hospital and left.
 - `factors.ts`: what weighs in more than one kind of decision, and finding an NPC or their kin.

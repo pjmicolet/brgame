@@ -1,4 +1,5 @@
 import { actionCost, checkAction, collapse, neighbour, slowestCost } from './actions.ts';
+import { strainOfTry } from './break-in.ts';
 import { clockAt, hoursToTicks, startOfDay } from './clock.ts';
 import { isExhausted } from './condition.ts';
 import { CONFIG } from './config.ts';
@@ -49,7 +50,8 @@ export function wouldDieInZone(state: GameState, contestant: Contestant, action:
   if (isInActiveZone(state, end)) return true;
 
   // Resting is not tiring.
-  const fatigue = contestant.fatigue + (action.type === 'rest' ? 0 : cost);
+  const strain = action.type === 'open-door' ? strainOfTry(action) : 0;
+  const fatigue = contestant.fatigue + (action.type === 'rest' ? 0 : cost + strain);
   const after = { ...contestant, fatigue };
   if (action.type === 'sleep' || !isExhausted(after)) return false;
   const wakesAt = collapse(after, endsAt).activity?.endsAt ?? endsAt;

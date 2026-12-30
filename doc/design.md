@@ -459,6 +459,33 @@ Proposed by the Game Designer, not confirmed:
 | Records (locked) | The dead of the last game, with one name missing |
 | Mortuary (basement, dark) | Numbered drawers. One is empty but for an opened collar and a miner's lamp tag, which leads to the mine |
 
+**Locked rooms** (#8). Agreed with the user on 30 December 2026:
+- Breaking in can fail, and each try with a tool or weapon risks breaking it.
+- Someone with empty hands can try too. It makes them tired, and doesn't hurt them.
+
+Proposed by the Game Designer, not confirmed:
+- Ways in: break the door down (quick, very loud), pry it open with a tool (slower, quieter), or find the key elsewhere in the
+  hospital (silent, takes searching). Sometimes somebody was there first, and the door hangs open.
+- A failed try costs its time and noise all the same, and can be repeated. The key always lies in a room that isn't locked,
+  so bad luck never closes the trail for good.
+- The same rules for everyone, so the player can hear others breaking in.
+- The weapons people carry are the tools: an axe is good at doors, a knife pries quietly but snaps easily. No new tools. Guns don't help.
+- One bunch of keys opens every locked room of the hospital. It never lies in a dark room either.
+- The pharmacy's door already hangs open when others took medicine before the player came (partly emptied or stripped).
+- A door that was opened stays open for everyone.
+
+**Dark rooms** (after the locked ones). Agreed with the user on 30 December 2026:
+- What must be read or looked at closely needs a light, such as the X-ray picture or the tag that leads to the mine.
+- A room holds a generator. Once started, it works for only about 12 hours.
+
+Proposed by the Game Designer, not confirmed:
+- Nobody is kept out of a dark room. Without light, searching takes longer and can miss things, which stay there, and one is harder
+  to notice but may walk into somebody.
+- A torch lights the room for whoever carries it, and gives them away. A light in a dark room tells others that someone is there.
+- The generator stands in a small room of its own off the basement corridor, in every hospital, never locked or dark. So there is
+  always a way to get light, torch or not.
+- It lights the whole hospital for 12 hours (tune), for everyone. It runs once, and everyone inside hears it start.
+
 ## Escape (milestone 4)
 
 Two halves, each solvable by exploring, by skill, or by recruiting the right person.

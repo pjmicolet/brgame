@@ -37,7 +37,7 @@ import { createRng, RNG_STREAM } from '../../src/sim/rng.ts';
 import { playNpcs } from '../../src/sim/step.ts';
 import { drawZones, permanentZones, sparedZones } from '../../src/sim/zones.ts';
 import { playerInRoom } from '../../src/sim/walking.ts';
-import { accept, NO_PAST, patchContestant, perform, playerOf, soloGame, WELL_FED } from './helpers.ts';
+import { accept, NO_PAST, patchContestant, perform, playerOf, soloGame, unlocked, WELL_FED } from './helpers.ts';
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -53,7 +53,7 @@ const ISLANDS: readonly Island[] = range(300).map(generateIsland);
 const hospitalOf = ({ sites }: { sites: readonly Site[] }) => sites.find(({ kind }) => kind === 'hospital') as Site;
 const game = soloGame(42);
 const placeOn = ({ map, sites }: Island, seed: number): Place =>
-  describePlace({ ...game, seed, map, sites }, placeOfSite(hospitalOf({ sites })));
+  describePlace(unlocked({ ...game, seed, map, sites }), placeOfSite(hospitalOf({ sites })));
 const PLACES = ISLANDS.map(placeOn);
 const numberOf = (kind: HospitalRoomKind) => HOSPITAL_ROOMS.indexOf(kind);
 
@@ -290,7 +290,7 @@ describe('the layout of the hospital', () => {
 
 /** Alone on an island, standing at the hospital, or in one of its rooms. */
 function at(seed: number, room: number | null, changes: Partial<Contestant> = {}): GameState {
-  const state = soloGame(seed);
+  const state = unlocked(soloGame(seed));
   const hospital = hospitalOf(state);
   const location = room === null ? null : playerInRoom(state, describePlace(state, placeOfSite(hospital)), room);
   return patchContestant(state, 0, { position: hospital.position, location, discovered: [hospital.id], ...WELL_FED, ...changes });

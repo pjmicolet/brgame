@@ -2,7 +2,7 @@ import type { Character } from '../character.ts';
 import { CONFIG } from '../config.ts';
 import { spotsRemembered } from '../groups.ts';
 import { quadrantAt, siteAt } from '../map.ts';
-import type { Mind, Past, Position, Ticks } from '../types.ts';
+import type { HeardNoise, Mind, Past, Position, Ticks } from '../types.ts';
 import { isIn } from './tiles.ts';
 import type { View } from './view.ts';
 
@@ -55,6 +55,7 @@ export function learn({ me, time, sites, companions, leader }: View, mind: Mind)
     looked,
     companionSeenAt: companion?.position ?? mind.companionSeenAt,
     outOfSightSince: companion || !mind.companionSeenAt ? null : (mind.outOfSightSince ?? time),
+    ...(mind.noise && me.location && { noise: arriveAt(mind.noise, me.location.room) }),
   };
   const { searched } = known;
   if (!searched) return known;
@@ -66,6 +67,9 @@ export function learn({ me, time, sites, companions, leader }: View, mind: Mind)
   const range = searched.pickedClean ? CONFIG.npc.pickedCleanRange : CONFIG.forage.spotRange;
   return { ...next, foraged: remember(known, me.position, range, companions.length) };
 }
+
+const arriveAt = (noise: HeardNoise, room: number): HeardNoise =>
+  room !== noise.room || noise.lookedIn.includes(room) ? noise : { ...noise, lookedIn: [...noise.lookedIn, room] };
 
 /** Add an area that is not worth going back to, forgetting the oldest. */
 export const remember = (
