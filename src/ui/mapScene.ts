@@ -9,7 +9,6 @@ import {
   isAlive,
   isStarving,
   isWalkable,
-  SCENARIOS,
   terrainAt,
   visibleScene,
   visibleSites,
@@ -62,7 +61,9 @@ import { answerClick, answerQuestion, BACK, QUESTION_MS, type Answer } from './q
 import { RESUME_CHOICES, type ResumeMenu } from './resumeScreen.ts';
 import type { FlagView } from './runUi.ts';
 import {
+  chosenScenario,
   isScenarioKey,
+  openCategory,
   openScenarios,
   pickScenario,
   steerScenarios,
@@ -421,11 +422,16 @@ export class MapScene extends Phaser.Scene implements Witness {
 
   private onScenarioListKey(menu: ScenarioMenu, event: KeyPress): void {
     if (isConfirmKey(event.code)) {
-      const chosen = SCENARIOS[menu.choice];
-      if (chosen && !event.repeat && this.newScreenFor === 0) this.startScenario(chosen.id, menu.seed ?? randomSeed(), menu.seed);
-      return;
-    }
-    this.scenarios = steerScenarios(menu, event);
+      // A new list waits a moment, so that one press does not both open a category and start in it.
+      if (event.repeat || this.newScreenFor > 0) return;
+      const id = chosenScenario(menu);
+      if (id) {
+        this.startScenario(id, menu.seed ?? randomSeed(), menu.seed);
+        return;
+      }
+      this.scenarios = openCategory(menu);
+      this.newScreenFor = NEW_SCREEN_MS;
+    } else this.scenarios = steerScenarios(menu, event);
     this.hudIsStale = true;
   }
 
