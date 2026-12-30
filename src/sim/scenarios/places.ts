@@ -1,13 +1,15 @@
 import { createAmmunition } from '../ammunition.ts';
 import { CONFIG } from '../config.ts';
 import { ROOMS } from '../furniture.ts';
+import { roomKindsOf } from '../building.ts';
 import { HOSPITAL_ROOMS } from '../hospital.ts';
 import { createItem } from '../items.ts';
+import { largePlaceOf } from '../large-places.ts';
 import { createKeys } from '../locks.ts';
 import { arm, change, playerIn } from '../staging/basics.ts';
 import { standAmongGraves } from '../staging/graves.ts';
-import { buildUntilThereIs, restockHospital, standAtHospital, standAtPharmacy, standByItem, standInRoom, standOutside } from '../staging/places.ts';
-import type { BuildingRoomKind, DraftState, HospitalRoomKind, Item, LootState, PlaceId } from '../types.ts';
+import { buildUntilThereIs, restockHospital, standAtLargePlace, standAtPharmacy, standByItem, standInRoom, standOutside } from '../staging/places.ts';
+import type { BuildingRoomKind, DraftState, HospitalRoomKind, Item, LargeKind, LargeRoomKind, LootState, PlaceId } from '../types.ts';
 import type { Scenario } from './scenario.ts';
 
 const RULES = CONFIG.scenarios;
@@ -27,14 +29,18 @@ const roomScenarios = Object.fromEntries(
   ]),
 ) as Record<`room-${BuildingRoomKind}`, Scenario>;
 
-const atHospital = (where: string, kind: HospitalRoomKind | null): Scenario => ({
-  label: `Hospital: ${where}`,
+const atLargePlace = (label: string, large: LargeKind, room: LargeRoomKind | null): Scenario => ({
+  label,
   hours: RULES.dayHours,
   set: (draft, rng) => {
-    standAtHospital(draft, rng, kind);
+    standAtLargePlace(draft, rng, large, room);
     return draft;
   },
 });
+
+const atHospital = (where: string, kind: HospitalRoomKind | null): Scenario => atLargePlace(`Hospital: ${where}`, 'hospital', kind);
+
+const inFirstRoom = (label: string, large: LargeKind): Scenario => atLargePlace(label, large, roomKindsOf(largePlaceOf(large).plan)[0] ?? null);
 
 /** Those whose whole name is too long for the menu. */
 const SHORT: Partial<Record<HospitalRoomKind, string>> = {
@@ -88,6 +94,9 @@ function hurtWithMedicine(draft: DraftState): void {
 export const PLACES = {
   ...roomScenarios,
   ...hospitalScenarios,
+  mine: inFirstRoom('Mine', 'mine'),
+  'power-station': inFirstRoom('Power station', 'power-station'),
+  lighthouse: inFirstRoom('Lighthouse', 'lighthouse'),
   medicine: {
     label: 'Hurt, with medicine',
     hours: RULES.dayHours,

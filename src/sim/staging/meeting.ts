@@ -20,7 +20,7 @@ import { accompany, type Company } from './companions.ts';
 import { holdGrudge } from './grudges.ts';
 import { beAsked, hunt } from './hunters.ts';
 import { bereave, hasLovedOne, separateFromSomeone, type StepRange } from './loved-ones.ts';
-import { standAtHospital, standOutside } from './places.ts';
+import { standAtLargePlace, standOutside } from './places.ts';
 
 const RULES = CONFIG.scenarios;
 
@@ -72,7 +72,7 @@ export const isFaceOff = ({ encounter }: GameState): boolean => encounter?.stage
 /** Bring the player and a stranger together. Returns the state as they meet. */
 export function meetStranger(draft: DraftState, rng: Rng, meeting: Meeting): DraftState {
   const { playerId } = draft;
-  if (meeting.room) standAtHospital(draft, rng, meeting.room);
+  if (meeting.room) standAtLargePlace(draft, rng, 'hospital', meeting.room);
   else standOutside(draft, rng);
   const { playerNeeds } = meeting;
   if (playerNeeds) provide(draft, playerId, playerNeeds, ({ type }) => type === playerNeeds);

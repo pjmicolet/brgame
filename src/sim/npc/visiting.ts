@@ -26,6 +26,7 @@ const isAt = ({ view }: Context, { site }: Visit): boolean => view.scene?.place 
 
 const enterStage = ({ mind, view }: Context, visit: Visit, stage: Visit['stage']): void => {
   mind.visit = { ...visit, stage, since: view.time };
+  if (stage === 'over') mind.visitedAt = { ...mind.visitedAt, [visit.site]: view.time };
 };
 
 /** Take in whether they have arrived for their visit, or are out again. */
@@ -59,17 +60,14 @@ export function continueVisit(ctx: Context): Decision | null {
   return onward;
 }
 
-/** Set out for medicine if they are hurt, unless they have only just been there. */
+/** Set out for medicine if they are hurt, but not to where they have only just been. */
 export function seekMedicine(ctx: Context): Decision | null {
-  const { visit } = ctx.mind;
-  const isTooSoon = visit !== null && ctx.view.time - visit.since < hoursToTicks(RULES.againAfterHours);
-  if (isTooSoon || missingPercent(ctx) < RULES.medicine.missingPercent || !needsMedicine(ctx)) return null;
+  if (missingPercent(ctx) < RULES.medicine.missingPercent || !needsMedicine(ctx)) return null;
   return setOut(ctx, 'medicine', forMedicine(ctx));
 }
 
-/** Lie in wait in a large place, or see what is there. Only for those who have never been in one. */
+/** Lie in wait in a large place, or see what is there. Only where they have never been. */
 export function lookForOthersOrAnswers(ctx: Context): Decision | null {
-  if (ctx.mind.visit !== null) return null;
   const mayAttack = ctx.mind.value !== 'no-killing' && ctx.mind.goal.kind !== 'refuse' && !ctx.isHurt;
   return (mayAttack ? setOut(ctx, 'ambush', forAmbush(ctx)) : null) ?? setOut(ctx, 'look-around', forLookingAround(ctx));
 }
@@ -78,7 +76,7 @@ function setOut(ctx: Context, kind: VisitKind, factors: readonly Factor[]): Deci
   const { mind, view } = ctx;
   // Checked before the distance, as finding the way takes long.
   if (!judge(factors).isYes || !isFedFor(ctx, RULES.fedHours.toGo)) return null;
-  const way = wayTo(ctx, (site) => kind !== 'medicine' || mayHoldMedicine(site));
+  const way = wayTo(ctx, (site) => (kind === 'medicine' ? isWorthTrying(ctx, site) : mind.visitedAt[site.id] === undefined));
   if (!way) return null;
   const distanceFactor = { points: way.reach.steps(way.index) * RULES.perStep, reason: because('far-away') };
   const { isYes, reasons } = judge([...factors, distanceFactor]);
@@ -91,7 +89,12 @@ function setOut(ctx: Context, kind: VisitKind, factors: readonly Factor[]): Deci
 const approach = (ctx: Context, { reach, index }: Way): Decision | null =>
   index === 0 ? goSearching(ctx) : walkTo(ctx, reach, index);
 
-const mayHoldMedicine = ({ kind }: VisibleSite): boolean => largePlaceOf(kind).loot.types.some(isMedicine);
+/** For medicine. */
+function isWorthTrying({ mind, view }: Context, { id, kind }: VisibleSite): boolean {
+  const visitedAt = mind.visitedAt[id];
+  const isTooSoon = visitedAt !== undefined && view.time - visitedAt < hoursToTicks(RULES.againAfterHours);
+  return !isTooSoon && largePlaceOf(kind).loot.types.some(isMedicine);
+}
 
 /**
  * To the nearest large place that suits them. Null if they do not know of any, have given up on it,
