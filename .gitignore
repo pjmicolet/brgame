@@ -5,3 +5,9 @@ coverage/
 .DS_Store
 .env*
 .claude/settings.local.json
+doc/references/
+replays/
+play/
+.scratch/
+# GarageBand projects stay on the computer they were made on.
+music/*.band/

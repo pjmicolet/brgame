@@ -1,0 +1,106 @@
+import {
+  actionCost,
+  beside,
+  isSameSpot,
+  spotKey,
+  type Contestant,
+  type GameState,
+  type RoomKind,
+  type WalkView,
+} from '../sim/index.ts';
+import type { Clicks } from './clicks.ts';
+import { artFor, buildingFor, nameOfRoom } from './crawl/art.ts';
+import { drawFloorMap, planSize } from './crawl/floorMap.ts';
+import { drawText } from './font.ts';
+import { drawFrame } from './frame.ts';
+import { textWidth } from './glyphs.ts';
+import { drawGroup, drawLines } from './groupTable.ts';
+import { drawHints } from './hints.ts';
+import type { OnTheRun } from './onTheRun.ts';
+import { theRoom, thingName } from './placeText.ts';
+import { HINT_Y, STRIP_HEIGHT, TEXT_PANEL, WINDOW } from './screen.ts';
+import { drawStrip } from './strip.ts';
+import { LEFT, PANEL, UI } from './style.ts';
+import { formatDuration } from './text.ts';
+
+/** Around and over the picture while the player walks through a large place. The picture itself is under it. */
+
+type Context = CanvasRenderingContext2D;
+
+export interface WalkModel {
+  view: WalkView;
+  /** Tiles the player has seen. */
+  seen: ReadonlySet<string>;
+  showsPlan: boolean;
+  /** Null unless the player is running from someone. */
+  run: OnTheRun | null;
+  /** While someone who has just turned up is in the picture, the player's health from before anything they did. */
+  healthBefore: number | null;
+}
+
+const LABEL_HEIGHT = 12;
+
+export function drawWalkScreen(
+  context: Context,
+  clicks: Clicks,
+  state: GameState,
+  player: Contestant,
+  { view, seen, showsPlan, run, healthBefore }: WalkModel,
+  message: readonly string[],
+  blink: boolean,
+): void {
+  const building = buildingFor(view.floorPlan);
+  const { stance } = view;
+  drawFrame(context, { picture: WINDOW, panel: TEXT_PANEL });
+  const compass = stance.facing.charAt(0).toUpperCase() + stance.facing.slice(1);
+  const ceiling = drawStrip(context, state, player, { about: nameOfRoom(building.roomAt(stance) ?? ''), end: compass });
+
+  if (showsPlan) {
+    const { width, height } = planSize(building);
+    const box = { left: WINDOW.left + WINDOW.width - width, top: WINDOW.top + STRIP_HEIGHT, width, height };
+    // The player came in by the entrance, so that one is known. Any other way out has to be seen.
+    const known = view.exits.filter((exit) => isSameSpot(exit, view.floorPlan.start) || seen.has(spotKey(exit)));
+    drawFloorMap(context, box, building, seen, stance, known);
+  }
+
+  // Someone who has just turned up is all there is to look at.
+  const isFree = healthBefore === null;
+  const ahead = isFree ? describeAhead(view, player) : null;
+  if (ahead) drawLabel(context, ahead, WINDOW.left, Math.max(ceiling, WINDOW.top + WINDOW.height - LABEL_HEIGHT), PANEL.label, UI.white);
+  if (run) {
+    const text = 'Running';
+    drawLabel(context, { text, note: '' }, WINDOW.left + WINDOW.width - textWidth(text) - 8, WINDOW.top + WINDOW.height - LABEL_HEIGHT, UI.amber, UI.black);
+  }
+
+  drawLines(context, message.map((text) => ({ text, colour: run?.isHeard ? UI.amber : UI.white })));
+  drawGroup(context, clicks, state, { contestant: { ...player, health: healthBefore ?? player.health }, canTalk: isFree }, blink);
+  if (isFree) drawHints(context, clicks, 'Enter: search   Tab: plan   H: help', LEFT, HINT_Y, UI.grey);
+}
+
+/** What is right in front of the player, and what it takes to do something with it. Null for nothing worth a word. */
+export function describeAhead(view: WalkView, player: Contestant): { text: string; note: string } | null {
+  const building = buildingFor(view.floorPlan);
+  const { stance, facedThing } = view;
+  const thing = view.things.find(({ id }) => id === facedThing);
+  if (thing) {
+    const cost = formatDuration(actionCost(player, { type: 'inspect', thing: thing.id }));
+    return { text: `${thingName(thing.kind)}${thing.isOpened ? ', opened' : ''}`, note: cost };
+  }
+  if (view.isFacingExit) return { text: 'Way out', note: 'Step out to leave' };
+  const edge = building.edgeAt(stance, stance.facing);
+  if (edge === 'wall' || edge === 'none') return null;
+  if (edge.kind === 'stairs') return { text: edge.to && edge.to.level > edge.level ? 'Stairs down' : 'Stairs up', note: '' };
+  if (edge.kind !== 'door') return null;
+  const beyond = building.roomAt(beside(stance, stance.facing)) as Exclude<RoomKind, 'outdoors'>;
+  return { text: `Door to ${beyond === 'front-corridor' ? 'the front corridor' : theRoom(beyond)}`, note: '' };
+}
+
+function drawLabel(context: Context, { text, note }: { text: string; note: string }, x: number, y: number, back: string, front: string): void {
+  context.fillStyle = back;
+  context.fillRect(x, y, textWidth(text) + (note ? textWidth(note) + 14 : 8), LABEL_HEIGHT);
+  const end = drawText(context, text, x + 4, y + 2, front);
+  if (note) drawText(context, note, end + 5, y + 2, UI.amber);
+}
+
+/** Paint the walls before they are first looked at. */
+export const prepareArt = (view: WalkView): void => void artFor(view.floorPlan);

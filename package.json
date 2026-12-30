@@ -1,0 +1,33 @@
+{
+  "name": "brgame",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "play": "if [ -f play/server.js ]; then exec node play/server.js; else echo 'There is no stable build in play/ yet. Make one with: npm run play:update'; exit 1; fi",
+    "play:update": "node vite/playUpdate.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -p src/sim && tsc -p src/ui && tsc -p tsconfig.json",
+    "music": "node scripts/music.ts",
+    "map": "node scripts/dump-map.ts",
+    "replay": "node scripts/replay.ts",
+    "simulate": "node scripts/simulate.ts",
+    "usage": "node scripts/usage.ts"
+  },
+  "dependencies": {
+    "phaser": "^4.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

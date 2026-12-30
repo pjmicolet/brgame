@@ -1,0 +1,267 @@
+import type { Building } from './building.ts';
+import { hoursToTicks } from './clock.ts';
+import { CONFIG } from './config.ts';
+import {
+  BUILDINGS,
+  ROOMS,
+  SCENERY,
+  THINGS,
+  type BuildingKind,
+  type OutdoorKind,
+  type RoomPlan,
+} from './furniture.ts';
+import { drawMedicineSpots, layOutHospital } from './hospital.ts';
+import { toPosition } from './grid.ts';
+import { createItem } from './items.ts';
+import { isPickedClean, isVisibleTo } from './knowledge.ts';
+import { siteAt, terrainAt } from './map.ts';
+import { between, deriveRng, nextInt, RNG_STREAM, shuffle, type Rng } from './rng.ts';
+import { spotsOn, takeSpots } from './spots.ts';
+import type {
+  BuildingRoomKind,
+  Contestant,
+  ContestantId,
+  Door,
+  DraftState,
+  GameState,
+  GridSpot,
+  Item,
+  PlaceId,
+  PlaceKind,
+  RoomKind,
+  Scene,
+  Site,
+  Spot,
+  ThingKind,
+  Trace,
+} from './types.ts';
+
+/**
+ * Places that can be searched. What a place looks like is worked out from the seed whenever it is
+ * needed, so it never changes. The state only keeps traces: what was opened and what was taken.
+ */
+
+type SecondExit = 'window' | 'back-door' | null;
+
+export interface Room {
+  kind: RoomKind;
+  /** Other rooms that can be reached from here. */
+  doors: readonly number[];
+  secondExit: SecondExit;
+  /** Whether people can go straight outside from here. */
+  canLeave: boolean;
+}
+
+/** Something to inspect. Its id is its index in `Place.things`. */
+export interface Thing {
+  kind: ThingKind;
+  room: number;
+  spot: Spot;
+  /** The tile it stands on, in a place with a `building`. */
+  at?: GridSpot;
+}
+
+export interface Place {
+  id: PlaceId;
+  kind: PlaceKind;
+  /** Null for open ground, which has no fixed contents. */
+  site: Site | null;
+  /** Only in a large place: what the player walks through tile by tile. */
+  building?: Building;
+  rooms: readonly Room[];
+  things: readonly Thing[];
+}
+
+/** An item in a place, and where. */
+export interface Hoard {
+  item: Item;
+  thing: number;
+  /** Can be missed when inspecting the thing. */
+  isWellHidden: boolean;
+}
+
+const SITE = 'site:';
+const TILE = 'tile:';
+const numberIn = (id: PlaceId): number => Number(id.slice(id.indexOf(':') + 1));
+
+export const isOpenGround = (id: PlaceId): boolean => id.startsWith(TILE);
+export const placeOfSite = (site: Site): PlaceId => `${SITE}${site.id}`;
+
+/** The building a contestant is inside, or null if they are outdoors, searching or not. */
+export function buildingOf(state: GameState, { location }: Contestant): PlaceId | null {
+  if (!location || isOpenGround(location.place)) return null;
+  const kind = state.sites[numberIn(location.place)]?.kind;
+  return kind === 'lot' || kind === 'hospital' ? location.place : null;
+}
+
+/** The place a contestant would enter where they stand. A hidden site counts once they know it. */
+export function placeHere(state: GameState, contestant: Contestant): PlaceId {
+  const { x, y } = contestant.position;
+  const site = siteAt(state.sites, contestant.position);
+  if (site && isVisibleTo(contestant, site)) return placeOfSite(site);
+  return `${TILE}${y * state.map.width + x}`;
+}
+
+export function describePlace(state: GameState, id: PlaceId): Place {
+  const number = numberIn(id);
+  if (!isOpenGround(id)) {
+    const site = state.sites[number] as Site;
+    const rng = deriveRng(state.seed, RNG_STREAM.siteLayout, number);
+    if (site.kind === 'lot') return { id, site, ...layOutBuilding(rng) };
+    if (site.kind === 'hospital') return { id, site, ...layOutHospital(rng) };
+    return { id, site, ...layOutScenery(rng, site.kind === 'cache' ? 'cache' : 'food-source') };
+  }
+  const terrain = terrainAt(state.map, toPosition(number));
+  if (terrain === 'sea' || terrain === 'mountain') throw new Error(`Nobody can be at ${id}`);
+  const rng = deriveRng(state.seed, RNG_STREAM.tileLayout, number);
+  return { id, site: null, ...layOutScenery(rng, terrain) };
+}
+
+export type Layout = Pick<Place, 'kind' | 'building' | 'rooms' | 'things'>;
+
+function layOutBuilding(rng: Rng): Layout {
+  const { rooms: range, secondExitPercent, thingsPerRoom } = CONFIG.locations;
+  const kinds = Object.keys(BUILDINGS) as BuildingKind[];
+  const kind = kinds[nextInt(rng, kinds.length)] as BuildingKind;
+  const [entrance, ...others] = BUILDINGS[kind];
+  shuffle<BuildingRoomKind>(rng, others);
+  const count = between(rng, range.min, Math.min(range.max, others.length + 1));
+  const roomKinds: BuildingRoomKind[] = [entrance, ...others.slice(0, count - 1)];
+  const inner = roomKinds.map((_, room) => room).slice(1);
+
+  const things: Thing[] = [];
+  const rooms = roomKinds.map((roomKind, room): Room => {
+    const hasExit = nextInt(rng, 100) < secondExitPercent;
+    const secondExit = hasExit ? (nextInt(rng, 2) === 0 ? 'window' : 'back-door') : null;
+    things.push(...furnish(rng, ROOMS[roomKind], thingsPerRoom, room, secondExit));
+    return { kind: roomKind, doors: room === 0 ? inner : [0], secondExit, canLeave: true };
+  });
+  return { kind, rooms, things };
+}
+
+function layOutScenery(rng: Rng, kind: OutdoorKind): Layout {
+  const things = furnish(rng, SCENERY[kind], CONFIG.locations.thingsOutdoors, 0, null);
+  const room: Room = { kind: 'outdoors', doors: [], secondExit: null, canLeave: true };
+  return { kind, rooms: [room], things };
+}
+
+/** Pick the things in a room and give each a spot of its own. */
+function furnish(
+  rng: Rng,
+  { has, mayHave }: RoomPlan,
+  range: { min: number; max: number },
+  room: number,
+  secondExit: SecondExit,
+): Thing[] {
+  const extras = [...mayHave];
+  shuffle(rng, extras);
+  const kinds: ThingKind[] = [...has, ...extras].slice(0, between(rng, range.min, range.max));
+  if (secondExit) kinds.push(secondExit);
+
+  const wall = spotsOn('wall');
+  const floor = spotsOn('floor');
+  shuffle(rng, wall);
+  shuffle(rng, floor);
+  const spots = takeSpots(kinds, wall, floor);
+  return kinds.map((kind, i) => ({ kind, room, spot: spots[i] as Spot }));
+}
+
+/** Every way out of the room of a large place that someone is in, or null if they are anywhere else. */
+export function doorsFrom(state: GameState, { location }: Contestant): Door[] | null {
+  if (!location || isOpenGround(location.place)) return null;
+  const { building, rooms } = describePlace(state, location.place);
+  const room = rooms[location.room];
+  return building && room ? [...(room.canLeave ? ['outside' as const] : []), ...room.doors] : null;
+}
+
+/** Whether the walls of a large place are between two people. Its rooms all share a tile. */
+export function isInOtherRoom(state: GameState, a: Contestant, b: Contestant): boolean {
+  if (doorsFrom(state, a) === null && doorsFrom(state, b) === null) return false;
+  return a.location?.place !== b.location?.place || a.location?.room !== b.location?.room;
+}
+
+/** The rooms to pass through to get back to the entrance, which is the last. Empty in the entrance itself. */
+export function wayBack({ rooms }: Place, from: number): number[] {
+  const next = new Map([[0, 0]]);
+  // Maps iterate over entries added during the loop, so this visits every room, nearest first.
+  for (const room of next.keys()) {
+    rooms.forEach(({ doors }, other) => {
+      if (doors.includes(room) && !next.has(other)) next.set(other, room);
+    });
+  }
+  const way: number[] = [];
+  for (let room = from; room !== 0 && next.has(room); ) {
+    room = next.get(room) as number;
+    way.push(room);
+  }
+  return way;
+}
+
+/** What has been done to a place, if anything. Open ground recovers after a while. */
+export function traceOf(state: GameState, place: PlaceId): Trace | null {
+  const trace = state.traces[place];
+  return trace && !hasRecovered(place, trace, state.time) ? trace : null;
+}
+
+const hasRecovered = (place: PlaceId, trace: Trace, time: number): boolean =>
+  isOpenGround(place) && time >= trace.since + hoursToTicks(CONFIG.forage.recoveryHours);
+
+/** Drop traces that no longer matter. */
+export function forgetOldTraces(draft: DraftState): void {
+  for (const [place, trace] of Object.entries(draft.traces)) {
+    if (hasRecovered(place, trace, draft.time)) delete draft.traces[place];
+  }
+}
+
+/** Everything that was ever in a place, in a fixed order. `Trace.taken` refers to these by index. */
+export function hoardsIn(state: GameState, place: Place): Hoard[] {
+  return place.site ? hoardsAtSite(state, place, place.site) : wildFood(state, place);
+}
+
+/** Each item gets a thing of its own, as far as there are enough, and one that suits it. */
+function hoardsAtSite(state: GameState, { things }: Place, site: Site): Hoard[] {
+  const rng = deriveRng(state.seed, RNG_STREAM.siteContents, site.id);
+  const hide = (item: Item, thing: number): Hoard =>
+    ({ item, thing, isWellHidden: nextInt(rng, 100) < CONFIG.locations.wellHiddenPercent });
+  if (site.kind === 'hospital') {
+    const spots = drawMedicineSpots(rng, site.items, things);
+    return site.items.map((item, i) => hide(item, spots[i] as number));
+  }
+  const free = things.flatMap(({ kind }, id) => (THINGS[kind].suits.length > 0 ? [id] : []));
+  shuffle(rng, free);
+  return site.items.map((item) => {
+    const suits = (id: number) => THINGS[(things[id] as Thing).kind].suits.includes(item.kind);
+    const index = Math.max(0, free.findIndex(suits));
+    const thing = free[index] as number;
+    if (free.length > 1) free.splice(index, 1);
+    return hide(item, thing);
+  });
+}
+
+/** Open ground has food in at most one thing, and this differs each time it has grown back. */
+function wildFood(state: GameState, { id, kind, things }: Place): Hoard[] {
+  if (kind !== 'forest' && kind !== 'field') return [];
+  if (isPickedClean(state, toPosition(numberIn(id)))) return [];
+  const since = traceOf(state, id)?.since ?? state.time;
+  const rng = deriveRng(state.seed, RNG_STREAM.wildFood, numberIn(id), since);
+  if (nextInt(rng, 100) >= CONFIG.forage.presentPercent[kind]) return [];
+  return [{ item: createItem('wild-plants'), thing: nextInt(rng, things.length), isWellHidden: true }];
+}
+
+/** Everything a contestant can see from where they are in a place, or null out on the map. */
+export function visibleScene(state: GameState, id: ContestantId): Scene | null {
+  const location = state.contestants[id]?.location;
+  if (!location) return null;
+  const { place, room } = location;
+  const { kind: placeKind, rooms, things } = describePlace(state, place);
+  const { kind: roomKind, doors, secondExit, canLeave } = rooms[room] as Room;
+  const opened = traceOf(state, place)?.opened ?? [];
+  const inRoom = things
+    .map(({ kind, spot, room }, id) => ({
+      room,
+      thing: { id, kind, spot, isOpened: opened.includes(id), canHide: THINGS[kind].canHide },
+    }))
+    .filter((entry) => entry.room === room)
+    .map(({ thing }) => thing);
+  return { place, placeKind, room, roomKind, doors, secondExit, canLeave, things: inRoom };
+}

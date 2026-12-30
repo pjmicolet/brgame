@@ -25,6 +25,18 @@ Numbers marked (tune) are starting values, to be adjusted from simulation result
 
 The game never states that escape is possible. It is only hinted at in the world.
 
+### The full story
+
+- When a run ends, the player can read a narrative history of everything that happened on the island.
+- If the player dies early, the rest of the run is played out without them, so every story has an ending.
+- It covers the whole run day by day, and each contestant's own story: who they were, their goal, who they were tied to,
+  the choices they made and why, and how it ended.
+- It reveals what was hidden during play: true feelings, lies, thefts, who killed whom, and near misses with the player.
+- It leads with the most dramatic stories and those that touched the player. The rest can be browsed by person or day.
+- Written by the game from recorded events and reasons, so it is always true to what happened and the same for the
+  same run. Varied, restrained prose, not a log.
+- Nothing from it is available before the run is over.
+
 ## Map
 
 - Global view: 8x8 quadrants, an island surrounded by sea.
@@ -34,39 +46,308 @@ The game never states that escape is possible. It is only hinted at in the world
 
 ## Clock
 
-- 24 hours per day, one clock shared by everyone. Day and night are both playable.
+- 24 hours per day, starting at dawn (06:00). Night falls at 20:00. One clock shared by everyone. Day and night are both playable.
 - Walking covers 8 tiles per hour (tune). Searching, scanning and resting cost whole hours.
 - Injury makes actions slower, up to double the time at very low health. This is how health limits actions per day.
 - Sleep is needed. Sleeping contestants can be found and surprised.
+- A night's sleep restores up to 40 health (tune), as fast as resting does, but stops once someone is starving. It never
+  saves anyone from starving to death in their sleep, and the player is warned beforehand.
+- Going without sleep lowers perception (noticing people, scanning, searching) and makes actions slower, so
+  fewer fit in a day. It gets steadily worse until the contestant collapses asleep where they stand.
+- A dawn announcement that names the quadrant someone is sleeping in wakes them, a full day before it closes.
+  Anyone who sleeps or collapses there after that is not woken again.
+
+## Start of the run
+
+- Everyone starts in the same building and is sent out one at a time, in random order, a few minutes apart (tune).
+- Each person leaves with a little food and one random item, from a gun to a pot lid.
+- People scatter in random directions. Some are caught early by those who left before them and waited nearby.
+- Tied contestants leave separately. Some wait at the door for each other, at the risk of being the first to be killed.
+
+## Map notes
+
+- The global map records what the player has seen: buildings visited, supplies found and what was left behind.
+- Entries show what was true when last seen, with the day and time. They don't update if someone else takes things.
+- The player can also place their own markers, with an icon and a short note, and remove them.
+- Later, people encountered are noted at the place they were last seen.
+- Reading the map and making notes costs no time.
+
+## Food, searching and visibility
+
+- Resting heals a little and stops tiredness building up while it lasts. It doesn't heal someone who is starving. The
+  player is always told what a rest did, or why it did nothing, and warned before spending an hour for no gain.
+- Hunger builds over time and slowly drains health. Eating stops it and helps healing.
+- Buildings are always visible on the map. Caches and food stay hidden until found by scanning or searching nearby.
+- Scanning reveals more, and from further away, with higher Survival. Tiredness and night reduce it.
+- Forests and fields can be foraged for small amounts of food, with odds based on Survival. A spot runs out for a while.
+- Finding food is a matter of judgement, not of clicking everything. Places show honest signs of whether they are worth
+  the time, and higher Survival reads them better. Target: about 10 clicks per food found, indoors or out.
+- Hunger is a constant pressure that drives people into houses and into each other's path. Other people should be the main
+  threat. After the seventh game the user found food a bit too scarce, always starving in the end: one item now lasts
+  14 hours instead of 10 (tune). How much food there is, and how hard it is to find, stays the same.
+- Starving to death should feel like the result of choices. The player is warned early enough to change plans.
+
+## Graves
+
+- A tombstone stands where someone died, so that the island changes and shows where people have been. It is a sign for the
+  player, not something anyone builds. For a death inside a building it stands at that building.
+- The player sees it from 8 tiles away (tune), by day or night. Once seen it stays on the map, local and global.
+- Standing on it, the player reads the name, the day and time of death, and how they died, but never who killed them. This can
+  come before the dawn announcement. Several people on one tile share one stone, which lists them all.
+- Looking costs no time. Graves hold nothing, and other people don't react to them yet.
 
 ## Kill zones
 
+- The game always calls these **danger zones** in text the player sees. Code and docs may say zone or kill zone.
 - Whole quadrants, redrawn every dawn. Announced one full day ahead. None on day 1.
 - Being inside an active zone with a live collar is fatal.
-- Count grows daily: 0, 4, 8, 14, 20, 28, 36 of 64 (tune). Safe land must always remain reachable.
+- Share of land quadrants closed grows daily: 0, 6, 12, 22, 31, 44, 56% (tune). All-sea quadrants don't count.
+- The starting building's quadrant is always closed from day 2 and counts towards the share.
+- From anywhere safe today, tomorrow's safe land must be reachable without crossing an active zone.
 - Each dawn announcement also reads out the names of the dead.
+
+## Searching a place (milestone 1)
+
+- **Searching always leaves the map.** The player goes into the location and sees it in first person. This applies to
+  buildings and to outdoor places such as a forest clearing, a field or a cache.
+- Searching switches to a framed first-person view of a room, as in the Shin Megami Tensei
+  references. A small cursor, moved by mouse or keys, is used to point and click.
+- Buildings have one or more rooms, generated from the seed: a house, a shop, a clinic and so on, each with
+  fitting furniture and contents. The same building always has the same layout.
+- Things to click: drawers, cupboards, beds, notes, doors, windows. Each takes a few minutes, and supplies are in
+  specific places. This replaces the one-hour search everywhere.
+- Outdoor places have things to click too: bushes, fallen logs, tracks, disturbed earth.
+- NPCs search by the same rules and costs, without the view.
+- Opened drawers and taken items stay that way. The player can notice that someone was here before, and so can others.
+- People rarely search a place completely. They often leave once they have found something, depending on their character
+  and need, so a ransacked place may still be worth a look.
+- A ransacked place tells the player something: roughly how recently someone was there, and sometimes who. Clues are
+  honest, can be incomplete, and are read better with higher Survival. An empty house can be a warning.
+
+### Someone is coming (milestone 2)
+
+- A real contestant may arrive while the player is inside. With good enough perception the player hears them first:
+  footsteps, then the door. Tiredness shortens or removes the warning.
+- The player then has a limited number of clicks to act:
+  - **Hide**: click a hiding place. Success depends on the spot, the other's perception and the traces left behind.
+    While hidden, the player can watch and listen, which also counts as inspecting.
+  - **Confront**: wait for them, with the advantage of being ready to talk or attack.
+  - **Leave**: by a back door or window, if the building has one.
+- It works both ways: someone may already be hiding inside when the player enters.
+
+## Encounters (first part in milestone 1)
+
+- Encounters feel random, but the other person is real: they happen when a contestant is actually nearby.
+  Chance depends on distance, terrain, day or night, and both sides' Survival.
+- Being close is not enough: each side separately notices the other or doesn't, rolled once per approach. Many people
+  pass by without ever knowing. Target: about one new person met per contestant per day after day 1.
+- Unnoticed near misses are recorded for the end-of-run story, and never shown during play.
+- In a building, people meet in the same room. In different rooms they may only hear each other.
+- **You notice first**: a prompt, "You see someone. What do you do?" Options: talk, attack, watch (inspect),
+  hide or slip away. This is most likely while exploring.
+- **They notice first**: they choose, using the same options. They may ambush, call out, hide or leave.
+- **Both notice**: straight to a face-off where the player can talk, fight or flee.
+- Walking carelessly makes being noticed first more likely; exploring makes noticing first more likely.
+
+### First playable version (milestone 1)
+
+Deliberately simple. The user plays it before anything is tightened. Where this differs from the sections around it, this
+applies for now. All numbers (tune).
+
+- **Noticing**: awake, rested and in daylight, the player notices about 40% of those who come close, and 1-2 people a day
+  after leaving the base. Tiredness, night and cover still lower it. One encounter per approach, not one per step.
+- **At the base door** sightings are only reported, with no choice to make, unless the other person acts.
+- **You notice first**: watch, hide, slip away, approach or attack. Watching costs a few minutes and can be noticed.
+- **They notice first**: they choose from the same options by character. If they come to you or attack, you are told.
+- **Both notice**: a face-off with talk, attack or flee.
+- **What the player sees**: apparent age and sex, condition, visible weapon, what they are doing, who is with them, and
+  whether they have met before. No name until it is given. Never stats, feelings or intentions.
+- **Talking**: a short exchange. The player can ask who they are, ask what they have seen, give food, ask for food, or
+  leave. Answers follow from character and from what that person really knows. No recruiting and no lying yet.
+- **Fighting** is one against one, in turns: attack, item, talk, flee.
+  - Item: change weapon, or hand over food to try to end the fight. Talk: try to end it with words.
+  - Hits and damage depend on Fighting, weapon, condition and tiredness. A typical fight lasts 3-6 rounds.
+  - An attacker who was not noticed, or whose victim was asleep, strikes first. One blow never kills someone healthy.
+  - Guns are deadly but have few shots, and are heard from far away.
+  - Either side may flee or stop when losing. Nobody is knocked out yet: it ends in death, flight or a truce.
+  - The winner of a fight to the death can take anything the other carried.
+- **Other people fight each other** by the same rules, on or off screen. Whether someone attacks follows from their goal,
+  traits, values, need, days left, and how the two compare. Someone who values not killing only defends themselves.
+  Every attack has a recorded reason. Companions who are near take part, see "Combat".
+- **Pace**: few killings on day 1, rising as the days run out. About 10 people alive as day 7 ends.
+- Nobody can turn away a companion's partner or family on their behalf. That companion decides.
 
 ## Combat (milestone 2)
 
-- Turn-based, first-person Dragon Quest framing: the enemy is visible, the player is not.
+- Companions fight beside the player and choose what they do by character. The player gives no orders. The same goes for
+  the other side, so a fight can be up to three against three.
+- They may attack, shield someone, stand back, ask to stop or run, and think again as the fight goes on. Nobody attacks
+  someone they are fond of. Who stood by whom, and who didn't, is remembered.
+- One person can stop or run while the others fight on. Whoever started the fight, or the player, can offer peace for their side.
+- When peace is offered, nothing is selected until the player picks, so a quick key press never turns it down.
+- After a win the player takes what they want first. Companions who fought take something too, or mind getting nothing.
+- Fights keep their abstract background, in the spirit of EarthBound, wherever they take place.
+- Turn-based and first-person, framed like Shin Megami Tensei: the enemy is visible, the player is not.
 - Attack, item, flee, talk. Encounters can interrupt navigation or a longer action such as searching.
 - **Incapacitate**: take one item. They wake later and remember you.
 - **Kill**: take everything, lose sanity.
 
 ## Persuasion (milestone 3)
 
-- Persona-style conversation to recruit someone or talk them down. Details to be designed.
+- Persona-style conversation to recruit someone or talk them down.
+- People join because of what is said, not because they are paid. Giving food stays possible as a kindness, never as the price.
+- Conversations are dialogue trees, kept as data apart from the code, so that they are easy to extend and rewrite.
 - Allies have their own trust and fear. Strain rises as the number of survivors falls.
+
+### Conversations (first version)
+
+- Three to five exchanges. The player picks one of two to four lines, the other reacts, and that changes what comes next.
+- **Opening**: how they greet the player follows from character, day, condition and whether they have met.
+- **Getting to know them**: their goal, who they look for, what they have seen. They ask the player things too.
+- **Asking them to join** is possible at any point. What was said so far, and who they are, decides.
+- Lines have conditions, so one tree plays differently with different people. What the player has really seen or heard opens
+  up lines of its own. The player cannot lie yet, because nobody could catch them at it.
+- It ends with them joining, saying "not yet", refusing, walking away or attacking. They remember how it went.
+- A refusal is never final, but insisting has a price. Asking again too soon, with nothing changed, wears on them: they warn
+  the player first, and then get aggressive, leave or run, by character. Time, help or real news makes it a fair question again.
+- The player sees words, face and posture, never numbers. Higher Conversation gives clearer hints.
+- Someone who joins stays without a time limit, under the same rules as any group. The player can go on talking to them.
+- Tone (approved by the user from samples): short, plain and tense. People say what they would say with a collar around their neck.
+- How to write and change the lines: `doc/dialogue.md`.
+
+### Local stories
+
+- Talking gives the player small goals inside the large one of surviving: find a brother, bring news of a death, get someone
+  to the coast. They come from who people are and what really happened, never from a fixed list of quests.
+- A goal can be taken on, fulfilled, failed or dropped. Nobody forces it, and there is no reward beyond what people do about it.
+- The person sought is real and has a life of their own. They may be dead, far away or unwilling to be found.
+- These threads are part of the full story at the end.
+- First version: finding someone for someone.
+
+## The trail and the large places
+
+Agreed with the user on 28 December 2026. It gives a playthrough something to steer by, for those who want it.
+
+- **Somebody got out.** The game was held here before, and one person's body was never found. Their traces are spread over
+  the island. Following them is following the way out, but the game never says so. Who runs it all, and what became of the
+  islanders, is background.
+- The trail differs every run. Each important fact can be found in a place, worked out by skill, or learned from someone.
+- Five large places. Each is worth going to for its own sake, adds to the trail, and leads to another.
+- **Finding them** (agreed on 29 December 2026): they are not marked on the map from the start. A few radars are hidden on the
+  island, and all they do is show where these places are. Proposed: one also goes on the map once the player has seen it from nearby or been told about it.
+- **Each has a look of its own** in the landscape, so that the player knows it by sight and not from the map.
+- **Finding the first one is down to chance** (decided by the user on 29 December 2026): no note or clue points to the hospital. It
+  is somewhat larger than other buildings, so that whoever looks around is likely to spot it.
+
+| Place | Why anyone goes | What it adds to the trail |
+|---|---|---|
+| Old hospital | Medicine | How the collar works |
+| Mine | Shelter, a way under the island | Their camp and notes |
+| Power station | Tools | Parts for the collar, a battery |
+| Lighthouse | A view of who is moving where | Guard times, the coast |
+| Harbour | The boat, fuel, food | The way out |
+
+- The organisers' base stays apart, as the hardest place of all.
+- Other contestants are drawn to these places for the same reasons.
+- **They are explored as a dungeon crawler** (agreed): the player walks through real corridors and rooms in first person, as in
+  Shin Megami Tensei, rather than picking doors in a picture. Walls differ enough to know where one is. This replaces the
+  room-by-room version of H1. Step by step on a grid with quarter turns (agreed). Ordinary houses stay as they are.
+- **People there are random encounters** (agreed): they aren't seen standing in the corridors. Proposed: always someone who really
+  is in that part of the building.
+- **Seeing someone first** (agreed) lets the player sneak past, strike for critical damage, or talk, which may startle them.
+  The same for everyone, so the player can be ambushed too (agreed). Details: C2 and C2b in `doc/milestones/dungeon.md`.
+- They are explored in first person. The rooms of each are designed with the user before they are built.
+
+### The harbour
+
+- Armed soldiers hold it from the start. They are not contestants, and they shoot.
+- Going in should feel too frightening without preparation. It leans towards fighting, alone or with others, and is possible
+  either way.
+- The player can tell how dangerous it is well before being in danger.
+- The soldiers never leave the harbour, so it is a danger the player chooses to go to.
+
+### The hospital (first to be built)
+
+- One on each island, large. Corridors join the rooms, on a ground floor and in a basement.
+- A gamble: really good loot, or nothing at all. The signs are honest for whoever looks closely.
+  - In a third of runs each (agreed on 29 December 2026) it is full, partly emptied, or stripped of all medicine.
+- **Medicine** (agreed on 29 December 2026, numbers to tune). It is used up, takes time, and can't be used during a fight:
+  - Bandages: common here, a few in houses. 15 health, 10 minutes.
+  - Medicine kit: rare, only here, most likely in the pharmacy. 40 health, 30 minutes.
+- NPCs who are hurt and know of the hospital come for medicine if they dare. A few others come to lie in wait, or to look around.
+- People are more likely to be met here than elsewhere, above all those who are hurt.
+- Its rooms are laid out by hand, with small differences between runs, so that they look right.
+- Someone who only wants medicine can take it and leave without noticing the trail.
+- Layout of the first version, chosen by the Game Designer for the user to try:
+  - Entrance hall, then a front corridor (waiting room, ward, pharmacy), then a back corridor (X-ray, operating theatre,
+    records, stairs). The stairs lead down to a basement corridor and the mortuary.
+  - Differences between runs: the plan can be mirrored, rooms along the same corridor swap places, furniture varies a
+    little, and some runs have a back door in the back corridor.
+  - You walk out the way you came in, or by the back door, never straight from a room deep inside. Agreed with the user.
+- Companions stay in the same room as whoever leads them, the player included. They come in, move on, run and leave together,
+  and don't split off to search other rooms.
+- If a pursuer is in the room when the player is done with someone else, the two come face to face, without a free blow.
+- (The next rules were made for rooms with doors to pick. C2 in `doc/milestones/dungeon.md` turns them into rules by position.)
+- **Running away inside it** means running through its rooms, not appearing outside. The tension the user wants: will they
+  come after me before I reach the door? Agreed rules:
+  - Whoever flees picks a door, towards the way out or deeper in. The other decides by character and condition whether to
+    follow. The player isn't told, but may hear footsteps.
+  - Each room is a chance to be caught. Injury and tiredness slow both. Whoever catches up strikes first.
+  - It always ends: caught, lost, given up, or out of the building. The player can chase others by the same rules.
+  - Hiding from someone who is chasing comes later.
+
+#### The last of the medical staff
+
+The user's idea, 29 December 2026. Agreed:
+- One person in the hospital helped to sedate everyone so that the collars could be put on. They are the last of the medical staff
+  left alive, and were given a collar too.
+- They are furious, and convinced that there is a way off the island, because they know how they got onto it. This is the clue to
+  what else can be done: a belief of theirs, not a promise by the game.
+- The player should be torn between pitying them and wanting to kill them, as they are part of the reason for the collar.
+
+Proposed by the Game Designer, not confirmed:
+- They are a 51st person, not a contestant: not in the count, and their name is never read out.
+- They came by boat, which points to the harbour. They know that the collars can be opened, but not how to do it alone.
+- They don't say at once what they did. The player can work it out from signs in the hospital, or get it out of them.
+- Killing them never closes the trail: what they know can also be found, with more effort, in the rooms.
+- Other contestants can find them, and judge them by character. They leave when the area closes, so later they may be elsewhere or dead.
+- The person who got out of the last game stays a separate, older trace.
+
+| Room | What is there |
+|---|---|
+| Entrance hall | A barricade, built from the inside |
+| Waiting room | Signs of who came through lately |
+| Ward | Beds with names from the last game. Perhaps someone hurt who needs help |
+| Pharmacy (locked) | The best medicine on the island, if nobody was first |
+| X-ray room | A picture that shows the inside of a collar |
+| Operating theatre (dark) | Fine tools, and signs that someone worked on a collar here |
+| Records (locked) | The dead of the last game, with one name missing |
+| Mortuary (basement, dark) | Numbered drawers. One is empty but for an opened collar and a miner's lamp tag, which leads to the mine |
 
 ## Escape (milestone 4)
 
 Two halves, each solvable by exploring, by skill, or by recruiting the right person.
 
 - **Collar**: find the schematic, a toolkit, and one component per collar. A failed attempt gives a warning; a second failure detonates it.
+- **Disarming raises an alert.** The collar goes silent, so guards are sent to collect the body. If there is none, they know,
+  and hunt whoever did it. That leaves a short head start. These are not the soldiers of the harbour. How they find people,
+  and how to shake them off, is still to be designed.
+- The organisers never admit it: the name is read out among the dead all the same.
 - **Disarmed collar**: kill zones no longer affect you, and the system records you as dead. Your name is read out at dawn, and people who knew you react.
-- **Boat**: hidden on the coast. Needs fuel, a battery and a repair.
+- **Boat**: at the guarded harbour. Needs fuel, a battery and a repair.
 - Leaving with a live collar is fatal. The boat has 3 seats (tune), so a larger group must choose.
 - Generation must guarantee that every seed is escapable, with key items spread out and never all locked behind early kill zones.
+
+## The starting building (milestone 4)
+
+- The organisers' base. Once everyone has been sent out it is locked, but it can be broken into later.
+- Holds the best loot on the island: plenty of food, medical supplies and stronger weapons.
+- Breaking in takes knowledge found in the world, such as a floor plan, a guard rota, a keycard or a service entrance.
+  Some contestants may know part of it.
+- Dangerous to be in: armed guards patrol it, and staying longer or making noise raises the risk.
+- It may hold escape items, but escape must always be possible without it.
+- Its quadrant is a permanent kill zone from day 2, so getting in also needs a disarmed collar. Revisit after
+  playtesting if too few players ever see inside.
 
 ## Characters
 
@@ -74,12 +355,132 @@ Two halves, each solvable by exploring, by skill, or by recruiting the right per
 - Age trades health against skill: younger is healthier, older is more skilled.
 - Power during a run comes from items, knowledge and allies.
 
+### Cast and relations
+
+- Contestants are adults (18+) of mixed age and sex. Most are strangers.
+- About a third have a tie to someone else on the island (tune): family, partner, ex, friend, coworker or rival.
+- Ties are mostly pairs, sometimes a group of three. The player starts with none.
+- Tied contestants who like each other look for one another, travel together and fight together, so an
+  encounter can be against 2-3 people. Exes and rivals may do the opposite.
+
+### Individuals
+
+Every contestant is a person with their own reasons, in the spirit of Dwarf Fortress. Nobody is just "a friend".
+
+- **Personality**: a few traits on a scale, such as loyal, selfish, bold, calm, trusting, honest, ruthless.
+- **Values**: what they won't easily betray, such as family, fairness, refusing to kill, or their own life.
+- **A goal**: one main thing they want. Examples: get home to a child, protect a particular person, survive at any
+  cost, refuse to play, find out who runs this, get off the island, settle a score, spend the last days with someone.
+- **Memories**: what others did for or to them, such as sharing food, leaving them behind, lying, killing someone.
+- **Feelings are one-way**: each person has their own affection, trust and fear towards another. A may love B while B
+  is planning to leave.
+
+### Staying together
+
+- Finding each other is only the beginning. Each member keeps weighing the bond against their goal, their needs and
+  how many days are left. Only one can officially live, and everyone knows it.
+- Strain comes from hunger, unequal sharing, injury slowing the group, clashing goals, deaths and suspicion.
+  Kept promises, shared food and being protected ease it.
+- Possible outcomes: stay loyal, argue, part openly, slip away at night, steal food and leave, sacrifice something for
+  the other, or betray them (violence from milestone 2).
+- Decisions must follow from who they are and what happened, so the player can understand them afterwards.
+- The player never sees these values. They learn them by talking, watching, inspecting and from what people do.
+- The same model drives the player's own allies.
+- Being together helps in practical ways, such as searching more ground and keeping watch, so splitting up costs something.
+- Trust between strangers is easiest early and gets harder as the days run out.
+
+### A life of one's own
+
+- People who stay alone need stories too. Everyone has a past: a job, someone waiting for them, a reason for their goal.
+- Alone, they still go through things: close calls, finds, hunger, hearing a loved one's name at dawn, spotting someone
+  and choosing to stay hidden, giving up hope or finding it again.
+- These change their goal, traits in small ways, and what they do next.
+
+### Inspect
+
+- Ties are never shown automatically. The player must inspect someone, from a distance or in an encounter.
+- Inspecting takes time and can be noticed. It shows apparent age, condition and visible gear, plus
+  clues to a tie (matching rings, a shared surname, the way two people stand together).
+- Clues can be incomplete. Survival helps at a distance, Conversation when talking. Belongings can also reveal ties.
+
+### Consequences of a death
+
+- Someone tied to the victim may grieve, leave, refuse to fight or turn on the killer, depending on the tie.
+  Allies without a tie react more mildly, through trust and fear.
+- They only blame the player if they saw it or find evidence. Otherwise they learn of the death, but not
+  the killer, from the dawn announcement.
+- Recruiting one half of a pair makes the other easier to recruit. Harming one makes the other an enemy.
+
+### Revenge
+
+- Someone who was hurt and got away may come looking for whoever did it once they have recovered: a personal nemesis.
+- Someone whose companion was killed may seek revenge on the killer.
+- It holds for everyone, not only towards the player, and always follows from what happened and who they are.
+- **Who**: the bold. The timid grow afraid instead, and those who refuse to kill may confront the culprit without attacking.
+- **When**: someone hurt recovers first, which needs healing sleep. Someone whose companion was killed may come at once, but
+  only if they saw it or learned who did it.
+- **Prepared**: they look for a better weapon or allies first.
+- **Finding them**: it must be a real risk, not a rare event, so the hunter gets some help.
+  - More than 2 quadrants away (tune), they know which way to go: north, east, south or west, and nothing more exact.
+  - Within 2 quadrants that sense stops. They ask the people they meet, follow what they hear, and search the area.
+  - If the other gets further away again, the sense of direction comes back.
+- **Signs for the player**: people say that someone was asking about them. The hunter remembers what was done and says so.
+- **How it ends**: a death, peace, giving up, or something that matters more. They can be talked down, but it is hard.
+
+### Lying
+
+- The player can lie when asked about a death. Conversation, current trust and how plausible the lie is
+  decide whether it is believed.
+- Evidence can expose a lie later: a witness, or the victim's belongings in the player's bag.
+- Being caught costs more trust than admitting it would have.
+
+### Reputation for killing
+
+- Each character judges the player only on kills they saw, were told about or worked out.
+- Repeated killing causes **doubt** or **fear**, depending on the character's temperament.
+  - Doubt: questions the player, refuses requests, may leave or warn others.
+  - Fear: obeys, but hides things, and may flee or strike first when the player is weak or asleep.
+- Killing in self-defence counts for less than killing someone helpless or fleeing.
+- Strangers who know of the kills are harder to recruit, but more likely to surrender or run.
+
 ## Presentation
 
 2D, 16-bit pixel style, between Dragon Quest and Final Fantasy. Placeholder art until artists are discussed.
 
+### Art direction (from the user's references)
+
+- One steel and navy frame on every screen, as described in `doc/style.md`.
+- Native resolution 256x224 with 16x16 pixel ground tiles, scaled by whole numbers.
+- **Navigating the map** (Final Fantasy VI overworld): Mode 7 look, with the ground tilted towards a horizon and
+  upright sprites for characters, buildings and trees. The camera follows the player and always faces north.
+- **Global map**: an old-school green grid map, like a monochrome monitor: green lines and land on near-black, with
+  areas labelled A-H and 1-8. Red is kept for kill zones.
+- **Exploring** (Shin Megami Tensei): framed first-person view, used to scan outdoors and to
+  search inside buildings with a point-and-click cursor.
+  Time and place in a strip along the top, group status table underneath.
+- **Combat** (Shin Megami Tensei): its own first-person screen, separate from exploring and entered by a transition, with enemies in front, commands at the side and
+  the group table underneath. The player is never shown.
+- Other contestants are not drawn on the map or in the exploring view. They appear through encounters.
+- Bright, readable colours by day; the colder palette takes over at night and in encounters.
+- References set direction only. All art is original.
+- The user draws the people, on 64x64 pixels with very few colours. The game recolours and combines the layers.
+
+### Music
+
+- The user composes it, in `music/`. SNES character: few voices, short samples, a little echo.
+- **World theme** (`world_music.mp3`, 90 BPM, 16 bars): plays on the local and global map, quieter while searching a place.
+- **Introduction** (`starting_sequence.wav`, 120 BPM, 6 bars): loops while the pages before a run are up, from its beginning each time.
+  It fades out as the player is let into the world, and the world theme begins.
+- **Hospital** (`hospital_intro.wav`, 4 bars, then `hospital_main.wav`, 16 bars, both 90 BPM): replaces the world theme from the moment the
+  player walks in until they leave. The intro plays once on each entry, and the main part follows without a gap and loops.
+  The world theme goes on from where it stopped once the player is outside.
+- Encounters and fights silence the music until they have some of their own. It then resumes where it stopped.
+- One key mutes everything, and the choice is remembered.
+- The world theme uses a Final Fantasy VI soundfont for now. The game is for fun, so that is fine. The user replaces
+  those samples eventually, and in any case before selling it.
+
 ## Open questions
 
 - What does sanity do at low levels?
-- Can an ally betray the player while they sleep?
-- Tone and age range of the contestants.
+- Overall tone: how dark, and how much humour?
+- Can NPCs lie to the player, and how would the player find out?

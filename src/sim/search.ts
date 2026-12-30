@@ -1,0 +1,98 @@
+import { hoursToTicks } from './clock.ts';
+import { perception } from './condition.ts';
+import { CONFIG } from './config.ts';
+import { isHidden, isPickedClean, isVisibleTo } from './knowledge.ts';
+import { distance } from './map.ts';
+import { describePlace, hoardsIn, traceOf } from './places.ts';
+import { nextInt } from './rng.ts';
+import type { Contestant, DraftState, Item, PlaceId, Position, Trace } from './types.ts';
+
+/** Scale odds in percent by how well the contestant notices things right now, then try them. */
+function notices(draft: DraftState, contestant: Contestant, percent: number): boolean {
+  return nextInt(draft.rng, 10_000) < percent * perception(contestant, draft.time);
+}
+
+/** Look for hidden sites up to `range` tiles away, each with its own chance. Returns the new ones. */
+function discover(
+  draft: DraftState,
+  contestant: Contestant,
+  range: number,
+  percent: number,
+): number[] {
+  return draft.sites
+    .filter(
+      (site) =>
+        isHidden(site) && !isVisibleTo(contestant, site) && distance(site.position, contestant.position) <= range,
+    )
+    .filter(() => notices(draft, contestant, percent))
+    .map(({ id }) => id);
+}
+
+/** Look around from a distance. Better perception reaches further as well as missing less. */
+export function scan(draft: DraftState, contestant: Contestant): number[] {
+  const { range, findPercent } = CONFIG.scan;
+  const reach = Math.round((range * perception(contestant, draft.time)) / 100);
+  return discover(draft, contestant, reach, findPercent);
+}
+
+export interface SearchResult {
+  found: Item | null;
+  discovered: number[];
+  pickedClean: boolean;
+}
+
+/**
+ * Open something and look through it. What lies in plain sight is always found, one item at a
+ * time. What is well hidden can be missed, but is still there for whoever looks again. Outdoors,
+ * the contestant may also notice a hidden site close by.
+ */
+export function inspect(
+  draft: DraftState,
+  contestant: Contestant,
+  placeId: PlaceId,
+  thing: number,
+): SearchResult & { wasOpened: boolean } {
+  const { nearbyRange, discoverPercent, wellHiddenFindPercent } = CONFIG.locations;
+  const place = describePlace(draft, placeId);
+  const isOutdoors = place.rooms[0]?.kind === 'outdoors';
+  const discovered = isOutdoors ? discover(draft, contestant, nearbyRange, discoverPercent) : [];
+
+  const wasOpened = traceOf(draft, placeId)?.opened.includes(thing) ?? false;
+  const trace = leaveTrace(draft, placeId);
+  if (!wasOpened) trace.opened.push(thing);
+
+  const isWild = place.kind === 'forest' || place.kind === 'field';
+  const pickedClean = isWild && isPickedClean(draft, contestant.position);
+  const hoards = hoardsIn(draft, place);
+  const index = hoards.findIndex(
+    (hoard, i) =>
+      hoard.thing === thing &&
+      !trace.taken.some(({ item }) => item === i) &&
+      (!hoard.isWellHidden || notices(draft, contestant, wellHiddenFindPercent)),
+  );
+  const found = hoards[index]?.item ?? null;
+  if (found) {
+    trace.taken.push({ item: index, by: contestant.id });
+    if (isWild) useUpGround(draft, contestant.position);
+  }
+  return { found, discovered, pickedClean, wasOpened };
+}
+
+/** Put a fresh copy of a place's trace in the draft, and return it to be added to. */
+function leaveTrace(draft: DraftState, place: PlaceId): { opened: number[]; taken: Trace['taken'][number][] } {
+  const old: Trace | null = traceOf(draft, place);
+  const trace = {
+    opened: [...(old?.opened ?? [])],
+    taken: [...(old?.taken ?? [])],
+    since: old?.since ?? draft.time,
+  };
+  draft.traces[place] = trace;
+  return trace;
+}
+
+/** Finding wild food uses up the ground around it for everyone, until it has had time to recover. */
+function useUpGround(draft: DraftState, position: Position): void {
+  const recoversAt = draft.time + hoursToTicks(CONFIG.forage.recoveryHours);
+  const stillUsedUp = draft.foraged.filter((spot) => spot.recoversAt > draft.time);
+  draft.foraged = [...stillUsedUp, { position, recoversAt }];
+}

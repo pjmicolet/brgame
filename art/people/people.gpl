@@ -1,0 +1,21 @@
+GIMP Palette
+Name: brgame people
+Columns: 5
+# 15 colours and transparent, plus two for the injury layer
+ 24  16  24	outline
+240 184 144	skin light
+192 128 104	skin middle
+136  80  72	skin dark
+104  80  72	hair light
+ 56  40  48	hair dark
+ 88 120 192	top light
+ 56  79 152	top middle
+ 40  52 104	top dark
+104  96 112	trousers light
+ 72  64  80	trousers dark
+240 240 240	shirt
+ 80  48  40	boots
+200 208 216	collar
+248  40  40	collar light
+176  24  40	blood (injury layer)
+112  16  32	blood dark (injury layer)

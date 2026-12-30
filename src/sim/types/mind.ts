@@ -1,0 +1,114 @@
+import type { Clash, Reason, VisitKind } from './history.ts';
+import type { Memory, Outlook } from './memories.ts';
+import type { Feeling, Goal, Past, Traits, Value } from './people.ts';
+import type { Deed, Revenge } from './revenge.ts';
+import type { ContestantId, PlaceId, Position, Ticks } from './world.ts';
+
+/** People who travel together. */
+export interface Group {
+  /** In order of id. At least two. */
+  members: readonly ContestantId[];
+  leader: ContestantId;
+}
+
+/** Why someone would think again about the company they keep. */
+export type Concern = 'new-day' | 'food-short' | 'slowed-down' | 'clash' | 'death';
+
+/** Who an NPC is, and what they remember and intend. Sim internal, and never for the UI. */
+export interface Mind {
+  /** What happens to them can shift these a little. See `CONFIG.lives.shifts`. */
+  traits: Traits;
+  value: Value;
+  goal: Goal;
+  /** Only while their goal is a `score` that they have taken up during the run. */
+  revenge: Revenge | null;
+  past: Past;
+  outlook: Outlook;
+  /** How they felt about people to begin with. Memories come on top: see `feelingToward`. */
+  feelings: readonly (Feeling & { toward: ContestantId })[];
+  memories: readonly Memory[];
+  /** Has decided to leave the group as soon as the others sleep. */
+  plan: { type: 'slipped-away' | 'stole-food'; reasons: readonly Reason[] } | null;
+  /** The last day on which each concern made them think again. */
+  weighed: Readonly<Partial<Record<Concern, number>>>;
+  /** Their last visit to the hospital. */
+  visit: Visit | null;
+  /** What they disagree with the leader about, until they have weighed it. */
+  clash: Clash | null;
+  /** Why they last kept away from someone. */
+  keptAwayFor: Reason | null;
+  /** When they last asked for food. */
+  askedAt: Ticks | null;
+  /** The same, if it was the player they asked and it is still open whether they get any. */
+  askedPlayerAt: Ticks | null;
+  /** Stays around here for word from the player. */
+  waiting: Waiting | null;
+  /** Since when they have had no company, or since they last felt it. */
+  aloneSince: Ticks;
+  /** Has lost health to hunger and not eaten since. */
+  isStarving: boolean;
+  /** Their food was taken in their sleep, and they have yet to find out. */
+  isRobbed: boolean;
+  /** Was in an area about to close when they were last free. */
+  inClosingArea: boolean;
+  /** Something they just did for the first time or in a new place, until it is recorded. */
+  deed: Deed | null;
+  /** Places they have gone into, and areas where they did something for their goal. */
+  entered: readonly PlaceId[];
+  pursued: readonly Position[];
+  /** The last day whose dawn announcement they have taken in. */
+  newsDay: number;
+  /** Quadrants where they have looked for the person they want to find. */
+  looked: readonly Position[];
+  /** Steps left to where they are going, one letter each: n, e, s or w. */
+  route: string;
+  /** Whether they missed which areas close next, and the dawn until which that holds. */
+  announcement: { isMissed: boolean; until: Ticks };
+  /** How long to wait outside the base for someone. Null before leaving it. */
+  lingerUntil: Ticks | null;
+  /** Whether they have left the surroundings of the base in a direction of their own. */
+  hasScattered: boolean;
+  /** How the search they just finished went. Null after anything else. */
+  searched: { found: boolean; pickedClean: boolean } | null;
+  /** Rooms of the place they are in that they are done with. */
+  finishedRooms: readonly number[];
+  /** The last few areas that they foraged and will not go back to, oldest first. */
+  foraged: readonly { position: Position; range: number }[];
+  /** Ids of sites they have given up on. */
+  finishedSites: readonly number[];
+  /** Where to look for a companion who is out of sight. */
+  companionSeenAt: Position | null;
+  /** Since when no companion has been in sight. Null while one is. */
+  outOfSightSince: Ticks | null;
+}
+
+export interface Visit {
+  kind: VisitKind;
+  stage: 'on-the-way' | 'inside' | 'over';
+  /** When this stage began. */
+  since: Ticks;
+  /** Why they are on their way out. Null while they mean to stay. */
+  ending: Reason | null;
+}
+
+export interface Waiting {
+  position: Position;
+  until: Ticks;
+}
+
+/** Someone on the run inside a large place, from room to room. */
+export interface Flight {
+  runner: ContestantId;
+  /** Whom they ran from. */
+  from: ContestantId;
+  since: Ticks;
+  /**
+   * Who is after them, always one room behind while the runner is in a room. Null if nobody is. The
+   * player must not be told.
+   */
+  pursuer: ContestantId | null;
+  /** How many rooms they have run into. */
+  rooms: number;
+  /** Why the pursuer went after them. */
+  reasons: readonly Reason[];
+}

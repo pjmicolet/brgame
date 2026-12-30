@@ -1,0 +1,88 @@
+import { nearbyContestants } from '../contacts.ts';
+import { wayToLeader } from '../getaway.ts';
+import { companionsInSight, groupOf } from '../groups.ts';
+import { visibleSites } from '../knowledge.ts';
+import { describePlace, visibleScene, wayBack } from '../places.ts';
+import type {
+  Activity,
+  Contestant,
+  ContestantId,
+  GameState,
+  IslandMap,
+  Position,
+  Scene,
+  Ticks,
+  VisibleSite,
+  Zones,
+} from '../types.ts';
+import { placeToWarn } from '../warnings.ts';
+
+/** What can be seen of someone else: that they are there, and what they are doing. */
+export interface Sighting {
+  id: ContestantId;
+  position: Position;
+  activity: Activity | null;
+}
+
+/** People who travel together tell each other whether they have food. */
+export interface Companion extends Sighting {
+  hasFood: boolean;
+  /** Decides for themselves whether to share. That is the player, who may never do so. */
+  isPlayer: boolean;
+  /** In a building, or searching a spot outdoors. */
+  isInside: boolean;
+}
+
+/**
+ * Everything an NPC may base a decision on. Decisions are given this instead of the game state, so
+ * that they cannot use hidden sites or people out of sight. The map itself is known to all.
+ */
+export interface View {
+  me: Contestant;
+  time: Ticks;
+  map: IslandMap;
+  zones: Zones;
+  sites: readonly VisibleSite[];
+  nearby: readonly Sighting[];
+  /** Those they travel with, as long as they are in sight, and whom of them they follow. */
+  companions: readonly Companion[];
+  leader: ContestantId | null;
+  /** How to stay with the leader inside a large place. See `wayToLeader` in getaway.ts. */
+  wayToLeader: ReturnType<typeof wayToLeader>;
+  /** The player leads, and has promised to look for the person they are seeking. */
+  isHelped: boolean;
+  /** The room or spot they are searching, if they are in one. */
+  scene: Scene | null;
+  /** Where they last saw the player, if they want to warn them of someone. */
+  warnAt: Position | null;
+  /** The rooms they came through, back to the entrance. See `wayBack` in places.ts. */
+  wayBack: readonly number[];
+}
+
+const sightingOf = ({ id, position, activity }: Contestant): Sighting => ({ id, position, activity });
+
+export function viewOf(state: GameState, id: ContestantId): View {
+  const me = state.contestants[id] as Contestant;
+  return {
+    me,
+    time: state.time,
+    map: state.map,
+    zones: state.zones,
+    sites: visibleSites(state, id),
+    nearby: nearbyContestants(state, id).map(sightingOf),
+    companions: companionsInSight(state, id).map((companion) => ({
+      ...sightingOf(companion),
+      hasFood: companion.items.some(({ kind }) => kind === 'food'),
+      isPlayer: companion.mind === null,
+      isInside: companion.location !== null,
+    })),
+    leader: groupOf(state, id)?.leader ?? null,
+    wayToLeader: wayToLeader(state, id),
+    isHelped: state.goals.some(({ asker, ending }) => asker === id && ending === null),
+    scene: visibleScene(state, id),
+    warnAt: placeToWarn(state, id),
+    wayBack: me.location ? wayBack(describePlace(state, me.location.place), me.location.room) : [],
+  };
+}
+
+export const isAsleep = ({ activity }: Sighting): boolean => activity?.action.type === 'sleep';
