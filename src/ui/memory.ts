@@ -23,6 +23,7 @@ import { NO_NOTES, noteAt, putNote, removeNote, type MapNotes, type SeenNote } f
 import { followRun, type OnTheRun } from './onTheRun.ts';
 import { lookAround } from './seen.ts';
 import { isAllSearched, NO_VISITS, rememberScene, visitTo, type Visits } from './visits.ts';
+import { perLargeKind } from './largeWords.ts';
 
 /** What the player remembers, for the map and for finding their way around inside. */
 export interface Memory {
@@ -130,7 +131,7 @@ const SITES: Readonly<Partial<Record<PlaceKind, SiteKind>>> = {
   clinic: 'lot',
   workshop: 'lot',
   farmhouse: 'lot',
-  hospital: 'hospital',
+  ...perLargeKind((kind) => kind),
   cache: 'cache',
   'food-source': 'food',
 };

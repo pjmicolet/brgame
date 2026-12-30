@@ -12,7 +12,7 @@ import { Watch } from './watch.ts';
 
 // First, so that nothing goes wrong unseen.
 const watch = new Watch();
-const music = openMusic(worldTheme, { intro: hospitalIntro, main: hospitalMain }, openingTheme);
+const music = openMusic(worldTheme, { hospital: { intro: hospitalIntro, main: hospitalMain } }, openingTheme);
 const scene = new MapScene(await prepare(), music);
 watch.witness = scene;
 
