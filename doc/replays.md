@@ -26,4 +26,5 @@ uncommitted changes), seed, game options, and the ordered list of player actions
 ## Playback
 
 - Headless: `npm run replay -- <file> [--at <action or flag>]` prints the state, recent events and nearby contestants.
+  With `--story [--from <action or flag>] [--to <action or flag>]` it tells what happened in order. See `doc/playtesting.md`.
 - In the game: load a replay, play, pause, change speed, step, jump to an action, a day or a flag, and take over from there.

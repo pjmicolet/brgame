@@ -29,6 +29,7 @@ export {
   type Flag,
   type ParsedReplay,
   type Playback,
+  type PlayedStep,
   type Replay,
 } from './replay.ts';
 export { isValidSeed } from './rng.ts';

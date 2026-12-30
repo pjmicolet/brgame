@@ -89,3 +89,12 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `goals.ts`: goals taken on for others, and how they move on. `player-goals.ts`: questions about them.
 - `warnings.ts`: being told that someone is asking about the player.
 - `dialogue/`: the words. `stranger`, `companion` and `hunter` are trees, `goals` is shared by trees, `plotter` has what a companion with a plan to kill says, and `remarks`, `warnings` and `threats` are outside them. `types.ts` is the format, and `check.ts` finds mistakes. Read `doc/dialogue.md` first.
+
+# Scripts for playtesting
+
+Tools in `scripts/`, described in `doc/playtesting.md`.
+- `playtest.ts`: the command: arguments, uncommitted changes, saving. `playtest-report.ts`: the summary it prints. `test-run.ts`: plays and records one run, and catches crashes.
+- `run-flags.ts`: which moments are flagged, with all limits in `LIMITS`. `happenings.ts`: what counts as something happening to the player, and what others said to them.
+- `player.ts`: the scripted players.
+- `replay.ts`: the command for one replay. `replay-report.ts`: one moment of it. `story.ts`: a stretch of it in order. `told-words.ts`: the words on the player's screens.
+- `git.ts`: the commit, and whether tracked files are changed.
