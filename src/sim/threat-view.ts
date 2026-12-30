@@ -1,17 +1,10 @@
-import { weaponSeenOn } from './demanding.ts';
 import { readingOf } from './demeanour.ts';
 import { foodOf, type Npc } from './factors.ts';
 import { gunShownTo } from './threats.ts';
-import type { Contestant, EncounterAction, EncounterView, GameState, ItemType, Threat } from './types.ts';
-import { bestWeapon } from './violence.ts';
+import type { Contestant, EncounterAction, EncounterView, GameState, Threat } from './types.ts';
+import { weaponSeenOn } from './violence.ts';
 
 /** What the player sees of someone who threatens them, and how they can answer. */
-
-/** Whoever threatens the player with a gun holds it up, even if it is empty and they have something better. */
-export function weaponShown({ encounter, contestants, playerId }: GameState, other: Contestant): ItemType | null {
-  const gun = encounter?.threat ? gunShownTo(contestants[playerId] as Contestant, other) : null;
-  return gun ?? bestWeapon(other);
-}
 
 export const viewThreat = (state: GameState, { demand, text, looks }: Threat, other: Npc): NonNullable<EncounterView['threat']> => ({
   demand,

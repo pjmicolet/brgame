@@ -30,7 +30,7 @@ import type {
   Warning,
   Wrong,
 } from './types.ts';
-import { bestWeapon, isAtBase } from './violence.ts';
+import { isAtBase, weaponSeenOn } from './violence.ts';
 import { admissionOf, testimonyOf } from './warnings.ts';
 
 /** What is true when two people talk, for conditions in dialogue, and the words that go into gaps. */
@@ -300,7 +300,7 @@ export function factsOf(state: GameState, id: ContestantId, talk: Talk | null, r
     obstacle: talk?.obstacle ?? 'none',
     ...huntFactsOf(state, me),
     ...warningFactsOf(state, talk),
-    youArmed: bestWeapon(player) !== null,
+    youArmed: weaponSeenOn(me, player) !== null,
     youFood: foodOf(player) > 0,
     youAlone: companionsInSight(state, playerId).length === 0,
     youHurt: conditionOf(player) !== 'unhurt',

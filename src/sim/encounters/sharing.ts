@@ -5,8 +5,8 @@ import { areCompanions, record } from '../groups.ts';
 import { undergo } from '../lives.ts';
 import { weighSharing } from '../social/food.ts';
 import type { ContestantId, DraftState, GameEvent } from '../types.ts';
-import { bestWeapon, itemInHand } from '../violence.ts';
-import { playerIn, tell, type Told } from './basics.ts';
+import { itemInHand, weaponSeenOn } from '../violence.ts';
+import { npcIn, playerIn, tell, type Told } from './basics.ts';
 
 export function shareFood(draft: DraftState, me: Npc): Told {
   const player = playerIn(draft);
@@ -30,7 +30,7 @@ export function giveFood(draft: DraftState, otherId: ContestantId): GameEvent {
 
 export function giveWeapon(draft: DraftState, otherId: ContestantId): GameEvent {
   const player = playerIn(draft);
-  const weapon = required(itemInHand(player.items, bestWeapon(player)), `Player ${player.id} has no weapon to give to ${otherId}`);
+  const weapon = required(itemInHand(player.items, weaponSeenOn(npcIn(draft, otherId), player)), `Player ${player.id} has no weapon to give to ${otherId}`);
   record(draft, player.id, 'gave-weapon', [otherId]);
   return tell(draft, otherId, { type: 'gave-weapon', item: moveItem(draft, player.id, otherId, player.items.indexOf(weapon)) });
 }
