@@ -64,7 +64,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
   - `asking`: asking others and the player, and who knows of a killing. `words`: having it out, hearing the player out, and peace.
 - `threats.ts`: how threatening the player looks to someone, and whether they give in, doubt the gun or run. `gun-looks.ts`: other people's guns seem loaded until they click.
 - `killers.ts`: who the killers are, whom they attack, and what the player knows of them. `prowling.ts`: how they learn where people are.
-- `plotting.ts`: NPCs who plan to kill a companion in their sleep: why, the hints, giving it up, the right moment, and why the player was killed so.
+- `plotting.ts`: NPCs who plan to kill a companion in their sleep: why, the hints, giving it up, the player's one chance to talk them out of it, the right moment, and why the player was killed so.
 - `suspicion.ts`: finding out that a companion was killed while they slept, and whom they suspect.
 
 **Encounters of the player**
@@ -87,4 +87,4 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `conversation.ts`: moving through dialogue, and its effects. `facts.ts`: conditions in dialogue, and words for gaps.
 - `goals.ts`: goals taken on for others, and how they move on. `player-goals.ts`: questions about them.
 - `warnings.ts`: being told that someone is asking about the player.
-- `dialogue/`: the words. `stranger`, `companion` and `hunter` are trees, `goals` is shared by trees, and `remarks`, `warnings` and `threats` are outside them. `types.ts` is the format, and `check.ts` finds mistakes. Read `doc/dialogue.md` first.
+- `dialogue/`: the words. `stranger`, `companion` and `hunter` are trees, `goals` is shared by trees, `plotter` has what a companion with a plan to kill says, and `remarks`, `warnings` and `threats` are outside them. `types.ts` is the format, and `check.ts` finds mistakes. Read `doc/dialogue.md` first.

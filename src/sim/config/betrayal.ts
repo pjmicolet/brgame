@@ -21,8 +21,15 @@ export const betrayal = {
     honestPercent: -20,
     values: { family: -5, fairness: -18, 'own-life': 25 },
   },
-  /** They give it up if they have come to like the other this much more since, in points as above. */
-  softenedBy: 3.5,
+  /**
+   * They give it up if they have come to like the other this much more since, in points as above. The ruthless
+   * take more. Fear of the other counts as well, by as much as they are short of fully bold.
+   */
+  softened: { by: 3.5, loyalPercent: -3, generousPercent: -3, fearPercent: 60 },
+  /** From this day on they may plan it once more against someone they had given it up for. */
+  lastResortDay: 6,
+  /** How long they give nothing away after the player asked what is wrong. */
+  cageyHours: 24,
   /** From the plan to the deed at least, and from a hint to the deed. */
   planHours: 6,
   warningHours: 1,

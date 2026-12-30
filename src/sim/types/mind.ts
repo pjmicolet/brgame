@@ -28,6 +28,20 @@ export interface Plot {
   hostility: number;
   /** When the player could last notice something, and how often. */
   hinted: { at: Ticks; times: number } | null;
+  /** The player has asked what is wrong since then, which they can do once for each plan. */
+  isAsked?: true;
+  /**
+   * What feelings and hunger said for it when the player's one chance had gone by. It counts from
+   * then on in place of what they feel now, so nothing the player does can sway them.
+   */
+  firm?: readonly { points: number; reason: Reason }[];
+}
+
+export interface GivenUpPlan {
+  victim: ContestantId;
+  at: Ticks;
+  /** Has planned it once more since, out of desperation. */
+  hadLastResort: boolean;
 }
 
 /** Who an NPC is, and what they remember and intend. Sim internal, and never for the UI. */
@@ -51,6 +65,12 @@ export interface Mind {
   plot?: Plot;
   /** The last day on which they thought about doing that. */
   plottedOn?: number;
+  /** The last one for each person. */
+  givenUpPlans?: readonly GivenUpPlan[];
+  /** The player noticed something and has not asked about it. This can outlast the plan. */
+  isHintOpen?: boolean;
+  /** When the player last asked them what is wrong. */
+  confrontedAt?: Ticks;
   /** The last day on which each concern made them think again. */
   weighed: Readonly<Partial<Record<Concern, number>>>;
   /** Their last visit to the hospital. */

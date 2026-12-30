@@ -122,10 +122,14 @@ export interface Facts extends Readonly<Record<Trait, Level>> {
   /** For companions: they are happy enough to stay, or mean to leave without telling. */
   content: boolean;
   leaving: boolean;
-  /** They mean to kill the player, or another companion, in their sleep. */
-  plotting: 'no' | 'you' | 'other';
-  /** The player could have noticed something of that. */
+  /** They mean to kill someone in their group, and the player has not yet asked what is wrong. */
+  plotting: boolean;
+  /** The player could have noticed something of that, and has not asked. The plan may be gone by now. */
   hinted: boolean;
+  /** Not long ago the player asked, or they dropped the plan by themselves after a hint. It never says which way it went. */
+  cagey: boolean;
+  /** They have given up a plan to kill the player. */
+  relented: boolean;
   /** They suspect the player of having killed a companion. */
   wary: boolean;
   /** For an argument: what it is about. `food`: nobody has any. `unequal`: someone else has more. For leaving: `someone` they want to be with. */
@@ -146,6 +150,12 @@ export interface Says extends Conditional {
   readonly text: string;
 }
 
+/** For words that may come again soon. */
+export interface VariedSays extends Says {
+  /** Other ways to say it, which take turns with `text`. */
+  readonly or?: readonly string[];
+}
+
 /** What a line does to how they feel. Chosen in the same way. */
 export type Feels = Conditional & Readonly<Partial<Feeling>>;
 
@@ -154,8 +164,10 @@ export interface Line extends Conditional {
   readonly id: string;
   readonly text: string;
   readonly feels?: Feels | readonly Feels[];
+  /** Said again in a later conversation, it has its effect again. */
+  readonly countsAgain?: true;
   /** Something that happens along with it, by the ordinary rules. */
-  readonly does?: 'ask-name' | 'ask-seen' | 'give-food' | HuntDeed | GoalDeed;
+  readonly does?: 'ask-name' | 'ask-seen' | 'give-food' | 'ask-what-is-wrong' | HuntDeed | GoalDeed;
   /** The next node. For a line that asks them to join, or to let go of their revenge, a node for each answer. */
   readonly to: string | Join | Peace;
 }
@@ -201,9 +213,9 @@ export type GoalDeed =
   | 'tell-sighting';
 
 export type Node =
-  | { readonly says: readonly Says[]; readonly lines: readonly Line[] }
+  | { readonly says: readonly VariedSays[]; readonly lines: readonly Line[] }
   /** The conversation is over. */
-  | { readonly says: readonly Says[]; readonly end: TalkOutcome };
+  | { readonly says: readonly VariedSays[]; readonly end: TalkOutcome };
 
 export interface Tree {
   readonly start: string;

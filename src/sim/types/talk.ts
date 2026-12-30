@@ -49,6 +49,8 @@ export interface TalkRecord extends Pick<Talk, 'said' | 'moved'> {
   with: ContestantId;
   time: Ticks;
   outcome: TalkOutcome;
+  /** It ran to its end, with a last reply, and nobody walked away before that. */
+  hadClosing?: true;
   /** As in `Talk`. */
   insisted?: Talk['insisted'];
   /** How they were when they said no, to tell later whether anything has changed. Only there if they did. */

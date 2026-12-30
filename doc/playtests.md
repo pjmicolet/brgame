@@ -82,3 +82,10 @@ The bare-handed fight in that run was the user trying things out, not a fault.
 - In ordinary buildings companions still mostly wait outside. The user was told, and has not asked to change it.
 - Not seen in a browser: slipping away by a door, being woken from a healing sleep, a reunion with a hunter in a group fight or asleep,
   peace with a hunter.
+
+## From the user's game of `companion-plans-it` (30 December, `e2ba960`, seed 2818842674)
+
+- Gave a companion who planned to kill them food, talked again at once, and got the same dark answer: "it makes it feel like I should never
+  give them food and just kill them". The food had ended the plan, but only on the companion's next turn, and nothing showed it.
+- Wants one chance to change their mind, more desperate people towards the end, more lines so that they don't repeat themselves, and no
+  warning whether it worked: "just keep the player paranoid".

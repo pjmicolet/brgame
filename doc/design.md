@@ -219,6 +219,15 @@ Asked for by the user on 29 December 2026: only one can live, so the player must
   without waking. It always follows from who they are and what happened, and mostly comes late in the week.
   - What they say and do beforehand hints at it, so that remarks about only one surviving are a real threat. Every hint is true.
   - Anyone else awake nearby keeps it from happening.
+  - **One chance to change their mind** (agreed on 30 December 2026). After a hint the player can ask what is wrong, once for each plan. What the
+    player says or gives in that talk settles it as the talk ends: they give the plan up, or go through with it whatever is said later.
+    Food and an appeal to what they have been through together mostly work, by character. A threat mostly does not.
+  - **The player is never told whether it worked.** No warning, no confession, no all-clear. What they say afterwards is true but fits both,
+    and is not the dark talk from before. Someone who gave it up shows it only in small things, such as a warmer word now and then.
+    The first hint comes before the talk as ever. After a talk that failed there are no more hints.
+  - **Giving it up lasts.** They don't plan against the same person again unless that person does them a new grave wrong. The exception is
+    from day 6 on, when people grow desperate: they may start once more, with a new hint and a new chance.
+  - They don't repeat themselves: several answers for each moment, and more desperate ones in the last days.
   - First version, over 300 runs each: where the player sleeps in company on day 5 or later, someone plans it in about 28% and tries in about 9%.
     Among the others it happens in a third of the runs. More for the player would need companions of the player to be treated differently, which we don't want.
 

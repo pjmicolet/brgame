@@ -6,6 +6,7 @@ import { word } from '../facts.ts';
 import { record } from '../groups.ts';
 import { because } from '../judge.ts';
 import { undergo } from '../lives.ts';
+import { settlePlot } from '../plotting.ts';
 import { goOnHunting, makePeace } from '../revenge/words.ts';
 import { leave } from '../social/leaving.ts';
 import { deriveRng, nextInt, RNG_STREAM } from '../rng.ts';
@@ -105,5 +106,6 @@ export function finishTalk(draft: DraftState, outcome: TalkOutcome, reasons: rea
       break;
     default:
   }
+  settlePlot(draft, other);
   return [over, ...end(draft, 'parted')];
 }

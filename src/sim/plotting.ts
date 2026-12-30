@@ -2,14 +2,14 @@ import { clockAt, hoursToTicks } from './clock.ts';
 import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { foodOf, isAsleep, isHungry, npcOf, type Npc } from './factors.ts';
-import { effectOf } from './feelings.ts';
+import { effectOf, feelingToward } from './feelings.ts';
 import { areCompanions, companionsInSight, partyOf, record, tellPlayer, updateMind } from './groups.ts';
 import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
 import { distance } from './map.ts';
 import { isInOtherRoom } from './places.ts';
 import { nextInt } from './rng.ts';
 import { caresAbout } from './siding.ts';
-import type { CompanionHappening, Contestant, ContestantId, DraftState, GameState, MemoryKind, Plot, Reason } from './types.ts';
+import type { CompanionHappening, Contestant, ContestantId, DraftState, GameState, MemoryKind, Mind, Plot, Reason, Ticks } from './types.ts';
 import { fromHostility, fromTime, isAbout, refusal, situation } from './violence.ts';
 
 /** How NPCs come to plan the killing of a companion in their sleep, what they let slip of it, and why they give it up. */
@@ -35,7 +35,7 @@ export function considerPlot(draft: DraftState, id: ContestantId): void {
 function plan(draft: DraftState, { id, mind }: Npc): void {
   const { time } = draft;
   const { day } = clockAt(time);
-  const others = companionsInSight(draft, id);
+  const others = companionsInSight(draft, id).filter((other) => mayPlan(mind, other.id, time));
   if (mind.plottedOn === day || mind.plan || others.length === 0) return;
   updateMind(draft, id, (current) => ({ ...current, plottedOn: day }));
   const me = npcOf(draft, id) as Npc;
@@ -46,11 +46,34 @@ function plan(draft: DraftState, { id, mind }: Npc): void {
   if (!first) return;
   const { other, verdict } = first;
   const plot: Plot = { victim: other.id, since: time, reasons: verdict.reasons, hostility: hostilityTo(me, other, time), hinted: null };
-  updateMind(draft, id, (current) => ({ ...current, plot }));
+  const isLastResort = !isFreeToPlan(mind, other.id);
+  updateMind(draft, id, (current) => ({ ...current, plot, ...(isLastResort && { givenUpPlans: markLastResort(current, other.id) }) }));
   record(draft, id, 'planned-to-kill', [other.id], verdict.reasons);
 }
 
-export function weighPlot(state: GameState, me: Npc, other: Contestant): Verdict {
+const givenUpFor = ({ givenUpPlans = [] }: Mind, victim: ContestantId) => givenUpPlans.find((one) => one.victim === victim);
+
+const markLastResort = ({ givenUpPlans = [] }: Mind, victim: ContestantId) =>
+  givenUpPlans.map((one) => (one.victim === victim ? { ...one, hadLastResort: true } : one));
+
+/** They have never given it up for this person, or were gravely wronged by them since. */
+function isFreeToPlan(mind: Mind, victim: ContestantId): boolean {
+  const past = givenUpFor(mind, victim);
+  return !past || mind.memories.some(({ who, kind, time }) => who === victim && GRAVE.has(kind) && time > past.at);
+}
+
+const mayPlan = (mind: Mind, victim: ContestantId, now: Ticks): boolean =>
+  isFreeToPlan(mind, victim) || (clockAt(now).day >= RULES.lastResortDay && !givenUpFor(mind, victim)?.hadLastResort);
+
+/** What feelings and hunger say for it. */
+function fromHeartAndHunger(me: Npc, other: Contestant, now: Ticks): Factor[] {
+  const factors = fromHostility(me, other, now);
+  if (foodOf(me) === 0) factors.push({ points: ATTACK.noFood, reason: { type: 'need', need: 'no-food' } });
+  if (isHungry(me, now)) factors.push({ points: ATTACK.hungry, reason: { type: 'need', need: 'hungry' } });
+  return factors;
+}
+
+export function weighPlot(state: GameState, me: Npc, other: Contestant, firm?: Plot['firm']): Verdict {
   const { mind } = me;
   const { value, goal } = mind;
   const { time } = state;
@@ -58,10 +81,11 @@ export function weighPlot(state: GameState, me: Npc, other: Contestant): Verdict
   if (value === 'no-killing') return refusal({ type: 'value', value });
   const isGrave = mind.memories.some(({ who, kind }) => who === other.id && GRAVE.has(kind));
   const isProtected = isAbout(mind, other.id) && goal.kind === 'protect';
-  if (isProtected || (caresAbout(me, other.id, time) && !isGrave)) return refusal(because('cares-about', other.id));
+  const isDear = !firm && !isGrave && caresAbout(me, other.id, time);
+  if (isProtected || isDear) return refusal(because('cares-about', other.id));
   const goalPoints = isAbout(mind, other.id) ? ATTACK.target.score : ATTACK.goals[goal.kind];
   const fewer = Math.max(0, rules.fewLeft.below - state.contestants.filter(isAlive).length);
-  const factors: Factor[] = [
+  return judge([
     situation(rules.reluctance, 'used-to-company', other.id),
     fromTrait(mind, 'bold', rules.boldPercent),
     fromTrait(mind, 'loyal', rules.loyalPercent),
@@ -69,37 +93,56 @@ export function weighPlot(state: GameState, me: Npc, other: Contestant): Verdict
     fromTrait(mind, 'honest', rules.honestPercent),
     { points: rules.values[value], reason: { type: 'value', value } },
     { points: goalPoints, reason: { type: 'goal', goal: goal.kind, target: goal.target } },
-    ...fromHostility(me, other, time),
+    ...(firm ?? fromHeartAndHunger(me, other, time)),
     fromTime(me, time, rules.byDay),
     { points: fewer * rules.fewLeft.each, reason: because('few-left') },
     ...me.ties.filter((tie) => tie.with === other.id).map(({ kind }) =>
       situation(ATTACK.ties[kind], ATTACK.ties[kind] > 0 ? 'bad-blood' : 'familiar-face', other.id)),
-  ];
-  if (foodOf(me) === 0) factors.push({ points: ATTACK.noFood, reason: { type: 'need', need: 'no-food' } });
-  if (isHungry(me, time)) factors.push({ points: ATTACK.hungry, reason: { type: 'need', need: 'hungry' } });
-  return judge(factors);
+  ]);
 }
 
-export const hostilityTo = (me: Npc, other: Contestant, now: number): number =>
-  fromHostility(me, other, now).reduce((sum, { points }) => sum + points, 0);
+/** Less the more they fear the other, unless they are bold. */
+export function hostilityTo(me: Npc, other: Contestant, now: Ticks): number {
+  const { fear } = feelingToward(me.mind, other.id, now);
+  const deterred = (fear * RULES.softened.fearPercent * (100 - me.mind.traits.bold)) / 10_000;
+  return fromHostility(me, other, now).reduce((sum, { points }) => sum + points, 0) - deterred;
+}
 
 // Giving it up
 
-function reconsider(draft: DraftState, me: Npc, plot: Plot): void {
+/** Whether they give it up. */
+function reconsider(draft: DraftState, me: Npc, plot: Plot): boolean {
   const reasons = whyGiveUp(draft, me, plot);
-  if (reasons === null) return;
+  if (reasons === null) return false;
+  const { time } = draft;
+  const { victim } = plot;
   forgetPlot(draft, me.id);
-  record(draft, me.id, 'gave-up-plan', [plot.victim], reasons);
+  updateMind(draft, me.id, (mind) => ({
+    ...mind,
+    plottedOn: clockAt(time).day,
+    givenUpPlans: [
+      ...(mind.givenUpPlans ?? []).filter((one) => one.victim !== victim),
+      { victim, at: time, hadLastResort: givenUpFor(mind, victim)?.hadLastResort ?? false },
+    ],
+  }));
+  record(draft, me.id, 'gave-up-plan', [victim], reasons);
+  return true;
 }
 
 /** Null if they do not. */
 function whyGiveUp(state: GameState, me: Npc, plot: Plot): readonly Reason[] | null {
-  const { victim, hostility } = plot;
+  const { victim, hostility, firm } = plot;
   if (!areCompanions(state, me.id, victim)) return [because('no-longer-together', victim)];
   const other = state.contestants[victim] as Contestant;
-  if (hostility - hostilityTo(me, other, state.time) >= RULES.softenedBy) return [whatSoftened(state, me, plot)];
-  const { isYes, reasons } = weighPlot(state, me, other);
+  const softened = hostility - hostilityTo(me, other, state.time);
+  if (!firm && softened >= softeningNeeded(me)) return [whatSoftened(state, me, plot)];
+  const { isYes, reasons } = weighPlot(state, me, other, firm);
   return isYes ? null : reasons;
+}
+
+function softeningNeeded({ mind }: Npc): number {
+  const { by, loyalPercent, generousPercent } = RULES.softened;
+  return by + fromTrait(mind, 'loyal', loyalPercent).points + fromTrait(mind, 'generous', generousPercent).points;
 }
 
 function whatSoftened({ talks, playerId, time }: GameState, { id, mind }: Npc, { victim, since }: Plot): Reason {
@@ -114,6 +157,37 @@ function whatSoftened({ talks, playerId, time }: GameState, { id, mind }: Npc, {
 
 export function forgetPlot(draft: DraftState, id: ContestantId): void {
   updateMind(draft, id, ({ plot: _, ...mind }) => mind);
+}
+
+// The player's one chance
+
+export function askWhatIsWrong(draft: DraftState, id: ContestantId): void {
+  updateMind(draft, id, ({ plot, ...mind }) => ({
+    ...mind,
+    isHintOpen: false,
+    confrontedAt: draft.time,
+    ...(plot && { plot: plot.hinted ? { ...plot, isAsked: true } : plot }),
+  }));
+}
+
+/** At the end of a conversation with the player: they give up a plan against them at once, or for good not, if the player asked. */
+export function settlePlot(draft: DraftState, id: ContestantId): void {
+  const { playerId, time } = draft;
+  const me = npcOf(draft, id);
+  const plot = me?.mind.plot;
+  if (plot?.victim !== playerId) return;
+  if (reconsider(draft, me as Npc, plot) || !plot.isAsked || plot.firm) return;
+  const firm = fromHeartAndHunger(me as Npc, draft.contestants[playerId] as Contestant, time);
+  updateMind(draft, id, (mind) => ({ ...mind, plot: { ...plot, firm } }));
+}
+
+export const hasRelented = ({ plot, givenUpPlans = [] }: Mind, victim: ContestantId): boolean =>
+  plot?.victim !== victim && givenUpPlans.some((one) => one.victim === victim);
+
+export function isCagey({ plot, isHintOpen, confrontedAt, givenUpPlans = [] }: Mind, now: Ticks): boolean {
+  const isRecent = (at: Ticks) => now - at < hoursToTicks(RULES.cageyHours);
+  const hasDroppedIt = isHintOpen === true && !plot && givenUpPlans.some(({ at }) => isRecent(at));
+  return hasDroppedIt || (confrontedAt !== undefined && isRecent(confrontedAt));
 }
 
 // Being found out
@@ -135,7 +209,7 @@ const isAroundPlayer = (state: GameState, id: ContestantId): boolean =>
 /** Only counts if the player was there and awake. */
 function hint(draft: DraftState, id: ContestantId): void {
   const { plot } = (npcOf(draft, id) as Npc).mind;
-  if (!plot || !isAroundPlayer(draft, id)) return;
+  if (!plot || plot.isAsked || !isAroundPlayer(draft, id)) return;
   const { most, everyHours } = RULES.hints;
   const times = plot.hinted?.times ?? 0;
   if (times >= most || (plot.hinted && draft.time - plot.hinted.at < hoursToTicks(everyHours))) return;
@@ -143,7 +217,7 @@ function hint(draft: DraftState, id: ContestantId): void {
   const ways = ['spoke-darkly', 'sized-up', ...(hasNoticer ? (['watched'] as const) : [])] as const;
   const way = ways[nextInt(draft.rng, ways.length)] as (typeof ways)[number];
   if (!tellPlayer(draft, id, way, partyOf(draft, id))) return;
-  updateMind(draft, id, (mind) => ({ ...mind, plot: { ...plot, hinted: { at: draft.time, times: times + 1 } } }));
+  updateMind(draft, id, (mind) => ({ ...mind, isHintOpen: true, plot: { ...plot, hinted: { at: draft.time, times: times + 1 } } }));
   record(draft, id, 'gave-hint', [draft.playerId]);
 }
 

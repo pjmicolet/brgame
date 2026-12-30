@@ -2,14 +2,14 @@ import { describe, expect, it, onTestFinished } from 'vitest';
 import { clockAt, CONFIG, createGame, parseReplay, playReplay, recordAction, startReplay, step, type ContestantId, type DraftState, type GameEvent, type Plot } from '../../src/sim/index.ts';
 import { carryOutPlot } from '../../src/sim/encounters.ts';
 import { suspects } from '../../src/sim/feelings.ts';
-import { areCompanions, record, separate, unite } from '../../src/sim/groups.ts';
+import { areCompanions, record, separate, unite, updateMind } from '../../src/sim/groups.ts';
 import { createItem, type PlainItemType } from '../../src/sim/items.ts';
 import { undergo } from '../../src/sim/lives.ts';
 import { considerPlot, isReadyToKill, whyKilledAsleep } from '../../src/sim/plotting.ts';
 import { createRng } from '../../src/sim/rng.ts';
 import { noticeLosses } from '../../src/sim/suspicion.ts';
 import { accept, playerOf, roundTrip } from './helpers.ts';
-import { ASLEEP, HERE, HOUR, linesOf, person, say, replyOf, scene, STILL, talking, typesOf, type Changes, type Npc } from './people.ts';
+import { ASLEEP, HERE, HOUR, person, scene, STILL, typesOf, type Changes, type Npc } from './people.ts';
 
 const RULES = CONFIG.betrayal;
 const DAY = 24 * HOUR;
@@ -137,12 +137,58 @@ describe('giving the plan up', () => {
     expect(plotOf(draft)).toBeDefined();
   });
 
-  it('follows when the player talks them out of it', () => {
+  it('follows when they come to like the victim more', () => {
     const draft = planned();
-    const { feelings } = npc(draft, 1).mind;
-    draft.contestants[1] = { ...npc(draft, 1), mind: { ...npc(draft, 1).mind, feelings: [...feelings.filter(({ toward }) => toward !== 0), feeling(0, 10)] } };
+    updateMind(draft, 1, (mind) => ({ ...mind, feelings: [feeling(0, 20)] }));
     considerPlot(draft, 1);
     expect(plotOf(draft)).toBeUndefined();
+  });
+
+  it('takes more for the ruthless', () => {
+    const isSwayed = (traits: NonNullable<Changes['traits']>) => {
+      const draft = camp([person(1, { ...STILL, traits, mind: { value: 'own-life', goal: { kind: 'survive', target: null }, ...plotting(0).mind, feelings: [feeling(0, 12)] } })]);
+      considerPlot(draft, 1);
+      return plotOf(draft) === undefined;
+    };
+    expect(isSwayed({ bold: 95, loyal: 50, generous: 50, honest: 5 })).toBe(true);
+    expect(isSwayed({ bold: 95, loyal: 5, generous: 5, honest: 5 })).toBe(false);
+  });
+});
+
+describe('planning it again after giving it up', () => {
+  const LAST_DAYS = (RULES.lastResortDay - 1) * DAY + 2 * HOUR;
+  const BEFORE = LAST_DAYS - DAY;
+  /** They gave it up the day before, for the player or for another NPC. */
+  const plansAgain = (time: number, { victim = 0, hadLastResort = false, mind = {} }: { victim?: ContestantId; hadLastResort?: boolean; mind?: NonNullable<Changes['mind']> } = {}) => {
+    const givenUpPlans = [{ victim, at: time - DAY, hadLastResort }];
+    const draft = camp([ruthless(1, { mind: { givenUpPlans, ...mind } }), ...(victim === 0 ? [] : [person(victim, STILL)])], {}, time);
+    if (victim !== 0) separate(draft, 0);
+    considerPlot(draft, 1);
+    return plotOf(draft)?.victim === victim;
+  };
+  const wronged = (kind: 'stole-food' | 'threatened', time: number) => ({ memories: [{ kind, who: 0, time, count: 1 }] });
+
+  it.each([0, 2])('does not happen before the last days (victim %i)', (victim) => {
+    expect(plansAgain(BEFORE, { victim })).toBe(false);
+  });
+
+  it.each([0, 2])('happens once in the last days (victim %i)', (victim) => {
+    expect(plansAgain(LAST_DAYS, { victim })).toBe(true);
+    expect(plansAgain(LAST_DAYS, { victim, hadLastResort: true })).toBe(false);
+  });
+
+  it('happens after a grave new wrong, and not after an old or a small one', () => {
+    expect(plansAgain(BEFORE, { mind: wronged('stole-food', BEFORE - HOUR) })).toBe(true);
+    expect(plansAgain(BEFORE, { mind: wronged('stole-food', BEFORE - DAY - HOUR) })).toBe(false);
+    expect(plansAgain(BEFORE, { mind: wronged('threatened', BEFORE - HOUR) })).toBe(false);
+  });
+
+  it('uses up their last resort, and counts as given up once more', () => {
+    const draft = camp([ruthless(1, { mind: { givenUpPlans: [{ victim: 0, at: LAST_DAYS - DAY, hadLastResort: false }] } })], {}, LAST_DAYS);
+    considerPlot(draft, 1);
+    updateMind(draft, 1, (mind) => ({ ...mind, feelings: [feeling(0, 40)] }));
+    considerPlot(draft, 1);
+    expect(npc(draft, 1).mind.givenUpPlans).toEqual([{ victim: 0, at: LAST_DAYS, hadLastResort: true }]);
   });
 });
 
@@ -304,26 +350,6 @@ describe('why the player was killed in their sleep', () => {
     expect(whyKilledAsleep({ ...killedBy(1), contestants: camp([person(1)]).contestants })).toBeNull();
     expect(whyKilledAsleep(killedBy(1, {}))).toBeNull();
     expect(whyKilledAsleep(killedBy(2))).toBeNull();
-  });
-});
-
-describe('asking a companion what is going on', () => {
-  const asked = (changes: Partial<Plot>, trust: number) => {
-    const mind = { ...plotting(0, changes).mind, feelings: [feeling(0, trust)] };
-    return talking([ruthless(1, { mind })], {}, (draft) => {
-      unite(draft, [0, 1]);
-      if (draft.encounter?.talk) draft.encounter = { ...draft.encounter, talk: { ...draft.encounter.talk, tree: 'companion' } as never };
-    });
-  };
-
-  it('is only possible after a hint', () => {
-    expect(linesOf(asked({}, 0))).toContain('acting-strange');
-    expect(linesOf(asked({ hinted: null }, 0))).not.toContain('acting-strange');
-  });
-
-  it('is answered honestly if they trust the player, and evasively if not', () => {
-    expect(replyOf(say(asked({}, 30), 'acting-strange'))).toContain('I thought about it');
-    expect(replyOf(say(asked({}, 0), 'acting-strange'))).toContain('Only one of us can live');
   });
 });
 

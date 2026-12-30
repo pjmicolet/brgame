@@ -11,9 +11,9 @@ import { campWithCompanions } from './companions.ts';
 
 const RULES = CONFIG.scenarios.plotter;
 
-/** Has every reason to do it, so that it does not take until the last days. */
+/** Has every reason to do it, so that it does not take until the last days, but is not beyond being talked out of it. */
 const PLOTTER = {
-  traits: { loyal: 5, generous: 5, bold: 100, calm: 70, trusting: 20, honest: 5 },
+  traits: { loyal: 45, generous: 45, bold: 100, calm: 70, trusting: 20, honest: 5 },
   value: 'own-life',
   goal: { kind: 'survive', target: null },
 } as const;
@@ -35,7 +35,7 @@ export function campWithPlotter(draft: DraftState, rng: Rng, plannedHoursAgo: nu
   const hinted = { at: time - hoursToTicks(hintedHoursAgo), times: CONFIG.betrayal.hints.most };
   const since = time - hoursToTicks(plannedHoursAgo);
   const plot = { victim: playerId, since, reasons, hostility: hostilityTo(me, player, time), hinted };
-  updateMind(draft, id, (mind) => ({ ...mind, plot }));
+  updateMind(draft, id, (mind) => ({ ...mind, plot, isHintOpen: true }));
   draft.time = since;
   record(draft, id, 'planned-to-kill', [playerId], reasons);
   draft.time = time;

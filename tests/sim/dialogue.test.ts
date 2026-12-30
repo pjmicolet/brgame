@@ -9,7 +9,7 @@ import { CLEAR_HINTS, HAPPENINGS, INTRODUCTIONS, NO_HINT, PRESENTATIONS, unwilli
 import { ACCUSATIONS, AGAIN, HUNTER } from '../../src/sim/dialogue/hunter.ts';
 import { ADMISSIONS, CALLS_OUT, TAKES_ASIDE, WARNINGS } from '../../src/sim/dialogue/warnings.ts';
 import { STRANGER } from '../../src/sim/dialogue/stranger.ts';
-import type { Facts, Manner, Node, Says, Tree } from '../../src/sim/dialogue/types.ts';
+import type { Facts, Manner, Node, Says, Tree, VariedSays } from '../../src/sim/dialogue/types.ts';
 import { applies, bestFit } from '../../src/sim/facts.ts';
 import { createRng, nextInt } from '../../src/sim/rng.ts';
 
@@ -82,8 +82,10 @@ const VALUES: { readonly [K in keyof Facts]: readonly Facts[K][] } = {
   youKilled: ['nobody', 'attackers', 'others'],
   content: [true, false],
   leaving: [true, false],
-  plotting: ['no', 'you', 'other'],
+  plotting: [true, false],
   hinted: [true, false],
+  cagey: [true, false],
+  relented: [true, false],
   wary: [true, false],
   about: ['none', 'food', 'unequal', 'days', 'slow', 'threats', 'someone', 'other'],
 };
@@ -108,11 +110,11 @@ describe('the dialogue as written', () => {
   });
 
   it('has something to say outside of conversations as well', () => {
-    const all: (readonly Says[])[] = [...Object.values(CLEAR_HINTS), ...Object.values(VAGUE_HINTS), [{ text: NO_HINT }], ...Object.values(HAPPENINGS), ...Object.values(WILL_NOT_TALK), ...Object.values(ACCUSATIONS), AGAIN, WARNINGS, ADMISSIONS, TAKES_ASIDE, CALLS_OUT, ...Object.values(THREAT_ANSWERS)];
+    const all: (readonly VariedSays[])[] = [...Object.values(CLEAR_HINTS), ...Object.values(VAGUE_HINTS), [{ text: NO_HINT }], ...Object.values(HAPPENINGS), ...Object.values(WILL_NOT_TALK), ...Object.values(ACCUSATIONS), AGAIN, WARNINGS, ADMISSIONS, TAKES_ASIDE, CALLS_OUT, ...Object.values(THREAT_ANSWERS)];
     expect(Object.values(GOAL_TEXTS).flatMap((text) => checkText(text.replace(/\{\w+\}/g, ''), undefined, LIMITS.says))).toEqual([]);
     for (const says of all) {
       expect(says.some((one) => one.if === undefined)).toBe(true);
-      expect(says.flatMap(({ text, if: when }) => checkText(text, when, LIMITS.says))).toEqual([]);
+      expect(says.flatMap(({ text, or = [], if: when }) => [text, ...or].flatMap((one) => checkText(one, when, LIMITS.says)))).toEqual([]);
     }
   });
 
