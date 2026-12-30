@@ -67,8 +67,6 @@ export const violence = {
   feelingPercent: 60,
   attack: {
     reluctance: -44,
-    /** What the days running out add on each day, for someone ordinary. */
-    byDay: [0, 0, 8, 28, 70, 130, 190],
     boldPercent: 35,
     generousPercent: -45,
     honestPercent: -15,
@@ -95,8 +93,8 @@ export const violence = {
   /** When to stop fighting. */
   stop: {
     eagerness: -45,
-    /** Of `attack.byDay`. */
-    timePercent: -40,
+    /** What the days running out add on each day, for someone ordinary: few let go of a chance to be one of the last. */
+    byDay: [0, 0, -3.2, -11.2, -28, -52, -76],
     /** Hurt below this share of full health. Each percent less adds this much, in percent. */
     hurtBelow: 60,
     hurtPercent: 150,

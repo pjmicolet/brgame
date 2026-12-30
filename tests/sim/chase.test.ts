@@ -813,7 +813,8 @@ describe('a hospital full of people', () => {
       fatigue: nextInt(rng, 14 * HOUR),
       items: [FOOD],
       traits: { bold: trait(), generous: trait(), trusting: trait(), honest: trait(), calm: trait(), loyal: trait() },
-      mind: { value: pick(VALUES), goal: { kind: pick(KINDS), target: null } },
+      // By day 5 they have been through something, or few would attack anyone.
+      mind: { value: pick(VALUES), goal: { kind: pick(KINDS), target: null }, hardening: [{ points: 70, at: 0 }] },
     }));
     const items = [FOOD, { kind: 'weapon', type: 'bat', owner: null } as const];
     const draft = copyState({ ...inside(pick(HOSPITAL_ROOMS), others, { items }), time: 4 * DAY + 2 * HOUR, meetings: [] });

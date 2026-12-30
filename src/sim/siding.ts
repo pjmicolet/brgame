@@ -3,7 +3,7 @@ import { foodOf, fromFeelings, npcOf, type Npc } from './factors.ts';
 import { isFondOf } from './feelings.ts';
 import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
 import { fighterIn, foesOf, handOf, isActive, isPrincipal, matesOf, opponentOf, sideOf } from './sides.ts';
-import type { Contestant, ContestantId, Fight, Fighter, GameState, Melee, Reason } from './types.ts';
+import type { Contestant, ContestantId, Fight, Fighter, GameState, Melee, Memory, Reason } from './types.ts';
 import {
   advantageOver, attackFactors, fromHostility, fromNumbers, lossOf, refusal, situation, weighAttacking, weighStopping, within,
 } from './violence.ts';
@@ -39,10 +39,10 @@ function fromQuarrel(fight: Fight, me: Npc, points: number): Factor[] {
 /** Whether it was right of a companion to attack someone. */
 export function weighApproval(state: GameState, me: Npc, attackerId: ContestantId, victimId: ContestantId): Verdict {
   const { time } = state;
-  const { value, memories } = me.mind;
+  const { value } = me.mind;
   if (caresAbout(me, victimId, time)) return refusal(because('cares-about', victimId));
   const { tolerance, noKilling, wronged } = RULES.approve;
-  const wrong = memories.find(({ who, kind }) => who === victimId && WRONGS.has(kind));
+  const wrong = wrongBy(me, victimId);
   // That it was easy does not make it right.
   const motives = attackFactors(state, me, personIn(state, victimId)).filter(({ reason }) => reason.type !== 'situation' || !ODDS.has(reason.situation));
   return judge([
@@ -56,6 +56,10 @@ export function weighApproval(state: GameState, me: Npc, attackerId: ContestantI
 
 const ODDS: ReadonlySet<string> = new Set(['easy-target', 'outmatched', 'strength-in-numbers', 'asleep']);
 const WRONGS: ReadonlySet<string> = new Set(['attacked', 'attacked-companion', 'killed-companion', 'suspected', 'stole-food', 'threatened', 'robbed-by', 'attacked-dear']);
+
+/** What someone holds against this person, if anything. */
+export const wrongBy = ({ mind }: Npc, id: ContestantId): Memory | undefined =>
+  mind.memories.find(({ who, kind }) => who === id && WRONGS.has(kind));
 
 /** Whether to strike at someone on the other side. */
 export function weighStriking(state: GameState, fight: Fight, me: Npc, targetId: ContestantId): Verdict {
