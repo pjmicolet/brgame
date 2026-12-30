@@ -44,6 +44,14 @@ export interface GivenUpPlan {
   hadLastResort: boolean;
 }
 
+/** In points towards attacking anyone. See `CONFIG.lives.hardening`. */
+export interface Hardening {
+  before: number;
+  /** From what happened at `at`, which counts only once that moment is over. The clock stands still during an encounter. */
+  latest: number;
+  at: Ticks;
+}
+
 /** Who an NPC is, and what they remember and intend. Sim internal, and never for the UI. */
 export interface Mind {
   /** What happens to them can shift these a little. See `CONFIG.lives.shifts`. */
@@ -59,8 +67,7 @@ export interface Mind {
   /** How they felt about people to begin with. Memories come on top: see `feelingToward`. */
   feelings: readonly (Feeling & { toward: ContestantId })[];
   memories: readonly Memory[];
-  /** In points towards attacking anyone. See `CONFIG.lives.hardening`. */
-  hardening: number;
+  hardening: Hardening;
   /** Has decided to leave the group as soon as the others sleep. */
   plan: { type: 'slipped-away' | 'stole-food'; reasons: readonly Reason[] } | null;
   /** Means to kill a companion in their sleep. */

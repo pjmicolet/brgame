@@ -37,7 +37,11 @@ describe('someone desperate who meets the player', () => {
   });
 
   it('attacks without a word once others have attacked them', () => {
-    expect(meeting(person(1, DESPERATE), (draft) => suffer(draft, 'attacked', 'attacked'))).toBe('fight');
+    expect(meeting(person(1, DESPERATE), (draft) => { suffer(draft, 'attacked', 'attacked'); draft.time += HOUR; })).toBe('fight');
+  });
+
+  it('is not changed yet by what happens to them at that very moment', () => {
+    expect(meeting(person(1, DESPERATE), (draft) => suffer(draft, 'attacked', 'attacked'))).toBe('threatened');
   });
 
   it('still threatens them on the last day if nobody has ever harmed them', () => {
@@ -55,7 +59,7 @@ describe('someone desperate who meets the player', () => {
   });
 
   it('never attacks if they refuse to kill, however hardened', () => {
-    const hardened = person(1, { ...DESPERATE, mind: { value: 'no-killing', hardening: 10_000 } });
+    const hardened = person(1, { ...DESPERATE, mind: { value: 'no-killing', hardening: { before: 10_000, latest: 0, at: 0 } } });
     expect(meeting(hardened)).toBe('threatened');
   });
 });
@@ -72,6 +76,7 @@ describe('readiness to attack', () => {
   it('grows towards everyone, with a reason of its own', () => {
     const draft = ordinary();
     for (let i = 0; i < 3; i++) undergo(draft, 1, 'attacked', 3);
+    draft.time += HOUR;
     const { isYes, reasons } = weigh(draft);
     expect(isYes).toBe(true);
     expect(reasons).toContainEqual({ type: 'situation', situation: 'hardened', about: null });
@@ -82,7 +87,7 @@ describe('what hardens someone', () => {
   const hardeningOf = (traits: Partial<Traits>, ...kinds: MemoryKind[]) => {
     const draft = scene([person(1, { traits }), person(2)]);
     suffer(draft, ...kinds);
-    return npcIn(draft).mind.hardening;
+    return npcIn(draft).mind.hardening.latest;
   };
 
   it.each(Object.entries(points) as [MemoryKind, number][])('is %s, by its own weight for an ordinary person', (kind, weight) => {
@@ -91,6 +96,14 @@ describe('what hardens someone', () => {
 
   it('is each time that it happens', () => {
     expect(hardeningOf({}, 'threatened', 'threatened')).toBe(2 * points.threatened);
+  });
+
+  it('adds up over time', () => {
+    const draft = scene([person(1), person(2)]);
+    suffer(draft, 'attacked');
+    draft.time += HOUR;
+    suffer(draft, 'threatened');
+    expect(npcIn(draft).mind.hardening).toMatchObject({ before: points.attacked, latest: points.threatened });
   });
 
   it('is nothing else', () => {
@@ -105,7 +118,7 @@ describe('what hardens someone', () => {
 });
 
 it('plays back the same from a replay, with what people went through', () => {
-  const options = { contestants: 12, scenario: 'fight-unhurt' } as const;
+  const options = { contestants: 30, scenario: 'fight-unhurt' } as const;
   let state = createGame(1, options);
   let replay = startReplay({ commit: 'abc1234', isDirty: false }, 1, options, state);
   for (let turn = 0; turn < 30 && state.outcome === null; turn++) {
@@ -113,7 +126,7 @@ it('plays back the same from a replay, with what people went through', () => {
     state = accept(step(state, action));
     replay = recordAction(replay, action, state);
   }
-  expect(state.contestants.some(({ mind }) => mind && mind.hardening > 0)).toBe(true);
+  expect(state.contestants.some(({ mind }) => mind && mind.hardening.latest > 0)).toBe(true);
   const parsed = parseReplay(JSON.stringify(replay));
   if (!parsed.ok) throw new Error(parsed.error);
   expect(playReplay(parsed.replay)).toMatchObject({ state });

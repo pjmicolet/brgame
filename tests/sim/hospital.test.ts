@@ -166,7 +166,7 @@ describe('the rest of the island', () => {
       expect([inquiries, warnings, accusations, rumours, seenDead, killings]).toEqual([[], [], [], [], [], []]);
       const people = state.contestants.map((one) => {
         const { revenge: none, visit, missed, hardening, ...mind } = one.mind as Mind;
-        expect([none, visit, missed, hardening]).toEqual([null, null, [], 0]);
+        expect([none, visit, missed, hardening.before + hardening.latest]).toEqual([null, null, [], 0]);
         return { ...one, mind };
       });
       // Who took what was not kept track of.

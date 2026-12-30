@@ -9,7 +9,7 @@ const RUTHLESS: Traits = { loyal: 20, generous: 5, bold: 95, calm: 60, trusting:
 export const DEVOTED = { traits: { ...TRUSTING, loyal: 90 }, value: 'fairness', goal: { kind: 'company', target: null } } as const;
 
 /** Attacks on sight rather than threaten anyone. */
-export const KILLER = { traits: RUTHLESS, value: 'own-life', goal: { kind: 'survive', target: null }, hardening: 100 } as const;
+export const KILLER = { traits: RUTHLESS, value: 'own-life', goal: { kind: 'survive', target: null }, hardening: { before: 100, latest: 0, at: 0 } } as const;
 
 /** From someone who would attack almost anyone to someone who only just would. */
 export const AGGRESSIVE = [5, 30, 60, 90].flatMap((generous) =>

@@ -70,7 +70,7 @@ describe('whether someone attacks', () => {
     const fed = { items: [FOOD] };
     expect(score({ nourishedUntil: 0 })).toBeGreaterThan(score({}));
     expect(score({})).toBeGreaterThan(score(fed));
-    expect(score({ mind: { value: 'fairness', hardening: 200 } })).toBeGreaterThan(0);
+    expect(score({ mind: { value: 'fairness', hardening: { before: 200, latest: 0, at: 0 } } })).toBeGreaterThan(0);
     expect(score(carrying('axe'))).toBeGreaterThan(score({}));
     expect(score({}, carrying('pistol'))).toBeLessThan(score({}));
     expect(score({}, { health: 30 })).toBeGreaterThan(score({}));

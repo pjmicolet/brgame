@@ -136,7 +136,7 @@ export function attackFactors(state: GameState, me: Npc, other: Contestant): Fac
     { points: goalPoints, reason: { type: 'goal', goal: goal.kind, target: goal.target } },
     { points: rules.outlook[outlook], reason: { type: 'outlook', outlook } },
     ...fromHostility(me, other, time),
-    fromHardening(mind),
+    fromHardening(mind, time),
     situation(edge, edge > 0 ? 'easy-target' : 'outmatched', other.id),
     ...hasTie(me, other.id).map(({ kind }) =>
       situation(rules.ties[kind], rules.ties[kind] > 0 ? 'bad-blood' : 'familiar-face', other.id)),

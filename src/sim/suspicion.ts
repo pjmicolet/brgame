@@ -69,7 +69,7 @@ function suspect(draft: DraftState, id: ContestantId, { victim, suspects }: Loss
     record(draft, id, 'suspected', [one, victim], [because(isOnlyOne ? 'only-one-there' : 'was-there', one)]);
     if (areCompanions(draft, id, one)) tellPlayer(draft, id, 'wary', [one]);
   }
-  if (hasFoundBody) updateMind(draft, id, (mind) => ({ ...mind, hardening: hardenedBy(mind, 'killed-companion') }));
+  if (hasFoundBody) updateMind(draft, id, (mind) => ({ ...mind, hardening: hardenedBy(mind, 'killed-companion', draft.time) }));
   const [only] = suspects;
   if (isOnlyOne && hasFoundBody && only !== undefined) avenge(draft, id, victim, only, null);
 }

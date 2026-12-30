@@ -53,7 +53,7 @@ export function undergo(
   updateMind(draft, id, (mind) => {
     const shift = (RULES.shifts as Partial<Record<MemoryKind, { trait: Trait; by: number }>>)[kind];
     const traits = shift ? shifted(mind.traits, shift) : mind.traits;
-    return { ...remember(mind, kind, who, draft.time), traits, hardening: hardenedBy(mind, kind) };
+    return { ...remember(mind, kind, who, draft.time), traits, hardening: hardenedBy(mind, kind, draft.time) };
   });
 }
 
