@@ -10,6 +10,7 @@ import type { DraftState, EncounterAction, EncounterStart, GameEvent } from '../
 import { change, encounterIn, npcIn, playerIn, tell } from './basics.ts';
 import { face, greet } from './beginning.ts';
 import { considerAttack, end } from './course.ts';
+import { openThreat, planAgainstPlayer } from './threat-opening.ts';
 
 export function finishWatching(draft: DraftState): GameEvent[] {
   if (!draft.encounter) return [];
@@ -65,7 +66,11 @@ export function comeFaceToFace(draft: DraftState, how: EncounterStart): GameEven
     change(draft, { cameToTalk: true });
   } else {
     const attack = considerAttack(draft, other, false);
-    if (attack) return [tell(draft, other, { type: 'encounter', how, asksForFood: false }), ...attack];
+    const met = tell(draft, other, { type: 'encounter', how, asksForFood: false });
+    if (attack) return [met, ...attack];
+    // Whoever is spoken to has not come to threaten anyone.
+    const plan = how === 'they-noticed-you' ? planAgainstPlayer(draft, other) : null;
+    if (plan) return [met, ...openThreat(draft, other, plan)];
   }
   return [tell(draft, other, { type: 'encounter', how, asksForFood: false, ...greet(draft, other) })];
 }

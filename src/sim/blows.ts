@@ -1,7 +1,9 @@
 import { slowdown } from './condition.ts';
 import { CONFIG } from './config.ts';
-import { noticeEmpty, noticeLoaded } from './gun-looks.ts';
+import { npcOf } from './factors.ts';
+import { noticeLoaded } from './gun-looks.ts';
 import { isGun } from './items.ts';
+import { undergo } from './lives.ts';
 import { between, nextInt, type Rng } from './rng.ts';
 import type { Contestant, ContestantId, DraftState, Fight, Item, ItemType } from './types.ts';
 import { drawKillers } from './prowling.ts';
@@ -122,4 +124,9 @@ export function moveItem(draft: DraftState, from: ContestantId, to: ContestantId
   draft.contestants[from] = { ...giver, items: giver.items.filter((_, i) => i !== index) };
   draft.contestants[to] = { ...taker, items: [...taker.items, item] };
   return item;
+}
+
+/** Their gun has clicked in front of someone. */
+export function noticeEmpty(draft: DraftState, id: ContestantId, shooter: ContestantId): void {
+  if (CONFIG.threats.hidesEmptyGuns && npcOf(draft, id)) undergo(draft, id, 'saw-empty', shooter);
 }

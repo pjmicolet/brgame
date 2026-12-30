@@ -1,3 +1,4 @@
+import { appearanceOf, conditionOf } from './appearance.ts';
 import { clockAt, hoursToTicks } from './clock.ts';
 import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
@@ -5,7 +6,6 @@ import { newTalk, nodeOf } from './conversation.ts';
 import { ACCUSATIONS, AGAIN } from './dialogue/hunter.ts';
 import type { Facts, Level, Manner, Says, VariedSays, When } from './dialogue/types.ts';
 import { CALLS_OUT, WARNINGS } from './dialogue/warnings.ts';
-import { appearanceOf, conditionOf } from './encounter-view.ts';
 import { foodOf, isHungry, npcOf, type Npc } from './factors.ts';
 import { feelingToward, isBelievedAlive, recentDeath, suspects } from './feelings.ts';
 import { areCompanions, companionsInSight, companionsOf, partyOf } from './groups.ts';

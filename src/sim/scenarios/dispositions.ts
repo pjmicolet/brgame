@@ -1,4 +1,5 @@
 import { newTalk, weighAsking } from '../conversation.ts';
+import { planAgainstPlayer } from '../encounters/threat-opening.ts';
 import { weighTalking } from '../encounters.ts';
 import type { Npc } from '../factors.ts';
 import { weighJoining } from '../social/joining.ts';
@@ -13,7 +14,9 @@ export const attacks = (state: GameState, stranger: Npc, player: Contestant): bo
 export const unarmed = (state: GameState): Contestant => ({ ...playerIn(state), items: [] });
 
 export const isPeaceful = (state: GameState, stranger: Npc): boolean =>
-  !attacks(state, stranger, playerIn(state)) && !attacks(state, stranger, unarmed(state));
+  !attacks(state, stranger, playerIn(state)) &&
+  !attacks(state, stranger, unarmed(state)) &&
+  planAgainstPlayer(state, stranger.id) === null;
 
 export const talks = (state: GameState, stranger: Npc): boolean =>
   weighTalking(stranger, playerIn(state), state.time).isYes;

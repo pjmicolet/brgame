@@ -1,6 +1,6 @@
+import { appearanceOf, conditionOf } from './appearance.ts';
 import { hasDeparted, isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
-import { appearanceOf, conditionOf } from './encounter-view.ts';
 import { hoursToTicks } from './clock.ts';
 import { fromFeelings, isAsleep, npcOf, readiness, type Npc } from './factors.ts';
 import { feelingToward, isFondOf } from './feelings.ts';

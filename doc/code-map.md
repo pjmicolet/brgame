@@ -27,7 +27,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `staging/`: tools to set up scenarios.
   - `basics`: letting the first hours pass, drawing people, and changing, moving and equipping someone. `places`: putting the player outdoors, in a room, in the hospital or by an item, and free tiles around them.
   - `meeting`: finding a stranger who suits, and having them meet the player. `companions`: company for the player or a stranger, awake or asleep. `loved-ones`: someone they lost or look for.
-  - `grudges`: an attack some hours ago. `hunters`: who is out for revenge, near or far, and whom they asked. `threats`: someone worth threatening.
+  - `grudges`: an attack some hours ago. `hunters`: who is out for revenge, near or far, and whom they asked. `threats`: someone worth threatening, and people who threaten the player.
   - `visitors`: others in the hospital. `graves`: graves around the player. `plotters`: a companion who plans to kill the player.
 
 **Island and places**
@@ -62,7 +62,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
   - `taking-up`: who wants revenge, and for what: harm in a fight, a killing, a theft. `grudge`: what they hold against the other, whether they are after them, and letting go of it.
   - `pursuing`: getting ready, setting out, and when to give up. `leads`: which way the other is, seeing them from afar, and finding them.
   - `asking`: asking others and the player, and who knows of a killing. `words`: having it out, hearing the player out, and peace.
-- `threats.ts`: how threatening the player looks to someone, and whether they give in, doubt the gun or run. `gun-looks.ts`: other people's guns seem loaded until they click.
+- `threats.ts`: how threatening one person looks to another, and whether someone gives in, doubts the gun or runs. `demanding.ts`: who threatens whom, and what they demand. `demeanour.ts`: how scared someone who threatens is, whether they hesitate, and what a close look shows. `robbing.ts`: what someone gives up. `gun-looks.ts`: other people's guns seem loaded until they click.
 - `killers.ts`: who the killers are, whom they attack, and what the player knows of them. `prowling.ts`: how they learn where people are.
 - `plotting.ts`: NPCs who plan to kill a companion in their sleep: why, the hints, giving it up, the player's one chance to talk them out of it, the right moment, and why the player was killed so.
 - `suspicion.ts`: finding out that a companion was killed while they slept, and whom they suspect.
@@ -71,9 +71,9 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `encounters.ts`: only `respond`, with one line for each choice, and what other files may use. The rest is in `encounters/`:
   - `basics`: what all of them share. `beginning`: putting someone in front of the player, and their first words.
   - `course`: meeting someone, being attacked, the fight going on, spoils and the end. These lead to one another, so they are together.
-  - `facing`: watching, hiding, getting away, sneaking past. `startling`: speaking to someone unaware. `fighting`: the player attacks or takes a turn. `pursuit`: chases in large places. `night-killing`: an NPC carries out such a plan. `betrayal`: turning on a companion, awake or asleep, and striking first out of suspicion. `threatening`: demanding food or a weapon, and calling the bluff.
+  - `facing`: watching, hiding, getting away, sneaking past. `startling`: speaking to someone unaware. `fighting`: the player attacks or takes a turn. `pursuit`: chases in large places. `night-killing`: an NPC carries out such a plan. `betrayal`: turning on a companion, awake or asleep, and striking first out of suspicion. `threatening`: the player demands food or a weapon, and their bluff is called. `threat-opening`: someone threatens the player, and how they speak. `threatened`: the player's answers to that, and what they do about it.
   - `talk`: how a conversation starts and ends. `lines`: what a line does and where it leads. `answers`: names and what they have seen. `sharing`: food and weapons.
-- `encounter-view.ts`: what the player sees of an encounter and can choose.
+- `appearance.ts`: how old, and how hurt, someone looks. `encounter-view.ts`: what the player sees of an encounter and can choose. `threat-view.ts`: the same of someone who threatens them.
 - `contacts.ts`: who is near and noticed. `looks.ts`: when people in a large place look up and may notice the player. `noticing.ts`: who can see whom. `sightings.ts`: when someone was last seen.
 - `alarm.ts`: how someone reacts who is spoken to while unaware. `sneaking.ts`: whether and where to the player can sneak past.
 - `getaway.ts`: getting away, and things that take time. `chase.ts`: running from room to room.
@@ -87,4 +87,4 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `conversation.ts`: moving through dialogue, and its effects. `facts.ts`: conditions in dialogue, and words for gaps.
 - `goals.ts`: goals taken on for others, and how they move on. `player-goals.ts`: questions about them.
 - `warnings.ts`: being told that someone is asking about the player.
-- `dialogue/`: the words. `stranger`, `companion` and `hunter` are trees, `goals` is shared by trees, `plotter` has what a companion with a plan to kill says, and `remarks`, `warnings` and `threats` are outside them. `types.ts` is the format, and `check.ts` finds mistakes. Read `doc/dialogue.md` first.
+- `dialogue/`: the words. `stranger`, `companion` and `hunter` are trees, `goals` is shared by trees, `plotter` has what a companion with a plan to kill says, and `remarks`, `warnings`, `threats` and `demands` are outside them. `types.ts` is the format, and `check.ts` finds mistakes. Read `doc/dialogue.md` first.

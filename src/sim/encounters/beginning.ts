@@ -26,7 +26,7 @@ export function begin(draft: DraftState, otherId: ContestantId, how: EncounterSt
   draft.encounter = { other: otherId, stage: 'spotted', isWatched: false, cameToTalk, asked: [], fight: null, ...(heading && { heading }) };
   if (how !== 'you-noticed') face(draft);
   const asksForFood = cameToTalk && isBegging(npcIn(draft, otherId), draft);
-  const isQuiet = how === 'you-noticed' || how === 'they-attacked' || how === 'you-caught-up';
+  const isQuiet = how === 'you-noticed' || how === 'they-attacked' || how === 'you-caught-up' || how === 'they-threatened';
   const greeting = isQuiet ? {} : greet(draft, otherId);
   return [...events, tell(draft, otherId, { type: 'encounter', how, asksForFood, ...greeting, ...(isUnseen && { isUnseen }) })];
 }

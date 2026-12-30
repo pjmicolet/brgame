@@ -1,5 +1,5 @@
 import type { BuildingPlan, GridSpot, GridStance, PlanLink } from './building.ts';
-import type { Encounter, EncounterStage, Impression } from './encounters.ts';
+import type { Demand, Encounter, EncounterStage, Impression, Reading } from './encounters.ts';
 import type { DeathCause, Name, Sex } from './people.ts';
 import type { ContestantId, GunType, Item, ItemType, LootState, Position, ThingKind, Ticks } from './world.ts';
 
@@ -117,6 +117,8 @@ export interface EncounterView extends Appearance {
   hasAccused: boolean;
   /** Only there face to face with someone who can be threatened. */
   impression?: Impression;
+  /** Only there while they threaten the player. `reading` is null until the player has analysed them. */
+  threat?: { demand: Demand; text: string; reading: Reading | null };
   /** What they said, if it was in this encounter and is still true. */
   accusation: string | null;
   /** The warning that they called out as they met. `id` as in `warningsView`. */

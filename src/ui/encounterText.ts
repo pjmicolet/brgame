@@ -330,6 +330,8 @@ export function describeEncounterEvent(event: EncounterEvent, telling: Telling, 
       const outcome = describeAnswer(event.answer, event.items, He);
       return [...plain(`${Who}: "${event.text}"`), ...(outcome ? alert(outcome) : [])];
     }
+    case 'threatened':
+      return [...(event.moment === 'proves' ? alert(`${He} fires a warning shot.`) : []), ...plain(`${Who}: "${event.text}"`)];
     case 'fired-round':
       return alert('You fire a round. The shot is heard far off.');
     case 'gun-clicked':
@@ -431,6 +433,7 @@ function describeStart(
       return alert(`You see ${someone}${where}.`, mark, doing, company, unseen, suspicion);
     }
     case 'both-noticed':
+    case 'they-threatened':
       return alert(`You see ${someone}${where}.`, mark, `${He} has seen you too.`, company, suspicion);
     case 'they-approached':
       return alert(`${text !== undefined ? Who : capital(someone)} walks up to you.`, mark, asksForFood ? `${He} asks you for food.` : `${He} seems to want to talk.`, company, suspicion);
@@ -491,6 +494,10 @@ function describeStandingScene(state: GameState, wasAsleep: boolean, runsTo: str
   if (view?.stage === 'face-off') {
     const words = view.accusation ?? view.calledOut?.text;
     return describeStart({ how: 'both-noticed', asksForFood: false, ...(words !== undefined && { text: words }) }, view, words === undefined ? describeSuspicion(view, state) : '');
+  }
+  if (view?.stage === 'threatened') {
+    const words = plain(view.threat ? `${capital(personOf(view).he)}: "${view.threat.text}"` : '');
+    return [...describeStart({ how: 'they-threatened', asksForFood: false }, view, describeSuspicion(view, state)), ...words];
   }
   if (view?.stage === 'talk') {
     const where = view.direction ? ` to the ${view.direction}` : '';

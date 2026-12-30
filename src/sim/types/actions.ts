@@ -96,6 +96,15 @@ export type EncounterAction =
   /** They say the gun is not loaded. Firing a round uses up a shot, and an empty gun only clicks. */
   | { type: 'fire-round' }
   | { type: 'back-down' }
+  /** Someone threatens the player: give them what they demand. For weapons, that is the best one they can see. */
+  | { type: 'hand-over' }
+  /** The player has nothing of what they demand, and says so. */
+  | { type: 'have-nothing' }
+  | { type: 'refuse' }
+  /** Say that their gun is not loaded. */
+  | { type: 'call-bluff' }
+  /** Take a close look at them instead of answering. See `EncounterView.threat`. They put up with it less each time. */
+  | { type: 'analyse' }
   /** End the conversation, or leave the body. */
   | { type: 'walk-away' };
 

@@ -47,6 +47,47 @@ export const threats = {
   running: { reluctance: 18, threatPercent: 50, boldPercent: 50, calmPercent: 40, fearPercent: 30 },
   /** Of their food, rounded up. */
   foodSharePercent: 50,
+  /** Whether someone threatens another. */
+  demanding: {
+    reluctance: 42,
+    noFood: 18,
+    hungry: 22,
+    starving: 35,
+    badlyArmed: 15,
+    /** Of what the days running out weigh, see `social.pressure`. */
+    pressurePercent: 80,
+    generousPercent: -50,
+    honestPercent: -40,
+    boldPercent: 20,
+    values: { family: 0, fairness: -14, 'own-life': 12, 'no-killing': -20 },
+    /** How they have to look at least, and how much less dangerous than the other at most. */
+    leastLook: 10,
+    mostOutmatched: 20,
+    /** Up to this look, someone wants a better weapon. */
+    badlyArmedUpTo: 20,
+    againAfterHours: 24,
+  },
+  /** How scared someone is of the person they threaten. */
+  dread: { boldPercent: 60, calmPercent: 60, fearPercent: 50, threatPercent: 50, uneasyFrom: 6, scaredFrom: 28 },
+  /** Towards attacking the player, for what they did about a threat. */
+  defied: { 'was-refused': 30, 'was-doubted': 20, 'kept-waiting': 45, 'ran-from-them': 0, 'not-believed': 0 },
+  /** Of how little they trust people. */
+  disbeliefPercent: 60,
+  /** Whether someone fires a round to prove that their gun is loaded. */
+  proving: { reluctance: 5, wasDoubted: 20, boldPercent: 50 },
+  /** The chance in percent that someone has had enough of being analysed: the first time, more for each time before, and at most. */
+  stallingPercent: { first: 5, each: 25, most: 90 },
+  /** Whether someone hurts the player who has given in. The score adds to the least chance in percent. */
+  hurting: {
+    reluctance: 45,
+    mightFollow: 10,
+    generousPercent: -60,
+    honestPercent: -20,
+    boldPercent: 30,
+    values: { family: 0, fairness: -20, 'own-life': 12 },
+    leastPercent: 40,
+    mostPercent: 80,
+  },
   /** Whether a companion of the player minds. */
   minding: { tolerance: 15, fairness: 25, generousPercent: 40, honestPercent: 40, caresAbout: 60 },
 } as const;

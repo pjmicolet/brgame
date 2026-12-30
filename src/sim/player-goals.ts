@@ -1,8 +1,8 @@
+import { appearanceOf } from './appearance.ts';
 import { required } from './assert.ts';
 import { clockAt, startOfDay } from './clock.ts';
 import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
-import { appearanceOf } from './encounter-view.ts';
 import { areCompanions } from './groups.ts';
 import { distance } from './map.ts';
 import type {

@@ -8,6 +8,7 @@ import { giveFood } from './encounters/sharing.ts';
 import { speakTo } from './encounters/startling.ts';
 import { startTalking, walkAway } from './encounters/talk.ts';
 import { backDown, fireRound, threaten } from './encounters/threatening.ts';
+import { analyse, callTheirBluff, handItOver, refuse, runFromThreat, sayHaveNothing } from './encounters/threatened.ts';
 import { giveChase, startActivity } from './getaway.ts';
 import type { Move } from './moves.ts';
 import type { DraftState, EncounterAction, GameEvent } from './types.ts';
@@ -46,7 +47,7 @@ export function respond(draft: DraftState, action: EncounterAction): GameEvent[]
     case 'attack':
       return attack(draft);
     case 'flee':
-      return flee(draft);
+      return stage === 'threatened' ? runFromThreat(draft) : flee(draft);
     case 'chase':
       giveChase(draft, draft.playerId, other);
       return [];
@@ -68,6 +69,16 @@ export function respond(draft: DraftState, action: EncounterAction): GameEvent[]
       return fireRound(draft);
     case 'back-down':
       return backDown(draft);
+    case 'hand-over':
+      return handItOver(draft);
+    case 'have-nothing':
+      return sayHaveNothing(draft);
+    case 'refuse':
+      return refuse(draft);
+    case 'call-bluff':
+      return callTheirBluff(draft);
+    case 'analyse':
+      return analyse(draft);
     case 'take':
       return takeFromBody(draft, action.item);
     case 'walk-away':

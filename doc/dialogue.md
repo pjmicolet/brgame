@@ -11,6 +11,7 @@ Everything people say in a conversation is data. Changing it needs no code.
 | `src/sim/dialogue/remarks.ts` | Hints about how they are taking it, what companions do, what people say who will not talk, and how they give their name on joining |
 | `src/sim/dialogue/warnings.ts` | Someone was asking about the player: calling out (`CALLS_OUT`), the warning, and what they answered |
 | `src/sim/dialogue/threats.ts` | What people answer when the player demands their food or their weapon |
+| `src/sim/dialogue/demands.ts` | What people say who threaten the player: straight, or hesitant. A hesitant line always has "...", a straight one never |
 | `src/sim/dialogue/hunter.ts` | Someone who is after the player: what they say was done to them, and the talk about it |
 | `src/sim/dialogue/types.ts` | Every condition there is, with its values |
 

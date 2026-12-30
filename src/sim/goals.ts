@@ -1,9 +1,9 @@
+import { appearanceOf } from './appearance.ts';
 import { clockAt, hoursToTicks } from './clock.ts';
 import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { GOAL_TEXTS } from './dialogue/goals.ts';
 import type { GoalDeed } from './dialogue/types.ts';
-import { appearanceOf } from './encounter-view.ts';
 import { fromFeelings, isAsleep, npcOf, type Npc } from './factors.ts';
 import { areaOf, knowledgeOf, lastPlaceOf, looksOf, relationFor, relationOf, soughtBy, whatBecameOf, whenOf, WORDS } from './facts.ts';
 import { isFondOf } from './feelings.ts';
