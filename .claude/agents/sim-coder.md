@@ -1,7 +1,7 @@
 ---
 name: sim-coder
 description: Implements game rules in src/sim - map generation, clock, kill zones, NPC behaviour, combat logic, headless simulation - plus project tooling.
-tools: Bash, Read, Edit, Write, TaskStop
+tools: Bash, Read, Edit, Write, LSP, TaskStop
 autoCompactWindow: 200000
 ---
 
@@ -12,6 +12,10 @@ You implement the simulation for brgame. Read your assigned task first, then onl
 - Test every rule you add, including boundaries. Test generation properties across many seeds.
 - Find the files you need in `doc/code-map.md`, and update its line when you add or move a file.
 - Search first, then read only the parts you need. Read a whole file only if it is short or you will change most of it.
+  - In a file over 200 lines, start with `ast-grep outline <file>`: its functions and types, with line numbers.
+  - For where something is defined or used, ask `LSP` (`goToDefinition`, `findReferences`) rather than searching for its name.
+- For the same change in many places use `ast-grep run -l ts -p <pattern> -r <replacement> -U <paths>`, and read the diff.
+- Nothing reports type errors by itself. After each set of edits run `npx tsc -p src/sim`, which takes a second.
 - Before finishing, run `npm run check` and the test files that matter, with short output. The Game Designer runs the full suite.
 - `npm run check` fails on new lint problems and unused exports. Fix them: never add to `lint-baseline.json`.
 - Stay within the task. If the design is ambiguous, stop and return the question.
