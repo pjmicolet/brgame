@@ -22,7 +22,7 @@ import { describeBreakIn, describeTry, latestNoises } from './lockedDoor.ts';
 import { describeCompany } from './onTheRun.ts';
 import { describeArrival, describeSearching } from './placeText.ts';
 import { describeShotDead } from './shots.ts';
-import { countOf, formatTime, foundName, isSamePlace, itemName, quadrantName } from './text.ts';
+import { countOf, formatTime, foundName, isSamePlace, itemName, listed, quadrantName } from './text.ts';
 import { describeSlept } from './sleepText.ts';
 import { hasFood, isFull, isRested } from './waste.ts';
 import { tracesIn, visitTo, type Traces, type Visits } from './visits.ts';
@@ -226,10 +226,10 @@ function describeInspection(
     describeSearching(thingKind),
     wasOpened && !isOwn ? 'Someone else got to it first.' : '',
     describeDiscoveries(discovered, after),
-    found ? `You find ${foundName(found)}.` : '',
+    found.length > 0 ? `You find ${listed(found.map(foundName))}.` : '',
     pickedClean ? 'The ground around here has been picked clean.' : '',
-    event.reading && !found ? 'You find something to read.' : '',
-    event.reading || found || pickedClean || discovered.length > 0 ? '' : 'You find nothing you can use.',
+    event.reading && found.length === 0 ? 'You find something to read.' : '',
+    event.reading || found.length > 0 || pickedClean || discovered.length > 0 ? '' : 'You find nothing you can use.',
   ]
     .filter((sentence) => sentence !== '')
     .join(' ');

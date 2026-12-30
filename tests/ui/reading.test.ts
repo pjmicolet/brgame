@@ -34,7 +34,7 @@ describe('a page to read', () => {
     }
   });
 
-  const search = { type: 'inspected', contestantId: 0, thing: 1, thingKind: 'drawers', found: null, wasOpened: false, discovered: [], pickedClean: false };
+  const search = { type: 'inspected', contestantId: 0, thing: 1, thingKind: 'drawers', found: [], wasOpened: false, discovered: [], pickedClean: false };
   const reading = views[0] as ReadingView;
   const state = createGame(1, { contestants: 1 });
   const event = (what: object) => ({ ...search, ...what }) as ContestantEvent;
@@ -50,7 +50,7 @@ describe('a page to read', () => {
     const say = (what: object) => describeStep(state, state, [event(what)], NO_VISITS);
     expect(say({ reading })).toBe('You pull out the drawers. You find something to read.');
     const axe = { kind: 'weapon', type: 'axe', owner: null };
-    expect(say({ reading, found: axe })).toBe('You pull out the drawers. You find an axe.');
+    expect(say({ reading, found: [axe] })).toBe('You pull out the drawers. You find an axe.');
     expect(say({})).toBe('You pull out the drawers. You find nothing you can use.');
   });
 });

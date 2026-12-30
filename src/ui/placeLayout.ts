@@ -196,7 +196,17 @@ const AT_BACK = [
   { x: -0.72, z: 2.6 },
 ] as const;
 
-function layOutClearing({ things }: Scene): Fixture[] {
+/** The one crate of a cache is all there is to see, so it stands nearer than other things and is drawn larger. */
+const CACHE_CRATE = { z: 1.4, scale: 1.5 } as const;
+
+function inCache(thing: VisibleThing): Fixture {
+  const { width, height } = THING_ART[thing.kind];
+  const { z, scale } = CACHE_CRATE;
+  return standing({ type: 'thing', thing }, 0, z, width * scale, height * scale);
+}
+
+function layOutClearing({ placeKind, things }: Scene): Fixture[] {
+  if (placeKind === 'cache') return things.map(inCache);
   const free = [...AT_BACK];
   const isLow = ({ kind, spot }: VisibleThing) => !standsAgainstWall(kind) && spot.surface === 'floor';
   const placed = tallestAtBack(things);

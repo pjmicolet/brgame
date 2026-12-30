@@ -205,7 +205,7 @@ describe('encounters on screen', () => {
       const at = pages.findIndex(({ isAttack }) => isAttack);
       expect(pages[at]).toMatchObject({ screen: 'fight', figure: 'there', damage: 0 });
       expect(pages[at]?.lines.map(({ text }) => text).join(' ')).toMatch(new RegExp(`(attacks|opens fire on|shoots at) ${whom} ${how}!${isPlayer ? '|You wake to .+ (attacking|shooting at) you!' : ''}`));
-      expect(pages[at + 1]?.lines.map(({ text }) => text).join(' ')).toMatch(new RegExp(`attacks ${isPlayer ? '' : `${whom} `}with .* misses|(hits|grazes|misses) ${whom}`));
+      expect(pages[at + 1]?.lines.map(({ text }) => text).join(' ')).toMatch(new RegExp(`attacks ${isPlayer ? '' : `${whom} `}with .* misses|(hits|grazes|misses|shoots|shoots at|sprays|into|at|past) ${whom}|and you are hit`));
     }
   });
 

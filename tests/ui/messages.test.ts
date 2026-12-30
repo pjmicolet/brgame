@@ -39,11 +39,19 @@ const say = (...events: ContestantEvent[]) => describeStep(game(), game(), event
 
 describe('messages', () => {
   it('has words for everything that can happen to the player', () => {
-    const search = { type: 'inspected', thing: 1, thingKind: 'drawers', found: null, wasOpened: false, discovered: [], pickedClean: false };
+    const search = { type: 'inspected', thing: 1, thingKind: 'drawers', found: [], wasOpened: false, discovered: [], pickedClean: false };
     expect(say(event(search))).toBe('You pull out the drawers. You find nothing you can use.');
     expect(say(event({ ...search, thingKind: 'bush', pickedClean: true }))).toMatch(/picked clean/);
     const axe = { kind: 'weapon', type: 'axe', owner: null };
-    expect(say(event({ ...search, found: axe }))).toBe('You pull out the drawers. You find an axe.');
+    expect(say(event({ ...search, found: [axe] }))).toBe('You pull out the drawers. You find an axe.');
+    const hoard = [
+      { kind: 'weapon', type: 'pistol', owner: null },
+      { kind: 'weapon', type: 'crossbow', owner: null, shots: 4 },
+      { kind: 'ammunition', type: 'ammunition', owner: null, rounds: 5 },
+    ];
+    expect(say(event({ ...search, thingKind: 'crate', found: hoard }))).toBe(
+      'You force the lid off the crate. You find a pistol, a crossbow with 4 shots and 5 rounds of ammunition.',
+    );
     expect(say(event({ ...search, wasOpened: true }))).toMatch(/Someone else got to it first/);
     expect(say(event({ type: 'scanned', discovered: [] }))).toMatch(/nothing new/);
     const hospital = game().sites.find(({ kind }) => kind === 'hospital')?.id;

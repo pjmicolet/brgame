@@ -87,13 +87,9 @@ export const BUILDINGS = {
 } as const satisfies Partial<Record<PlaceKind, readonly BuildingRoomKind[]>>;
 
 export type BuildingKind = keyof typeof BUILDINGS;
-export type OutdoorKind = Exclude<PlaceKind, BuildingKind | 'hospital'>;
+export type OutdoorKind = Exclude<PlaceKind, BuildingKind | 'hospital' | 'cache'>;
 
 export const SCENERY: Readonly<Record<OutdoorKind, RoomPlan>> = {
-  cache: {
-    has: ['crate', 'disturbed-earth'],
-    mayHave: ['undergrowth', 'stone-pile', 'hollow-tree', 'fallen-log', 'tracks', 'bush'],
-  },
   'food-source': {
     has: ['fruit-tree', 'bush'],
     mayHave: ['fruit-tree', 'undergrowth', 'tall-grass', 'fallen-log', 'bush', 'tracks'],
