@@ -30,6 +30,10 @@ Work is tracked only in GitHub issues (`gh`), never in a file. Decisions and rul
 
 **Pull requests, merging, cleaning up and contributions by others:** use the `github` skill (`.claude/skills/github/`).
 
+**Push without asking, and don't merge.** This is the user's standing approval, for background sessions too: once work is finished, commit, let the
+`reviewer` agent scan it, push, open the pull request, mark it ready and tell the user. A separate session, the merger, reviews and merges what is
+ready. The `github` skill has both procedures. Subagents don't push.
+
 **Friction** in the way of working, such as a slow step, a rule that agents keep missing or documents that are wrong: don't fix it in the middle of work on the
 game. If it happened twice or cost real time, write an issue labelled `workflow`: what happened, what it cost, and a fix if you know one. Look first
 whether there is one already (`gh issue list --label workflow`), and comment on that instead. A session with the `github` skill takes it from there.
