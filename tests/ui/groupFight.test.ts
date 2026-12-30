@@ -376,6 +376,15 @@ describe('the longest names', () => {
     const [told] = describeFightEvent(event, people, { action: { type: 'attack' }, before: named, after: named, wasAsleep: false }) ?? [];
     expect(wrapText(told?.text ?? '', TEXT_WIDTH).length).toBeLessThanOrEqual(2);
   });
+
+  it('tell a shot as a shot, and never as a critical blow', () => {
+    const people = encounterView(named)?.fight?.people ?? [];
+    const [a, b] = [people[1], people[2]].map((one) => one?.id as number) as [number, number];
+    const event = { type: 'deed', contestantId: named.playerId, otherId: a, by: a, deed: 'struck', target: b, weapon: 'pistol', result: 'heavy', isEmpty: false, isCritical: true } as const;
+    const [told] = describeFightEvent(event, people, { action: { type: 'attack' }, before: named, after: named, wasAsleep: false }) ?? [];
+    expect(told?.text).toMatch(/(BANG!|shot from|fires the pistol).*A critical hit!/);
+    expect(wrapText(told?.text ?? '', TEXT_WIDTH).length).toBeLessThanOrEqual(3);
+  });
 });
 
 describe('where they stand', () => {

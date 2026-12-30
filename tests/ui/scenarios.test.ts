@@ -3,7 +3,20 @@ import { createGame, encounterView, SCENARIOS, visibleScene } from '../../src/si
 import { isDeciding, openScene, PAGE_LINES } from '../../src/ui/encounterMenu.ts';
 import { hasGlyph, textWidth } from '../../src/ui/glyphs.ts';
 import { rememberStart } from '../../src/ui/memory.ts';
-import { layoutTag, openScenarios, pickScenario, SCENARIO_HINTS, SCENARIO_ROWS, steerScenarios } from '../../src/ui/scenarioMenu.ts';
+import { CATEGORIES, scenariosIn } from '../../src/ui/scenarioCategories.ts';
+import {
+  CATEGORY_HINTS,
+  chosenScenario,
+  layoutTag,
+  menuRows,
+  menuTitle,
+  openCategory,
+  openScenarios,
+  pickScenario,
+  SCENARIO_HINTS,
+  SCENARIO_ROWS,
+  steerScenarios,
+} from '../../src/ui/scenarioMenu.ts';
 import { chooseSeed, matchesAddress, readAsked, withScenario } from '../../src/ui/seed.ts';
 import { TEXT_WIDTH } from '../../src/ui/style.ts';
 import { hasTinyGlyph, tinyWidth } from '../../src/ui/tinyGlyphs.ts';
@@ -43,31 +56,69 @@ describe('the page address', () => {
 });
 
 describe('the debug menu', () => {
-  it('reaches every scenario by keys, always with the current one on screen', () => {
+  it('puts every scenario in one category, in the order of SCENARIOS, and each fits on a page', () => {
+    const lists = CATEGORIES.map(({ id }) => scenariosIn(id).map((one) => one.id));
+    expect(lists.flat().sort()).toEqual(SCENARIOS.map(({ id }) => id).sort());
+    const order = SCENARIOS.map(({ id }) => id);
+    for (const list of lists) {
+      expect(list.length).toBeGreaterThan(0);
+      expect(list.length).toBeLessThanOrEqual(SCENARIO_ROWS);
+      expect(list).toEqual(order.filter((id) => list.includes(id)));
+    }
+    expect(menuRows(openScenarios(null, null)).length).toBeLessThanOrEqual(SCENARIO_ROWS);
+  });
+
+  it('opens on the categories, under their headings', () => {
+    const menu = openScenarios(null, null);
+    expect(menu).toMatchObject({ opened: null, choice: 0 });
+    expect(chosenScenario(menu)).toBeNull();
+    const rows = menuRows(menu);
+    expect(rows.flatMap((row) => ('heading' in row ? [row.heading] : []))).toEqual(['By action', 'By location']);
+    expect(rows.flatMap((row) => ('heading' in row ? [] : [row.choice]))).toEqual(CATEGORIES.map((_, i) => i));
+  });
+
+  it('reaches every scenario by keys, wrapping on both levels', () => {
     let menu = openScenarios(null, null);
-    const seen = SCENARIOS.map(() => {
-      expect(menu.choice).toBeGreaterThanOrEqual(menu.first);
-      expect(menu.choice).toBeLessThan(menu.first + SCENARIO_ROWS);
-      const { choice } = menu;
+    expect(steerScenarios(menu, press('ArrowUp')).choice).toBe(CATEGORIES.length - 1);
+    const seen: (string | null)[] = [];
+    for (const category of CATEGORIES) {
+      let inside = openCategory(menu);
+      expect(inside).toMatchObject({ opened: category.id, choice: 0 });
+      expect(menuTitle(inside)).toBe(category.label);
+      expect(openCategory(inside)).toBe(inside);
+      const { length } = scenariosIn(category.id);
+      expect(steerScenarios(inside, press('ArrowUp')).choice).toBe(length - 1);
+      for (let i = 0; i < length; i++) {
+        seen.push(chosenScenario(inside));
+        inside = steerScenarios(inside, press('ArrowDown'));
+      }
+      expect(inside.choice).toBe(0);
+      for (const key of ['Escape', 'Backspace']) expect(steerScenarios(inside, press(key))).toEqual(menu);
       menu = steerScenarios(menu, press('ArrowDown'));
-      return choice;
-    });
-    expect(seen).toEqual(SCENARIOS.map((_, i) => i));
-    expect(menu).toMatchObject({ choice: 0, first: 0 });
-    expect(steerScenarios(menu, press('ArrowUp')).choice).toBe(SCENARIOS.length - 1);
-    for (let i = 0; i < SCENARIOS.length; i++) menu = steerScenarios(menu, press('ArrowRight'));
-    expect(menu.choice).toBe(SCENARIOS.length - 1);
-    expect(steerScenarios(menu, press('Tab'))).toMatchObject({ choice: 0, first: 0 });
+    }
+    expect(menu.choice).toBe(0);
+    expect(seen.sort()).toEqual(SCENARIOS.map(({ id }) => id).sort());
   });
 
   it('opens at the scenario it came from, and can let go of a given island', () => {
-    expect(SCENARIOS[openScenarios('before-dawn', null).choice]?.id).toBe('before-dawn');
-    expect(steerScenarios(pickScenario(openScenarios(null, 5), 3), press('KeyI', 'i'))).toMatchObject({ choice: 3, seed: null });
+    for (const { id } of SCENARIOS) expect(chosenScenario(openScenarios(id, null)), id).toBe(id);
+    for (const at of [null, 'night'] as const) {
+      expect(steerScenarios(pickScenario(openScenarios(at, 5), 3), press('KeyI', 'i'))).toMatchObject({ choice: 3, seed: null });
+    }
+  });
+
+  it('keeps its choice when the mouse points past the end of a list', () => {
+    const menu = openScenarios('threat-gun', null);
+    expect(pickScenario(menu, 9)).toBe(menu);
   });
 
   it('fits on the screen', () => {
-    expect(textWidth(`${SCENARIO_HINTS}   ${SCENARIOS.length}/${SCENARIOS.length}`)).toBeLessThanOrEqual(TEXT_WIDTH);
-    expect(textWidth(`Start in a situation   Island ${LONGEST_SEED}, I: random`)).toBeLessThanOrEqual(TEXT_WIDTH);
+    for (const hints of [CATEGORY_HINTS, SCENARIO_HINTS]) {
+      expect(textWidth(`${hints}   ${SCENARIO_ROWS}/${SCENARIO_ROWS}`)).toBeLessThanOrEqual(TEXT_WIDTH);
+    }
+    for (const title of ['Start in a situation', ...CATEGORIES.map(({ label }) => label)]) {
+      expect(textWidth(`${title}   Island ${LONGEST_SEED}, I: random`), title).toBeLessThanOrEqual(TEXT_WIDTH);
+    }
     for (const { id, label } of SCENARIOS) {
       expect([...label].every(hasGlyph), label).toBe(true);
       expect(textWidth(label)).toBeLessThanOrEqual(TEXT_WIDTH - 10);

@@ -72,7 +72,13 @@ export interface SleepForecast extends SleepEffect {
 export type ContestantEvent = { contestantId: ContestantId } & (
   /** Sent out of the base. Not sent for whoever leaves at the very start of the run. */
   | { type: 'departed' }
-  | { type: 'moved'; from: Position; to: Position }
+  | {
+      type: 'moved';
+      from: Position;
+      to: Position;
+      /** Only for the player: there is a cache on this tile that they have not discovered. */
+      onHiddenCache?: true;
+    }
   | { type: 'entered'; place: PlaceId; placeKind: PlaceKind }
   | { type: 'changed-room'; room: number }
   | { type: 'left' }

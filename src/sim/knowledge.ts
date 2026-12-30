@@ -1,7 +1,7 @@
 import { required } from './assert.ts';
 import { hasDeparted, isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
-import { distance } from './map.ts';
+import { distance, siteAt } from './map.ts';
 import type {
   Contestant,
   ContestantId,
@@ -27,6 +27,11 @@ export const isHidden = ({ kind }: Site): boolean => SORTS[kind] === 'hidden';
 
 export const isVisibleTo = ({ discovered }: Contestant, { id, kind }: Site): boolean =>
   SORTS[kind] === 'always-known' || discovered.includes(id);
+
+export function isOnHiddenCache({ sites }: GameState, contestant: Contestant): boolean {
+  const site = siteAt(sites, contestant.position);
+  return site?.kind === 'cache' && !isVisibleTo(contestant, site);
+}
 
 export function learnOf(draft: DraftState, id: ContestantId, site: Site): void {
   const contestant = required(draft.contestants[id], `No contestant ${id} to learn of site ${site.id}`);

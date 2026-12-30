@@ -173,7 +173,7 @@ describe('someone who is after the player', () => {
         } else if (depth < 4) explore(after, depth + 1);
       }
     };
-    for (const seed of [1, 2, 3, 4]) explore(take(start('hunter-talks', seed), { type: 'talk' }).after, 0);
+    for (const seed of [1, 2, 3, 4, 9, 20, 21]) explore(take(start('hunter-talks', seed), { type: 'talk' }).after, 0);
     expect([...seen].sort()).toEqual(['attacks', 'leaves', 'peace']);
     expect(hasGiven).toBe(true);
   });
