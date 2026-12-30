@@ -14,7 +14,7 @@ const ROUTINE: ReadonlySet<GameEvent['type']> = new Set([
 ]);
 
 function isNews(event: ContestantEvent): boolean {
-  if (event.type === 'inspected') return event.found !== null || event.discovered.length > 0;
+  if (event.type === 'inspected') return event.found.length > 0 || event.discovered.length > 0;
   if (event.type === 'scanned') return event.discovered.length > 0;
   return !ROUTINE.has(event.type);
 }

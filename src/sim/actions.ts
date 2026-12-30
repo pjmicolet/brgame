@@ -428,9 +428,9 @@ function learnFrom(
   { found, pickedClean, ...result }: SearchResult,
 ): Partial<Contestant> {
   return {
-    items: found ? [...items, found] : items,
+    items: [...items, ...found],
     discovered: [...discovered, ...result.discovered],
-    mind: mind && { ...mind, searched: { found: found !== null, pickedClean } },
+    mind: mind && { ...mind, searched: { found, pickedClean } },
   };
 }
 

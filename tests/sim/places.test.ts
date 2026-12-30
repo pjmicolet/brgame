@@ -75,13 +75,13 @@ function openGround(terrain: Terrain): Position {
 }
 
 describe('layouts', () => {
-  // The hospital is laid out by other rules: see hospital.test.ts.
+  // A cache is a single crate: see below. The hospital is laid out by other rules: see hospital.test.ts.
   it.each([0, 25, 50, 75])('are sound for every site on 25 islands from seed %i', (first) => {
     const kinds = new Set<string>();
     for (let seed = first; seed < first + 25; seed++) {
       const { map, sites } = generateIsland(seed);
       const state = { ...game, seed, map, sites };
-      for (const site of state.sites.filter(({ kind }) => kind !== 'base' && kind !== 'hospital')) {
+      for (const site of state.sites.filter(({ kind }) => kind === 'lot' || kind === 'food')) {
         const place = placeAt(site, state);
         kinds.add(place.kind);
         const { rooms: count, thingsPerRoom, thingsOutdoors } = CONFIG.locations;
@@ -116,7 +116,7 @@ describe('layouts', () => {
       }
     }
     expect([...kinds].sort()).toEqual(
-      ['cache', 'clinic', 'farmhouse', 'food-source', 'house', 'shop', 'workshop'],
+      ['clinic', 'farmhouse', 'food-source', 'house', 'shop', 'workshop'],
     );
   });
 
@@ -217,6 +217,48 @@ describe('moving in and out', () => {
   });
 });
 
+describe('a hidden cache', () => {
+  const games = Array.from({ length: 25 }, (_, seed) => soloGame(seed));
+
+  it('is one crate in the middle, on every island', () => {
+    for (const state of games) {
+      for (const site of sitesOf('cache', state)) {
+        const { rooms, things } = placeAt(site, state);
+        expect(rooms).toHaveLength(1);
+        expect(things).toEqual([{ kind: 'crate', room: 0, spot: { side: 'middle', depth: 'far', surface: 'floor' } }]);
+      }
+    }
+  });
+
+  it('gives all it holds at once, even to someone exhausted in the dark', () => {
+    const worst = { fatigue: LIMIT - HOUR, stats: { ...stats, survival: 1 } };
+    let mostItems = 0;
+    for (const state of games) {
+      for (const site of sitesOf('cache', state)) {
+        const night = { ...state, time: 16 * HOUR };
+        const inside = act(at(site.position, worst, night), ENTER);
+        const first = look(inside, 0);
+        expect(first.event, `seed ${state.seed}, site ${site.id}`).toMatchObject({ found: site.items, wasOpened: false });
+        expect(playerOf(first.state).items).toEqual(site.items);
+        mostItems = Math.max(mostItems, site.items.length);
+      }
+    }
+    expect(mostItems).toBeGreaterThan(1);
+  });
+
+  it('stays open and empty for whoever comes next', () => {
+    const cache = sitesOf('cache')[0] as Site;
+    const emptied = act(at(cache.position), ENTER, inspect(0), LEAVE);
+    expect(emptied.traces[placeOfSite(cache)]).toMatchObject({
+      opened: [0],
+      taken: cache.items.map((_, item) => ({ item, by: 0 })),
+    });
+    const next = act(at(cache.position, {}, emptied), ENTER);
+    expect(sceneOf(next).things).toMatchObject([{ id: 0, isOpened: true }]);
+    expect(look(next, 0).event).toMatchObject({ found: [], wasOpened: true });
+  });
+});
+
 describe('inspecting', () => {
   /** A lot with an item in plain sight and one with a well hidden item, both in the first room. */
   const find = (isWellHidden: boolean) => {
@@ -236,14 +278,14 @@ describe('inspecting', () => {
     const inside = act(at(plain.site.position), ENTER);
     expect(sceneOf(inside).things.every(({ isOpened }) => !isOpened)).toBe(true);
     const { state, event } = look(inside, plain.thing);
-    expect(event).toMatchObject({ thing: plain.thing, found: plain.item, wasOpened: false, pickedClean: false });
+    expect(event).toMatchObject({ thing: plain.thing, found: [plain.item], wasOpened: false, pickedClean: false });
     expect(playerOf(state).items).toEqual([plain.item]);
     const opened = sceneOf(state).things.filter(({ isOpened }) => isOpened);
     expect(opened.map(({ id }) => id)).toEqual([plain.thing]);
     expect(roundTrip(state)).toStrictEqual(state);
 
     const again = look(state, plain.thing);
-    expect(again.event).toMatchObject({ found: null, wasOpened: true });
+    expect(again.event).toMatchObject({ found: [], wasOpened: true });
     expect(playerOf(again.state).items).toHaveLength(1);
   });
 
@@ -253,7 +295,7 @@ describe('inspecting', () => {
       let hits = 0;
       for (let i = 0; i < 2000; i++) {
         const rng = { a: i, b: i * 7919, c: i * 104729, d: 1 };
-        if (look({ ...inside, rng, time }, hidden.thing).event.found) hits++;
+        if (look({ ...inside, rng, time }, hidden.thing).event.found.length > 0) hits++;
       }
       return hits / 20;
     };
@@ -266,6 +308,22 @@ describe('inspecting', () => {
     let tries = 0;
     for (; playerOf(state).items.length === 0 && tries < 50; tries++) state = look(state, hidden.thing).state;
     expect(playerOf(state).items).toEqual([hidden.item]);
+  });
+
+  it.each(['lot', 'food'] as const)('gives one item at a time in a %s, however many are in the same thing', (kind) => {
+    const site = { ...(sitesOf(kind)[0] as Site), items: Array.from({ length: 40 }, () => FOOD) };
+    const crowded = { ...game, sites: game.sites.map((one) => (one.id === site.id ? site : one)) };
+    const place = placeAt(site, crowded);
+    const plainIn = (thing: number) =>
+      hoardsIn(crowded, place).filter((hoard) => hoard.thing === thing && !hoard.isWellHidden).length;
+    const thing = place.things.findIndex((_, id) => plainIn(id) > 1);
+    const { room } = place.things[thing] as { room: number };
+    let state = at(site.position, { location: { place: place.id, room } }, crowded);
+    for (let i = 0; i < plainIn(thing); i++) {
+      const result = look(state, thing);
+      expect(result.event.found).toHaveLength(1);
+      state = result.state;
+    }
   });
 
   it('can empty a whole building of exactly what was there', () => {
@@ -339,7 +397,7 @@ describe('open ground', () => {
       const result = look(state, id);
       state = result.state;
       clean ||= result.event.pickedClean;
-      if (result.event.found) break;
+      if (result.event.found.length > 0) break;
     }
     return { state, clean };
   }
