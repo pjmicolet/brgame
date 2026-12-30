@@ -538,6 +538,8 @@ Every contestant is a person with their own reasons, in the spirit of Dwarf Fort
   - If the other gets further away again, the sense of direction comes back.
 - **Signs for the player**: people say that someone was asking about them. The hunter remembers what was done and says so.
 - **How it ends**: a death, peace, giving up, or something that matters more. They can be talked down, but it is hard.
+- **A second talk** picks up from the first: they remember what was admitted or denied, open with that, and don't ask or say the same again.
+  It settles the matter: peace, giving up or a fight. They don't leave it open a second time.
 
 ### Lying
 
