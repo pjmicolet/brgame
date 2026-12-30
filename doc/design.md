@@ -430,6 +430,16 @@ Proposed by the Game Designer, not confirmed:
 | Records (locked) | The dead of the last game, with one name missing |
 | Mortuary (basement, dark) | Numbered drawers. One is empty but for an opened collar and a miner's lamp tag, which leads to the mine |
 
+**Locked rooms** (#8). Agreed with the user on 30 December 2026:
+- Breaking in can fail, and each try with a tool or weapon risks breaking it.
+
+Proposed by the Game Designer, not confirmed:
+- Ways in: break the door down (quick, very loud), pry it open with a tool (slower, quieter), or find the key elsewhere in the
+  hospital (silent, takes searching). Sometimes somebody was there first, and the door hangs open.
+- A failed try costs its time and noise all the same, and can be repeated. The key always lies in a room that isn't locked,
+  so bad luck never closes the trail for good.
+- The same rules for everyone, so the player can hear others breaking in.
+
 ## Escape (milestone 4)
 
 Two halves, each solvable by exploring, by skill, or by recruiting the right person.
