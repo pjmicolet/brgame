@@ -432,6 +432,7 @@ Proposed by the Game Designer, not confirmed:
 
 **Locked rooms** (#8). Agreed with the user on 30 December 2026:
 - Breaking in can fail, and each try with a tool or weapon risks breaking it.
+- Someone with empty hands can try too. It makes them tired, and doesn't hurt them.
 
 Proposed by the Game Designer, not confirmed:
 - Ways in: break the door down (quick, very loud), pry it open with a tool (slower, quieter), or find the key elsewhere in the
