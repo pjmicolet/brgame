@@ -8,7 +8,7 @@ import {
   type GameState,
   type ScenarioId,
 } from '../../src/sim/index.ts';
-import { entriesOf, openScene, writeStep, type StepScreen } from '../../src/ui/encounterMenu.ts';
+import { entriesOf, LOOKS_WIDTH, needsPause, openScene, writeStep, type StepScreen } from '../../src/ui/encounterMenu.ts';
 import { describeTestimony, IMPRESSIONS, listLooks } from '../../src/ui/encounterText.ts';
 import { textWidth, wrapText } from '../../src/ui/glyphs.ts';
 import { describeEntry, listEntries, rowsInView } from '../../src/ui/goalMenu.ts';
@@ -91,5 +91,76 @@ describe('the killers', () => {
     const [first] = entries;
     expect(describeEntry(first!).status).toBe('');
     expect(textWidth(describeEntry(first!).title)).toBeLessThanOrEqual(TEXT_WIDTH - 40);
+  });
+});
+
+const wordsOf = (state: GameState): string => encounterView(state)!.threat!.text;
+const linesOf = (screens: readonly StepScreen[]) => screens.flatMap((screen) => (screen.type === 'encounter' ? screen.pages : []));
+
+describe('being threatened', () => {
+  const armed = [
+    ['threat-from-loaded-gun', 'pistol'],
+    ['threat-from-empty-gun', 'pistol'],
+    ['threat-from-frightened', 'pistol'],
+    ['threat-from-blade', 'knife'],
+    ['threat-from-ruthless', 'knife'],
+  ] as const;
+
+  it('says at once who, with what, and in which words', () => {
+    for (const [scenario, weapon] of armed) {
+      const state = start(scenario);
+      const menu = openScene(state, false, NO_VISITS)!;
+      expect(menu.pages).toHaveLength(1);
+      const text = textOf([menu]);
+      expect(text).toContain(`threatens you with a ${weapon}!`);
+      expect(text.replaceAll(' ', '')).toContain(wordsOf(state).replaceAll(' ', ''));
+      expect(listLooks(encounterView(state)!).map((look) => look.text)).toContain('Wants food');
+    }
+  });
+
+  it('never has handing over picked, and a close look only the first time', () => {
+    for (const [scenario] of armed) {
+      const state = start(scenario);
+      expect(labels(state)[openScene(state, false, NO_VISITS)!.choice!]).toBe('Analyse');
+      const { after, screens } = take(state, { type: 'analyse' });
+      const last = screens.at(-1);
+      expect(last?.type === 'encounter' && last.choice).toBeNull();
+      expect(needsPause(openScene(state, false, NO_VISITS)!, state)).toBe(true);
+      expect(encounterView(after)?.stage).toBe('threatened');
+    }
+  });
+
+  it('puts a close look in words, which stay beside them, and never tells of the gun', () => {
+    for (const [scenario] of armed) {
+      let state = start(scenario);
+      for (let look = 0; look < 2 && encounterView(state)?.stage === 'threatened'; look++) {
+        const { after, screens } = take(state, { type: 'analyse' });
+        state = after;
+        if (encounterView(state)?.stage !== 'threatened') break;
+        const text = textOf(screens);
+        expect(text).toMatch(/is (unhurt|hurt|badly hurt|close to collapse)\./);
+        expect(text).not.toMatch(/\d|loaded|empty|shots?\b.*left/i);
+        const looks = listLooks(encounterView(state)!).map((entry) => entry.text);
+        expect(looks).toEqual(expect.arrayContaining([expect.stringMatching(/^(Looks calm|Looks uneasy|Looks scared)$/)]));
+        for (const entry of looks) expect(textWidth(entry)).toBeLessThanOrEqual(LOOKS_WIDTH - 6);
+      }
+    }
+  });
+
+  it('tells a parting blow from a fight', () => {
+    const { after, screens } = take(start('threat-from-ruthless'), { type: 'hand-over' });
+    expect(encounterView(after)).toBeNull();
+    const pages = linesOf(screens);
+    expect(pages.every(({ screen, isAttack }) => screen !== 'fight' && !isAttack)).toBe(true);
+    expect(pages.map(({ headline }) => headline)).toContain('Parting blow!');
+    expect(textOf(screens)).toMatch(/Before leaving, the woman .* health lost\..*turns and goes\./);
+  });
+
+  it('is not called unseen when they strike after all', () => {
+    const { after, screens } = take(start('threat-from-ruthless'), { type: 'refuse' });
+    expect(encounterView(after)?.stage).toBe('fight');
+    expect(textOf(screens)).toContain('The woman attacks you!');
+    expect(textOf(screens)).not.toContain('before you see it coming');
+    expect(listLooks(encounterView(after)!).map(({ text }) => text)).not.toContain('Wants food');
   });
 });

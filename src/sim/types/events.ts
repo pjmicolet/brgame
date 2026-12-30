@@ -1,5 +1,5 @@
 import type { Action } from './actions.ts';
-import type { Question, Startled, ThreatAnswer } from './encounters.ts';
+import type { Question, Startled, ThreatAnswer, ThreatMoment } from './encounters.ts';
 import type { GoalStatus } from './goals.ts';
 import type { DeathCause, Name } from './people.ts';
 import type { GameState, Outcome } from './state.ts';
@@ -174,12 +174,14 @@ export type EncounterEvent = { otherId: ContestantId } & (
   | { type: 'told-seen'; seen: Testimony }
   | { type: 'would-not-say'; question: Question }
   | { type: 'gave-food'; food: Item }
-  /** The player handed over a weapon, to be left in peace. */
+  /** The player handed over a weapon, to be left in peace or because they were threatened. */
   | { type: 'gave-weapon'; item: Item }
   | { type: 'got-food'; food: Item }
   | { type: 'no-food-given'; why: 'has-none' | 'will-not-share' }
   /** `text` is what they say, and `items` what they hand over. After running or attacking, more events follow. */
   | { type: 'threat-answered'; answer: ThreatAnswer; text: string; items: readonly Item[] }
+  /** Someone who threatens the player says `text`. */
+  | { type: 'threatened'; moment: ThreatMoment; text: string }
   | { type: 'fired-round'; weapon: ItemType }
   | { type: 'gun-clicked'; weapon: ItemType }
   /**
@@ -270,6 +272,8 @@ export type EncounterStart =
   | 'both-noticed'
   /** They walked up to the player, who had not noticed them. */
   | 'they-approached'
+  /** A `threatened` follows. */
+  | 'they-threatened'
   | 'you-approached'
   /** The player spoke to them from where they stood. */
   | 'you-called-out'

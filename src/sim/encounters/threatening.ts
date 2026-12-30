@@ -1,20 +1,21 @@
 import { required } from '../assert.ts';
-import { fire, handOver, moveItem } from '../blows.ts';
+import { fire, noticeEmpty } from '../blows.ts';
 import { CONFIG } from '../config.ts';
 import { rememberTalk } from '../conversation.ts';
 import { THREAT_ANSWERS } from '../dialogue/threats.ts';
 import { foodOf, isAsleep, npcOf } from '../factors.ts';
 import { word } from '../facts.ts';
 import { companionsInSight, record, tellPlayer } from '../groups.ts';
-import { noticeEmpty, noticeLoaded } from '../gun-looks.ts';
+import { noticeLoaded } from '../gun-looks.ts';
 import { because, type Factor } from '../judge.ts';
-import { rethinkGoal, undergo } from '../lives.ts';
+import { undergo } from '../lives.ts';
 import { nextInt } from '../rng.ts';
+import { giveUpFood, giveUpWeapon } from '../robbing.ts';
 import {
   fromProvocation, gunShownTo, weighCallingBluff, weighGivingIn, weighMinding, weighRunningOff,
 } from '../threats.ts';
 import type { ContestantId, Demand, DraftState, GameEvent, Item, ThreatAnswer } from '../types.ts';
-import { bestWeapon, itemInHand, situation } from '../violence.ts';
+import { situation, weaponSeenOn } from '../violence.ts';
 import { change, encounterIn, npcIn, playerIn, tell } from './basics.ts';
 import { considerAttack } from './course.ts';
 import { speakColdly, walkOff } from './talk.ts';
@@ -49,7 +50,7 @@ function upsetCompanions(draft: DraftState, victimId: ContestantId): void {
   for (const { id } of companionsInSight(draft, playerId)) {
     const me = npcOf(draft, id);
     if (!me || isAsleep(me)) continue;
-    const { isYes, reasons } = weighMinding(draft, me, victimId);
+    const { isYes, reasons } = weighMinding(draft, me, playerId, victimId);
     if (!isYes) continue;
     const hasSaidSo = me.mind.memories.some(({ kind, who, time }) => kind === 'threatened-someone' && who === playerId && time === draft.time);
     undergo(draft, id, 'threatened-someone', playerId);
@@ -75,17 +76,19 @@ function callsBluff(draft: DraftState, id: ContestantId, demand: Demand): GameEv
 function answerThreat(draft: DraftState, id: ContestantId, demand: Demand): GameEvent[] {
   const { playerId } = draft;
   const me = npcIn(draft, id);
-  const { isYes, reasons } = weighGivingIn(draft, me, demand, encounterIn(draft).hasFired ?? false);
-  const provocation = fromProvocation(draft, me);
+  const player = playerIn(draft);
+  const { isYes, reasons } = weighGivingIn(draft, me, player, demand, encounterIn(draft).hasFired ?? false);
+  const provocation = fromProvocation(me, playerId, draft.time);
   undergo(draft, id, 'threatened', playerId);
   if (demand === 'food' && foodOf(me) === 0 && isYes) return [answer(draft, id, 'has-none')];
   if (isYes) {
     record(draft, id, 'gave-in', [playerId], reasons);
-    return [demand === 'food' ? giveUpFood(draft, id) : giveUpWeapon(draft, id)];
+    if (demand === 'food') return [answer(draft, id, 'gave-food', giveUpFood(draft, id, playerId))];
+    return [answer(draft, id, 'gave-weapon', [giveUpWeapon(draft, id, playerId, weaponSeenOn(player, me))])];
   }
   const attack = strikeBack(draft, id, 'attacked', provocation);
   if (attack) return attack;
-  const flight = weighRunningOff(draft, me);
+  const flight = weighRunningOff(draft, me, player);
   if (flight.isYes) {
     record(draft, id, 'walked-off', [playerId], flight.reasons);
     return [answer(draft, id, 'ran'), ...walkOff(draft, id)];
@@ -99,22 +102,6 @@ function strikeBack(draft: DraftState, id: ContestantId, how: ThreatAnswer, reas
   const words = answer(draft, id, how);
   const attack = considerAttack(draft, id, false, [reason]);
   return attack && [words, ...attack];
-}
-
-function giveUpFood(draft: DraftState, id: ContestantId): GameEvent {
-  const count = Math.ceil((foodOf(npcIn(draft, id)) * RULES.foodSharePercent) / 100);
-  const items = Array.from({ length: count }, () => handOver(draft, id, draft.playerId));
-  undergo(draft, id, 'robbed-by', draft.playerId);
-  rethinkGoal(draft, id, 'robbed-by', draft.playerId);
-  return answer(draft, id, 'gave-food', items);
-}
-
-function giveUpWeapon(draft: DraftState, id: ContestantId): GameEvent {
-  const { items } = npcIn(draft, id);
-  const weapon = required(itemInHand(items, bestWeapon(npcIn(draft, id))), `Contestant ${id} has no weapon to give up`);
-  const given = moveItem(draft, id, draft.playerId, items.indexOf(weapon));
-  undergo(draft, id, 'robbed-by', draft.playerId);
-  return answer(draft, id, 'gave-weapon', [given]);
 }
 
 // After they have called the bluff

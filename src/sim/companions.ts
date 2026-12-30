@@ -1,16 +1,17 @@
+import { appearanceOf, conditionOf } from './appearance.ts';
 import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { newTalk } from './conversation.ts';
 import { HAPPENINGS } from './dialogue/remarks.ts';
 import { ADMISSIONS, TAKES_ASIDE, WARNINGS } from './dialogue/warnings.ts';
-import { appearanceOf, compassTo, conditionOf, doingOf } from './encounter-view.ts';
+import { compassTo, doingOf } from './encounter-view.ts';
 import { isAsleep } from './factors.ts';
 import { word } from './facts.ts';
 import { areCompanions, companionsOf } from './groups.ts';
 import { distance } from './map.ts';
 import { isInOtherRoom } from './places.ts';
 import type { CompanionView, Contestant, ContestantId, DraftState, GameEvent, GameState } from './types.ts';
-import { bestWeapon } from './violence.ts';
+import { weaponSeenOn } from './violence.ts';
 import { admit, companionsWithWarnings, giveWarning } from './warnings.ts';
 
 /** The people who travel with the player, as the player knows them. */
@@ -27,7 +28,7 @@ export function companionsView(state: GameState): CompanionView[] {
       ...appearanceOf(other),
       name: acquaintances.some((one) => one.id === id && one.isNamed) ? name : null,
       condition: isInSight ? conditionOf(other) : null,
-      weapon: isInSight ? (bestWeapon(other) ?? 'none') : null,
+      weapon: isInSight ? (weaponSeenOn(me, other) ?? 'none') : null,
       doing: isInSight ? doingOf(other) : null,
       direction: isInSight ? compassTo(me.position, position) : null,
       distance: isInSight ? distance(position, me.position) : null,

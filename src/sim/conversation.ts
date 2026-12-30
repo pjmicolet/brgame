@@ -1,10 +1,10 @@
+import { appearanceOf } from './appearance.ts';
 import { CONFIG } from './config.ts';
 import { COMPANION } from './dialogue/companion.ts';
 import { HUNTER } from './dialogue/hunter.ts';
 import { CLEAR_HINTS, NO_HINT, VAGUE_HINTS, type Mood } from './dialogue/remarks.ts';
 import { STRANGER } from './dialogue/stranger.ts';
 import type { Facts, Line, Node, Tree } from './dialogue/types.ts';
-import { appearanceOf } from './encounter-view.ts';
 import { isAsleep, npcOf, type Npc } from './factors.ts';
 import { applies, bestFit, factsOf, fill, insistenceWith, mannerOf, preyOf, stateOf, word } from './facts.ts';
 import { areCompanions, partyOf, record, updateMind } from './groups.ts';

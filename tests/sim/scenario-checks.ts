@@ -63,6 +63,11 @@ function expectFaceOff(state: GameState): void {
   expect(state.encounter?.cameToTalk).toBe(false);
 }
 
+function expectThreat(state: GameState, weapon: string): void {
+  expect(encounterView(state)).toMatchObject({ stage: 'threatened', weapon, threat: { demand: 'food', reading: null } });
+  expect(encounterChoices(state)).toContainEqual({ type: 'hand-over' });
+}
+
 const expectFight = (condition: string) => (state: GameState) => {
   expect(encounterView(state)).toMatchObject({ stage: 'fight', condition, fight: { round: 1 } });
   // They started it, and nobody has struck yet.
@@ -317,6 +322,31 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
     expect(companionsView(state)).toHaveLength(2);
     expect(playerOf(state).items.some(({ type }) => type === 'pistol' || type === 'automatic')).toBe(false);
     expect(encounterView(state)?.impression).not.toBe('unimpressed');
+  },
+  'threat-from-loaded-gun': (state) => {
+    expectThreat(state, 'pistol');
+    expect(otherIn(state).items[0]?.shots).toBeGreaterThan(0);
+    expect(encounterView(state)?.threat?.text).not.toContain('...');
+  },
+  'threat-from-empty-gun': (state) => {
+    expectThreat(state, 'pistol');
+    expect(otherIn(state).items[0]?.shots).toBe(0);
+    expect(encounterView(state)?.threat?.text).toContain('...');
+  },
+  'threat-from-frightened': (state) => {
+    expectThreat(state, 'pistol');
+    expect(otherIn(state).items[0]?.shots).toBeGreaterThan(0);
+    expect(encounterView(state)?.threat?.text).toContain('...');
+  },
+  'threat-from-blade': (state) => {
+    expectThreat(state, 'knife');
+    expect(encounterChoices(state)).not.toContainEqual({ type: 'call-bluff' });
+  },
+  'threat-from-ruthless': (state) => {
+    expectThreat(state, 'knife');
+    const after = accept(step(state, { type: 'hand-over' }));
+    expect(playerOf(after).health).toBeLessThan(playerOf(state).health);
+    expect(playerOf(after).health).toBeGreaterThan(0);
   },
   'companions-asleep': (state) => {
     expect(companionsView(state)).toMatchObject([{ canAttack: true, canTalk: false }, { canAttack: true, canTalk: false }]);

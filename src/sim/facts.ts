@@ -1,3 +1,4 @@
+import { appearanceOf, conditionOf } from './appearance.ts';
 import { clockAt, hoursToTicks } from './clock.ts';
 import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
@@ -5,7 +6,6 @@ import { newTalk, nodeOf } from './conversation.ts';
 import { ACCUSATIONS, AGAIN } from './dialogue/hunter.ts';
 import type { Facts, Level, Manner, Says, VariedSays, When } from './dialogue/types.ts';
 import { CALLS_OUT, WARNINGS } from './dialogue/warnings.ts';
-import { appearanceOf, conditionOf } from './encounter-view.ts';
 import { foodOf, isHungry, npcOf, type Npc } from './factors.ts';
 import { feelingToward, isBelievedAlive, recentDeath, suspects } from './feelings.ts';
 import { areCompanions, companionsInSight, companionsOf, partyOf } from './groups.ts';
@@ -30,7 +30,7 @@ import type {
   Warning,
   Wrong,
 } from './types.ts';
-import { bestWeapon, isAtBase } from './violence.ts';
+import { isAtBase, weaponSeenOn } from './violence.ts';
 import { admissionOf, testimonyOf } from './warnings.ts';
 
 /** What is true when two people talk, for conditions in dialogue, and the words that go into gaps. */
@@ -300,7 +300,7 @@ export function factsOf(state: GameState, id: ContestantId, talk: Talk | null, r
     obstacle: talk?.obstacle ?? 'none',
     ...huntFactsOf(state, me),
     ...warningFactsOf(state, talk),
-    youArmed: bestWeapon(player) !== null,
+    youArmed: weaponSeenOn(me, player) !== null,
     youFood: foodOf(player) > 0,
     youAlone: companionsInSight(state, playerId).length === 0,
     youHurt: conditionOf(player) !== 'unhurt',

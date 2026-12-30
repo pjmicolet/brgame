@@ -1,6 +1,7 @@
 import type { Contestant, GameState } from '../sim/index.ts';
 import type { Clicks } from './clicks.ts';
 import { entriesOf, isDeciding, isUnanswered, unansweredHint, type EncounterMenu, type EncounterPage } from './encounterMenu.ts';
+import { threatOn } from './threatText.ts';
 import { describeLook, headingFor, IMPRESSIONS, TONE_COLOURS } from './encounterText.ts';
 import { drawText } from './font.ts';
 import { drawFrame, drawGlass } from './frame.ts';
@@ -41,8 +42,9 @@ function drawImpression(context: Context, { view }: EncounterPage): void {
   drawText(context, IMPRESSIONS[view.impression], PORTRAIT.left + 4, top + 2, view.impression === 'unimpressed' ? UI.white : UI.amber);
 }
 
-/** An amber edge for as long as someone stands there who has said that they are after the player. */
-export const accentFor = ({ view }: EncounterPage): { accent?: string } => (view?.accusation ? { accent: UI.amber } : {});
+/** An amber edge for as long as someone stands there who is after the player, or threatens them. */
+export const accentFor = ({ view, figure }: EncounterPage): { accent?: string } =>
+  view?.accusation || (figure === 'there' && threatOn(view)) ? { accent: UI.amber } : {};
 
 /** Under their last words, when the player has asked once too often. */
 export const WARNING = 'That was a warning.';

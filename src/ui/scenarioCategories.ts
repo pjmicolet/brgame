@@ -53,6 +53,11 @@ export const CATEGORY_OF: Record<ScenarioId, CategoryId> = {
   'threat-gun': 'threaten',
   'threat-empty-gun': 'threaten',
   'threat-group': 'threaten',
+  'threat-from-loaded-gun': 'threaten',
+  'threat-from-empty-gun': 'threaten',
+  'threat-from-frightened': 'threaten',
+  'threat-from-blade': 'threaten',
+  'threat-from-ruthless': 'threaten',
 
   'hunted-far': 'hunted',
   'hunted-near': 'hunted',

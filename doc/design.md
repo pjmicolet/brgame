@@ -179,6 +179,8 @@ applies for now. All numbers (tune).
   traits, values, need, days left, and how the two compare. Someone who values not killing only defends themselves.
   Every attack has a recorded reason. Companions who are near take part, see "Combat".
 - **Pace**: few killings on day 1, rising as the days run out. About 10 people alive as day 7 ends.
+- **Desperation** (agreed on 30 December 2026): everyone knows that the end is coming. As the days run out people grow more desperate, allies
+  are harder to make, and more is risked for food and weapons. This should also bring the number alive down in the last days.
 - Nobody can turn away a companion's partner or family on their behalf. That companion decides.
 
 ## Combat (milestone 2)
@@ -259,7 +261,22 @@ Asked for by the user on 29 December 2026.
   - fire a round to prove it, which costs a shot, is heard from far away, and makes most people give in;
   - back down, which loses all respect;
   - or attack. With an empty gun there is nothing to prove it with, and the other may well strike.
-- Later: NPCs threaten the player and each other by the same rules.
+- **Others threaten too**, the player and each other, by the same rules (agreed on 30 December 2026):
+  - **It follows from how destitute they are** (agreed on 30 December 2026): hungry, without food, badly armed, and more so as the days run out.
+    Who they are decides how far down they must be. Killers never do it, as they just attack. Companions don't threaten their own group for now.
+  - **Nobody tries it when clearly outmatched**, by weapon or by numbers: not a bat against a gun, nor one knife against three or four people.
+  - The player should meet it once or twice in a full game. That is a target for tuning, not a quota: it depends on their weapon and company.
+  - Proposed: they demand only what they see or have good reason to expect.
+  - **Their way of speaking gives a bluff away** (the user's idea). Whoever threatens with an empty gun hesitates or stammers
+    ("H... hold it right there"). Whoever says it straight ("Stay where you are") is not bluffing. Hesitation makes a bluff more likely
+    but doesn't prove it: someone frightened may stammer with a loaded gun.
+  - **Giving in is always a gamble** (agreed on 30 December 2026). Most take it and go, but by who they are some hurt the player first and then
+    leave, so that they can't be chased. That is one blow or shot and never turns into a full fight. Analysing them may show it coming.
+    Proposed: it doesn't kill, and the wound slows the player as any wound does. The same goes between other people.
+- **Analyse** (the user's idea): the player looks at the person in front of them, and learns whether they are wounded and scared, and how they
+  behave. True, in words, never in numbers, and never outright whether the gun is loaded.
+  - It counts as an action. Once is mostly safe, but whoever keeps looking instead of answering may be shot.
+  - Later: how much it shows may depend on the player's perception, and a companion who sees more may warn them. Waits for the talk about stats.
 
 ### The killers
 

@@ -106,7 +106,7 @@ describe('giving in', () => {
   it('happens for a gun and not for a pot lid', () => {
     const givesTo = (type: PlainItemType) => {
       const state = facing([person(1, { ...STILL, ...BREAD })], carrying(type));
-      return weighGivingIn(state, state.contestants[1] as Npc, 'food', false).isYes;
+      return weighGivingIn(state, state.contestants[1] as Npc, playerOf(state), 'food', false).isYes;
     };
     expect(givesTo('pistol')).toBe(true);
     expect(givesTo('pot-lid')).toBe(false);
@@ -126,7 +126,7 @@ describe('giving in', () => {
   it('is less likely for the starving, for food only', () => {
     const score = (nourishedUntil: number, demand: 'food' | 'weapon') => {
       const state = facing([person(1, { ...STILL, nourishedUntil })], PISTOL);
-      return weighGivingIn(state, state.contestants[1] as Npc, demand, false).score;
+      return weighGivingIn(state, state.contestants[1] as Npc, playerOf(state), demand, false).score;
     };
     expect(score(0, 'food')).toBeLessThan(score(WELL_FED.nourishedUntil, 'food'));
     expect(score(0, 'weapon')).toBe(score(WELL_FED.nourishedUntil, 'weapon'));
@@ -223,7 +223,7 @@ describe('what stays behind', () => {
     const start = facing([person(1, { ...MEEK, ...BREAD })], PISTOL);
     const { state } = answered(start, FOOD, 'gave-food');
     expect(memoriesOf(state, 1)).toEqual(expect.arrayContaining(['threatened', 'robbed-by']));
-    const score = (one: GameState) => weighGivingIn(one, one.contestants[1] as Npc, 'food', false).score;
+    const score = (one: GameState) => weighGivingIn(one, one.contestants[1] as Npc, playerOf(one), 'food', false).score;
     expect(score(state)).toBeLessThan(score(start));
   });
 

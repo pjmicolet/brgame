@@ -51,12 +51,25 @@ export interface Encounter {
   demand?: Demand;
   /** The player has fired a round, so they know that the gun is loaded. */
   hasFired?: true;
+  /** Only there in the `threatened` stage. */
+  threat?: Threat;
   /** Null unless they are fighting. */
   fight: Fight | null;
   /** Only there while they talk. For the UI there is `conversationView`. */
   talk?: Talk;
   /** Only there after a fight won with companions: the dead still to come, whose things are up for grabs. */
   spoils?: Spoils;
+}
+
+/** What someone demands from the player, or else. */
+export interface Threat {
+  demand: Demand;
+  /** What they said last. */
+  text: string;
+  /** How often the player has analysed them instead of answering. */
+  looks: number;
+  /** They have fired a warning shot. */
+  hasProved: boolean;
 }
 
 export interface Spoils {
@@ -79,6 +92,8 @@ export type EncounterStage =
   | 'talk'
   /** They have said that the player's gun is not loaded, and wait for an answer. */
   | 'bluff'
+  /** They threaten the player, and wait for an answer. See `EncounterView.threat`. */
+  | 'threatened'
   | 'fight'
   /** They are running from the player, who can go after them. See `EncounterView.runsTo`. */
   | 'chase'
@@ -106,6 +121,35 @@ export type ThreatAnswer =
   | 'saw-back-down'
   | 'attacks-empty'
   | 'leaves-empty';
+
+/** When someone who threatens the player says something, and what they do with it. More events may follow. */
+export type ThreatMoment =
+  | 'demands-food'
+  | 'demands-weapon'
+  /** The player has analysed them. */
+  | 'waits'
+  /** They fire a warning shot, so the gun was loaded. */
+  | 'proves'
+  | 'attacks'
+  /** They leave without anything. */
+  | 'gives-up'
+  | 'finds-nothing'
+  /** They have what they wanted and leave, or strike once before that. */
+  | 'takes-it'
+  | 'takes-and-hurts';
+
+/** How scared someone is. */
+export type Dread = 'calm' | 'uneasy' | 'scared';
+
+/** How someone who threatens the player behaves. `cold` people may hurt the player even after getting what they want. */
+export type Demeanour = 'cold' | 'desperate' | 'nervous' | 'steady';
+
+/** What a close look at someone tells. All of it is true. */
+export interface DemeanourReading {
+  condition: 'unhurt' | 'hurt' | 'badly-hurt' | 'barely-standing';
+  dread: Dread;
+  demeanour: Demeanour;
+}
 
 export type Question = Extract<EncounterAction['type'], `ask-${string}`>;
 

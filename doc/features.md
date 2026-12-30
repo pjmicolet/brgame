@@ -43,6 +43,8 @@ One on each island, not marked on the map until you see it, hear of it or find a
 - **Fights** in turns, up to three against three: strike, change weapon, protect someone, hold back, ask for peace, or run.
 - **Guns** mostly miss and hit terribly. They are loud and need scarce ammunition. Being shot is told in words of its own (#61).
 - **Threats:** demand food or a weapon. They may give in, refuse, run, attack, or call your bluff.
+  Desperate people threaten you too (#6, #71). Give in, refuse, call the bluff, attack, run, or analyse them first. An empty gun shows in how they
+  speak, and giving in is a gamble. Still rarer than intended.
 - **Betrayal:** you can turn on a companion, awake or asleep, and the others may work out who it was. Companions can plan the same against you.
   They hint at it first, and you get one chance to change their mind (#56).
 - **Killers:** one to three people whom everyone knows, and who hunt all the others.
@@ -62,7 +64,7 @@ Described in the design or in an issue, but not in the game:
 
 | What | Where |
 |---|---|
-| Others threatening you, and reading the person in front of you | #6 in progress, then #71 |
+| Other people threatening each other | #72 |
 | Locked and dark rooms in the hospital | #8 in progress, then #12 |
 | Better odds with each failed try to run from a fight | #73, next |
 | A second talk about a death that picks up from the first | #74, next |

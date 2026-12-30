@@ -27,6 +27,7 @@ import { describeEncounterEvent, describeGuess, describeOutcome, describeScene, 
 import { describeFightEvent, describeOwnMove, fightersIn, FightTracker, foesIn, gatherFighters, isOut, nameAll, type Fighters, type Told } from './fightText.ts';
 import { textWidth, wrapText } from './glyphs.ts';
 import { describeEvent, describeNeeds, LOADING_CUT_SHORT, playerEvents, TREATMENT_CUT_SHORT } from './messages.ts';
+import { describeReading, describeReply, threatOn } from './threatText.ts';
 import { describeSighting } from './sighting.ts';
 import { describeCutShort } from './sleepText.ts';
 import { formatDuration, itemLabel } from './text.ts';
@@ -144,8 +145,18 @@ export function unansweredHint(menu: EncounterMenu, state: GameState): string {
 /** What is selected when the choices come up. */
 const firstChoice = (state: GameState): number | null => {
   const view = encounterView(state);
+  if (view?.stage === 'threatened') return firstAnswerToThreat(state, view);
   return view?.fight?.offer || view?.stage === 'chase' || view?.stage === 'bluff' || isReunionOpen(state, view) || couldGiveAway(state) ? null : 0;
 };
+
+/**
+ * A careless key press must not give anything away, nor start a fight: a first close look, and
+ * after that nothing, as looking again is riskier.
+ */
+function firstAnswerToThreat(state: GameState, view: EncounterView): number | null {
+  const at = encounterChoices(state).findIndex(({ type }) => type === 'analyse');
+  return threatOn(view)?.reading || at < 0 ? null : at;
+}
 
 /** Someone who is after the player has only just said so, and the player has not answered in any way. */
 function isReunionOpen(state: GameState, view: EncounterView | null): boolean {
@@ -156,7 +167,7 @@ function isReunionOpen(state: GameState, view: EncounterView | null): boolean {
 
 /** Whether a page only takes an answer once the player has stopped pressing whatever they were pressing. */
 export const needsPause = (menu: EncounterMenu, state: GameState): boolean =>
-  isUnanswered(menu, state) || (menu.pages[menu.page]?.isReunion ?? false) || (menu.pages[menu.page]?.isCallOut ?? false);
+  isUnanswered(menu, state) || encounterView(state)?.stage === 'threatened' || (menu.pages[menu.page]?.isReunion ?? false) || (menu.pages[menu.page]?.isCallOut ?? false);
 
 /** Point at another entry, keeping it on screen. */
 export function choose(menu: EncounterMenu, choice: number): EncounterMenu {
@@ -349,6 +360,16 @@ function labelOf(action: EncounterAction, view: EncounterView, { items }: Contes
       return `Fire (${countShots(shotsLeft(items))})`;
     case 'back-down':
       return 'Back down';
+    case 'hand-over':
+      return 'Hand it over';
+    case 'have-nothing':
+      return 'I have nothing';
+    case 'refuse':
+      return 'Refuse';
+    case 'call-bluff':
+      return 'Call the bluff';
+    case 'analyse':
+      return 'Analyse';
     case 'walk-away':
       // Turning away from a companion is not the end of anything.
       return view.stage === 'spoils' ? 'Leave body' : isCompanion ? 'Go on' : 'Say goodbye';
@@ -374,7 +395,11 @@ function describeDemand(action: Action, view: EncounterView | null): string {
 /** What the top of the screen says of a shot, or of a critical hit with one. Empty for anything else. */
 function headlineFor(event: ContestantEvent, { after, events = [] }: Telling): string {
   const isDeed = event.type === 'deed' && event.deed === 'struck';
-  if ((event.type !== 'struck' && !isDeed) || !isShot(event, after, events)) return '';
+  if (event.type !== 'struck' && !isDeed) return '';
+  if (!isShot(event, after, events)) {
+    const isParting = event.type === 'struck' && event.by === 'them' && event.result !== 'missed' && events.some((one) => one.type === 'threatened' && one.moment === 'takes-and-hurts');
+    return isParting ? 'Parting blow!' : '';
+  }
   const atYou = isDeed ? event.target === after.playerId : event.type === 'struck' && event.by === 'them';
   const isMiss = event.result === 'missed';
   const isBolt = event.weapon === 'crossbow';
@@ -453,10 +478,19 @@ class PageWriter {
     this.isElsewhere = true;
   }
 
-  /** A threat ends any conversation: from here on they only face each other. */
+  /** What the player says or does before anything comes of it. A threat ends any conversation: from here on they only face each other. */
   demand(text: string): void {
     this.scene = { ...this.scene, screen: 'sight', speech: null };
     this.write({ text, tone: 'own' });
+  }
+
+  /** What a close look has shown, if they are still waiting for an answer. */
+  look(): void {
+    const view = encounterView(this.telling.after);
+    const reading = threatOn(view)?.reading;
+    if (!view || !reading) return;
+    this.scene = { ...this.scene, view };
+    this.write({ text: describeReading(personOf(view), reading), tone: 'plain' });
   }
 
   /** Something to keep in mind, after whatever else there is to tell. */
@@ -707,6 +741,7 @@ const ENCOUNTER_EVENTS: Readonly<Record<EncounterEvent['type'], true>> = {
   'got-food': true,
   'no-food-given': true,
   'threat-answered': true,
+  threatened: true,
   'fired-round': true,
   'gun-clicked': true,
   'fight-started': true,
@@ -781,8 +816,9 @@ export function writeStep(
   const hasEncounter = encounterView(before) !== null || encounterView(after) !== null || own.some(isEncounterEvent);
   const writer = new PageWriter(telling, own);
   writer.tellMove();
-  const demand = describeDemand(action, encounterView(before));
-  if (demand) writer.demand(demand);
+  const said = describeDemand(action, encounterView(before)) || describeReply(action);
+  if (said) writer.demand(said);
+  if (action.type === 'analyse') writer.look();
   /** They run from a threat, which is more than turning to go. */
   const isRout = own.some((event) => event.type === 'threat-answered' && event.answer === 'ran');
   /** Companions the player has seen fall already. */
