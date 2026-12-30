@@ -277,6 +277,7 @@ Asked for by the user on 29 December 2026.
     threatens first. Each time they are attacked, robbed or threatened, or lose a companion to violence, it hardens them, and the hardened attack
     without a word. So people come to kill more as the days pass, except those who met nobody or were left in peace.
     - It holds towards everyone, not only towards whoever did it, from the next meeting on: a timid witness still runs in the moment itself.
+      Proposed: it never counts towards family, a partner or whoever they mean to protect. Friends are not spared.
     - **It sinks in**: the longer they survive after it, the more it counts, so what happened on day 1 shows little that day and fully some days later.
       It goes by the time since it happened, never by the date. That is what makes the killing rise towards the end ("Pace").
     - **Seeing violence hardens people too** (agreed on 30 December 2026), less than suffering it: watching someone be attacked or killed, or finding
@@ -400,10 +401,14 @@ never told it as a whole, only finds pieces of it.
 ### The harbour
 
 - Armed soldiers hold it from the start. They are not contestants, and they shoot.
-- Going in should feel too frightening without preparation. It leans towards fighting, alone or with others, and is possible
-  either way.
+- Going in should feel too frightening without preparation. It is possible alone or with others.
 - The player can tell how dangerous it is well before being in danger.
 - The soldiers never leave the harbour, so it is a danger the player chooses to go to.
+- **The way in** (agreed on 30 December 2026, for now): sneaking in at night.
+  - The soldiers walk fixed rounds, which can be watched from a safe distance. Slipping past them follows the rules of seeing
+    someone first (C2 and C2b in `doc/dungeon.md`), and darkness helps.
+  - They don't talk. Whoever they spot is shot at, and runs or most likely dies.
+  - A group can take the same way, with more risk the larger it is, or fight its way in. Either can fail.
 
 ### The hospital (first to be built)
 
