@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG, simulateGame, type Contestant, type DraftState, type GameState, type LootState, type Mind, type Site } from '../../src/sim/index.ts';
 import { HOSPITAL_ROOMS } from '../../src/sim/hospital.ts';
-import { stockHospital } from '../../src/sim/hospital-loot.ts';
+import { stockLargePlace } from '../../src/sim/large-loot.ts';
 import { createItem } from '../../src/sim/items.ts';
 import { quadrantAt } from '../../src/sim/map.ts';
 import { decide, viewOf } from '../../src/sim/npc.ts';
@@ -28,7 +28,7 @@ const CURIOUS: Changes = { ...KNOWS, traits: { bold: 90 } };
 /** Person 1 in a meadow, with a hospital some tiles away and the player far off for the next two days. */
 function meadow(changes: Changes, loot: LootState = 'full', tiles = 4): DraftState {
   const draft = scene([person(1, changes)], { position: { x: 5, y: 5 }, ...busy({ type: 'rest' }, HOUR, 50 * HOUR) });
-  draft.sites = [{ id: 0, kind: 'hospital', position: EAST(tiles), ...stockHospital(draft.seed, loot) }];
+  draft.sites = [{ id: 0, kind: 'hospital', position: EAST(tiles), ...stockLargePlace(draft.seed, 'hospital', loot) }];
   return draft;
 }
 
@@ -83,7 +83,7 @@ describe('someone hurt', () => {
   it('waits a while before they go again', () => {
     const { againAfterHours } = RULES;
     const goneFor = (hours: number) => {
-      const visit = { kind: 'medicine', stage: 'over', since: (2 - hours) * HOUR, ending: null } as const;
+      const visit = { kind: 'medicine', site: 0, stage: 'over', since: (2 - hours) * HOUR, ending: null } as const;
       return visitChosen(meadow({ ...HURT, mind: { visit } }))?.stage;
     };
     expect(goneFor(againAfterHours)).toBe('on-the-way');
@@ -99,8 +99,8 @@ describe('a visit for medicine', () => {
     expect(rooms.slice(0, 2)).toEqual(['front-corridor', 'pharmacy']);
     expect(events.slice(0, firstSearch).filter(({ type }) => type === 'changed-room')).toHaveLength(2);
     expect(visitsIn(state).slice(0, 2)).toEqual([
-      { type: 'headed-for-hospital', visit: 'medicine', reason: { type: 'need', need: 'healing' } },
-      { type: 'left-hospital', visit: 'medicine', reason: because('found-enough') },
+      { type: 'headed-for-large-place', visit: 'medicine', reason: { type: 'need', need: 'healing' } },
+      { type: 'left-large-place', visit: 'medicine', reason: because('found-enough') },
     ]);
   });
 
@@ -113,7 +113,7 @@ describe('a visit for medicine', () => {
   });
 
   it('is cut short when the area is about to close', () => {
-    const draft = meadow({ ...HURT, mind: { visit: { kind: 'medicine', stage: 'inside', since: HOUR, ending: null } } }, 'full', 0);
+    const draft = meadow({ ...HURT, mind: { visit: { kind: 'medicine', site: 0, stage: 'inside', since: HOUR, ending: null } } }, 'full', 0);
     const me = draft.contestants[1] as Contestant;
     draft.time = startOfDay(2) - 2 * HOUR;
     draft.zones = { active: [], announced: [quadrantAt(HERE)] };
@@ -121,7 +121,7 @@ describe('a visit for medicine', () => {
     draft.contestants[1] = { ...me, nourishedUntil: draft.time + 12 * HOUR, location };
     draft.contestants[0] = { ...(draft.contestants[0] as Contestant), ...busy({ type: 'rest' }, HOUR, startOfDay(2) + HOUR) };
     const { state } = playNpcs(unlocked(draft));
-    expect(visitsIn(state)[0]).toEqual({ type: 'left-hospital', visit: 'medicine', reason: because('area-closing') });
+    expect(visitsIn(state)[0]).toEqual({ type: 'left-large-place', visit: 'medicine', reason: because('area-closing') });
     expect(state.contestants[1]?.death).toBeNull();
   });
 });
@@ -132,8 +132,8 @@ describe('others', () => {
     const rooms = events.flatMap((event) => (event.type === 'changed-room' ? [HOSPITAL_ROOMS[event.room]] : []));
     expect(rooms).toEqual(['front-corridor', 'pharmacy', 'front-corridor', 'entrance-hall']);
     expect(visitsIn(state)).toEqual([
-      expect.objectContaining({ type: 'headed-for-hospital', visit: 'ambush' }),
-      { type: 'left-hospital', visit: 'ambush', reason: because('stayed-long-enough') },
+      expect.objectContaining({ type: 'headed-for-large-place', visit: 'ambush' }),
+      { type: 'left-large-place', visit: 'ambush', reason: because('stayed-long-enough') },
     ]);
   });
 
@@ -149,7 +149,7 @@ describe('others', () => {
 
   it('do so only once', () => {
     const { state } = playNpcs(meadow(CURIOUS));
-    expect(visitsIn(state).map(({ type }) => type)).toEqual(['headed-for-hospital', 'left-hospital']);
+    expect(visitsIn(state).map(({ type }) => type)).toEqual(['headed-for-large-place', 'left-large-place']);
   });
 });
 
@@ -165,7 +165,7 @@ describe('a hospital with a locked pharmacy', () => {
 
   it('is not finished for those who looked around and never got in', () => {
     const state = lookedAround();
-    expect(visitsIn(state).at(-1)).toEqual({ type: 'left-hospital', visit: 'look-around', reason: because('door-held') });
+    expect(visitsIn(state).at(-1)).toEqual({ type: 'left-large-place', visit: 'look-around', reason: because('door-held') });
     expect(mindOf(state).finishedSites).toEqual([]);
   });
 
@@ -175,7 +175,7 @@ describe('a hospital with a locked pharmacy', () => {
   });
 
   it('is worth going back to for those hurt later, after a while', () => {
-    expect(visitChosen(hurtAfter(RULES.againAfterHours))).toMatchObject({ kind: 'medicine', stage: 'on-the-way' });
+    expect(visitChosen(hurtAfter(RULES.againAfterHours))).toMatchObject({ kind: 'medicine', site: 0, stage: 'on-the-way' });
     expect(visitChosen(hurtAfter(RULES.againAfterHours - 1))).toMatchObject({ kind: 'look-around', stage: 'over' });
   });
 
@@ -192,9 +192,9 @@ describe('whole runs', () => {
     expect(all.length).toBeGreaterThan(0);
     for (const { entry, history } of all) {
       expect(entry.reasons.length).toBeGreaterThan(0);
-      if (entry.type !== 'left-hospital') continue;
+      if (entry.type !== 'left-large-place') continue;
       const lastBefore = history.findLast((other) => other.who === entry.who && other.visit && other.time < entry.time);
-      expect(lastBefore).toMatchObject({ type: 'headed-for-hospital', visit: entry.visit });
+      expect(lastBefore).toMatchObject({ type: 'headed-for-large-place', visit: entry.visit });
     }
   });
 });

@@ -2,8 +2,8 @@ import { CONFIG } from './config.ts';
 import { nextInt, type Rng } from './rng.ts';
 import type { ContestantId, Item, ItemKind, GunType, ItemType, MedicineType } from './types.ts';
 
-/** Ammunition is made with a number of rounds, by `createAmmunition`. */
-export type PlainItemType = Exclude<ItemType, 'ammunition'>;
+/** Ammunition is made with a number of rounds, by `createAmmunition`, and keys for a place, by `createKeys`. */
+export type PlainItemType = Exclude<ItemType, 'ammunition' | 'keys'>;
 
 const KINDS: Readonly<Record<PlainItemType, ItemKind>> = {
   bread: 'food',
@@ -25,7 +25,6 @@ const KINDS: Readonly<Record<PlainItemType, ItemKind>> = {
   rope: 'tool',
   whistle: 'tool',
   radar: 'tool',
-  keys: 'tool',
   bandages: 'medicine',
   'medicine-kit': 'medicine',
 };

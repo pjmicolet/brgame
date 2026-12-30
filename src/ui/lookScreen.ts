@@ -12,6 +12,8 @@ import { HINT_Y, TEXT_PANEL, WINDOW } from './screen.ts';
 import { drawStrip } from './strip.ts';
 import { LEFT, PANEL, UI } from './style.ts';
 import { isSamePlace } from './text.ts';
+import { largeArt } from './largeArt.ts';
+import { LARGE_WORDS, perLargeKind } from './largeWords.ts';
 
 type Context = CanvasRenderingContext2D;
 
@@ -28,7 +30,7 @@ const LABELS: Readonly<Record<VisibleSite['kind'], string>> = {
   base: 'The base',
   cache: 'Hidden cache',
   food: 'Food supply',
-  hospital: 'Hospital',
+  ...perLargeKind((kind) => LARGE_WORDS[kind].name),
 };
 
 export function drawLook(
@@ -53,16 +55,16 @@ export function drawLook(
 
   const beside = { left: 0, right: 0 };
   for (const site of sites) {
-    // The hospital is named whenever it is near enough to be seen, and not only when it comes to light.
+    // A large place is named whenever it is near enough to be seen, and not only when it comes to light.
     const steps = Math.abs(site.position.x - player.position.x) + Math.abs(site.position.y - player.position.y);
-    const isNearHospital = site.kind === 'hospital' && steps <= CONFIG.sites.largeSeenFrom;
-    if ((!found.includes(site.id) && !isNearHospital) || site === under) continue;
+    const large = largeArt(site.kind);
+    const isNearLarge = large !== null && steps <= CONFIG.sites.largeSeenFrom;
+    if ((!found.includes(site.id) && !isNearLarge) || site === under) continue;
     const label = LABELS[site.kind];
     const pointer = pointerTo(site.position, SITE_SPRITES[site.kind], player.position, facing);
     if (pointer === 'left' || pointer === 'right') {
       drawTurnSign(context, label, pointer, beside[pointer]++, blink);
-    } else if (site.kind === 'hospital') {
-      // A sign above would hide the red cross.
+    } else if (large?.sign === 'below') {
       drawSignBelow(context, label, pointer.x, pointer.foot, blink);
     } else {
       drawPointer(context, label, pointer.x, pointer.y, ceiling, blink);

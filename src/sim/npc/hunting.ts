@@ -1,5 +1,6 @@
 import { required } from '../assert.ts';
 import { CONFIG } from '../config.ts';
+import { isLarge } from '../large-places.ts';
 import { distance, quadrantAt, siteAt } from '../map.ts';
 import { nearest } from '../paths.ts';
 import type { Bearing, Mind, Position, Search } from '../types.ts';
@@ -126,9 +127,10 @@ function goThrough(ctx: Context): Decision | null {
 
 function isUnseenBuilding(ctx: Context, tile: Position): boolean {
   const { spots, lead } = searchOf(ctx.mind);
-  const kind = siteAt(ctx.view.sites, tile)?.kind;
-  // The hospital is only worth it if the other was seen there.
-  const isPromising = kind === 'lot' || (kind === 'hospital' && lead !== null && distance(lead.position, tile) === 0);
+  const site = siteAt(ctx.view.sites, tile);
+  if (!site) return false;
+  // A large place is only worth it if the other was seen there.
+  const isPromising = site.kind === 'lot' || (isLarge(site.kind) && lead !== null && distance(lead.position, tile) === 0);
   return isPromising && !isClosing(ctx, tile) && spots.every((spot) => distance(spot, tile) > 0);
 }
 

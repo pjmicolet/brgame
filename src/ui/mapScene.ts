@@ -87,6 +87,8 @@ import { describeAhead, isFacingLocked } from './walkScreen.ts';
 import { wasteOf } from './waste.ts';
 import type { Aftermath, Witness } from './watch.ts';
 import { drawWorld, type Walker, type World } from './worldView.ts';
+import { isAtLargePlace } from './largeWords.ts';
+import { lookOf, type LargeLook } from '../sim/index.ts';
 
 /** Real time to walk one tile. */
 const WALK_MS = 170;
@@ -221,7 +223,11 @@ function nextPage<T extends { page: number; pages: readonly unknown[] }>(menu: T
   return menu.page < menu.pages.length - 1 ? { ...menu, page: menu.page + 1 } : null;
 }
 
-const isInHospital = (state: GameState): boolean => visibleScene(state, state.playerId)?.placeKind === 'hospital';
+/** The look of the large place the player is in, or null outside them. */
+const lookInside = (state: GameState): LargeLook | null => {
+  const scene = visibleScene(state, state.playerId);
+  return scene && lookOf(scene.placeKind);
+};
 
 /** Walking around the island. The sim decides what happens; this shows it. */
 export class MapScene extends Phaser.Scene implements Witness {
@@ -241,9 +247,9 @@ export class MapScene extends Phaser.Scene implements Witness {
   /** What the player sees of the tiles around them, in a large place that is walked through. Null anywhere else. */
   private walked: WalkView | null = null;
   /** Kept from the state, not from the screen, which an encounter takes over. */
+  private insideLook: LargeLook | null = null;
   /** A killer's ambush is being told, so its music is on. */
   private isAmbushed = false;
-  private isInHospital = false;
   /** The glide from tile to tile. Null outside such a place. */
   private feet: Feet | null = null;
   private readonly corridor = new Corridor();
@@ -414,7 +420,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     else if (this.walked) {
       const arrival = describeArrival(visibleScene(state, state.playerId) as Scene);
       // Signs are for whoever has just come in.
-      const signs = id.startsWith('hospital-') ? describeSigns(state) : '';
+      const signs = isAtLargePlace(id) ? describeSigns(state) : '';
       this.say([arrival, signs].filter(Boolean).join(' '));
     }
     else if (companionsView(state).length > 0) {
@@ -461,7 +467,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     this.state = state;
     this.memory = memory;
     this.walked = walkView(state);
-    this.isInHospital = isInHospital(state);
+    this.insideLook = lookInside(state);
     this.music.newVisit();
     this.isAmbushed = false;
     this.feet = null;
@@ -622,7 +628,7 @@ export class MapScene extends Phaser.Scene implements Witness {
   /** The large place from where the player is. Returns whether it was drawn anew. */
   private drawCorridor(): boolean {
     const feet = this.syncFeet();
-    return this.walked !== null && feet !== null && this.corridor.draw(this.viewPixels, this.walked.floorPlan, feet, this.nightShown(), this.walked.lockedDoors);
+    return this.walked !== null && feet !== null && this.corridor.draw(this.viewPixels, this.walked, feet, this.nightShown(), this.walked.lockedDoors);
   }
 
   /** What the open menu shows through the player's eyes, if anything. */
@@ -649,16 +655,16 @@ export class MapScene extends Phaser.Scene implements Witness {
   private musicTheme(): Theme {
     if (this.menu?.type === 'opening') return 'opening';
     if (this.isAmbushed) return 'ambush';
-    return this.isInHospital ? 'hospital' : 'world';
+    return this.insideLook ?? 'world';
   }
 
-  /** The world theme goes with the island; the opening, the hospital and a killer's ambush have their own. Other fights have none yet. */
+  /** The world theme goes with the island; the opening, each large place and a killer's ambush have their own. Other fights have none yet. */
   private loudness(): Loudness {
     const { state, menu } = this;
     if (menu?.type === 'opening' || this.isAmbushed) return 'full';
     if (state.outcome !== null || encounterPage(menu) || isOngoing(state)) return 'silent';
-    // The hospital's music is the place's own, not background.
-    if (this.isInHospital) return 'full';
+    // A large place's music is its own, not background.
+    if (this.insideLook) return 'full';
     return this.place.scene || this.walked ? 'quiet' : 'full';
   }
 
@@ -1640,7 +1646,7 @@ export class MapScene extends Phaser.Scene implements Witness {
 
     this.state = state;
     this.walked = walkView(state);
-    this.isInHospital = isInHospital(state);
+    this.insideLook = lookInside(state);
     this.world.closed = activeQuadrants(state);
     const { graves } = this.memory;
     const { text: epitaph } = readGrave(before, state, this.memory.isGraveUnread);

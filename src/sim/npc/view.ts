@@ -73,7 +73,7 @@ const sightingOf = (state: GameState, me: Contestant, other: Contestant): Sighti
 
 function wayToNoise(state: GameState, me: Contestant): number | null {
   const noise = me.mind?.noise;
-  if (!noise || !me.location || me.location.room === noise.room) return null;
+  if (!noise || me.location?.place !== noise.place || me.location.room === noise.room) return null;
   return nextDoor(state, me, null, (room) => room === noise.room);
 }
 

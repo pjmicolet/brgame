@@ -1,4 +1,3 @@
-import { roomNumberAt } from './hospital.ts';
 import { describePlace, type Room } from './places.ts';
 import { nextInt } from './rng.ts';
 import type { Action, Contestant, Door, DraftState, GameState } from './types.ts';
@@ -26,7 +25,7 @@ export function doorTaken(state: GameState, one: Contestant): Door | null {
       const to = stepOf(state, one, action.way);
       if (to === null || to === 'outside') return to;
       const { building } = describePlace(state, one.location?.place as string);
-      const room = building && roomNumberAt(building, to);
+      const room = building && building.roomNumberAt(to);
       return room === undefined || room === one.location?.room ? null : room;
     }
     default:

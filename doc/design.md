@@ -660,7 +660,7 @@ Every contestant is a person with their own reasons, in the spirit of Dwarf Fort
   volume with the page that shows it, loops through the fight and any chase, and fades out once the encounter is over. Each ambush starts
   it from the beginning. A killer whom the player sees first or attacks brings no music, and nothing is heard before the attack.
 - Other encounters and fights silence the music until they have some of their own. After any encounter it resumes where it stopped,
-  the hospital's without a new intro.
+  a large place's without a new intro.
 - One key mutes everything, and the choice is remembered.
 - The world theme uses a Final Fantasy VI soundfont for now. The game is for fun, so that is fine. The user replaces
   those samples eventually, and in any case before selling it.

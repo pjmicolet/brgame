@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG, step, walkView, type Contestant, type GameState, type HospitalRoomKind, type LootState } from '../../src/sim/index.ts';
+import { step, walkView, type Contestant, type GameState, type HospitalRoomKind, type LootState } from '../../src/sim/index.ts';
 import { setUpGame } from '../../src/sim/game.ts';
 import { HOSPITAL_ROOMS } from '../../src/sim/hospital.ts';
 import { describePlace, hoardsIn, placeOfSite, visibleScene, wayBack } from '../../src/sim/places.ts';
@@ -63,7 +63,7 @@ describe('the keys', () => {
   const keysIn = (game: GameState) => hoardsIn(game, placeIn(game)).filter(({ item }) => item.type === 'keys');
 
   it('are one bunch, in a room that is neither locked nor dark, and can be reached', () => {
-    const outOfTheWay: readonly string[] = [...CONFIG.locks.rooms, ...CONFIG.locks.darkRooms];
+    const outOfTheWay: readonly string[] = ['pharmacy', 'records', 'operating-theatre', 'mortuary'];
     const rooms = new Set<string>();
     for (const game of GAMES) {
       const keys = keysIn(game);

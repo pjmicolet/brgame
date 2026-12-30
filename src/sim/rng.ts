@@ -24,14 +24,14 @@ export const RNG_STREAM = {
   pasts: 10,
   scenarios: 11,
   silences: 12,
-  hospitalSite: 13,
+  largeSite: 13,
   radars: 14,
-  hospitalLoot: 15,
+  largeLoot: 15,
   bandages: 16,
   killers: 17,
   ammunition: 18,
-  hospitalTexts: 19,
-  hospitalKeys: 20,
+  largeTexts: 19,
+  largeKeys: 20,
 } as const;
 
 const WARM_UP_ROUNDS = 15;

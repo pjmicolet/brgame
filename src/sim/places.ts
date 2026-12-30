@@ -10,11 +10,12 @@ import {
   type OutdoorKind,
   type RoomPlan,
 } from './furniture.ts';
-import { drawMedicineSpots, layOutHospital } from './hospital.ts';
 import { toPosition } from './grid.ts';
 import { createItem } from './items.ts';
 import { isPickedClean, isVisibleTo } from './knowledge.ts';
-import { drawKeySpot, lockedRooms } from './locks.ts';
+import { drawLootSpots, layOutLargePlace } from './large-building.ts';
+import { isLarge, LARGE_PLACES } from './large-places.ts';
+import { createKeys, drawKeySpot, lockedRooms } from './locks.ts';
 import { siteAt, terrainAt } from './map.ts';
 import { between, deriveRng, nextInt, RNG_STREAM, shuffle, type Rng } from './rng.ts';
 import { spotsOn, takeSpots } from './spots.ts';
@@ -48,7 +49,7 @@ export interface Room {
   kind: RoomKind;
   /** Other rooms that can be reached from here. */
   doors: readonly number[];
-  /** Other rooms behind a door that is locked. Only in the hospital. */
+  /** Other rooms behind a door that is locked. Only in a large place. */
   lockedDoors: readonly number[];
   secondExit: SecondExit;
   /** Whether people can go straight outside from here. */
@@ -88,13 +89,13 @@ const TILE = 'tile:';
 const numberIn = (id: PlaceId): number => Number(id.slice(id.indexOf(':') + 1));
 
 export const isOpenGround = (id: PlaceId): boolean => id.startsWith(TILE);
-export const placeOfSite = (site: Site): PlaceId => `${SITE}${site.id}`;
+export const placeOfSite = (site: Pick<Site, 'id'>): PlaceId => `${SITE}${site.id}`;
 
 /** The building a contestant is inside, or null if they are outdoors, searching or not. */
 export function buildingOf(state: GameState, { location }: Contestant): PlaceId | null {
   if (!location || isOpenGround(location.place)) return null;
-  const kind = state.sites[numberIn(location.place)]?.kind;
-  return kind === 'lot' || kind === 'hospital' ? location.place : null;
+  const { kind } = state.sites[numberIn(location.place)] as Site;
+  return kind === 'lot' || isLarge(kind) ? location.place : null;
 }
 
 /** The place a contestant would enter where they stand. A hidden site counts once they know it. */
@@ -111,7 +112,7 @@ export function describePlace(state: GameState, id: PlaceId): Place {
     const site = state.sites[number] as Site;
     const rng = deriveRng(state.seed, RNG_STREAM.siteLayout, number);
     if (site.kind === 'lot') return { id, site, ...layOutBuilding(rng) };
-    if (site.kind === 'hospital') return { id, site, ...layOutHospital(rng, lockedRooms(state, site)) };
+    if (isLarge(site.kind)) return { id, site, ...layOutLargePlace(site.kind, rng, lockedRooms(state, site)) };
     if (site.kind === 'cache') return { id, site, ...CACHE };
     return { id, site, ...layOutScenery(rng, 'food-source') };
   }
@@ -230,15 +231,16 @@ export function hoardsIn(state: GameState, place: Place): Hoard[] {
 }
 
 /** Outside a cache, each item gets a thing of its own, as far as there are enough, and one that suits it. */
-function hoardsAtSite(state: GameState, { things }: Place, site: Site): Hoard[] {
+function hoardsAtSite(state: GameState, { id, things }: Place, site: Site): Hoard[] {
   if (site.kind === 'cache') return site.items.map((item) => ({ item, thing: 0, isWellHidden: false }));
   const rng = deriveRng(state.seed, RNG_STREAM.siteContents, site.id);
   const hide = (item: Item, thing: number): Hoard =>
     ({ item, thing, isWellHidden: nextInt(rng, 100) < CONFIG.locations.wellHiddenPercent });
-  if (site.kind === 'hospital') {
-    const spots = drawMedicineSpots(rng, site.items, things);
-    const keys: Hoard = { item: createItem('keys'), thing: drawKeySpot(state.seed, things, spots), isWellHidden: false };
-    return [...site.items.map((item, i) => hide(item, spots[i] as number)), keys];
+  if (isLarge(site.kind)) {
+    const spots = drawLootSpots(rng, site.kind, site.items, things);
+    const loot = site.items.map((item, i) => hide(item, spots[i] as number));
+    if (LARGE_PLACES[site.kind].locks.rooms.length === 0) return loot;
+    return [...loot, { item: createKeys(id), thing: drawKeySpot(state.seed, site.kind, things, spots), isWellHidden: false }];
   }
   const free = things.flatMap(({ kind }, id) => (THINGS[kind].suits.length > 0 ? [id] : []));
   shuffle(rng, free);

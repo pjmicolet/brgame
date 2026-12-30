@@ -2,11 +2,12 @@ import { createAmmunition } from '../ammunition.ts';
 import { CONFIG } from '../config.ts';
 import { ROOMS } from '../furniture.ts';
 import { HOSPITAL_ROOMS } from '../hospital.ts';
-import { createItem, type PlainItemType } from '../items.ts';
+import { createItem } from '../items.ts';
+import { createKeys } from '../locks.ts';
 import { arm, change, playerIn } from '../staging/basics.ts';
 import { standAmongGraves } from '../staging/graves.ts';
 import { buildUntilThereIs, restockHospital, standAtHospital, standAtPharmacy, standByItem, standInRoom, standOutside } from '../staging/places.ts';
-import type { BuildingRoomKind, DraftState, HospitalRoomKind, LootState } from '../types.ts';
+import type { BuildingRoomKind, DraftState, HospitalRoomKind, Item, LootState, PlaceId } from '../types.ts';
 import type { Scenario } from './scenario.ts';
 
 const RULES = CONFIG.scenarios;
@@ -47,14 +48,16 @@ const atHospitalWith = (label: string, loot: LootState): Scenario => ({
 });
 
 /** In front of the locked pharmacy with this, and no weapon besides. */
-const atPharmacyWith = (what: string, tool: PlainItemType | null): Scenario => ({
+const atPharmacyWith = (what: string, createTool: (place: PlaceId) => Item | null): Scenario => ({
   label: `Pharmacy: ${what}`,
   hours: RULES.dayHours,
   prepare: (draft) => restockHospital(draft, 'full'),
   set: (draft, rng) => {
-    const items = playerIn(draft).items.filter(({ kind }) => kind !== 'weapon');
-    change(draft, draft.playerId, { items: tool ? [...items, createItem(tool)] : items });
     standAtPharmacy(draft, rng);
+    const { items, location } = playerIn(draft);
+    const tool = location && createTool(location.place);
+    const others = items.filter(({ kind }) => kind !== 'weapon');
+    change(draft, draft.playerId, { items: tool ? [...others, tool] : others });
     return draft;
   },
 });
@@ -67,10 +70,10 @@ const hospitalScenarios = {
   'hospital-full': atHospitalWith('full', 'full'),
   'hospital-partly': atHospitalWith('partly emptied', 'partly-emptied'),
   'hospital-stripped': atHospitalWith('stripped', 'stripped'),
-  'pharmacy-axe': atPharmacyWith('axe', 'axe'),
-  'pharmacy-knife': atPharmacyWith('knife', 'knife'),
-  'pharmacy-hands': atPharmacyWith('empty hands', null),
-  'pharmacy-keys': atPharmacyWith('keys', 'keys'),
+  'pharmacy-axe': atPharmacyWith('axe', () => createItem('axe')),
+  'pharmacy-knife': atPharmacyWith('knife', () => createItem('knife')),
+  'pharmacy-hands': atPharmacyWith('empty hands', () => null),
+  'pharmacy-keys': atPharmacyWith('keys', createKeys),
 };
 
 /** Hurt the player, and give them one of each kind of medicine. */

@@ -12,7 +12,7 @@ import { LINE, TEXT_WIDTH } from '../../src/ui/style.ts';
 import { SCREEN } from '../../src/ui/screen.ts';
 import { NO_VISITS } from '../../src/ui/visits.ts';
 
-const views = HOSPITAL_TEXTS.flatMap(({ id, voice, source, text, rooms }) => rooms.map((room): ReadingView => ({ id, voice, source, text, room })));
+const views = HOSPITAL_TEXTS.flatMap(({ id, voice, source, text, rooms }) => rooms.map((room): ReadingView => ({ id, voice, source, text, placeKind: 'hospital', room })));
 const writable = (line: string) => [...line].every(hasGlyph);
 
 /** A state in which the first `count` texts have been read. */
