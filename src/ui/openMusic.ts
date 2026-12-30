@@ -9,7 +9,7 @@ async function fetchFile(url: string): Promise<ArrayBuffer> {
   return response.arrayBuffer();
 }
 
-/** Music from the files at these addresses, that starts by itself on the first key or click. */
+/** Music from the files at these addresses, that starts by itself on the first key or click and pauses in a hidden tab. */
 export function openMusic(world: string, hospital: { intro: string; main: string }, opening: string): Music {
   const music = new Music({
     load: () => fetchFile(world),
@@ -25,6 +25,10 @@ export function openMusic(world: string, hospital: { intro: string; main: string
   for (const type of ['keydown', 'keyup', 'pointerdown', 'pointerup']) {
     window.addEventListener(type, onGesture, { capture: true });
   }
+  const onVisibility = () => music.setHidden(document.visibilityState === 'hidden');
+  document.addEventListener('visibilitychange', onVisibility);
+  // The page may open in the background.
+  onVisibility();
   return music;
 }
 

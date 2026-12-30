@@ -1,4 +1,5 @@
 import type { StorageLike } from './recorder.ts';
+import type { BufferSource, Gain, Recording, SoundContext } from './soundContext.ts';
 
 /** `quiet` is for searching a place. `silent` keeps the place in the music, to go on from there. */
 export type Loudness = 'full' | 'quiet' | 'silent';
@@ -10,8 +11,8 @@ export type Theme = 'world' | 'hospital' | 'opening';
 const GAINS: Readonly<Record<Loudness, number>> = { full: 0.4, quiet: 0.16, silent: 0 };
 /** Time to go from one loudness to another. */
 export const MUSIC_FADE_MS = 700;
-/** Muting should feel like a switch, but without a click. */
-const MUTE_FADE_MS = 80;
+/** Muting and leaving the tab should feel like a switch, but without a click. */
+const SWITCH_FADE_MS = 80;
 /** Time after a fade before everything stops, for what is already on its way to the speakers. */
 const SETTLE_MS = 50;
 /** Time to get an old copy out of the way, when the player is back before it has faded. */
@@ -30,41 +31,6 @@ export interface MusicSource {
   /** Called on a key or click, because browsers allow no sound before that. */
   createContext(): SoundContext;
   storage: Pick<StorageLike, 'getItem' | 'setItem'> | null;
-}
-
-/** The part of `AudioContext` that is used here. */
-export interface SoundContext {
-  readonly currentTime: number;
-  readonly destination: object;
-  createGain(): Gain;
-  createBufferSource(): BufferSource;
-  decodeAudioData(file: ArrayBuffer): Promise<Recording>;
-  resume(): Promise<void>;
-  suspend(): Promise<void>;
-  close(): Promise<void>;
-}
-
-interface Recording {
-  /** In seconds. */
-  readonly duration: number;
-}
-
-interface BufferSource {
-  buffer: object | null;
-  loop: boolean;
-  connect(to: object): unknown;
-  start(when?: number): void;
-  stop(when?: number): void;
-}
-
-interface Gain {
-  readonly gain: {
-    value: number;
-    cancelScheduledValues(time: number): unknown;
-    setValueAtTime(value: number, time: number): unknown;
-    linearRampToValueAtTime(value: number, time: number): unknown;
-  };
-  connect(to: object): unknown;
 }
 
 interface Fade {
@@ -97,6 +63,7 @@ export class Music {
   private theme: Theme = 'world';
   private isNewVisit = false;
   private muted = false;
+  private isHidden = false;
 
   constructor(source: MusicSource) {
     this.source = source;
@@ -142,7 +109,14 @@ export class Music {
     } catch {
       // It still works until the page is closed.
     }
-    this.update(MUTE_FADE_MS);
+    this.update(SWITCH_FADE_MS);
+  }
+
+  /** Nothing is heard from a tab in the background, and all of it goes on from where it was when that is back. */
+  setHidden(isHidden: boolean): void {
+    if (isHidden === this.isHidden) return;
+    this.isHidden = isHidden;
+    this.update(SWITCH_FADE_MS);
   }
 
   /** Call on every key and click. The first starts the music, and later ones bring it back if the browser stopped it. */
@@ -153,7 +127,7 @@ export class Music {
   }
 
   private volume(): number {
-    return this.muted ? 0 : GAINS[this.loudness];
+    return this.muted || this.isHidden ? 0 : GAINS[this.loudness];
   }
 
   private update(duration: number): void {
