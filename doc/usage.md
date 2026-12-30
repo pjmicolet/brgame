@@ -47,6 +47,6 @@ trap. Only in code that a task touches, not as a cleanup of its own.
 To check a refactor: `node .scratch/same.ts save` before, `node .scratch/same.ts` after (18 s, 44 whole runs with every event; not in git).
 The full suite takes 3 minutes and already uses nearly every core. Only a faster simulation or fewer whole runs would shorten it.
 
-Not worth it for now: a quiet test command, a shared screenshot script, splitting `design.md`.
+Not worth it for now: a quiet test command, splitting `design.md`.
 
 After about 5 ordinary tasks, compare: `npm run usage -- --since 2026-12-29T16:20`.

@@ -19,6 +19,7 @@
     "unused": "knip --no-progress",
     "check": "npm run typecheck && npm run lint && npm run unused",
     "music": "node scripts/music.ts",
+    "event": "node scripts/event.ts",
     "map": "node scripts/dump-map.ts",
     "playtest": "node scripts/playtest.ts",
     "replay": "node scripts/replay.ts",
