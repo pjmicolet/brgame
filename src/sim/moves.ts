@@ -38,7 +38,7 @@ export function moveAgainst(me: Npc, other: Contestant, fight: Fight, now: numbe
     const { percent, perConversation, food, giveFoodBelowPercent } = CONFIG.violence.plea;
     const canGive = foodOf(me) > 0 && me.health * 100 < me.maxHealth * giveFoodBelowPercent;
     const hope = percent + perConversation * me.stats.conversation + (canGive ? food : 0);
-    const type = !mayAsk || escapeOdds(me, other) >= hope ? 'flee' : canGive ? 'give-food' : 'talk';
+    const type = !mayAsk || escapeOdds(fight, me, other) >= hope ? 'flee' : canGive ? 'give-food' : 'talk';
     return { move: { type }, reasons: stopping.reasons };
   }
   const sparing = weighSparing(me, other);

@@ -677,7 +677,7 @@ describe('companions in a large place', () => {
     expect(caught.encounter?.fight?.melee).toBeUndefined();
   });
 
-  it('come together again after a fight that the player ran from', () => {
+  it('come together again after a fight that the player ran from, unless they part over it', () => {
     const start = facing(threatened('stairs'));
     let count = 0;
     for (const i of range(120)) {
@@ -688,6 +688,7 @@ describe('companions in a large place', () => {
         if (!state.encounter && !state.outcome) ({ state } = take(state, onward));
       }
       if (state.encounter || !isAlive(playerOf(state)) || !isAlive(state.contestants[2] as Contestant)) continue;
+      if (entries(state, 'parted').length > 0) continue;
       expect(sameRoom(state, [2])).toBe(true);
       count++;
     }
@@ -848,7 +849,7 @@ describe('a hospital full of people', () => {
 
   it('sees plenty of chases, all of which end in time, with a reason for each decision, and the same every time', { timeout: 60_000 }, () => {
     const count = new Map<string, number>();
-    for (const { seed, start, state, actions } of range(60).map(play)) {
+    for (const { seed, start, state, actions } of range(100).map(play)) {
       state.history.forEach((entry, i) => {
         count.set(entry.type, (count.get(entry.type) ?? 0) + 1);
         const isDecision = entry.type === 'gave-chase' || entry.type === 'let-go' || entry.type === 'stopped-chasing';

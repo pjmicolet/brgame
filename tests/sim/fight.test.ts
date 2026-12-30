@@ -259,10 +259,11 @@ describe('fights between others', () => {
   });
 
   it('start with the attacker only if it is a surprise', () => {
-    // Someone with no fight left in them runs at once if they get the chance.
+    // Someone with no fight left in them runs at once if there is no talking to the attacker.
+    const killer = { ...KILLER, isKiller: true } as const;
     const timid = { health: 30, traits: { bold: 5 }, stats: { conversation: 1, fighting: 5, survival: 5 } };
-    const shortest = (isSurprise: boolean) => Math.min(...run(KILLER, timid, isSurprise).outcomes.map(({ record }) => record?.turns ?? 0));
-    const untouched = (isSurprise: boolean) => run(KILLER, timid, isSurprise).outcomes.filter(({ draft, record }) => record?.turns === 1 && healthOf(draft, 2) === 30);
+    const shortest = (isSurprise: boolean) => Math.min(...run(killer, timid, isSurprise).outcomes.map(({ record }) => record?.turns ?? 0));
+    const untouched = (isSurprise: boolean) => run(killer, timid, isSurprise).outcomes.filter(({ draft, record }) => record?.turns === 1 && healthOf(draft, 2) === 30);
     expect(shortest(false)).toBe(1);
     expect(untouched(false).length).toBeGreaterThan(0);
     expect(untouched(true)).toEqual([]);

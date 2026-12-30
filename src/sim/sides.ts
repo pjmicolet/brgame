@@ -78,6 +78,8 @@ export function addHarm({ harm = [] }: Fight, by: ContestantId, to: ContestantId
   return { harm: [...harm.filter((one) => one !== before), { by, to, health: (before?.health ?? 0) + health }] };
 }
 
+export const addFailedRun = ({ failedRuns = [] }: Fight, id: ContestantId): Pick<Fight, 'failedRuns'> => ({ failedRuns: [...failedRuns, id] });
+
 /** Whose turn it is after someone's, and the fight with its rounds counted. */
 export function passTurn(fight: Fight, id: ContestantId): { fight: Fight; next: ContestantId } {
   const { melee } = fight;
