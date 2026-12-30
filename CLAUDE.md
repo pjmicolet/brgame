@@ -46,6 +46,14 @@ whether there is one already (`gh issue list --label workflow`), and comment on 
 - Large batches go to `tuner` (Haiku), which reports the figures. The Game Designer decides what they mean and what changes.
 - Run agents in parallel only when their tasks don't depend on each other or touch the same files.
 
+**One question at a time.** Never put several questions to the user in one message, nor in one question prompt.
+- Ask the one that matters most or that the others depend on, with your recommendation. Put it at the end of the message.
+- Keep the rest yourself. Say only how many are left ("two more after this"), without listing them, unless the user asks for the list.
+- Stay on the question as long as the user wants to discuss it. Once it is settled, record the decision and ask the next. Drop those that the
+  answer has made pointless.
+- Don't ask what you can decide yourself: small or easily changed details get a sensible default, which you mention.
+- If the session pauses with questions left, write them in the open issue or a `needs-user` issue, so that none is lost.
+
 **Keep usage low.** Every step sends the whole context again, so long contexts are what costs most.
 - One task per agent. For the next task start a fresh one.
 - Resume an agent only within 5 minutes of its last step, and only to fix its own work: after that its whole context is paid for
@@ -63,7 +71,7 @@ design questions rather than deciding them.
 **Worktrees.** Two lines of work can run at once (rules, and screens or art), each in its own worktree unless their files don't touch.
 - Link `node_modules` into it, and never add that link to git. Use `vite build` with `vite preview` there: the dev server would share its cache.
 - Only the Game Designer runs the full suite, one at a time: two at once make tests time out.
-- After each batch, give the user two or three things to try, with the scenario to start from and the questions.
+- After each batch, give the user two or three things to try, with the scenario to start from. Ask what they thought one question at a time.
 
 ## Architecture
 

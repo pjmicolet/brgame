@@ -32,7 +32,7 @@ Then stop and discuss it. Don't start, and don't brief an agent, before the user
 
 ## 3. Settle it
 
-- Ask what is unclear about the design, only as far as this task needs it. Decisions go in `doc/design.md`.
+- Ask what is unclear about the design, one question at a time, only as far as this task needs it. Decisions go in `doc/design.md`.
 - An `idea` stays off limits until its design is agreed. Then remove that label.
 - Update the issue: acceptance criteria that can be checked, and the section of the design. Split it if it is more than one task.
 - Label it `in-progress` and remove `next`. Label what was agreed for afterwards `next`: about three at most, or it says nothing.
