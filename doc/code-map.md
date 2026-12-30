@@ -94,6 +94,13 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `warnings.ts`: being told that someone is asking about the player.
 - `dialogue/`: the words. `stranger`, `companion` and `hunter` are trees, `goals` is shared by trees, `plotter` has what a companion with a plan to kill says, and `remarks`, `warnings`, `threats` and `demands` are outside them. `types.ts` is the format, and `check.ts` finds mistakes. Read `doc/dialogue.md` first.
 
+# Scripts for trying out an event
+
+`npm run event`, described in `doc/events.md`.
+- `event.ts`: the command. `event-actions.ts`: how actions are written. `event-run.ts`: playing an event and telling what happened.
+- `event-plug.ts`: puts an event from a file into the game. `src/sim/scenarios/plugged.ts` is where it goes.
+- `event-screen.ts`: showing it in the browser, and the steps. `browser.ts`: a muted browser without a window.
+
 # Scripts for playtesting
 
 Tools in `scripts/`, described in `doc/playtesting.md`.

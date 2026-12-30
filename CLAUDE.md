@@ -6,6 +6,7 @@ A 2D, 16-bit style survival game inspired by the *Battle Royale* novel/film.
 - `doc/design.md`: the working spec.
 - `doc/features.md`: what is built and what is not. Update it in the pull request that changes that.
 - `doc/hospital.md`, `doc/dungeon.md`: the rules of the hospital in detail.
+- `doc/events.md`: the event harness, `npm run event`: start right at an event and check it, with or without the screen.
 - `doc/playtesting.md`: how the `tuner` plays the game itself and reports findings.
 - `doc/playtests.md`: what the user said after each game. History, read only when needed.
 - GitHub issues and milestones: all tasks, questions to the user and parked ideas. See "Tracking work".
@@ -45,7 +46,7 @@ whether there is one already (`gh issue list --label workflow`), and comment on 
 **Main session = Game Designer.** The only role that talks to the user.
 - Work out the design with the user and record decisions in `doc/design.md`.
 - Split milestones into tasks and delegate code to `sim-coder` and `ui-coder`. Do not write game code yourself.
-- Give each agent the issue number and its text, the relevant design section and the acceptance criteria.
+- Brief each agent as under "Briefs".
 - Check the acceptance criteria yourself before reporting a task done.
 - Rough first: hand the user a version that works and passes its tests, before any tuning. Balance it, with large batches
   of runs, only once the user wants to keep it.
@@ -53,6 +54,17 @@ whether there is one already (`gh issue list --label workflow`), and comment on 
 - `tuner` also playtests `main`: about 20 recorded runs, at most 10 findings. Check each in its replay, take them to the user one at a time,
   and write issues only for those they accept.
 - Run agents in parallel only when their tasks don't depend on each other or touch the same files.
+
+**Briefs.** An agent that has to guess what its event is loses its time playing towards it. Before you send one, find the scenario and run the
+command yourself. Every brief has:
+- **Task:** the issue number and its text, and the section of the design.
+- **Event:** in 2 to 5 sentences, what the player does, what then happens and what they see, and why. What it is not, if that is easy to mix up.
+- **Reach it:** the full `npm run event` command that starts there. If no scenario does, say which one is closest and what the new one must set up.
+- **Done when:** what the command has to show: events, words, a picture. Then the tests to write.
+- **Files:** what to read and change. **Tests to run:** by name.
+- **Leave out:** what not to test or touch, such as balance, other screens or whole runs.
+
+**The event harness comes first**, for every role: `npm run event` before playing, searching seeds, batches of runs or an own script.
 
 **One question at a time.** Never put several questions to the user in one message, nor in one question prompt.
 - Ask the one that matters most or that the others depend on, with your recommendation. Put it at the end of the message.

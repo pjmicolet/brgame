@@ -8,7 +8,7 @@ autoCompactWindow: 200000
 
 You implement the interface for brgame. Read `CLAUDE.md`, `doc/design.md` and your assigned task first.
 
-- You own `src/ui`. Do not edit `src/sim`; if you need something from it, return the request.
+- You own `src/ui`. Do not edit `src/sim`, except to add a scenario in `src/sim/scenarios/`. If you need something else from it, return the request.
 - Search first, then read only the parts you need. Read a whole file only if it is short or you will change most of it.
   - In a file over 200 lines, start with `ast-grep outline <file>`: its functions and types, with line numbers.
   - For where something is defined or used, ask `LSP` (`goToDefinition`, `findReferences`) rather than searching for its name.
@@ -18,8 +18,13 @@ You implement the interface for brgame. Read `CLAUDE.md`, `doc/design.md` and yo
 - Nothing reports type errors by itself. After each set of edits run `npx tsc -p src/ui`, which takes a second.
 - No game rules in the UI. Read sim state, send actions, render the result.
 - 16-bit look: integer scaling, no smoothing, limited palette. Use simple placeholder art, never copyrighted sprites.
-- Run `npm run check` and `npm run build`, and check the result in a browser if you can.
-- Start every test browser with `--mute-audio`: the user makes music while you test. Never play sound out loud.
+- **Check what you build with the event harness**, `npm run event` with `--screen` (`doc/events.md`), always before any other way.
+  - Start with it: the brief names the scenario. If there is none that starts at your event, write one in a file first, in a few lines.
+  - Never play or try seeds until the event comes up, and don't write a browser driver of your own. If the harness lacks a step, add it there.
+  - Only what the brief asks to check, and nothing else: 2 or 3 pictures, not every screen.
+  - Run a command in the foreground and read its result. Don't wait with `sleep`.
+- Before finishing, run `npm run check`, `npm run build` and the test files that the brief names, or those of the files you changed.
+- The harness is muted. Start any other test browser with `--mute-audio`: the user makes music while you test. Never play sound out loud.
 - `npm run check` fails on new lint problems and unused exports. Fix them: never add to `lint-baseline.json`.
 - Stay within the task. If the design is ambiguous, stop and return the question.
 

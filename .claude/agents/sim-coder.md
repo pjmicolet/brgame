@@ -18,7 +18,13 @@ You implement the simulation for brgame. Read your assigned task first, then onl
     change something exported, also run `rg -lw <name> src tests scripts`.
 - For the same change in many places use `ast-grep run -l ts -p <pattern> -r <replacement> -U <paths>`, and read the diff.
 - Nothing reports type errors by itself. After each set of edits run `npx tsc -p src/sim`, which takes a second.
-- Before finishing, run `npm run check` and the test files that matter, with short output. The Game Designer runs the full suite.
+- **Check what you build with the event harness**, `npm run event` (`doc/events.md`), always before any other way.
+  - Start with it: the brief names the scenario. If there is none that starts at your event, write one in a file first, in a few lines.
+  - Never look for an event by playing, by trying seeds until it comes up, or with a scratch script that runs whole games.
+  - A new event that the user can meet gets its own scenario in `src/sim/scenarios/`, so that they can try it as well.
+  - Only what the brief asks to check, and nothing else. No batches of runs, and no `played-*` or `npc-runs*` tests, unless it asks for them.
+  - Run a command in the foreground and read its result. Don't wait with `sleep`.
+- Before finishing, run `npm run check` and the test files that the brief names, or those of the files you changed, with short output. The Game Designer runs the full suite.
 - `npm run check` fails on new lint problems and unused exports. Fix them: never add to `lint-baseline.json`.
 - Stay within the task. If the design is ambiguous, stop and return the question.
 

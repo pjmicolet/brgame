@@ -5,6 +5,7 @@ import { HOSPITAL_ENCOUNTERS } from './scenarios/hospital-encounters.ts';
 import { MEETINGS } from './scenarios/meetings.ts';
 import { NIGHTS } from './scenarios/nights.ts';
 import { PLACES } from './scenarios/places.ts';
+import { PLUGGED } from './scenarios/plugged.ts';
 import { REVENGE } from './scenarios/revenge.ts';
 import type { Scenario } from './scenarios/scenario.ts';
 import { TALKS } from './scenarios/talks.ts';
@@ -22,6 +23,7 @@ const ALL = {
   ...REVENGE,
   ...THREATS,
   ...NIGHTS,
+  ...PLUGGED,
 } satisfies Record<string, Scenario>;
 
 export type ScenarioId = keyof typeof ALL;

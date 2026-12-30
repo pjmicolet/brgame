@@ -348,7 +348,8 @@ export class MapScene extends Phaser.Scene implements Witness {
       this.listScenarios(null, unknown === null ? '' : `There is no scenario "${unknown.slice(0, 24)}".`);
       return;
     }
-    if (asked.type === 'scenario') {
+    // `npm run event` leaves word to go on with one.
+    if (asked.type === 'scenario' && this.startup.choice !== 'go-on') {
       const given = givenSeed(window.location.search);
       this.startScenario(asked.id, given ?? randomSeed(), given);
       return;
