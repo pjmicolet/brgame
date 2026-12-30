@@ -103,13 +103,12 @@ function carryOn(ctx: Context, visit: Visit): Decision {
   if (visit.kind === 'ambush') return lieInWait(ctx, scene);
   const lockedRoom = scene.lockedDoors.find((room) => appealOf(room) > 0);
   const opening = lockedRoom === undefined ? null : openLockedDoor(ctx, visit, lockedRoom);
-  return opening ?? searchLikelyRooms(ctx, scene) ?? leaveFor(ctx, visit, because(isShutOut(ctx, visit) ? 'door-held' : 'nothing-left'));
+  return opening ?? searchLikelyRooms(ctx, scene) ?? leaveFor(ctx, visit, because(hasBeenInPharmacy(ctx) ? 'nothing-left' : 'door-held'));
 }
 
 const PHARMACY = HOSPITAL_ROOMS.indexOf('pharmacy');
 
-const isShutOut = ({ mind }: Context, { doorTries = 0 }: Visit): boolean =>
-  doorTries >= CONFIG.locks.npcTries && !mind.finishedRooms.includes(PHARMACY);
+const hasBeenInPharmacy = ({ mind }: Context): boolean => mind.finishedRooms.includes(PHARMACY);
 
 export function leaveFor(ctx: Context, visit: Visit, ending: Reason): Decision {
   const { mind, view } = ctx;

@@ -9,7 +9,7 @@ import { placeOfSite } from '../../src/sim/places.ts';
 import { createRng } from '../../src/sim/rng.ts';
 import { playNpcs } from '../../src/sim/step.ts';
 import { startOfDay } from '../../src/sim/clock.ts';
-import { deepFreeze, FOOD, unlocked } from './helpers.ts';
+import { deepFreeze, FOOD, patchContestant, unlocked } from './helpers.ts';
 import { busy, HERE, HOUR, person, scene, type Changes } from './people.ts';
 
 const RULES = CONFIG.visits;
@@ -150,6 +150,38 @@ describe('others', () => {
   it('do so only once', () => {
     const { state } = playNpcs(meadow(CURIOUS));
     expect(visitsIn(state).map(({ type }) => type)).toEqual(['headed-for-hospital', 'left-hospital']);
+  });
+});
+
+describe('a hospital with a locked pharmacy', () => {
+  const lookedAround = () => playNpcs(meadow(CURIOUS)).state;
+  /** The same person, badly hurt, so many hours after they left the hospital. */
+  const hurtAfter = (hours: number): GameState => {
+    const state = lookedAround();
+    const mind = { ...mindOf(state), route: '' };
+    const time = (mind.visit?.since ?? 0) + hours * HOUR;
+    return patchContestant({ ...state, time }, 1, { ...HURT, mind, activity: null, fatigue: 0, position: HERE, nourishedUntil: time + 24 * HOUR });
+  };
+
+  it('is not finished for those who looked around and never got in', () => {
+    const state = lookedAround();
+    expect(visitsIn(state).at(-1)).toEqual({ type: 'left-hospital', visit: 'look-around', reason: because('door-held') });
+    expect(mindOf(state).finishedSites).toEqual([]);
+  });
+
+  it('is finished for those who found it open', () => {
+    const { state } = playNpcs(unlocked(meadow(CURIOUS)));
+    expect(mindOf(state).finishedSites).toEqual([0]);
+  });
+
+  it('is worth going back to for those hurt later, after a while', () => {
+    expect(visitChosen(hurtAfter(RULES.againAfterHours))).toMatchObject({ kind: 'medicine', stage: 'on-the-way' });
+    expect(visitChosen(hurtAfter(RULES.againAfterHours - 1))).toMatchObject({ kind: 'look-around', stage: 'over' });
+  });
+
+  it('is entered only once by those who look around', () => {
+    const entered = playNpcs(meadow(CURIOUS)).events.filter(({ type }) => type === 'entered');
+    expect(entered).toHaveLength(1);
   });
 });
 

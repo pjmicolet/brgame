@@ -14,7 +14,7 @@ export function answerNoise(ctx: Context): Decision | null {
   }
   switch (noise.response) {
     case 'went-to-look':
-      return view.wayToNoise === null ? null : act(ctx, { type: 'go', room: view.wayToNoise });
+      return view.wayToNoise === null || noise.lookedIn.includes(noise.room) ? null : act(ctx, { type: 'go', room: view.wayToNoise });
     case 'kept-clear':
       return act(ctx, REST);
     case 'made-off':

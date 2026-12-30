@@ -29,6 +29,9 @@ const isWay = (way: unknown): way is DoorWay => typeof way === 'string' && Objec
 export const effortOf = ({ way, tool }: Pick<OpenDoorAction, 'way' | 'tool'>): Effort =>
   required(effortsOf(way)[tool ?? 'hands'], `Nobody can ${way} a door with ${tool ?? 'their hands'}`);
 
+/** How much more tiring a try is than the time it takes. */
+export const strainOfTry = (action: OpenDoorAction): Ticks => hoursToTicks(effortOf(action).tiringHours);
+
 const carries = ({ items }: Contestant, tool: ItemType | null): boolean =>
   tool === null || items.some(({ type }) => type === tool);
 
@@ -73,14 +76,14 @@ export function tryDoor(
   if (!lockedRooms(draft, required(site, 'Only the hospital has locked doors')).includes(room)) {
     return { items, strain: 0, event: { ...event, outcome: 'open-already' } };
   }
-  const { snapsPercent, tiringHours } = effortOf(action);
+  const { snapsPercent } = effortOf(action);
   const isOpened = nextInt(draft.rng, 10_000) < 100 * chanceToOpen(contestant, action);
   const hasSnapped = nextInt(draft.rng, 100) < snapsPercent;
   if (isOpened) openDoorTo(draft, room);
   const used = items.findIndex(({ type }) => type === tool);
   return {
     items: hasSnapped ? items.filter((_, i) => i !== used) : items,
-    strain: hoursToTicks(tiringHours),
+    strain: strainOfTry(action),
     event: { ...event, outcome: isOpened ? 'opened' : 'failed', broke: hasSnapped ? tool : null },
   };
 }

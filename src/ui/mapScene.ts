@@ -1574,9 +1574,10 @@ export class MapScene extends Phaser.Scene implements Witness {
       this.say('');
       this.accept(action, result);
       this.night = this.isNight() ? 1 : 0;
+      // Turning away drops how a try at a door went, unless there is more news than has been shown.
+      if (action.type === 'open-door') this.isAboutAhead = this.message.length <= this.linesShown();
     };
     const finish = () => this.setBusy(false);
-    if (action.type === 'open-door') this.isAboutAhead = true;
     if (action.type === 'inspect') {
       this.time.delayedCall(INSPECT_MS, () => {
         show();

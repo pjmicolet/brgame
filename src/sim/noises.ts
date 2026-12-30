@@ -65,7 +65,7 @@ function react(draft: DraftState, id: ContestantId, room: number): void {
     return;
   }
   const { response, reasons } = weighNoise(npc, companionsOf(draft, id).length > 0);
-  updateMind(draft, id, (mind) => ({ ...mind, noise: { room, response, until } }));
+  updateMind(draft, id, (mind) => ({ ...mind, noise: { room, response, lookedIn: [], until } }));
   record(draft, id, response, [], reasons);
   if (response !== 'kept-clear' && npc.activity?.action.type === 'rest') {
     draft.contestants[id] = interrupt(draft.contestants[id] as Contestant, draft.time).contestant;

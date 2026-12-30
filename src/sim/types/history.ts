@@ -132,7 +132,7 @@ export type Situation =
   /** They have the medicine they came for, or there is none left as far as they can tell. */
   | 'found-enough'
   | 'nothing-left'
-  /** They could not get a door open. */
+  /** A door stayed locked to them, whether or not they tried to break in. */
   | 'door-held'
   /** Someone was breaking into a room. */
   | 'heard-break-in'

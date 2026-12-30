@@ -9,7 +9,7 @@ import { soundBreakIn } from '../../src/sim/noises.ts';
 import { decide, viewOf } from '../../src/sim/npc.ts';
 import { placeOfSite } from '../../src/sim/places.ts';
 import { createRng } from '../../src/sim/rng.ts';
-import { playNpcs } from '../../src/sim/step.ts';
+import { copyState, playNpcs } from '../../src/sim/step.ts';
 import { startOfDay } from '../../src/sim/clock.ts';
 import { FOOD } from './helpers.ts';
 import { ASLEEP, busy, HERE, HOUR, person, scene, type Changes } from './people.ts';
@@ -132,6 +132,50 @@ describe('what others do about it', () => {
     const state = after(PLAIN);
     state.time += CONFIG.locks.heard.hours * HOUR;
     expect(decide(viewOf(state, 2), mindOf(state, 2), createRng(1, 0)).mind.noise).toBeUndefined();
+  });
+
+  describe('once they have been to look', () => {
+    const TEN_MINUTES = HOUR / 6;
+    const SPELLS = 9;
+    const AWAY = { position: { x: 5, y: 5 }, location: null, ...busy({ type: 'rest' }, HOUR, 50 * HOUR) };
+    const change = (draft: DraftState, id: number, changes: Partial<Contestant>) => {
+      draft.contestants[id] = { ...(draft.contestants[id] as Contestant), ...changes };
+    };
+    /** The rooms that person 2 comes through from the ward, in spells of ten minutes. Some start with a try at a door. */
+    function roomsSeen(tries: Record<number, HospitalRoomKind>): (HospitalRoomKind | undefined)[] {
+      let draft = building([AWAY, within('ward', { ...BOLD, mind: visiting('look-around') })]);
+      return range(SPELLS).flatMap((spell) => {
+        const room = tries[spell];
+        if (room) {
+          change(draft, 1, { position: HERE, location: { place: placeOfSite(SITE), room: numberOf(room) } });
+          sound(draft, tryWith('break', 'axe'));
+          change(draft, 1, AWAY);
+        }
+        change(draft, 0, busy({ type: 'rest' }, draft.time, draft.time + TEN_MINUTES));
+        const { state, events } = playNpcs(draft);
+        draft = copyState(state);
+        return events.flatMap((event) => (event.type === 'changed-room' && event.contestantId === 2 ? [HOSPITAL_ROOMS[event.room]] : []));
+      });
+    }
+
+    const timesIn = (rooms: readonly unknown[], kind: HospitalRoomKind) => rooms.filter((room) => room === kind).length;
+
+    it('they get on with their visit rather than walk back and forth', () => {
+      const rooms = roomsSeen({ 0: 'basement-corridor' });
+      expect(timesIn(rooms, 'mortuary')).toBe(1);
+      expect(rooms.at(-1)).toBe('ward');
+    });
+
+    it('more noise from the same room does not bring them back', () => {
+      const once = roomsSeen({ 0: 'basement-corridor' });
+      const every = Object.fromEntries(range(SPELLS).map((spell) => [spell, 'basement-corridor' as const]));
+      expect(roomsSeen(every)).toEqual(once);
+    });
+
+    it('noise from another room may, once for each', () => {
+      const rooms = roomsSeen({ 0: 'front-corridor', 2: 'basement-corridor', 4: 'front-corridor', 6: 'basement-corridor' });
+      expect(timesIn(rooms, 'mortuary')).toBe(1);
+    });
   });
 
   it('is nothing for those asleep, out of earshot or travelling with whoever does it', () => {

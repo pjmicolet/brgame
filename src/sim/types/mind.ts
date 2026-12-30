@@ -143,6 +143,8 @@ export interface HeardNoise {
   /** Where it came from. */
   room: number;
   response: 'went-to-look' | 'kept-clear' | 'made-off';
+  /** Rooms where they have been to look. More noise from there does not bring them back. */
+  lookedIn: readonly number[];
   until: Ticks;
 }
 
