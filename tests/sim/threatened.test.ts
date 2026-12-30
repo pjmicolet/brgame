@@ -240,6 +240,19 @@ describe('defying them', () => {
   });
 });
 
+describe('a fight that comes of a threat', () => {
+  it.each([
+    ['refuse', 0], ['refuse', 6], ['attack', 0], ['attack', 6],
+  ] as const)('ends the threat after "%s" with %i shots in their gun, and shows the weapon they fight with', (type, shots) => {
+    const items = [...gunWith(shots).items, ...carrying('knife').items];
+    const { state } = until(threatened({ ...RECKLESS, items }), { type }, (after) => stageOf(after) === 'fight');
+    const view = encounterView(state);
+    expect(view).not.toHaveProperty('threat');
+    expect(view?.weapon).toBe(shots > 0 ? 'pistol' : 'knife');
+    expect(view?.fight?.people.find(({ id }) => id === 1)?.weapon).toBe(view?.weapon);
+  });
+});
+
 describe('having nothing', () => {
   it('is believed by some and not by others', () => {
     expect(momentsOf(does(threatened({ ...STEADY, ...carrying('knife') }, {}), 'have-nothing').events)).toEqual(['finds-nothing']);
