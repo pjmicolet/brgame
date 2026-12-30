@@ -457,7 +457,7 @@ describe('looking for food together', () => {
     considerOthers(state, 1);
     expect((state.contestants[1] as Npc).mind.foraged).toEqual([...theirs, ...mine]);
 
-    const searched = { found: true, pickedClean: false };
+    const searched = { found: [FOOD], pickedClean: false };
     const after = (company: boolean, foraged: Mind['foraged']) => {
       const start = pair({ mind: { foraged, searched } }, {});
       if (!company) separate(start, 1);

@@ -60,7 +60,7 @@ export function learn({ me, time, sites, companions, leader }: View, mind: Mind)
   if (!searched) return known;
 
   const next = { ...known, searched: null };
-  const isDone = searched.found || searched.pickedClean;
+  const isDone = searched.found.length > 0 || searched.pickedClean;
   if (siteAt(sites, me.position) || !isDone) return next;
   // Where someone else has been, they are likely to have picked over the surroundings as well.
   const range = searched.pickedClean ? CONFIG.npc.pickedCleanRange : CONFIG.forage.spotRange;

@@ -58,14 +58,14 @@ describe('radars on the island', () => {
     }
   });
 
-  it('can each be found, in a thing of their own', { timeout: 60_000 }, () => {
+  it('can each be found, and in a building in a thing of their own', { timeout: 60_000 }, () => {
     for (const seed of range(25)) {
       const game = { ...soloGame(seed), time: 0 };
       for (const site of game.sites.filter(({ items }) => items.some(isRadar))) {
         const here = describePlace(game, placeOfSite(site));
         const hoards = hoardsIn(game, here);
         const thing = hoards.find(({ item }) => isRadar(item))?.thing as number;
-        expect(hoards.filter((hoard) => hoard.thing === thing)).toHaveLength(1);
+        if (site.kind === 'lot') expect(hoards.filter((hoard) => hoard.thing === thing)).toHaveLength(1);
         const location = { place: here.id, room: here.things[thing]?.room as number };
         let state = patchContestant(game, 0, { position: site.position, discovered: [site.id], location });
         for (let i = 0; i < 20 && !playerOf(state).items.some(isRadar); i++) {

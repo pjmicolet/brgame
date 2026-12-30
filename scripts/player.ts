@@ -144,7 +144,7 @@ export function* playRun(seed: number, { contestants, scenario, policy = randomP
     }
     const { state: after, events } = act(before, action, seed);
     const search = events.find((event) => event.type === 'inspected');
-    mind = { ...mind, searched: search ? { found: search.found !== null, pickedClean: search.pickedClean } : null };
+    mind = { ...mind, searched: search ? { found: search.found, pickedClean: search.pickedClean } : null };
     yield { action, before, after, events };
     before = after;
   }

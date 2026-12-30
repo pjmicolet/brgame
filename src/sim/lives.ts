@@ -15,6 +15,7 @@ import type {
   ContestantId,
   DraftState,
   Goal,
+  Item,
   Memory,
   MemoryKind,
   Mind,
@@ -171,14 +172,15 @@ function noticeTheft(draft: DraftState, id: ContestantId): void {
 
 /** What the search they just finished turned up. */
 function noticeFinds(draft: DraftState, id: ContestantId): void {
-  const { mind, items } = npcIn(draft, id);
-  const found = mind.searched?.found ? items.at(-1) : undefined;
-  if (!found) return;
+  for (const item of npcIn(draft, id).mind.searched?.found ?? []) noticeFind(draft, id, item);
+}
+
+function noticeFind(draft: DraftState, id: ContestantId, found: Item): void {
   if (found.kind === 'weapon') {
     goThrough(draft, id, 'found-weapon', { item: found.type });
   }
   if (found.kind !== 'food') return;
-  if (mind.isStarving) {
+  if (npcIn(draft, id).mind.isStarving) {
     updateMind(draft, id, (current) => ({ ...current, isStarving: false }));
     goThrough(draft, id, 'saved-by-food');
   } else if (foodOf(npcIn(draft, id)) >= RULES.stockedUp) {

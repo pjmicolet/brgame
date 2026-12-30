@@ -89,16 +89,16 @@ describe('the rest of the island', () => {
   it('is what it was before there was a hospital', () => {
     useFormerGun();
     const islands = range(200).map(generateIsland);
-    // From the commit before it was added, each for twenty seeds.
+    // Each for twenty seeds, from the commit before a cache became a single crate, and so without what caches look like.
     const BEFORE = [
-      'd6a9a47dad48e03f', 'cbaaa8d61431722b', 'dc5f4f486bb1886c', 'a9904ebdbe5e2266', '2101669127cfcbe4',
-      'fb1684ffffc1ae92', 'cb12e6cd9ba35e73', '234d51c813bdec16', 'd6018b10d11bdd3c', '5fdb1be1ce3164d7',
+      '8763387edbfaa9de', '0e5a219cb2bfb0a1', '26697e1d24428e2a', '609179b5059e3ff1', '79b81d50caec0efa',
+      'f75da6bdcc2c58c7', '4953af8ef9a7e4ef', '1b32cdf6ffc76253', '9ba14e8d309ef1fe', 'c1595351cc3575f7',
     ];
     const describeIsland = ({ map, start, sites }: Island, seed: number) => {
       const others = withoutLaterItems(sites).filter(({ kind }) => kind !== 'hospital');
       const state = { ...game, seed, map, sites: others, time: 0 };
       const places = others
-        .filter(({ kind }) => kind !== 'base')
+        .filter(({ kind }) => kind !== 'base' && kind !== 'cache')
         .map((site) => {
           const place = describePlace(state, placeOfSite(site));
           const rooms = place.rooms.map(({ kind, doors, secondExit }) => ({ kind, doors, secondExit }));
@@ -115,8 +115,8 @@ describe('the rest of the island', () => {
 
   it('is lived on as before, by everyone, when the hospital is taken away', { timeout: 60_000 }, () => {
     useFormerGun();
-    // `simulateGame` for each seed, from the commit before the hospital was added.
-    const BEFORE = { 1: '300e175a46f6c151', 2: 'ae970f6fd053e986' };
+    // From the commit before a cache became a single crate. Caches are food sources here, which have not changed since.
+    const BEFORE = { 1: 'bf9b7d7b0e15f694', 2: '0e622119767f535f' };
     // Food lasted less long and sleep did not heal anyone then, there were no killers, anyone could tell an empty gun, nobody was out for revenge or killed a sleeping companion, a hidden site underfoot could be missed, and being unaware made no difference beyond the free first blow.
     const { sleep, hunger, npc, revenge, killers, threats, fighting, encounters, betrayal, scan } = CONFIG;
     const { hoursPerFood } = hunger;
@@ -147,7 +147,9 @@ describe('the rest of the island', () => {
     for (const [text, before] of Object.entries(BEFORE)) {
       const seed = Number(text);
       const start = setUpGame(seed);
-      const sites = withoutLaterItems(start.sites).filter(({ kind }) => kind !== 'hospital');
+      const sites = withoutLaterItems(start.sites)
+        .filter(({ kind }) => kind !== 'hospital')
+        .map((site): Site => (site.kind === 'cache' ? { ...site, kind: 'food' } : site));
       const rng = createRng(seed, RNG_STREAM.play);
       const zones = { active: [], announced: drawZones(rng, start.map, [], 2, permanentZones(sites)) };
       const spectator = createRng(seed, RNG_STREAM.spectator);

@@ -173,7 +173,8 @@ function noteSearch(
   if (scene && SITES[scene.placeKind]) {
     const visited = noteVisit(notes, visits, moment);
     const note = noteAt(visited, place, 'automatic');
-    return note && found ? putNote(visited, { ...note, taken: [...note.taken, found.type] }) : visited;
+    if (!note || found.length === 0) return visited;
+    return putNote(visited, { ...note, taken: [...note.taken, ...found.map(({ type }) => type)] });
   }
   // Ordinary ground is only worth a note while it is known to have nothing left.
   if (!pickedClean) return removeNote(notes, place, 'automatic');
