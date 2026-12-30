@@ -24,6 +24,7 @@ What `main` can do as of 30 December 2026, and what it can't do yet. `doc/design
   A cache is a single crate, and opening it gives everything inside at once.
 - Tombstones where people died, with name, time and cause.
 - Weapons from a fork to an automatic, bandages and medicine kits, ammunition, and radars that show where the large places are.
+- Music for the opening pages, the island and the hospital. One key mutes it, and it pauses while the tab is in the background (#28).
 
 ## The hospital
 
@@ -47,6 +48,7 @@ One on each island, not marked on the map until you see it, hear of it or find a
 - **Threats:** demand food or a weapon. They may give in, refuse, run, attack, or call your bluff.
   Desperate people threaten you too (#6, #71). Give in, refuse, call the bluff, attack, run, or analyse them first. An empty gun shows in how they
   speak, and giving in is a gamble. Still rarer than intended.
+  Whoever has been attacked, robbed or threatened before grows readier to attack without a word (#82).
 - **Betrayal:** you can turn on a companion, awake or asleep, and the others may work out who it was. Companions can plan the same against you.
   They hint at it first, and you get one chance to change their mind (#56).
 - **Killers:** one to three people whom everyone knows, and who hunt all the others.

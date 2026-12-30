@@ -23,7 +23,7 @@ import { noteLooks, wantsToWarn } from '../warnings.ts';
 import { change, encounterIn, IN_FIGHT, isInteractive, npcIn, playerIn, tell } from './basics.ts';
 import { begin, considerPlayer, opening, speakUp } from './beginning.ts';
 import { faceUpTo, pursuerBeside, seeThemRun } from './pursuit.ts';
-import { openThreat, planAgainstPlayer } from './threat-opening.ts';
+import { fromHoldingBack, openThreat, planAgainstPlayer } from './threat-opening.ts';
 
 /**
  * How an encounter runs its course: meeting someone, being attacked, the fight going on, and the end.
@@ -51,7 +51,7 @@ export function meetPlayer(draft: DraftState, otherId: ContestantId): GameEvent[
   }
   const hasWords = seesPlayer && !isInPublic && wantsWords(draft, otherId);
   if (seesPlayer && !hasWords) {
-    const attack = considerAttack(draft, otherId, !isSeen && !isWarned(draft, otherId));
+    const attack = considerAttack(draft, otherId, !isSeen && !isWarned(draft, otherId), fromHoldingBack(draft, otherId));
     if (attack) return attack;
   }
   if (isInPublic) return [];
@@ -64,7 +64,7 @@ export function meetPlayer(draft: DraftState, otherId: ContestantId): GameEvent[
     record(draft, otherId, 'approached', [playerId], [grudgeOf(npcIn(draft, otherId))]);
     return begin(draft, otherId, 'they-approached');
   }
-  const plan = seesPlayer && !isPlayerAsleep ? planAgainstPlayer(draft, otherId) : null;
+  const plan = seesPlayer ? planAgainstPlayer(draft, otherId) : null;
   if (plan) return [...begin(draft, otherId, 'they-threatened', !isSeen), ...openThreat(draft, otherId, plan)];
   if (isSeen) return begin(draft, otherId, seesPlayer ? 'both-noticed' : 'you-noticed');
   if (!isPlayerAsleep && wantsToWarn(draft, otherId)) return begin(draft, otherId, 'they-approached', true);

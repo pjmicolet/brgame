@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Music, MUSIC_FADE_MS, type SoundContext } from '../../src/ui/music.ts';
+import { Music, MUSIC_FADE_MS, type Theme } from '../../src/ui/music.ts';
+import type { SoundContext } from '../../src/ui/soundContext.ts';
 
 interface FakeSource {
   loop: boolean;
@@ -481,5 +482,139 @@ describe('opening music', () => {
     music.setLoudness('full', 'world');
     expect(world).toMatchObject({ state: 'running', isClosed: false });
     expect(world.volume).toBeGreaterThan(0);
+  });
+});
+
+describe('a tab in the background', () => {
+  const INTRO = 11;
+  let arrive: () => void;
+  let isLate: boolean;
+
+  beforeEach(() => {
+    arrive = () => {};
+    isLate = false;
+  });
+
+  /** A game with all three tracks, whose contexts are in the order world, hospital, opening. */
+  function game(): Music {
+    const later = <T>(value: T) => new Promise<T>((resolve) => (isLate ? (arrive = () => resolve(value)) : resolve(value)));
+    return new Music({
+      load: () => load(),
+      loadHospital: () => later([new ArrayBuffer(INTRO), new ArrayBuffer(43)] as const),
+      loadOpening: async () => new ArrayBuffer(12),
+      createContext: () => (contexts.push(new FakeContext()), contexts.at(-1) as FakeContext),
+      storage: null,
+    });
+  }
+  async function begun(theme: Theme = 'world') {
+    const music = game();
+    music.setLoudness('full', theme);
+    music.onGesture();
+    await wait();
+    const [world, hospital, opening] = contexts as [FakeContext, FakeContext, FakeContext];
+    return { music, world, hospital, opening };
+  }
+
+  it.each(['world', 'hospital', 'opening'] as const)('pauses the %s music and goes on from the same place', async (theme) => {
+    const all = await begun(theme);
+    const context = all[theme];
+    const { volume, started } = context;
+    const count = started.length;
+    await wait(3000);
+    all.music.setHidden(true);
+    // Faded away first, so that it does not click.
+    expect(context).toMatchObject({ state: 'running', volume: 0, fadedFrom: volume });
+    await wait(200);
+    expect([all.world.state, all.hospital.state, all.opening.state]).toEqual(['suspended', 'suspended', 'suspended']);
+    const { currentTime } = context;
+    await wait(60_000);
+    all.music.onGesture();
+    expect(context).toMatchObject({ state: 'suspended', currentTime });
+    all.music.setHidden(false);
+    expect(context).toMatchObject({ state: 'running', volume, fadedFrom: 0, currentTime });
+    await wait();
+    expect(context.state).toBe('running');
+    expect(context.started).toHaveLength(count);
+    expect(context.started.every(({ stoppedAt }) => stoppedAt === Infinity)).toBe(true);
+  });
+
+  it('stays paused while the theme and the loudness change, and then has the new ones', async () => {
+    const { music, world, hospital } = await begun();
+    const full = world.volume;
+    music.setHidden(true);
+    await wait();
+    music.setLoudness('full', 'hospital');
+    await wait();
+    expect([world.state, hospital.state]).toEqual(['suspended', 'suspended']);
+    expect(hospital.started).toHaveLength(0);
+    music.setLoudness('quiet', 'world');
+    await wait();
+    music.setLoudness('quiet', 'hospital');
+    music.setHidden(false);
+    expect(hospital).toMatchObject({ state: 'running' });
+    expect(hospital.started).toHaveLength(2);
+    expect(hospital.volume).toBeGreaterThan(0);
+    expect(hospital.volume).toBeLessThan(full);
+    await wait();
+    expect(world.state).toBe('suspended');
+  });
+
+  it('can be muted and unmuted while hidden', async () => {
+    const { music, world } = await begun();
+    const full = world.volume;
+    music.setHidden(true);
+    music.toggleMute();
+    await wait();
+    music.setHidden(false);
+    await wait();
+    expect(world).toMatchObject({ state: 'suspended', volume: 0 });
+    music.setHidden(true);
+    music.toggleMute();
+    await wait();
+    expect(world).toMatchObject({ state: 'suspended', volume: 0 });
+    music.setHidden(false);
+    expect(world).toMatchObject({ state: 'running', volume: full });
+  });
+
+  it('cuts short a fade that was under way', async () => {
+    const { music, world, hospital } = await begun();
+    music.setLoudness('full', 'hospital');
+    await wait(100);
+    music.setHidden(true);
+    await wait(200);
+    expect([world.state, hospital.state]).toEqual(['suspended', 'suspended']);
+  });
+
+  it('does not pause when the tab is back before the fade is over', async () => {
+    const { music, world } = await begun();
+    music.setHidden(true);
+    await wait(40);
+    music.setHidden(false);
+    await wait();
+    expect(world.state).toBe('running');
+    expect(world.volume).toBeGreaterThan(0);
+  });
+
+  it('does not start a track that is decoded while hidden', async () => {
+    isLate = true;
+    const { music, hospital } = await begun('hospital');
+    music.setHidden(true);
+    arrive();
+    await wait();
+    expect(hospital).toMatchObject({ state: 'suspended', started: [] });
+    music.setHidden(false);
+    expect(hospital).toMatchObject({ state: 'running' });
+    expect(hospital.started).toHaveLength(2);
+  });
+
+  it('is silent on a page that opens hidden, until it is looked at', async () => {
+    const music = game();
+    music.setHidden(true);
+    music.setLoudness('full', 'opening');
+    music.onGesture();
+    await wait();
+    for (const context of contexts) expect(context).toMatchObject({ state: 'suspended', started: [] });
+    music.setHidden(false);
+    expect(contexts[2]).toMatchObject({ state: 'running', started: [{ loop: true }] });
   });
 });

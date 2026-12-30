@@ -29,6 +29,7 @@ import { undergo } from '../../src/sim/lives.ts';
 import { createRng } from '../../src/sim/rng.ts';
 import { copyState, playNpcs } from '../../src/sim/step.ts';
 import { noticeLosses } from '../../src/sim/suspicion.ts';
+import { weighAttacking } from '../../src/sim/violence.ts';
 import { accept, deepFreeze, playerOf } from './helpers.ts';
 import { ASLEEP, HERE, HOUR, person, scene, STILL, typesOf, type Changes, type Npc } from './people.ts';
 
@@ -292,6 +293,12 @@ describe('someone who sees it', () => {
     expect(npc(state, 2).activity?.action.type).not.toBe('rest');
   });
 
+  it('is readier to attack anyone they meet later', () => {
+    const state = seenBy(TIMID);
+    const readiness = (time: number) => weighAttacking({ ...state, time }, npc(state, 2), person(3)).score;
+    expect(readiness(state.time + HOUR) - readiness(state.time)).toBeGreaterThan(0);
+  });
+
   it('may attack once the player is done with the body', () => {
     const { state } = struck(camp([asleep(1, { ...WEAK, items: [] }), person(2, { ...STILL, ...FIERCE })]));
     expect(historyOf(state, 2)).toContain('attacked');
@@ -311,6 +318,10 @@ describe('someone who sees it', () => {
 
 describe('someone who slept through it', () => {
   const trustIn = (state: GameState, id: ContestantId) => feelingToward(npc(state, id).mind, 0, state.time).trust;
+
+  it('is hardened by finding the body', () => {
+    expect(npc(wakeAfterwards([asleep(2)], 2), 2).mind.hardening).toMatchObject([{ points: CONFIG.lives.hardening.points['killed-companion'] }]);
+  });
 
   it('finds the body, and suspects the only one who was there', () => {
     const state = wakeAfterwards([asleep(2)], 2);

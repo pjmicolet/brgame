@@ -1,5 +1,5 @@
 import { newTalk, weighAsking } from '../conversation.ts';
-import { planAgainstPlayer } from '../encounters/threat-opening.ts';
+import { fromHoldingBack, planAgainstPlayer } from '../encounters/threat-opening.ts';
 import { weighTalking } from '../encounters.ts';
 import type { Npc } from '../factors.ts';
 import { weighJoining } from '../social/joining.ts';
@@ -8,7 +8,7 @@ import type { Contestant, GameState } from '../types.ts';
 import { weighAttacking } from '../violence.ts';
 
 export const attacks = (state: GameState, stranger: Npc, player: Contestant): boolean =>
-  weighAttacking(state, stranger, player).isYes;
+  weighAttacking(state, stranger, player, fromHoldingBack(state, stranger.id)).isYes;
 
 /** What decides whether someone is hostile, whatever the player happens to carry. */
 export const unarmed = (state: GameState): Contestant => ({ ...playerIn(state), items: [] });
