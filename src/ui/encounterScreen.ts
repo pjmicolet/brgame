@@ -59,7 +59,7 @@ export function drawEncounter(
     if (page.view && page.figure !== 'gone' && !isChase) drawLooks(context, state, page, top);
     if (isChoosing) drawChoices(context, clicks, entriesOf(state, menu.isArming, menu.aim), menu, top);
     const meanings = page.view?.stage === 'spotted' ? MEANINGS : encounterView(state)?.stage === 'bluff' ? BLUFF_MEANINGS : null;
-    const analysing = analyseMeaning(state, encounterView(state));
+    const analysing = analyseMeaning(encounterView(state));
     if (isChoosing) drawMeaning(context, analysing ? { analyse: analysing } : meanings, entriesOf(state, menu.isArming, menu.aim)[menu.choice ?? -1]);
   }
 

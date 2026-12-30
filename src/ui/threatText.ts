@@ -1,4 +1,4 @@
-import type { Action, EncounterView, GameState } from '../sim/index.ts';
+import type { Action, EncounterView } from '../sim/index.ts';
 import { itemName } from './text.ts';
 
 /**
@@ -84,7 +84,8 @@ const ANSWERS: Readonly<Partial<Record<Action['type'], string>>> = {
 export const describeReply = (action: Action): string => ANSWERS[action.type] ?? '';
 
 /** What analysing means, which has to be known before choosing it, and more so the second time. */
-export function analyseMeaning(state: GameState, view: EncounterView | null): string {
-  if (state.encounter?.stage !== 'threatened') return '';
-  return view?.threat?.reading ? 'Looking again tries their patience.' : 'Look closer before you answer.';
+export function analyseMeaning(view: EncounterView | null): string {
+  const threat = threatOn(view);
+  if (!threat) return '';
+  return threat.reading ? 'Looking again tries their patience.' : 'Look closer before you answer.';
 }
