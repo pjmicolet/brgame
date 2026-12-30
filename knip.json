@@ -1,0 +1,26 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/ui/main.ts",
+    "scripts/*.ts",
+    "vite/*.ts"
+  ],
+  "project": [
+    "src/**/*.ts",
+    "scripts/**/*.ts",
+    "vite/**/*.ts",
+    "tests/**/*.ts"
+  ],
+  "ignoreExportsUsedInFile": true,
+  "ignoreIssues": {
+    "src/ui/placeLayout.ts": [
+      "exports"
+    ],
+    "src/ui/placeView.ts": [
+      "exports"
+    ],
+    "src/ui/walkScreen.ts": [
+      "exports"
+    ]
+  }
+}
