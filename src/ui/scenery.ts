@@ -1,4 +1,5 @@
 import { CONFIG, isWalkable, terrainAt, type Grave, type IslandMap, type VisibleSite } from '../sim/index.ts';
+import { perLargeArt } from './largeArt.ts';
 import { hash } from './noise.ts';
 import { TILE } from './screen.ts';
 import { SCENERY, type Sprite } from './sprites.ts';
@@ -18,11 +19,11 @@ export const SITE_SPRITES: Readonly<Record<VisibleSite['kind'], Sprite>> = {
   base: SCENERY.base,
   cache: SCENERY.cache,
   food: SCENERY.food,
-  hospital: SCENERY.hospital,
+  ...perLargeArt(({ sprite }) => sprite),
 };
 
 /** How far around a site nothing grows or rises that could hide it, in tiles each way. */
-const CLEARED: Partial<Readonly<Record<VisibleSite['kind'], number>>> = { base: 1, hospital: 2 };
+const CLEARED: Partial<Readonly<Record<VisibleSite['kind'], number>>> = { base: 1, ...perLargeArt(({ cleared }) => cleared) };
 
 /**
  * Where on its tile a stone stands: at the left edge, level with someone's feet. That is beside whoever stands there

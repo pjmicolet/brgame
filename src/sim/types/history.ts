@@ -126,7 +126,7 @@ export type Situation =
   | 'armed'
   /** They have told `about` to their face what they did. */
   | 'had-it-out'
-  /** About the hospital: others will come there, for good or ill. */
+  /** About a large place: others will come there, for good or ill. */
   | 'others-will-come'
   /** They have searched everything around them. */
   | 'nowhere-else'
@@ -176,7 +176,7 @@ export type Situation =
   /** `about` leads them, and went somewhere else. */
   | 'went-with-leader';
 
-/** What someone goes to the hospital for. */
+/** What someone goes to a large place for. Medicine only takes them where there may be some. */
 export type VisitKind = 'medicine' | 'ambush' | 'look-around';
 
 export type Clash = Extract<Situation, `wanted-${string}`>;
@@ -200,8 +200,9 @@ export interface HistoryEntry {
   outlook?: Outlook;
   /** For `brought-word`, `took-well` and `took-badly`. */
   news?: GoalNews | 'given-up';
-  /** For `headed-for-hospital` and `left-hospital`. */
+  /** For `headed-for-large-place` and `left-large-place`, with the id of the place. */
   visit?: VisitKind;
+  site?: number;
   /** For `used-medicine`, `found-weapon`, and `killed` unless it was with bare hands. */
   item?: ItemType;
 }
@@ -239,8 +240,8 @@ export type DecisionKind =
   | 'changed-goal'
   /** Began to see to their wounds. */
   | 'used-medicine'
-  | 'headed-for-hospital'
-  | 'left-hospital'
+  | 'headed-for-large-place'
+  | 'left-large-place'
   /** Heard someone breaking into a room: went there, stayed where they were, or left. */
   | 'went-to-look'
   | 'kept-clear'

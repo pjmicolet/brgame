@@ -1,11 +1,15 @@
+import type { LargeLook } from '../sim/index.ts';
 import type { StorageLike } from './recorder.ts';
 import type { BufferSource, Gain, Recording, SoundContext } from './soundContext.ts';
 
 /** `quiet` is for searching a place. `silent` keeps the place in the music, to go on from there. */
 export type Loudness = 'full' | 'quiet' | 'silent';
 
-/** Whose music it is: the island's, the hospital's, or that of the pages before a run. */
-export type Theme = 'world' | 'hospital' | 'opening';
+/** Whose music it is: the island's, a large place's by its look, or that of the pages before a run. */
+export type Theme = 'world' | LargeLook | 'opening';
+
+/** What is played once on the way into a large place, and the loop that follows. */
+type PlaceFiles = readonly [intro: ArrayBuffer, main: ArrayBuffer];
 
 /** How much of the recording's own volume each comes out at. */
 const GAINS: Readonly<Record<Loudness, number>> = { full: 0.4, quiet: 0.16, silent: 0 };
@@ -24,8 +28,8 @@ const MUTED_KEY = 'brgame.music-muted';
 /** What this needs from the browser, so that tests can do without one. */
 export interface MusicSource {
   load(): Promise<ArrayBuffer>;
-  /** The hospital's own music: what is played once on the way in, and the loop that follows. */
-  loadHospital?(): Promise<readonly [intro: ArrayBuffer, main: ArrayBuffer]>;
+  /** The music of the large places, for each look. */
+  places?: Readonly<Record<LargeLook, () => Promise<PlaceFiles>>>;
   /** The loop for the pages before a run. */
   loadOpening?(): Promise<ArrayBuffer>;
   /** Called on a key or click, because browsers allow no sound before that. */
@@ -49,7 +53,7 @@ interface Voice {
 }
 
 /**
- * The world theme, the hospital's music and the opening's. There is one of these for each page. The world theme
+ * The world theme, the music of the large places and the opening's. There is one of these for each page. The world theme
  * starts once and is never started again, while the others start over each time. Each has a context of
  * its own, which is suspended while it cannot be heard, so that it goes on from there.
  * Whatever goes wrong here, the game carries on without music.
@@ -57,7 +61,7 @@ interface Voice {
 export class Music {
   private readonly source: MusicSource;
   private readonly world: Track;
-  private readonly hospital: Track | null;
+  private readonly places: readonly (readonly [LargeLook, Track])[];
   private readonly opening: Track | null;
   private loudness: Loudness = 'silent';
   private theme: Theme = 'world';
@@ -71,8 +75,7 @@ export class Music {
       new Track(files, () => source.createContext(), () => (this.theme === theme ? this.volume() : 0), isSudden);
     this.world = track('world', source.load().then((file) => [file]), false);
     // The others are not faded in, which would take the edge off their first notes.
-    const hospital = source.loadHospital?.();
-    this.hospital = hospital ? track('hospital', hospital, true) : null;
+    this.places = Object.entries(source.places ?? {}).map(([look, load]) => [look as LargeLook, track(look as LargeLook, load(), true)]);
     const opening = source.loadOpening?.().then((file) => [file]);
     this.opening = opening ? track('opening', opening, true) : null;
     try {
@@ -95,9 +98,9 @@ export class Music {
     this.update(MUSIC_FADE_MS);
   }
 
-  /** Another run is on screen, so its hospital or opening is not the same visit as before. */
+  /** Another run is on screen, so its large places and opening are not the same visit as before. */
   newVisit(): void {
-    this.hospital?.end(MUSIC_FADE_MS);
+    for (const [, track] of this.places) track.end(MUSIC_FADE_MS);
     this.opening?.end(MUSIC_FADE_MS);
     this.isNewVisit = true;
   }
@@ -122,7 +125,7 @@ export class Music {
   /** Call on every key and click. The first starts the music, and later ones bring it back if the browser stopped it. */
   onGesture(): void {
     this.world.onGesture();
-    this.hospital?.onGesture();
+    for (const [, track] of this.places) track.onGesture();
     this.opening?.onGesture();
   }
 
@@ -131,10 +134,10 @@ export class Music {
   }
 
   private update(duration: number): void {
-    if (this.theme !== 'hospital') this.hospital?.end(duration);
+    for (const [look, track] of this.places) if (this.theme !== look) track.end(duration);
     if (this.theme !== 'opening') this.opening?.end(duration);
     this.world.head(duration);
-    this.hospital?.head(duration);
+    for (const [, track] of this.places) track.head(duration);
     this.opening?.head(duration);
   }
 }

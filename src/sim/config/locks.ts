@@ -1,13 +1,10 @@
 /**
- * Locked rooms of the hospital. Placeholders to tune, all of the numbers.
+ * Locked rooms of large places. Placeholders to tune, all of the numbers.
  *
  * `percent` is the chance that a try opens the door, for someone rested, and `rooms` how many rooms away
  * it is heard. `snapsPercent` is the chance that the tool breaks, whether or not the door opens.
  */
 export const locks = {
-  rooms: ['pharmacy', 'records'],
-  /** Like locked rooms, these never have the keys. */
-  darkRooms: ['operating-theatre', 'mortuary'],
   ways: {
     unlock: {
       keys: { percent: 100, minutes: 1, rooms: 0, snapsPercent: 0, tiringHours: 0 },

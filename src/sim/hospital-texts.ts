@@ -1,21 +1,9 @@
-import type { HospitalRoomKind, ThingKind, Voice } from './types.ts';
+import type { LargePlaceText } from './types.ts';
 
 /**
  * What can be read in the hospital. No text may imply that anyone got away or that it is possible, or
  * say anything that differs between runs, such as part of the code or how much medicine there is.
  */
-export interface HospitalText {
-  id: string;
-  voice: Voice;
-  /** What it is, for a heading. */
-  source: string;
-  text: string;
-  tells: 'collar' | 'other-place' | 'nothing-useful';
-  rooms: readonly HospitalRoomKind[];
-  /** The only things it can be in. Without this, anything in those rooms. */
-  things?: readonly ThingKind[];
-}
-
 const COLLAR = [
   {
     id: 'collar-fitting-log',
@@ -248,7 +236,7 @@ const ESCAPEE = [
   },
 ] as const;
 
-export const HOSPITAL_TEXTS: readonly HospitalText[] = [
+export const HOSPITAL_TEXTS: readonly LargePlaceText[] = [
   ...COLLAR.map((text) => ({ ...text, tells: 'collar' as const })),
   ...OTHER_PLACES.map((text) => ({ ...text, tells: 'other-place' as const })),
   ...ISLANDERS.map((text) => ({ ...text, voice: 'islander' as const, tells: 'nothing-useful' as const })),

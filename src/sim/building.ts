@@ -1,9 +1,14 @@
+import { required } from './assert.ts';
 import { DIRECTIONS, nextTile, turned } from './directions.ts';
 import type { BuildingPlan, Direction, GridSpot, GridStance, PlanEdge, PlanFurniture, PlanLink } from './types.ts';
 
 export const spotKey = ({ level, x, y }: GridSpot): string => `${level}:${x},${y}`;
 export const isSameSpot = (a: GridSpot, b: GridSpot): boolean => a.level === b.level && a.x === b.x && a.y === b.y;
 export const beside = (spot: GridSpot, side: Direction): GridSpot => ({ level: spot.level, ...nextTile(spot, side) });
+
+/** By number. */
+export const roomKindsOf = <Kind extends string>({ legend }: { legend: Readonly<Record<string, Kind>> }): readonly Kind[] =>
+  [...new Set(Object.values(legend))];
 
 /**
  * A building on a grid. Every tile belongs to a room, written as a letter, and thin walls stand
@@ -12,6 +17,7 @@ export const beside = (spot: GridSpot, side: Direction): GridSpot => ({ level: s
 export class Building {
   readonly plan: BuildingPlan;
   readonly locked: readonly PlanLink[];
+  private readonly rooms: readonly string[];
   private readonly links = new Map<string, PlanLink>();
   private readonly furniture = new Map<string, PlanFurniture>();
 
@@ -19,6 +25,7 @@ export class Building {
   constructor(plan: BuildingPlan, locked: readonly PlanLink[] = []) {
     this.plan = plan;
     this.locked = locked;
+    this.rooms = roomKindsOf(plan);
     for (const link of plan.links) {
       this.links.set(`${spotKey(link)}/${link.side}`, link);
       const isTwoSided = link.kind === 'door' || link.kind === 'opening';
@@ -30,6 +37,11 @@ export class Building {
   /** Kind of room at a tile, or null where the building is solid. */
   roomAt({ level, x, y }: GridSpot): string | null {
     return this.plan.legend[this.plan.levels[level]?.[y]?.[x] ?? '.'] ?? null;
+  }
+
+  /** Number of the room that a tile belongs to. */
+  roomNumberAt(spot: GridSpot): number {
+    return this.rooms.indexOf(required(this.roomAt(spot), `There is no room at ${spotKey(spot)}`));
   }
 
   furnitureAt(spot: GridSpot): PlanFurniture | null {

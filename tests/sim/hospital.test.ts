@@ -202,7 +202,7 @@ describe('where the hospital is', () => {
   });
 
   it('never closes on days 1 to 3 and may close later, without closing less of the island', { timeout: 60_000 }, () => {
-    expect(CONFIG.zones.hospitalOpenDays).toBe(3);
+    expect(CONFIG.zones.largePlaceOpenDays).toBe(3);
     const closedOn = new Map<number, number>();
     ISLANDS.slice(0, 200).forEach(({ map, sites }, seed) => {
       const home = areaOf(hospitalOf({ sites }).position);

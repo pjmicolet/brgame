@@ -212,7 +212,7 @@ describe('hospital music', () => {
   async function outside() {
     const music = new Music({
       load: () => load(),
-      loadHospital: () => loadHospital(),
+      places: { hospital: () => loadHospital() },
       createContext: () => {
         const context = new FakeContext();
         contexts.push(context);
@@ -316,7 +316,7 @@ describe('hospital music', () => {
   });
 
   it('starts with the intro when the first key is pressed inside', async () => {
-    const next = new Music({ load: () => load(), loadHospital: () => loadHospital(), createContext: () => (contexts.push(new FakeContext()), contexts.at(-1) as FakeContext), storage: null });
+    const next = new Music({ load: () => load(), places: { hospital: () => loadHospital() }, createContext: () => (contexts.push(new FakeContext()), contexts.at(-1) as FakeContext), storage: null });
     next.setLoudness('full', 'hospital');
     next.onGesture();
     await wait();
@@ -370,7 +370,7 @@ describe('opening music', () => {
   function fresh(): Music {
     const music = new Music({
       load: () => load(),
-      loadHospital: async () => [new ArrayBuffer(11), new ArrayBuffer(43)],
+      places: { hospital: async () => [new ArrayBuffer(11), new ArrayBuffer(43)] },
       loadOpening: () => loadOpening(),
       createContext: () => (contexts.push(new FakeContext()), contexts.at(-1) as FakeContext),
       storage: { getItem: (key) => stored.get(key) ?? null, setItem: (key, value) => void stored.set(key, value) },
@@ -500,7 +500,7 @@ describe('a tab in the background', () => {
     const later = <T>(value: T) => new Promise<T>((resolve) => (isLate ? (arrive = () => resolve(value)) : resolve(value)));
     return new Music({
       load: () => load(),
-      loadHospital: () => later([new ArrayBuffer(INTRO), new ArrayBuffer(43)] as const),
+      places: { hospital: () => later([new ArrayBuffer(INTRO), new ArrayBuffer(43)] as const) },
       loadOpening: async () => new ArrayBuffer(12),
       createContext: () => (contexts.push(new FakeContext()), contexts.at(-1) as FakeContext),
       storage: null,

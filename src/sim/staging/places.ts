@@ -3,9 +3,9 @@ import { isAlive } from '../condition.ts';
 import { CONFIG } from '../config.ts';
 import { tilesWhere, toPosition } from '../grid.ts';
 import { HOSPITAL_ROOMS } from '../hospital.ts';
-import { earlierTraces, stockHospital } from '../hospital-loot.ts';
 import { canHoldRadar, stock } from '../island.ts';
 import { learnOf } from '../knowledge.ts';
+import { earlierTraces, stockLargePlace } from '../large-loot.ts';
 import { unlockFor } from '../locks.ts';
 import { distance, isWalkable, siteAt, terrainAt } from '../map.ts';
 import { explore } from '../paths.ts';
@@ -112,7 +112,7 @@ export function standAtPharmacy(draft: DraftState, rng: Rng): void {
 
 /** Before anyone sets out, change how much medicine there is in the hospital. */
 export function restockHospital(draft: DraftState, loot: LootState): void {
-  draft.sites = draft.sites.map((site) => (site.kind === 'hospital' ? { ...site, ...stockHospital(draft.seed, loot) } : site));
+  draft.sites = draft.sites.map((site) => (site.kind === 'hospital' ? { ...site, ...stockLargePlace(draft.seed, 'hospital', loot) } : site));
   draft.traces = earlierTraces(draft);
 }
 

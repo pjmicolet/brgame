@@ -1,7 +1,7 @@
 import { hoursToTicks } from './clock.ts';
 import { createCast } from './cast.ts';
 import { CONFIG } from './config.ts';
-import { earlierTraces } from './hospital-loot.ts';
+import { earlierTraces } from './large-loot.ts';
 import { generateIsland } from './island.ts';
 import { appointKillers } from './killers.ts';
 import { createItem, drawWeighted } from './items.ts';

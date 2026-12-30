@@ -1,6 +1,6 @@
-import type { BuildingRoomKind, ItemKind, PlaceKind, ThingKind } from './types.ts';
+import type { BuildingRoomKind, ItemKind, LargeKind, PlaceKind, ThingKind } from './types.ts';
 
-/** What kinds of places, rooms and things there are, and which belong together. For the hospital, see hospital.ts. */
+/** What kinds of places, rooms and things there are, and which belong together. For large places, see large-places.ts. */
 
 export interface ThingTraits {
   /** What is most likely to be kept in it. Empty if it never holds anything. */
@@ -87,7 +87,7 @@ export const BUILDINGS = {
 } as const satisfies Partial<Record<PlaceKind, readonly BuildingRoomKind[]>>;
 
 export type BuildingKind = keyof typeof BUILDINGS;
-export type OutdoorKind = Exclude<PlaceKind, BuildingKind | 'hospital' | 'cache'>;
+export type OutdoorKind = Exclude<PlaceKind, BuildingKind | LargeKind | 'cache'>;
 
 export const SCENERY: Readonly<Record<OutdoorKind, RoomPlan>> = {
   'food-source': {
