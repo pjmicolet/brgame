@@ -37,8 +37,8 @@ and don't start on them.
    Keep it short-lived: open the pull request when the first task works, not when the milestone ends.
 2. **Commits:** one finished task each. The subject says what changes for the game or the project, in the imperative, without a prefix:
    "Let food last 14 hours".
-3. **Before opening:** merge `origin/main` into the branch, then run `npm run build` (it includes the typecheck) and `npm test`. For changes to
-   documents only, skip both and say so.
+3. **Before opening:** merge `origin/main` into the branch, then run `npm run build` (it includes the typecheck) and `npm test`. If only
+   documents, skills or agent files changed, skip both and say so: `checks.yml` skips them too, and its `checks` job still passes.
 4. **Open it** as a draft until those pass. The description has:
    - what changes for the player or contributor, in a few bullets;
    - `Closes #n` for each issue that is finished. One that is only partly done gets a comment instead;

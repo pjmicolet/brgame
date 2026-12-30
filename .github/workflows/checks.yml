@@ -9,11 +9,36 @@ permissions:
   contents: read
 
 concurrency:
-  group: checks-${{ github.ref }}
+  # On main every push has its own group: a later push of documents must not cancel the tests of the code before it.
+  group: checks-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 jobs:
+  # Says whether anything but documents, skills and agent files changed. Only then do the build and the tests run.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      # HEAD is a merge commit, for a pull request as well as on main, so its first parent is main without the change.
+      - id: diff
+        run: |
+          status=0
+          git diff --quiet --no-renames HEAD^1 HEAD -- . ':!*.md' ':!doc' ':!.claude' ':!.github/ISSUE_TEMPLATE' || status=$?
+          case $status in
+            0) echo "code=false" >> "$GITHUB_OUTPUT" ;;
+            1) echo "code=true" >> "$GITHUB_OUTPUT" ;;
+            *) exit "$status" ;;
+          esac
+
   build:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -28,6 +53,8 @@ jobs:
       - run: npm run build
 
   test:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -46,9 +73,11 @@ jobs:
       - run: npm test -- --shard=${{ matrix.part }}/3
 
   # The one check that main requires, so that the jobs above can change freely.
+  # It passes without a build and tests only if the first job found no code.
   checks:
     if: always()
-    needs: [build, test]
+    needs: [changes, build, test]
     runs-on: ubuntu-latest
     steps:
-      - run: test "${{ needs.build.result }}" = success && test "${{ needs.test.result }}" = success
+      - if: needs.changes.outputs.code != 'false'
+        run: test "${{ needs.build.result }}" = success && test "${{ needs.test.result }}" = success
