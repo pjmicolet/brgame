@@ -9,6 +9,7 @@ import { canAttackCompanion, canTalkTo } from './companions.ts';
 import { canSay } from './conversation.ts';
 import { encounterChoices, fightChoices } from './encounter-view.ts';
 import { describePlace, placeHere } from './places.ts';
+import { readText } from './readings.ts';
 import { roomNumberAt } from './hospital.ts';
 import { isGun, isMedicine } from './items.ts';
 import { inspect, scan, type SearchResult } from './search.ts';
@@ -273,7 +274,8 @@ export function completeAction(
       if (!place || !thingKind) return [];
       const result = inspect(draft, { ...contestant, fatigue }, place, thing);
       update({ ...learnFrom(contestant, result), fatigue });
-      return [{ type: 'inspected', contestantId, thing, thingKind, ...result }];
+      const reading = contestantId === draft.playerId ? readText(draft, place, thing) : null;
+      return [{ type: 'inspected', contestantId, thing, thingKind, ...result, ...(reading && { reading }) }];
     }
     case 'scan': {
       const discovered = scan(draft, { ...contestant, fatigue });

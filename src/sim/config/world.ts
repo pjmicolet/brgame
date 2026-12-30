@@ -115,6 +115,8 @@ export const hospital = {
     bandages: { pharmacy: 3, ward: 4, 'operating-theatre': 2, 'entrance-hall': 1, 'waiting-room': 1, 'x-ray-room': 1, mortuary: 1 },
     'medicine-kit': { pharmacy: 8, 'operating-theatre': 2, ward: 1 },
   },
+  /** Placeholder: things to read in each run, how many of them are useful, both inclusive, and in how many rooms they are at least. */
+  texts: { total: { min: 7, max: 9 }, useful: { min: 2, max: 3 }, fewestRooms: 6 },
   /** Placeholder: companions this much slower than whoever leads them, as extra time, still keep up. */
   keepPacePercent: 25,
   /**
