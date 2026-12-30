@@ -19,10 +19,12 @@ import {
   type Reason,
   type Tie,
   type Traits,
+  type Position,
 } from '../../src/sim/index.ts';
 import { TRAITS } from '../../src/sim/character.ts';
 import { newTalk } from '../../src/sim/conversation.ts';
 import { effectOf, feelingToward, remember } from '../../src/sim/feelings.ts';
+import { tilesWhere, toPosition } from '../../src/sim/grid.ts';
 import { companionsOf, separate, unite } from '../../src/sim/groups.ts';
 import { setUpGame } from '../../src/sim/game.ts';
 import { createMind, decide, viewOf } from '../../src/sim/npc.ts';
@@ -33,7 +35,7 @@ import { weighSharing } from '../../src/sim/social/food.ts';
 import { weighJoining } from '../../src/sim/social/joining.ts';
 import { wayToLeave, weighStaying } from '../../src/sim/social/leaving.ts';
 import { meet } from '../../src/sim/social/meeting.ts';
-import { accept, deepFreeze, FOOD, NO_PAST, roundTrip, soloGame, WELL_FED } from './helpers.ts';
+import { accept, deepFreeze, FOOD, NO_PAST, patchContestant, roundTrip, soloGame, WELL_FED } from './helpers.ts';
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -695,6 +697,9 @@ describe('what the UI can see', () => {
     expect(sim.gravesInSight(amongGraves)).toHaveLength(2);
     const killed = accept(sim.step(sim.createGame(4, { contestants: 12, scenario: 'companion-strikes' }), { type: 'sleep', hours: 3 }));
     expect(sim.whyKilledAsleep(killed)).toHaveLength(1);
+    const tile = tilesWhere(() => true).map(toPosition).find((at) => sim.terrainAt(state.map, at) === 'forest' && !sim.siteAt(state.sites, at)) as Position;
+    const inWoods = accept(sim.step(patchContestant(state, 0, { position: tile }), { type: 'enter' }));
+    expect(sim.searchAroundView(inWoods)).not.toBeNull();
     const results: Record<string, unknown> = {
       actionCost: sim.actionCost(someone, REST),
       ammunitionView: sim.ammunitionView(state),
@@ -727,6 +732,7 @@ describe('what the UI can see', () => {
       previewSleep: sim.previewSleep(someone, 0, 8),
       quadrantAt: sim.quadrantAt(position),
       readingsView: sim.readingsView({ ...state, readings: [{ text: 'islander-cat', room: 'waiting-room' }] }),
+      searchAroundView: sim.searchAroundView(inWoods),
       siteAt: sim.siteAt(state.sites, position),
       targetZoneCount: sim.targetZoneCount(state.map, 2),
       terrainAt: sim.terrainAt(state.map, position),
