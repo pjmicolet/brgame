@@ -658,7 +658,11 @@ Every contestant is a person with their own reasons, in the spirit of Dwarf Fort
 - **Hospital** (`hospital_intro.wav`, 4 bars, then `hospital_main.wav`, 16 bars, both 90 BPM): replaces the world theme from the moment the
   player walks in until they leave. The intro plays once on each entry, and the main part follows without a gap and loops.
   The world theme goes on from where it stopped once the player is outside.
-- Encounters and fights silence the music until they have some of their own. It then resumes where it stopped.
+- **Ambush** (`encounter_killer.wav`, 130 BPM, 16 bars): a killer attacks first, and the encounter begins with that attack. It starts at full
+  volume with the page that shows it, loops through the fight and any chase, and fades out once the encounter is over. Each ambush starts
+  it from the beginning. A killer whom the player sees first or attacks brings no music, and nothing is heard before the attack.
+- Other encounters and fights silence the music until they have some of their own. After any encounter it resumes where it stopped,
+  a large place's without a new intro.
 - One key mutes everything, and the choice is remembered.
 - The world theme uses a Final Fantasy VI soundfont for now. The game is for fun, so that is fine. The user replaces
   those samples eventually, and in any case before selling it.
