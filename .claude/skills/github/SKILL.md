@@ -57,9 +57,9 @@ and don't start on them.
 The session that wrote it fixes it, as it knows the code. If that session is gone, or more than an hour has passed, a new one does with the `pickup` skill,
 which is cheaper than loading an old context again.
 1. Check each finding, and fix those that are right. No new scan by the `reviewer`: the merger looks again.
-2. Run what step 3 says, push, and bring the description up to date.
+2. Do what "Before opening" above says (merge `main`, checks, build, tests), push, and bring the description up to date.
 3. Comment on the pull request, starting with `**Fixed**`: for each finding the commit, or why it is not a fault.
-4. `gh pr ready <n>`, and wait again as in step 6.
+4. `gh pr ready <n>`, and run `wait.sh` again.
 
 ## Merging what is pending
 
@@ -84,7 +84,7 @@ Take the pull requests that are ours and not drafts, the oldest first, but a sma
    - Comment first, starting with `**Sent back**`. For each finding: `file:line`, what goes wrong and when, and what must hold afterwards. Write it for someone
      who has never seen the conversation. Only what blocks merging: put the rest in an issue.
    - Then `gh pr ready <n> --undo`, which wakes the session that waits for it.
-   - When it comes back, look only at the findings and the commits since. The third time, tell the user instead.
+   - When it comes back, look only at the findings and the commits since. Instead of a third `**Sent back**` comment, tell the user.
 5. **Afterwards:** check that the issues closed, then clean up. `play/` follows its own rules in `CLAUDE.md`.
 
 The user plays after merging, not before: a game that needs tuning is no reason to wait. Report once at the end: what was merged, what went back and

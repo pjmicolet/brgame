@@ -23,4 +23,4 @@ You continue work that another session began. Everything needed is on GitHub: do
 4. **Check each finding** in the code before changing anything. If one is wrong, answer it in a comment with the reason instead of working around it.
 5. **Fix them** as in `CLAUDE.md`, "Roles": the coder agents write the code, with a brief that has the finding, the files and what must hold afterwards.
    Add a test that fails without the fix, where that is possible. Nothing beyond the findings.
-6. **Send it back to the merger** with the `github` skill, "When it is sent back".
+6. **Hand it to the merger:** steps 2 to 4 of "When it is sent back" in the `github` skill, which end with `gh pr ready <n>` and `wait.sh`.
