@@ -4,13 +4,13 @@ Where work stopped, so a new session can pick it up. The Game Designer updates t
 
 **Last updated:** 30 December 2026. The user agreed to a local commit for each finished task.
 
-**Milestone 1 goes to `main`** by pull request from branch `m1-release`: `milestone-1` as of `e4b8886`, the build the user last played, plus notes.
+**Milestone 1 is in `main`**, by pull request 1 from branch `m1-release`: `milestone-1` as of `e4b8886`, the build the user last played, plus notes.
 - Checked: build, all 1568 tests, 180 runs without a player (about 16 live as day 7 ends, target 10), a short look in a browser.
 - Not built, carried over: 6e, 6d, 10c, R3. See `doc/milestones/m1.md`.
-- Left out on purpose: `worktree-hospital-music` (guns, betrayal, threats, killers), which the user has not played yet. It comes next, on top of `main`.
+- Guns, betrayal, threats and killers came right after, on top of it: merged into `main` on 30 December, at the user's word. Not balanced yet.
 
 **Newest, 29 December:** the user's review "music works well", then companions, guns, threats and killers: `doc/milestones/betrayal.md`, all tasks done
-up to X1. On branch `worktree-hospital-music` (on top of `615cbe2` of `milestone-1`), not merged. Playable commit: `5b69d7a`. **Rough first version: the user
+up to X1. In `main`, from branch `worktree-hospital-music`. Playable commit: `5b69d7a` or later. **Rough first version: the user
 has to play it before any balancing.**
 - Things to try, by scenario (`?debug`): `companions-asleep`, `companion-last` (win by killing the last one), `companion-plans-it`, `companion-strikes`,
   `threat-gun`, `threat-empty-gun`, `threat-group`, `killer-met`, `killer-seen-first`, `ammunition-found`.
@@ -43,7 +43,7 @@ next is under "Next in the code" in `doc/usage.md`. The next `ui-coder` task is 
      Nothing reads image files yet: `src/ui/crawl/art.ts` is the one place for the user's own art.
    - H4a: 48 of 115 who set out for medicine have no recorded end of the trip, not looked into.
    - Test browsers must be muted: the user makes music meanwhile.
-   - **Hospital and introduction music** are in, on branch `worktree-hospital-music`. The user says the music works well.
+   - **Hospital and introduction music** are in `main`. The user says the music works well.
      Still to ask: is there a click where the hospital's intro goes over into the main part, or each time the introduction's loop comes round
      (every 12 s, the largest jump in that track)? Hospital intro on every entry, or once per run? Leaving the hospital and
      encounters in it were tested with a fake sound context, not in a browser.
