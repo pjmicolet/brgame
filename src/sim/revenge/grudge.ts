@@ -3,6 +3,7 @@ import { type Npc, npcOf } from '../factors.ts';
 import { updateMind } from '../groups.ts';
 import { because } from '../judge.ts';
 import { changeGoal } from '../lives.ts';
+import { memoriesOf } from '../memories.ts';
 import type { ContestantId, DraftState, Reason, Revenge, WrongKind } from '../types.ts';
 
 export const updateRevenge = (draft: DraftState, id: ContestantId, changes: Partial<Revenge>): void =>
@@ -22,7 +23,7 @@ export function grudgeOf({ mind }: Npc): Reason {
     'killed-kin': ['killed-companion', 'killed-dear'],
   };
   const wrong = mind.revenge?.wrong;
-  const memory = mind.memories.find(({ kind, who }) => who === target && wrong && kinds[wrong.kind].includes(kind));
+  const memory = memoriesOf(mind).find(({ kind, who }) => who === target && wrong && kinds[wrong.kind].includes(kind));
   if (memory) return { type: 'memory', memory: memory.kind, of: target, time: memory.time };
   return wrong?.kind === 'hurt' ? because('badly-hurt', target) : { type: 'goal', goal: 'score', target };
 }

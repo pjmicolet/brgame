@@ -2,12 +2,13 @@ import { drawOwnGoal } from './character.ts';
 import { clockAt, hoursToTicks, startOfDay } from './clock.ts';
 import { isStarving } from './condition.ts';
 import { CONFIG } from './config.ts';
-import { feelingToward, isFondOf, remember, strengthOf } from './feelings.ts';
+import { addExperience, type Happening } from './experiences.ts';
+import { feelingToward, isFondOf } from './feelings.ts';
 import { THINGS } from './furniture.ts';
 import { companionsOf, groupOf, record, updateMind, type Details } from './groups.ts';
-import { hardenedBy } from './hardening.ts';
 import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
 import { distance, quadrantAt, terrainAt } from './map.ts';
+import { memoriesOf, strengthOf } from './memories.ts';
 import { buildingOf, visibleScene } from './places.ts';
 import { avengeTheft } from './revenge/taking-up.ts';
 import { isInAnnouncedZone } from './zones.ts';
@@ -15,10 +16,10 @@ import type {
   Contestant,
   ContestantId,
   DraftState,
+  ExperienceKind,
   Goal,
   Item,
   Memory,
-  MemoryKind,
   Mind,
   Outlook,
   Position,
@@ -26,8 +27,6 @@ import type {
   Revenge,
   SocialKind,
   SoloKind,
-  Trait,
-  Traits,
 } from './types.ts';
 
 /**
@@ -44,30 +43,22 @@ const RULES = CONFIG.lives;
 const npcIn = (draft: DraftState, id: ContestantId): Npc => draft.contestants[id] as Npc;
 const foodOf = ({ items }: Contestant): number => items.filter(({ kind }) => kind === 'food').length;
 
-/** Remember something, and be changed by it a little. */
+/** Live through something, and be changed by it a little. */
 export function undergo(
   draft: DraftState,
   id: ContestantId,
-  kind: MemoryKind,
+  kind: ExperienceKind,
   who: ContestantId | null = null,
+  known: Pick<Happening, 'to' | 'how'> = {},
 ): void {
-  updateMind(draft, id, (mind) => {
-    const shift = (RULES.shifts as Partial<Record<MemoryKind, { trait: Trait; by: number }>>)[kind];
-    const traits = shift ? shifted(mind.traits, shift) : mind.traits;
-    return { ...remember(mind, kind, who, draft.time), traits, hardening: hardenedBy(mind, kind, who, draft.time) };
-  });
-}
-
-function shifted(traits: Traits, { trait, by }: { trait: Trait; by: number }): Traits {
-  const { min, max } = CONFIG.character.traits;
-  return { ...traits, [trait]: Math.min(max, Math.max(min, traits[trait] + by)) };
+  updateMind(draft, id, (mind) => addExperience(mind, { kind, who, time: draft.time, ...known }));
 }
 
 /** Remember and record something, unless much the same happened not long ago. */
 function goThrough(draft: DraftState, id: ContestantId, kind: SoloKind, details?: Details): void {
-  const hours = (RULES.againAfterHours as Partial<Record<SoloKind, number>>)[kind] ?? 0;
-  const last = npcIn(draft, id).mind.memories.find((memory) => memory.kind === kind);
-  if (last && draft.time - last.time < hoursToTicks(hours)) return;
+  const { againAfterHours = 0 } = CONFIG.experiences.kinds[kind];
+  const last = memoriesOf(npcIn(draft, id).mind).find((memory) => memory.kind === kind);
+  if (last && draft.time - last.time < hoursToTicks(againAfterHours)) return;
   undergo(draft, id, kind);
   record(draft, id, kind, [], [], details);
 }
@@ -95,9 +86,9 @@ function hearNews(draft: DraftState, id: ContestantId): void {
       other === mind.goal.target ||
       ties.some((tie) => tie.with === other) ||
       isFondOf(mind, other, draft.time) ||
-      mind.memories.some(({ who, kind }) => who === other && kind !== 'turned-away');
+      memoriesOf(mind).some(({ who, kind }) => who === other && kind !== 'turned-away');
     const hasSeen = (other: ContestantId) =>
-      mind.memories.some(({ kind, who }) => kind === 'death' && who === other);
+      memoriesOf(mind).some(({ kind, who }) => kind === 'death' && who === other);
     const dead = draft.contestants.filter(
       ({ id: other, death }) =>
         death !== null &&
@@ -107,7 +98,7 @@ function hearNews(draft: DraftState, id: ContestantId): void {
         !hasSeen(other),
     );
     for (const { id: who } of dead) {
-      undergo(draft, id, 'death', who);
+      undergo(draft, id, 'death', who, { how: 'told' });
       record(draft, id, 'heard-death', [who]);
     }
     updateMind(draft, id, (current) => ({ ...current, newsDay: day }));
@@ -115,7 +106,7 @@ function hearNews(draft: DraftState, id: ContestantId): void {
 
   const now = npcIn(draft, id).mind;
   const { target } = now.goal;
-  const loss = now.memories.find(({ kind, who }) => kind === 'death' && who === target);
+  const loss = memoriesOf(now).find(({ kind, who }) => kind === 'death' && who === target);
   if (target === null || !loss) return;
   const goal = drawOwnGoal(draft.rng, now.traits);
   changeGoal(draft, id, goal, [{ type: 'memory', memory: 'death', of: target, time: loss.time }], target);
@@ -295,8 +286,8 @@ export function recordHiding(draft: DraftState, id: ContestantId): void {
 export function weighHope(me: Npc, isAlone: boolean, now: number, threshold = 0): Verdict {
   const { mind } = me;
   const { calmPercent, deathPercent, company, days, hungry } = RULES.hope;
-  const memories = mind.memories.map((memory): Factor => {
-    const { hope } = CONFIG.memories.kinds[memory.kind];
+  const memories = memoriesOf(mind).map((memory): Factor => {
+    const { hope } = CONFIG.experiences.kinds[memory.kind];
     // Losing someone they could not stand is no loss.
     const love = memory.who === null ? 0 : feelingToward(mind, memory.who, now).affection;
     const effect = memory.kind === 'death' ? -(love * deathPercent) / 100 : hope;

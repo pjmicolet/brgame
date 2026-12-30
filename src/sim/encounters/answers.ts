@@ -2,6 +2,7 @@ import { appearanceOf } from '../appearance.ts';
 import { required } from '../assert.ts';
 import { hoursToTicks } from '../clock.ts';
 import { CONFIG } from '../config.ts';
+import { memoriesOf } from '../memories.ts';
 import type { Npc } from '../factors.ts';
 import { companionsInSight, record } from '../groups.ts';
 import { isVisibleTo, learnOf } from '../knowledge.ts';
@@ -57,7 +58,7 @@ function testify(draft: DraftState, me: Npc): Testimony {
 }
 
 function tellOfAttacker(draft: DraftState, me: Npc): Testimony | null {
-  const violence = me.mind.memories.findLast(
+  const violence = memoriesOf(me.mind).findLast(
     ({ kind, who }) =>
       (kind === 'attacked' || kind === 'attacked-companion' || kind === 'killed-companion') && who !== draft.playerId,
   );

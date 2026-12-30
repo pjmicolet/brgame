@@ -58,7 +58,7 @@ export function judgeAttack(draft: DraftState, fight: Fight): Fight {
     judged = patchFighter(judged, id, { isAgainst: true });
     const isDear = reasons.some((reason) => reason.type === 'situation' && reason.situation === 'cares-about');
     record(draft, id, 'disapproved', [attackerId, victimId], reasons);
-    undergo(draft, id, isDear ? 'attacked-dear' : 'needless-attack', attackerId);
+    undergo(draft, id, isDear ? 'attacked-dear' : 'needless-attack', attackerId, { to: victimId, how: 'saw' });
   }
   return judged;
 }
@@ -66,7 +66,7 @@ export function judgeAttack(draft: DraftState, fight: Fight): Fight {
 /** Companions who see what happens to someone do not forget. Returns who they are. */
 export function tellWitnesses(draft: DraftState, victimId: ContestantId, by: ContestantId, kind: SocialKind): ContestantId[] {
   const witnesses = companionsInSight(draft, victimId).filter((one) => !isAsleep(one) && one.id !== by).map(({ id }) => id);
-  for (const id of witnesses) undergo(draft, id, kind, by);
+  for (const id of witnesses) undergo(draft, id, kind, by, { to: victimId, how: 'saw' });
   return witnesses;
 }
 

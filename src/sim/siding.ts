@@ -2,6 +2,7 @@ import { CONFIG } from './config.ts';
 import { foodOf, fromFeelings, npcOf, type Npc } from './factors.ts';
 import { isFondOf } from './feelings.ts';
 import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
+import { memoriesOf } from './memories.ts';
 import { fighterIn, foesOf, handOf, isActive, isPrincipal, matesOf, opponentOf, sideOf } from './sides.ts';
 import type { Contestant, ContestantId, Fight, Fighter, GameState, Melee, Reason } from './types.ts';
 import {
@@ -39,10 +40,10 @@ function fromQuarrel(fight: Fight, me: Npc, points: number): Factor[] {
 /** Whether it was right of a companion to attack someone. */
 export function weighApproval(state: GameState, me: Npc, attackerId: ContestantId, victimId: ContestantId): Verdict {
   const { time } = state;
-  const { value, memories } = me.mind;
+  const { value } = me.mind;
   if (caresAbout(me, victimId, time)) return refusal(because('cares-about', victimId));
   const { tolerance, noKilling, wronged } = RULES.approve;
-  const wrong = memories.find(({ who, kind }) => who === victimId && WRONGS.has(kind));
+  const wrong = memoriesOf(me.mind).find(({ who, kind }) => who === victimId && WRONGS.has(kind));
   // That it was easy does not make it right.
   const motives = attackFactors(state, me, personIn(state, victimId)).filter(({ reason }) => reason.type !== 'situation' || !ODDS.has(reason.situation));
   return judge([

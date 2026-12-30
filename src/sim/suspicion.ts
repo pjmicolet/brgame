@@ -1,7 +1,6 @@
 import { CONFIG } from './config.ts';
 import { isAsleep, npcOf, type Npc } from './factors.ts';
 import { areCompanions, companionsInSight, record, tellPlayer, updateMind } from './groups.ts';
-import { hardenedBy } from './hardening.ts';
 import { because } from './judge.ts';
 import { undergo } from './lives.ts';
 import { distance } from './map.ts';
@@ -39,7 +38,7 @@ function findBody(draft: DraftState, id: ContestantId, victim: ContestantId): bo
   const me = draft.contestants[id] as Contestant;
   const body = draft.contestants[victim] as Contestant;
   const isNear = distance(me.position, body.position) <= RULES.bodyNearSteps && !isInOtherRoom(draft, me, body);
-  if (isNear) undergo(draft, id, 'death', victim);
+  if (isNear) undergo(draft, id, 'death', victim, { how: 'saw' });
   record(draft, id, isNear ? 'found-body' : 'missed-someone', [victim]);
   return isNear;
 }
@@ -52,8 +51,8 @@ function hearFromWitness(draft: DraftState, id: ContestantId, victim: Contestant
   const witness = companionsInSight(draft, id).find((one) => one.mind && !isAsleep(one) && one.id !== by && knownTo.includes(one.id));
   if (!witness) return false;
   draft.killings = draft.killings.map((one): Killing => (one === killing ? { ...one, knownTo: [...knownTo, id] } : one));
-  undergo(draft, id, 'death', victim);
-  undergo(draft, id, 'killed-companion', by);
+  undergo(draft, id, 'death', victim, { how: 'told' });
+  undergo(draft, id, 'killed-companion', by, { to: victim, how: 'told' });
   record(draft, id, 'learned-who', [witness.id, by, victim], [because('told-by', witness.id)]);
   avenge(draft, id, victim, by, witness.id);
   return true;
@@ -65,11 +64,11 @@ function suspect(draft: DraftState, id: ContestantId, { victim, suspects }: Loss
   // Someone who is just not there any more may have left.
   const times = hasFoundBody ? (suspicionTimes[Math.min(suspects.length, suspicionTimes.length) - 1] ?? 0) : 1;
   for (const one of suspects) {
-    for (let i = 0; i < times; i++) undergo(draft, id, 'suspected', one);
+    for (let i = 0; i < times; i++) undergo(draft, id, 'suspected', one, { to: victim });
     record(draft, id, 'suspected', [one, victim], [because(isOnlyOne ? 'only-one-there' : 'was-there', one)]);
     if (areCompanions(draft, id, one)) tellPlayer(draft, id, 'wary', [one]);
   }
-  if (hasFoundBody) updateMind(draft, id, (mind) => ({ ...mind, hardening: hardenedBy(mind, 'killed-companion', null, draft.time) }));
+  if (hasFoundBody) undergo(draft, id, 'found-companion-killed', null, { to: victim, how: 'saw' });
   const [only] = suspects;
   if (isOnlyOne && hasFoundBody && only !== undefined) avenge(draft, id, victim, only, null);
 }
