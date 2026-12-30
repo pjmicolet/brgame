@@ -18,7 +18,7 @@ import { decide } from '../../src/sim/npc.ts';
 import { viewOf } from '../../src/sim/npc/view.ts';
 import { drawKillers } from '../../src/sim/prowling.ts';
 import { createRng } from '../../src/sim/rng.ts';
-import { weighJoining } from '../../src/sim/social.ts';
+import { weighJoining } from '../../src/sim/social/joining.ts';
 import { weighTalking } from '../../src/sim/talking.ts';
 import { weighAttacking, weighTruce } from '../../src/sim/violence.ts';
 import { deepFreeze, FOOD, patchContestant, WEAPON } from './helpers.ts';

@@ -1,10 +1,11 @@
-import type { Npc } from './factors.ts';
-import { createItem } from './items.ts';
-import { deriveRng, RNG_STREAM, type Rng } from './rng.ts';
-import { change, meetStranger, playerIn, type Meeting } from './staging.ts';
-import { copyState, step } from './step.ts';
-import { weighCallingBluff, weighGivingIn } from './threats.ts';
-import type { DraftState, GameState, Item } from './types.ts';
+import type { Npc } from '../factors.ts';
+import { createItem } from '../items.ts';
+import { deriveRng, RNG_STREAM, type Rng } from '../rng.ts';
+import { copyState, step } from '../step.ts';
+import { weighCallingBluff, weighGivingIn } from '../threats.ts';
+import type { DraftState, Item } from '../types.ts';
+import { arm, change, type Persona } from './basics.ts';
+import { isFaceOff, meetStranger, type Meeting } from './meeting.ts';
 
 const ATTEMPTS = 200;
 /** What the other has on them: enough to be worth threatening for. */
@@ -23,7 +24,7 @@ export function faceWithWeapon(draft: DraftState, rng: Rng, weapon: Item, meetin
 }
 
 /** The same with an empty pistol, and someone who is sure to say so. */
-export function faceDoubter(draft: DraftState, rng: Rng, characters: Meeting['characters']): DraftState {
+export function faceDoubter(draft: DraftState, rng: Rng, characters: readonly Persona[]): DraftState {
   arm(draft, { ...createItem('pistol'), shots: 0 });
   const suits: Meeting['suits'] = (_, stranger) => weighCallingBluff(stranger, draft.playerId).isYes;
   const met = stock(meetStranger(draft, rng, { characters, healthPercent: 100, suits, isRight: isFaceOff }));
@@ -33,12 +34,6 @@ export function faceDoubter(draft: DraftState, rng: Rng, characters: Meeting['ch
   }
   throw new Error(`Seed ${draft.seed}: nobody calls the bluff`);
 }
-
-/** The player has this and no other weapon. */
-export const arm = (draft: DraftState, weapon: Item): void =>
-  change(draft, draft.playerId, { items: [...playerIn(draft).items.filter(({ kind }) => kind !== 'weapon'), weapon] });
-
-const isFaceOff = ({ encounter }: GameState): boolean => encounter?.stage === 'face-off' && !encounter.cameToTalk;
 
 const stocked = (stranger: Npc): Npc => ({ ...stranger, items: STOCK });
 

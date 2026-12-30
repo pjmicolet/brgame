@@ -4,7 +4,7 @@ import { record } from '../groups.ts';
 import { canSee, notices, type Showing } from '../noticing.ts';
 import { doorsFrom } from '../places.ts';
 import { personIn } from '../player-goals.ts';
-import { confront, goOnHunting, wantsWords } from '../revenge.ts';
+import { confront, goOnHunting, wantsWords } from '../revenge/words.ts';
 import { tileAhead } from '../sneaking.ts';
 import type { DraftState, EncounterAction, EncounterStart, GameEvent } from '../types.ts';
 import { change, encounterIn, npcIn, playerIn, tell } from './basics.ts';

@@ -7,7 +7,7 @@ import { record } from '../groups.ts';
 import { because } from '../judge.ts';
 import { canSee } from '../noticing.ts';
 import { personIn } from '../player-goals.ts';
-import { noteFound } from '../revenge.ts';
+import { noteFound } from '../revenge/leads.ts';
 import { haveJustFought } from '../sides.ts';
 import type { ContestantId, DraftState, GameEvent } from '../types.ts';
 import { change, IN_FIGHT, playerIn, tell } from './basics.ts';

@@ -20,7 +20,15 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `run.ts`: dawn, hunger, kill zones, death and the end of the run. `zones.ts`: which quadrants close, and when.
 - `condition.ts`: effects of being hurt, tired or hungry.
 - `replay.ts`: recording and playing back. For any new input of the player.
-- `scenarios.ts`: the debug scenarios. `staging.ts`: tools to set them up. `staging-visitors.ts`: others in the hospital. `staging-graves.ts`: graves around the player. `staging-companions.ts`: companions asleep beside the player. `staging-plotters.ts`: a companion who plans to kill the player. `staging-threats.ts`: someone worth threatening.
+- `scenarios.ts`: joins the debug scenarios in the order of the menu, and starts a run in one. The scenarios are in `scenarios/`:
+  - `meetings`: face to face with a stranger, or seeing them first. `fights`: being attacked, killers included. `talks`: talking, those who look for someone, and a companion.
+  - `places`: rooms, the hospital, things found and graves. `hospital-encounters`: other people in the hospital. `revenge`: being hunted, asked and warned. `threats`: threatening someone. `nights`: companions asleep, one who plans to kill, and the dark.
+  - `scenario`: what a scenario consists of, and making one of a meeting. `characters`: people for more than one theme. `dispositions`: whether a stranger would attack, talk or join. `player-turns`: what the player has said by then.
+- `staging/`: tools to set up scenarios.
+  - `basics`: letting the first hours pass, drawing people, and changing, moving and equipping someone. `places`: putting the player outdoors, in a room, in the hospital or by an item, and free tiles around them.
+  - `meeting`: finding a stranger who suits, and having them meet the player. `companions`: company for the player or a stranger, awake or asleep. `loved-ones`: someone they lost or look for.
+  - `grudges`: an attack some hours ago. `hunters`: who is out for revenge, near or far, and whom they asked. `threats`: someone worth threatening.
+  - `visitors`: others in the hospital. `graves`: graves around the player. `plotters`: a companion who plans to kill the player.
 
 **Island and places**
 - `island.ts`: generating the island, radars and ammunition included. `map.ts`: terrain, quadrants and distance. `grid.ts`: tiles as flat indexes. `paths.ts`: walking routes.
@@ -34,7 +42,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 **People**
 - `cast.ts`: names, ages, ties and stats. `names.ts`: the lists of names. `character.ts`: traits, goals and first impressions.
 - `pasts.ts`: giving everyone a past. `past-texts.ts`: its words.
-- `feelings.ts`: feelings from memories. `lives.ts`: what people go through, changing goals and losing hope.
+- `feelings.ts`: feelings from memories, and what those say of deaths and suspicion. `lives.ts`: what people go through, changing goals and losing hope.
 
 **NPC decisions**
 - `npc.ts`: only the order of the steps. The steps are in `npc/`:
@@ -43,10 +51,17 @@ Find the file you need here, then search in it. Import types from `types.ts` and
   - `company`: following, waiting for and finding companions. `hiding`: avoiding people. `hunting`: searching for someone, for revenge or as a killer. `hospital`: why they go to the hospital, and what they do there.
   - `errands`: scattering, warning the player, looking for someone, passing the time. `travel`, `tiles`: walking and positions.
 - `visits.ts`: notes in the history why they went to the hospital and left.
-- `factors.ts`: what weighs in more than one kind of decision. `social.ts`: joining, staying, sharing, robbing and meeting.
+- `factors.ts`: what weighs in more than one kind of decision, and finding an NPC or their kin.
+- `social/`: how NPCs deal with each other.
+  - `considering`: only the order of what a free NPC does about others, and what companions pass on. `meeting`: two NPCs come across each other: attacking, speaking up, being startled, asking everyone.
+  - `joining`: whether to travel with someone or be found by them, making one group, keeping away. `leaving`: whether to stay, and arguing, parting, slipping away or stealing.
+  - `food`: sharing, asking for it and robbing sleepers. `impressions`: first impressions, and being spoken to.
 - `groups.ts`: who travels with whom, and changes to minds and history.
 - `violence.ts`: whether to attack, stop or accept a truce. `talking.ts`: whether to talk and answer.
-- `revenge.ts`: taking up revenge, finding someone, and how it ends.
+- `revenge/`: getting even with someone.
+  - `taking-up`: who wants revenge, and for what: harm in a fight, a killing, a theft. `grudge`: what they hold against the other, whether they are after them, and letting go of it.
+  - `pursuing`: getting ready, setting out, and when to give up. `leads`: which way the other is, seeing them from afar, and finding them.
+  - `asking`: asking others and the player, and who knows of a killing. `words`: having it out, hearing the player out, and peace.
 - `threats.ts`: how threatening the player looks to someone, and whether they give in, doubt the gun or run. `gun-looks.ts`: other people's guns seem loaded until they click.
 - `killers.ts`: who the killers are, whom they attack, and what the player knows of them. `prowling.ts`: how they learn where people are.
 - `plotting.ts`: NPCs who plan to kill a companion in their sleep: why, the hints, giving it up, the right moment, and why the player was killed so.

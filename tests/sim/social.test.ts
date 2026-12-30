@@ -28,14 +28,11 @@ import { setUpGame } from '../../src/sim/game.ts';
 import { createMind, decide, viewOf } from '../../src/sim/npc.ts';
 import { createRng } from '../../src/sim/rng.ts';
 import { playNpcs } from '../../src/sim/step.ts';
-import {
-  considerOthers,
-  meet,
-  wayToLeave,
-  weighJoining,
-  weighSharing,
-  weighStaying,
-} from '../../src/sim/social.ts';
+import { considerOthers } from '../../src/sim/social/considering.ts';
+import { weighSharing } from '../../src/sim/social/food.ts';
+import { weighJoining } from '../../src/sim/social/joining.ts';
+import { wayToLeave, weighStaying } from '../../src/sim/social/leaving.ts';
+import { meet } from '../../src/sim/social/meeting.ts';
 import { accept, deepFreeze, FOOD, NO_PAST, roundTrip, soloGame, WELL_FED } from './helpers.ts';
 
 const HOUR = 3600;

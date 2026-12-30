@@ -1,6 +1,6 @@
 import { recordReaction, weighReaction } from '../alarm.ts';
 import { isAsleep } from '../factors.ts';
-import { kinAmong } from '../social.ts';
+import { kinAmong } from '../social/joining.ts';
 import type { DraftState, GameEvent } from '../types.ts';
 import { change, encounterIn, npcIn, playerIn, tell } from './basics.ts';
 import { comeFaceToFace } from './facing.ts';

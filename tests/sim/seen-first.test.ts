@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { weighReaction, type Approach } from '../../src/sim/alarm.ts';
 import { firstBlowOf } from '../../src/sim/blows.ts';
 import { startFight } from '../../src/sim/fight.ts';
-import { meet } from '../../src/sim/social.ts';
+import { meet } from '../../src/sim/social/meeting.ts';
 import { walkFor } from '../../src/sim/ways.ts';
 import {
   CONFIG,

@@ -20,7 +20,7 @@ import { chooseMove, concludeFight, fightItOut, startFight, takeFightTurn } from
 import { unite } from '../../src/sim/groups.ts';
 import { createItem, type PlainItemType } from '../../src/sim/items.ts';
 import { createRng } from '../../src/sim/rng.ts';
-import { meet } from '../../src/sim/social.ts';
+import { meet } from '../../src/sim/social/meeting.ts';
 import { reflect } from '../../src/sim/lives.ts';
 import { bestWeapon, weighAttacking, weighSparing, weighStopping, weighTruce } from '../../src/sim/violence.ts';
 import { accept, deepFreeze, FOOD, patchContestant, playerOf, roundTrip } from './helpers.ts';

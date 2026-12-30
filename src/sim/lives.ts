@@ -8,7 +8,7 @@ import { companionsOf, groupOf, record, updateMind, type Details } from './group
 import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
 import { distance, quadrantAt, terrainAt } from './map.ts';
 import { buildingOf, visibleScene } from './places.ts';
-import { avengeTheft } from './revenge.ts';
+import { avengeTheft } from './revenge/taking-up.ts';
 import { isInAnnouncedZone } from './zones.ts';
 import type {
   Contestant,

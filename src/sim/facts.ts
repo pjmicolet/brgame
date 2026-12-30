@@ -7,11 +7,12 @@ import type { Facts, Level, Manner, Says, When } from './dialogue/types.ts';
 import { CALLS_OUT, WARNINGS } from './dialogue/warnings.ts';
 import { appearanceOf, conditionOf } from './encounter-view.ts';
 import { foodOf, isHungry, npcOf, type Npc } from './factors.ts';
-import { feelingToward, suspects } from './feelings.ts';
+import { feelingToward, isBelievedAlive, recentDeath, suspects } from './feelings.ts';
 import { areCompanions, companionsInSight, companionsOf, partyOf } from './groups.ts';
 import { distance, quadrantAt } from './map.ts';
 import { goalAbout, goalFrom, goalToAskAbout, answerOf, isKnown, isReadOut, lastSeenBy, newsOf } from './player-goals.ts';
-import { isBelievedAlive, recentDeath, weighStaying } from './social.ts';
+import { wantsToAsk } from './revenge/asking.ts';
+import { weighStaying } from './social/leaving.ts';
 import type {
   AccusationDetails,
   Contestant,
@@ -28,7 +29,6 @@ import type {
   Warning,
   Wrong,
 } from './types.ts';
-import { wantsToAsk } from './revenge.ts';
 import { bestWeapon, isAtBase } from './violence.ts';
 import { admissionOf, testimonyOf } from './warnings.ts';
 

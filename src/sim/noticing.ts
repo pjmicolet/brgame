@@ -4,7 +4,7 @@ import { distance, terrainAt } from './map.ts';
 import { buildingOf } from './places.ts';
 import { areCompanions } from './groups.ts';
 import { couldBe } from './player-goals.ts';
-import { isAfter } from './revenge.ts';
+import { isAfter } from './revenge/grudge.ts';
 import { nextInt } from './rng.ts';
 import type { Action, Contestant, DraftState, GameState } from './types.ts';
 import { wantsToWarn } from './warnings.ts';

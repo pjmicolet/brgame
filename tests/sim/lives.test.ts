@@ -18,7 +18,9 @@ import { undergo, reflect, rethinkGoal, weighHope } from '../../src/sim/lives.ts
 import { createMind } from '../../src/sim/npc.ts';
 import { createPasts } from '../../src/sim/pasts.ts';
 import { createRng } from '../../src/sim/rng.ts';
-import { considerOthers, meet, weighRobbing } from '../../src/sim/social.ts';
+import { considerOthers } from '../../src/sim/social/considering.ts';
+import { weighRobbing } from '../../src/sim/social/food.ts';
+import { meet } from '../../src/sim/social/meeting.ts';
 import { unite } from '../../src/sim/groups.ts';
 import { deepFreeze, FOOD, NO_PAST, soloGame, WEAPON, WELL_FED } from './helpers.ts';
 

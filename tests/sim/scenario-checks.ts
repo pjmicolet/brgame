@@ -41,7 +41,7 @@ import { HOSPITAL_ROOMS } from '../../src/sim/hospital.ts';
 import { walkFor } from '../../src/sim/ways.ts';
 import { distance } from '../../src/sim/map.ts';
 import { describePlace, hoardsIn } from '../../src/sim/places.ts';
-import { weighJoining } from '../../src/sim/social.ts';
+import { weighJoining } from '../../src/sim/social/joining.ts';
 import { weighAttacking } from '../../src/sim/violence.ts';
 import { accept, deepFreeze, playerOf, roundTrip } from './helpers.ts';
 

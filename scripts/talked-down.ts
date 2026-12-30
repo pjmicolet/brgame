@@ -8,8 +8,9 @@ import { newTalk } from '../src/sim/conversation.ts';
 import { npcOf, type Npc } from '../src/sim/factors.ts';
 import { undergo } from '../src/sim/lives.ts';
 import { CONFIG, conversationView, createGame, step, type ContestantId, type DraftState, type GameState, type Wrong } from '../src/sim/index.ts';
-import { wantsWords, weighRevenge } from '../src/sim/revenge.ts';
-import { impress } from '../src/sim/social.ts';
+import { weighRevenge } from '../src/sim/revenge/taking-up.ts';
+import { wantsWords } from '../src/sim/revenge/words.ts';
+import { impress } from '../src/sim/social/impressions.ts';
 import { copyState } from '../src/sim/step.ts';
 import { createItem } from '../src/sim/items.ts';
 

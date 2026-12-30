@@ -2,7 +2,7 @@ import { clockAt, hoursToTicks } from './clock.ts';
 import { CONFIG } from './config.ts';
 import { effectOf, firstFeeling } from './feelings.ts';
 import { because, type Factor } from './judge.ts';
-import type { Contestant, ContestantId, Feeling, GameState, Mind } from './types.ts';
+import type { Contestant, ContestantId, Feeling, GameState, Mind, Tie } from './types.ts';
 
 /** What NPCs weigh in more than one kind of decision. See judge.ts for how. */
 
@@ -17,6 +17,8 @@ export const npcOf = (state: GameState, id: ContestantId): Npc | null => {
   const contestant = state.contestants[id];
   return contestant?.mind ? (contestant as Npc) : null;
 };
+
+export const someone = (state: GameState, id: ContestantId): Contestant => state.contestants[id] as Contestant;
 
 /** How far someone's points for something are from yes, for how ready they are to do it at all. */
 export const readiness = (points: number, about: ContestantId): Factor =>
@@ -72,3 +74,39 @@ export function nervesOf({ mind }: Pick<Npc, 'mind'>): number {
 export const isHungry = ({ nourishedUntil }: Contestant, now: number): boolean =>
   nourishedUntil - now <= hoursToTicks(CONFIG.npc.eatWhenHoursLeft);
 
+/** Whether these two are partners or of the same family. */
+export const areKin = ({ ties }: Contestant, id: ContestantId): boolean =>
+  ties.some((tie) => tie.with === id && (tie.kind === 'family' || tie.kind === 'partner'));
+
+/** Being on their own frightens the timid. */
+export function fromTimidity({ traits }: Mind, percent: number): Factor {
+  const points = (Math.max(0, 50 - traits.bold) * percent) / 100;
+  return { points, reason: { type: 'trait', trait: 'bold', isHigh: false } };
+}
+
+export function fromGoal(
+  { mind: { goal } }: Npc,
+  others: readonly Contestant[],
+  what: 'join' | 'stay' | 'share',
+): Factor {
+  const { kind, target } = goal;
+  const isAboutThem = others.some(({ id }) => id === target);
+  const points =
+    isAboutThem && (kind === 'protect' || kind === 'score')
+      ? RULES.target[kind]
+      : RULES.goals[kind][what];
+  return { points, reason: { type: 'goal', goal: kind, target } };
+}
+
+export function fromFamily(me: Npc, others: readonly Contestant[]): Factor[] {
+  if (me.mind.value !== 'family' || !others.some(({ id }) => areKin(me, id))) return [];
+  return [{ points: RULES.familyBonus, reason: { type: 'value', value: 'family' } }];
+}
+
+/** What was once between them does not go away. */
+export function fromBadBlood({ ties }: Npc, others: readonly Contestant[], what: 'join' | 'stay'): Factor[] {
+  const isBad = ({ kind, with: id }: Tie) =>
+    (kind === 'ex' || kind === 'rival') && others.some((other) => other.id === id);
+  const points = RULES.badBlood[what];
+  return ties.filter(isBad).map((tie) => ({ points, reason: because('bad-blood', tie.with) }));
+}

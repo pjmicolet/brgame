@@ -1,13 +1,13 @@
-import { hoursToTicks } from './clock.ts';
-import { CONFIG } from './config.ts';
-import { npcOf, type Npc } from './factors.ts';
-import { companionsOf, record, tellPlayer, updateMind } from './groups.ts';
-import { createItem } from './items.ts';
-import { hostilityTo, weighPlot } from './plotting.ts';
-import type { Rng } from './rng.ts';
-import { campWithCompanions } from './staging-companions.ts';
-import { change, giveCharacter, playerIn } from './staging.ts';
-import type { Contestant, DraftState } from './types.ts';
+import { hoursToTicks } from '../clock.ts';
+import { CONFIG } from '../config.ts';
+import { npcOf, type Npc } from '../factors.ts';
+import { companionsOf, record, tellPlayer, updateMind } from '../groups.ts';
+import { createItem } from '../items.ts';
+import { hostilityTo, weighPlot } from '../plotting.ts';
+import type { Rng } from '../rng.ts';
+import type { Contestant, DraftState } from '../types.ts';
+import { change, giveCharacter, playerIn } from './basics.ts';
+import { campWithCompanions } from './companions.ts';
 
 const RULES = CONFIG.scenarios.plotter;
 

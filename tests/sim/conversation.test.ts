@@ -24,7 +24,9 @@ import { lineFor, newTalk, nodeOf, weighAsking } from '../../src/sim/conversatio
 import { factsOf, insistenceWith, relationOf } from '../../src/sim/facts.ts';
 import { feelingToward } from '../../src/sim/feelings.ts';
 import { separate, unite } from '../../src/sim/groups.ts';
-import { considerOthers, leave, meet } from '../../src/sim/social.ts';
+import { considerOthers } from '../../src/sim/social/considering.ts';
+import { leave } from '../../src/sim/social/leaving.ts';
+import { meet } from '../../src/sim/social/meeting.ts';
 import { copyState } from '../../src/sim/step.ts';
 import { accept, FOOD, playerOf, roundTrip, WEAPON } from './helpers.ts';
 import { ASLEEP, arrive, HERE, HOUR, linesOf, noticed, outcomeOf, person, replyOf, say, scene, STILL, talking, type Changes, type Npc, type Said } from './people.ts';

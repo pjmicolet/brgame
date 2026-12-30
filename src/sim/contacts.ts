@@ -5,7 +5,7 @@ import { fightBetween, isInteractive, meetPlayer } from './encounters.ts';
 import { distance } from './map.ts';
 import { canSee, isClose, isWalledOff, notices, showing, type Showing } from './noticing.ts';
 import { haveJustFought, isFacingPlayer, isInMelee } from './sides.ts';
-import { meet } from './social.ts';
+import { meet } from './social/meeting.ts';
 import type {
   Contestant,
   ContestantId,
