@@ -484,7 +484,7 @@ Proposed by the Game Designer, not confirmed:
   always a way to get light, torch or not.
 - It lights the whole hospital for 12 hours (tune), for everyone. It runs once, and everyone inside hears it start.
 
-## Escape (milestone 4)
+## Escape (alpha)
 
 Two halves, each solvable by exploring, by skill, or by recruiting the right person.
 
