@@ -14,7 +14,7 @@ import { isWalkable, terrainAt } from '../map.ts';
 import { deriveRng, nextInt, RNG_STREAM, type Rng } from '../rng.ts';
 import { impress } from '../social/impressions.ts';
 import { copyState } from '../step.ts';
-import type { Action, Contestant, ContestantId, Direction, DraftState, GameState, HospitalRoomKind, Position } from '../types.ts';
+import type { Action, Contestant, ContestantId, Direction, DraftState, GameState, HospitalRoomKind, Item, Position } from '../types.ts';
 import { begin, bring, change, drawPeople, giveCharacter, playerIn, provide, type Persona } from './basics.ts';
 import { accompany, type Company } from './companions.ts';
 import { holdGrudge } from './grudges.ts';
@@ -37,6 +37,10 @@ export interface Meeting {
   playerNeeds?: PlainItemType;
   /** Given to the stranger, unless they have something of the same kind. */
   strangerNeeds?: PlainItemType;
+  /** All that the stranger carries. */
+  strangerHas?: readonly Item[];
+  /** The stranger has not eaten for a long time. */
+  isStarving?: true;
   isKiller?: true;
   /** What the stranger is in the middle of, in which case it is the player who comes along. */
   strangerDoes?: Action;
@@ -137,7 +141,7 @@ function drawTileBeside(draft: DraftState, rng: Rng): Position {
 }
 
 function placeStranger(draft: DraftState, id: ContestantId, position: Position, meeting: Meeting): void {
-  const { healthPercent, strangerNeeds, strangerDoes } = meeting;
+  const { healthPercent, strangerNeeds, strangerDoes, strangerHas, isStarving } = meeting;
   separate(draft, id);
   bring(draft, id, position);
   const { location } = playerIn(draft);
@@ -146,6 +150,8 @@ function placeStranger(draft: DraftState, id: ContestantId, position: Position, 
     const { maxHealth } = draft.contestants[id] as Contestant;
     change(draft, id, { health: Math.max(1, Math.round((maxHealth * healthPercent) / 100)) });
   }
+  if (strangerHas) change(draft, id, { items: strangerHas });
+  if (isStarving) change(draft, id, { nourishedUntil: draft.time - hoursToTicks(1) });
   if (strangerNeeds) {
     const { kind } = createItem(strangerNeeds);
     provide(draft, id, strangerNeeds, (item) => item.kind === kind);

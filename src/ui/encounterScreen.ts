@@ -10,6 +10,7 @@ import { textWidth } from './glyphs.ts';
 import { drawGroup, drawLines } from './groupTable.ts';
 import { drawClickable, drawHints, WHOLE_SCREEN } from './hints.ts';
 import { HINT_Y, TEXT_PANEL, WINDOW } from './screen.ts';
+import { analyseMeaning, DEMANDS, threatOn } from './threatText.ts';
 import { drawStrip } from './strip.ts';
 import { LEFT, LINE, PANEL, UI } from './style.ts';
 import { accentFor, drawTalk } from './talkScreen.ts';
@@ -46,7 +47,9 @@ export function drawEncounter(
   const offer = isWaiting && !isGroup && encounterView(state)?.fight?.offer ? { end: 'Peace is offered' } : {};
   // Their looks would cover them as they go.
   const looks = isChase && page.figure === 'there' ? { end: describeLook(page.view) } : {};
-  const top = drawStrip(context, state, player, { ...alarm, ...round, ...offer, ...looks });
+  const threat = page.figure === 'there' ? threatOn(page.view) : null;
+  const demand = threat ? { end: DEMANDS[threat.demand] } : {};
+  const top = drawStrip(context, state, player, { ...demand, ...alarm, ...round, ...offer, ...looks });
 
   if (!isChoosing) clicks.add(WHOLE_SCREEN, { type: 'press', key: 'Enter' });
   if (isGroup) {
@@ -56,7 +59,8 @@ export function drawEncounter(
     if (page.view && page.figure !== 'gone' && !isChase) drawLooks(context, state, page, top);
     if (isChoosing) drawChoices(context, clicks, entriesOf(state, menu.isArming, menu.aim), menu, top);
     const meanings = page.view?.stage === 'spotted' ? MEANINGS : encounterView(state)?.stage === 'bluff' ? BLUFF_MEANINGS : null;
-    if (isChoosing && meanings) drawMeaning(context, meanings, entriesOf(state, menu.isArming, menu.aim)[menu.choice ?? -1]);
+    const analysing = analyseMeaning(encounterView(state));
+    if (isChoosing) drawMeaning(context, analysing ? { analyse: analysing } : meanings, entriesOf(state, menu.isArming, menu.aim)[menu.choice ?? -1]);
   }
 
   // Only a fight has someone's weapon in the state, and only while it lasts.
@@ -117,8 +121,8 @@ export const BLUFF_MEANINGS: typeof MEANINGS = {
 };
 
 /** Along the bottom of the picture, under the choice that is selected. */
-function drawMeaning(context: Context, meanings: typeof MEANINGS, entry: Entry | undefined): void {
-  const text = typeof entry?.use === 'object' ? meanings[entry.use.type] : undefined;
+function drawMeaning(context: Context, meanings: typeof MEANINGS | null, entry: Entry | undefined): void {
+  const text = typeof entry?.use === 'object' ? meanings?.[entry.use.type] : undefined;
   if (!text) return;
   const top = WINDOW.top + WINDOW.height - LINE - 3;
   drawGlass(context, { left: WINDOW.left, top, width: WINDOW.width, height: LINE + 3 });

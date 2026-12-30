@@ -7,6 +7,7 @@ import { drawInWindow } from './firstPerson.ts';
 import { pack, type Palette } from './palette.ts';
 import { SCREEN, WINDOW } from './screen.ts';
 import { PORTRAIT } from './talkLayout.ts';
+import { threatOn } from './threatText.ts';
 
 /** The people in the picture of an encounter, and what is behind them in a fight. */
 
@@ -96,7 +97,9 @@ function figureOf(view: EncounterView, isDown: boolean): Figure {
   return { id, sex, apparentAge, ...(isKiller && { isKiller }), pose: isDown ? 'lying' : poseOf(view, doing), weapon: view.weapon === 'none' ? null : view.weapon };
 }
 
-function poseOf({ attention, startled }: EncounterView, doing: EncounterView['doing']): Figure['pose'] {
+function poseOf(view: EncounterView, doing: EncounterView['doing']): Figure['pose'] {
+  const { attention, startled } = view;
+  if (threatOn(view)) return 'threaten';
   if (attention === 'asleep' || doing === 'sleeping') return 'lying';
   if (attention === 'turned-away') return 'away';
   if (attention === 'busy') return 'busy';

@@ -5,6 +5,7 @@ import type { DraftState, GameEvent } from '../types.ts';
 import { change, encounterIn, npcIn, playerIn, tell } from './basics.ts';
 import { comeFaceToFace } from './facing.ts';
 import { startTalking, walkOff } from './talk.ts';
+import { openThreat, planAgainstPlayer } from './threat-opening.ts';
 
 const STARTLES = { 'you-approached': 'startled-close-by', 'you-called-out': 'startled' } as const;
 
@@ -19,8 +20,10 @@ export function speakTo(draft: DraftState, how: keyof typeof STARTLES): GameEven
   // Those with something to say to the player are past being startled.
   if (!encounter.cameToTalk) events.push(...startle(draft, how, wasAsleep));
   const isCalm = draft.encounter?.stage === 'face-off' && draft.encounter.startled === undefined;
-  if (how === 'you-called-out' && isCalm) events.push(...startTalking(draft));
-  return events;
+  if (!isCalm) return events;
+  if (how === 'you-called-out') return [...events, ...startTalking(draft)];
+  const plan = wasAsleep || encounter.cameToTalk ? null : planAgainstPlayer(draft, other);
+  return plan ? [...events, ...openThreat(draft, other, plan)] : events;
 }
 
 function startle(draft: DraftState, how: keyof typeof STARTLES, wasAsleep: boolean): GameEvent[] {

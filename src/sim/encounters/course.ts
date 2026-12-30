@@ -23,6 +23,7 @@ import { noteLooks, wantsToWarn } from '../warnings.ts';
 import { change, encounterIn, IN_FIGHT, isInteractive, npcIn, playerIn, tell } from './basics.ts';
 import { begin, considerPlayer, opening, speakUp } from './beginning.ts';
 import { faceUpTo, pursuerBeside, seeThemRun } from './pursuit.ts';
+import { openThreat, planAgainstPlayer } from './threat-opening.ts';
 
 /**
  * How an encounter runs its course: meeting someone, being attacked, the fight going on, and the end.
@@ -63,6 +64,8 @@ export function meetPlayer(draft: DraftState, otherId: ContestantId): GameEvent[
     record(draft, otherId, 'approached', [playerId], [grudgeOf(npcIn(draft, otherId))]);
     return begin(draft, otherId, 'they-approached');
   }
+  const plan = seesPlayer && !isPlayerAsleep ? planAgainstPlayer(draft, otherId) : null;
+  if (plan) return [...begin(draft, otherId, 'they-threatened', !isSeen), ...openThreat(draft, otherId, plan)];
   if (isSeen) return begin(draft, otherId, seesPlayer ? 'both-noticed' : 'you-noticed');
   if (!isPlayerAsleep && wantsToWarn(draft, otherId)) return begin(draft, otherId, 'they-approached', true);
   return considerPlayer(draft, otherId);

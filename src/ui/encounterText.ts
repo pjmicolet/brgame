@@ -26,6 +26,7 @@ import { describeStandoff } from './fightText.ts';
 import { bearing } from './messages.ts';
 import { UI } from './style.ts';
 import { describeHit, describeMiss, healthAfter, isShot, pick, variantSeed } from './shots.ts';
+import { describeThreatening, describeWords, threatLooks, threatOn } from './threatText.ts';
 import { countOf, formatTime, itemLabel, itemName, quadrantName } from './text.ts';
 
 /**
@@ -330,6 +331,8 @@ export function describeEncounterEvent(event: EncounterEvent, telling: Telling, 
       const outcome = describeAnswer(event.answer, event.items, He);
       return [...plain(`${Who}: "${event.text}"`), ...(outcome ? alert(outcome) : [])];
     }
+    case 'threatened':
+      return [...(event.moment === 'proves' ? alert(`${He} fires a warning shot.`) : []), ...plain(`${Who}: "${event.text}"`)];
     case 'fired-round':
       return alert('You fire a round. The shot is heard far off.');
     case 'gun-clicked':
@@ -345,6 +348,8 @@ export function describeEncounterEvent(event: EncounterEvent, telling: Telling, 
       if (event.by === 'you' && action.type === 'chase') return alert(`You catch up with ${him}. The first move is yours.`);
       if (event.by === 'you' && telling.isSleeper) return alert(`${Who} is asleep. You strike.`);
       const { opening } = telling;
+      // Whoever has been waiting for an answer is no surprise, though they strike first.
+      if (event.by === 'them' && encounterView(before)?.stage === 'threatened') return alert(`${Who} ${opening ? OPENS[opening] : 'attacks you'}!`);
       if (telling.isTurnedOn) {
         if (telling.wasAsleep) return alert(`You wake to ${who} ${opening ? 'shooting at' : 'attacking'} you!`);
         return alert(opening ? `${Who} turns on you and ${OPENS[opening].replace(' on you', '')}!` : `${Who} turns on you!`);
@@ -412,7 +417,7 @@ const STARTLED = {
 const warnOfChase = (him: string): string => `If you catch ${him}, you attack.`;
 
 function describeStart(
-  { how, asksForFood, text }: Pick<Extract<EncounterEvent, { type: 'encounter' }>, 'how' | 'asksForFood' | 'text'>,
+  { how, asksForFood, text, isUnseen }: Pick<Extract<EncounterEvent, { type: 'encounter' }>, 'how' | 'asksForFood' | 'text' | 'isUnseen'>,
   view: EncounterView | null,
   /** Whether they were asking about the player. */
   suspicion = '',
@@ -430,6 +435,10 @@ function describeStart(
       const unseen = view?.attention === 'asleep' ? '' : 'You have not been seen.';
       return alert(`You see ${someone}${where}.`, mark, doing, company, unseen, suspicion);
     }
+    case 'they-threatened':
+      return view
+        ? alert(describeThreatening(view, personOf(view), text === undefined ? introduce(view) : who, [mark, isUnseen ? `You had not noticed ${him}.` : '', suspicion]))
+        : [];
     case 'both-noticed':
       return alert(`You see ${someone}${where}.`, mark, `${He} has seen you too.`, company, suspicion);
     case 'they-approached':
@@ -492,6 +501,11 @@ function describeStandingScene(state: GameState, wasAsleep: boolean, runsTo: str
     const words = view.accusation ?? view.calledOut?.text;
     return describeStart({ how: 'both-noticed', asksForFood: false, ...(words !== undefined && { text: words }) }, view, words === undefined ? describeSuspicion(view, state) : '');
   }
+  if (view?.stage === 'threatened') {
+    const demand = threatOn(view);
+    const words = demand ? plain(describeWords(personOf(view), demand.text)) : [];
+    return [...describeStart({ how: 'they-threatened', asksForFood: false }, view, describeSuspicion(view, state)), ...words];
+  }
   if (view?.stage === 'talk') {
     const where = view.direction ? ` to the ${view.direction}` : '';
     const company = view.companions.length > 0 ? ' and is not alone,' : '';
@@ -549,8 +563,11 @@ function describeTheirBlow(blow: Blow & ContestantEvent, who: string, his: strin
   const seed = opening ? 0 : variantSeed(before, after, blow.otherId);
   const shot = { weapon, who, whom: 'you', hits, seed };
   const Who = capital(who);
+  /** One blow from someone who has what they wanted, and goes. */
+  const isParting = events.some((event) => event.type === 'threatened' && event.moment === 'takes-and-hurts');
   if (result === 'missed') {
     if (isFired) return alert(describeMiss(shot), last);
+    if (isParting) return plain(`${Who} strikes at you on the way out, and misses.`);
     return plain(pick([`${Who} attacks with ${what} and misses.`, `${Who} comes at you with ${what} and misses.`], seed), last);
   }
   const cost = `${damage ?? 0} health lost.`;
@@ -559,6 +576,8 @@ function describeTheirBlow(blow: Blow & ContestantEvent, who: string, his: strin
   const text = isFired
     ? [`${describeHit(shot)}: ${cost}`, describeBurst(hits), critical, health > 0 ? `You have ${health} health left.` : '', last]
     : [critical, `${Who} ${HITS_ON_YOU[result]} with ${what}: ${cost}`, last];
+  // Not "the empty pistol": nothing about a threat says whether their gun was loaded.
+  if (isParting) text.splice(0, text.length, critical, isFired ? `A parting shot. ${describeHit(shot)}: ${cost}` : `Before leaving, ${who} ${HITS_ON_YOU[result]} with ${withWeapon(weapon)}: ${cost}`);
   return [{ text: text.filter(Boolean).join(' '), tone: 'hurt' }];
 }
 
@@ -683,7 +702,10 @@ export function listLooks(view: EncounterView, suspicion: ReturnType<typeof susp
   lines.push(condition ? clear(capital(CONDITIONS[condition])) : unclear('Hurt? Unclear'));
   if (weapon === null) lines.push(unclear('Armed? Unclear'));
   else lines.push(clear(weapon === 'none' ? 'No weapon seen' : itemLabel(weapon)));
-  if (view.impression) lines.push({ text: IMPRESSIONS[view.impression], isDim: false, isAlert: view.impression !== 'unimpressed' });
+  const demanded = threatOn(view);
+  if (demanded) lines.push(...threatLooks(demanded).map((text) => ({ text, isDim: false, isAlert: true })));
+  // While they threaten the player, a close look says more.
+  else if (view.impression) lines.push({ text: IMPRESSIONS[view.impression], isDim: false, isAlert: view.impression !== 'unimpressed' });
   if (companions.length > 0) lines.push(clear(companions.length === 1 ? '1 person along' : `${companions.length} people along`));
   return lines;
 }

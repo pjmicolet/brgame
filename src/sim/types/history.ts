@@ -154,6 +154,19 @@ export type Situation =
   | 'doubts-the-gun'
   | 'proved-loaded'
   | 'gun-not-loaded'
+  /** They have no real weapon themselves. */
+  | 'badly-armed'
+  /** `about` was threatened by them and refused, doubted the gun, looked at them for too long, or ran. */
+  | 'was-refused'
+  | 'was-doubted'
+  | 'kept-waiting'
+  | 'ran-from-them'
+  /** `about` said they had nothing, which they do not believe, or do. */
+  | 'not-believed'
+  | 'has-nothing'
+  | 'got-what-they-wanted'
+  /** `about` might come after them. */
+  | 'might-follow'
   /** Not many people are alive any more. */
   | 'few-left'
   /** They do not travel with `about` any more, or `about` is dead. */
@@ -216,6 +229,11 @@ export type DecisionKind =
   | 'stood-firm'
   /** Told `with`, the player, that the gun was not loaded. */
   | 'called-bluff'
+  /** Demanded something from `with` by threat, and fired to prove that they meant it. */
+  | 'threatened'
+  | 'fired-warning'
+  /** Hurt `with`, who had given in to them. */
+  | 'hurt-anyway'
   | 'changed-goal'
   /** Began to see to their wounds. */
   | 'used-medicine'

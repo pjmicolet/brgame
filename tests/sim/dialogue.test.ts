@@ -4,6 +4,7 @@ import { linesThatApply } from '../../src/sim/conversation.ts';
 import { checkText, checkTree, LIMITS } from '../../src/sim/dialogue/check.ts';
 import { COMPANION } from '../../src/sim/dialogue/companion.ts';
 import { GOAL_TEXTS } from '../../src/sim/dialogue/goals.ts';
+import { THREATENING_WORDS } from '../../src/sim/dialogue/demands.ts';
 import { THREAT_ANSWERS } from '../../src/sim/dialogue/threats.ts';
 import { CLEAR_HINTS, HAPPENINGS, INTRODUCTIONS, NO_HINT, PRESENTATIONS, unwillingFor, VAGUE_HINTS, WILL_NOT_TALK } from '../../src/sim/dialogue/remarks.ts';
 import { ACCUSATIONS, AGAIN, HUNTER } from '../../src/sim/dialogue/hunter.ts';
@@ -115,6 +116,14 @@ describe('the dialogue as written', () => {
     for (const says of all) {
       expect(says.some((one) => one.if === undefined)).toBe(true);
       expect(says.flatMap(({ text, or = [], if: when }) => [text, ...or].flatMap((one) => checkText(one, when, LIMITS.says)))).toEqual([]);
+    }
+  });
+
+  it('has threats that hesitate only where they should', () => {
+    for (const { straight, hesitant } of Object.values(THREATENING_WORDS)) {
+      expect([...straight, ...hesitant].flatMap((text) => checkText(text, undefined, LIMITS.says))).toEqual([]);
+      expect(straight.filter((text) => text.includes('...'))).toEqual([]);
+      expect(hesitant.filter((text) => !text.includes('...'))).toEqual([]);
     }
   });
 

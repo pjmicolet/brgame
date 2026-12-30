@@ -151,7 +151,8 @@ describe('the start of a scenario', () => {
       }
       const text = menu.pages.flatMap(({ lines }) => lines.map((line) => line.text)).join(' ');
       expect(text.includes('in your sleep')).toBe(id === 'attacked-asleep');
-      expect(text).toContain(isMeeting ? 'You see' : 'attack');
+      const meeting = id.startsWith('threat-from-') ? 'threatens you' : 'You see';
+      expect(text).toContain(isMeeting ? meeting : 'attack');
     }
   });
 });

@@ -3,10 +3,9 @@ import { fromFeelings, fromPressure, type Npc } from './factors.ts';
 import { isFondOf } from './feelings.ts';
 import { getAway, takeMatesAlong } from './getaway.ts';
 import { record } from './groups.ts';
-import { asSeenBy } from './gun-looks.ts';
 import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
 import type { Contestant, ContestantId, DecisionKind, DraftState, Reason, Startled } from './types.ts';
-import { advantageOver, bestWeapon, situation, within } from './violence.ts';
+import { advantageOver, bestWeapon, situation, weaponSeenOn, within } from './violence.ts';
 
 /** What someone does when they are spoken to by a person they had not noticed. */
 
@@ -48,7 +47,7 @@ function weighAlarm(me: Npc, { by, how, wasAsleep }: Approach, now: number): Ver
     fromTrait(mind, 'calm', RULES.calmPercent),
     fromTrait(mind, 'trusting', RULES.trustingPercent),
     ...(wasAsleep ? [situation(RULES.asleep, 'asleep', me.id)] : []),
-    ...(bestWeapon(asSeenBy(me, by)) === null ? [] : [situation(RULES.armed, 'armed', by.id)]),
+    ...(weaponSeenOn(me, by) === null ? [] : [situation(RULES.armed, 'armed', by.id)]),
     ...(by.isKiller ? [situation(CONFIG.killers.alarm, 'known-killer', by.id)] : []),
     ...(isFriendly(me, by.id, now) ? [situation(RULES.familiar, 'familiar-face', by.id)] : []),
   ]);

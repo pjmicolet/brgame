@@ -43,7 +43,7 @@ const inquiryOf = (state: GameState, by: ContestantId, asked: ContestantId, abou
   const heardBy = companionsInSight(state, asked)
     .filter((one) => one.id !== about && one.id !== by && one.id !== state.playerId && !isAsleep(one) && distance(one.position, me.position) <= CONFIG.encounters.companionRange)
     .map(({ id }) => id);
-  return { by, about, asked, time: state.time, position: me.position, looks: looksNow(me), heardBy };
+  return { by, about, asked, time: state.time, position: me.position, looks: looksNow(state, me), heardBy };
 };
 
 /** Someone asks the player about the person they are after. Until the player says something, that is no answer. */

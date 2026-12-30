@@ -1,5 +1,5 @@
+import { appearanceOf } from './appearance.ts';
 import { CONFIG } from './config.ts';
-import { appearanceOf } from './encounter-view.ts';
 import { isAsleep, type Npc } from './factors.ts';
 import { companionsInSight } from './groups.ts';
 import { hoursToTicks } from './clock.ts';

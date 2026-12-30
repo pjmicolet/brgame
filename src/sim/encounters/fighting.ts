@@ -16,7 +16,8 @@ export function attack(draft: DraftState, weapon: ItemType | null = bestWeapon(p
   if (isSurprise) face(draft);
   record(draft, playerId, 'attacked', [other]);
   const fight = takeInHand(startFight(draft, playerId, other, isSurprise), playerId, weapon);
-  change(draft, { stage: 'fight', fight });
+  const { threat: _, ...encounter } = encounterIn(draft);
+  draft.encounter = { ...encounter, stage: 'fight', fight };
   const events = opening(draft, other, fight);
   if (!isSurprise) {
     goOn(draft, { fight, ending: null }, other, events);

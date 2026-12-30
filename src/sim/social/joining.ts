@@ -3,7 +3,7 @@ import { CONFIG } from '../config.ts';
 import { areKin, foodOf, fromBadBlood, fromFamily, fromFeelings, fromGoal, fromPressure, fromTimidity, type Npc } from '../factors.ts';
 import { companionsInSight, record, unite, updateMind } from '../groups.ts';
 import { because, type Factor, fromTrait, judge, type Verdict } from '../judge.ts';
-import type { Contestant, ContestantId, DraftState, Reason } from '../types.ts';
+import type { Contestant, ContestantId, DraftState, GameState, Reason } from '../types.ts';
 import { refusal } from '../violence.ts';
 
 const RULES = CONFIG.social;
@@ -82,13 +82,13 @@ function learnNames(draft: DraftState, ids: readonly ContestantId[]): void {
  * Partners or relatives among these two and their companions in sight, one from each side.
  */
 export function kinAmong(
-  draft: DraftState,
+  state: GameState,
   id: ContestantId,
   otherId: ContestantId,
 ): [ContestantId, ContestantId] | null {
   const partyAt = (one: ContestantId) => [
-    draft.contestants[one] as Contestant,
-    ...companionsInSight(draft, one),
+    state.contestants[one] as Contestant,
+    ...companionsInSight(state, one),
   ];
   const others = partyAt(otherId);
   for (const mine of partyAt(id)) {

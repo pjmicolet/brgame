@@ -1,7 +1,7 @@
+import { appearanceOf } from '../appearance.ts';
 import { required } from '../assert.ts';
 import { hoursToTicks } from '../clock.ts';
 import { CONFIG } from '../config.ts';
-import { appearanceOf } from '../encounter-view.ts';
 import type { Npc } from '../factors.ts';
 import { companionsInSight, record } from '../groups.ts';
 import { isVisibleTo, learnOf } from '../knowledge.ts';
