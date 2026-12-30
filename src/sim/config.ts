@@ -1,10 +1,11 @@
 import { betrayal } from './config/betrayal.ts';
 import { actions, contestant, forage, hunger, injury, medicine, perception, rest, sleep } from './config/body.ts';
 import { contact, encounters, goals } from './config/encounters.ts';
+import { experiences } from './config/experiences.ts';
 import { killers } from './config/killers.ts';
 import { locks } from './config/locks.ts';
 import { npc, social, visits } from './config/npc.ts';
-import { cast, character, lives, memories } from './config/people.ts';
+import { cast, character, lives } from './config/people.ts';
 import { revenge } from './config/revenge.ts';
 import { replay, scenarios } from './config/tools.ts';
 import { threats } from './config/threats.ts';
@@ -41,7 +42,7 @@ export const CONFIG = {
   betrayal, // betrayal.ts: planning to kill a sleeping companion, doing it, and being suspected of it
   violence, // violence.ts: how NPCs decide to attack, stop or accept a truce
   character, // people.ts: traits, first impressions and goals of NPCs
-  memories, // people.ts: what memories do to feelings and hope, and how they fade
+  experiences, // experiences.ts: what each kind does to feelings, hope and character, and how it fades and hardens
   lives, // people.ts: what people go through by themselves
   revenge, // revenge.ts: taking up revenge, hunting, and how it ends
   killers, // killers.ts: how many there are, their weapons, and when they back down

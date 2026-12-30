@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as sim from '../../src/sim/index.ts';
+import { effectOf, memoriesOf } from '../../src/sim/memories.ts';
 import {
   CONFIG,
   createContestant,
@@ -22,7 +23,8 @@ import {
 } from '../../src/sim/index.ts';
 import { TRAITS } from '../../src/sim/character.ts';
 import { newTalk } from '../../src/sim/conversation.ts';
-import { effectOf, feelingToward, remember } from '../../src/sim/feelings.ts';
+import { addExperience } from '../../src/sim/experiences.ts';
+import { feelingToward } from '../../src/sim/feelings.ts';
 import { companionsOf, separate, unite } from '../../src/sim/groups.ts';
 import { setUpGame } from '../../src/sim/game.ts';
 import { createMind, decide, viewOf } from '../../src/sim/npc.ts';
@@ -33,7 +35,7 @@ import { weighSharing } from '../../src/sim/social/food.ts';
 import { weighJoining } from '../../src/sim/social/joining.ts';
 import { wayToLeave, weighStaying } from '../../src/sim/social/leaving.ts';
 import { meet } from '../../src/sim/social/meeting.ts';
-import { accept, deepFreeze, FOOD, NO_PAST, roundTrip, soloGame, WELL_FED } from './helpers.ts';
+import { accept, deepFreeze, FOOD, lived, NO_PAST, roundTrip, soloGame, WELL_FED } from './helpers.ts';
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -96,8 +98,8 @@ describe('memories and feelings', () => {
 
   it('come on top of the first impression, and fade at their own rate', () => {
     const impressed = { ...mind, ...liking(2, 10) };
-    const { 'shared-food': kind } = CONFIG.memories.kinds;
-    const fed = remember(impressed, 'shared-food', 2, HOUR);
+    const { 'shared-food': kind } = CONFIG.experiences.kinds;
+    const fed = addExperience(impressed, { kind: 'shared-food', who: 2, time: HOUR });
     expect(feelingToward(fed, 2, HOUR).affection).toBeCloseTo(10 + kind.affection);
     const later = HOUR + kind.halfLifeHours * HOUR;
     expect(feelingToward(fed, 2, later).affection).toBeCloseTo(10 + kind.affection / 2);
@@ -109,16 +111,16 @@ describe('memories and feelings', () => {
 
   it('stay within bounds, however much happens', () => {
     let busy = mind;
-    for (let i = 0; i < 100; i++) busy = remember(busy, 'stole-food', 2, i);
-    expect(busy.memories).toEqual([
-      { kind: 'stole-food', who: 2, time: 99, count: CONFIG.memories.mostTimes },
+    for (let i = 0; i < 100; i++) busy = addExperience(busy, { kind: 'stole-food', who: 2, time: i });
+    expect(memoriesOf(busy)).toEqual([
+      { kind: 'stole-food', who: 2, time: 99, count: CONFIG.experiences.mostTimes },
     ]);
     expect(feelingToward(busy, 2, 99)).toMatchObject({ affection: -100, trust: -100 });
-    busy = remember(busy, 'death', 3, 100);
-    for (let who = 4; who < 40; who++) busy = remember(busy, 'argued', who, 100 + who);
-    expect(busy.memories).toHaveLength(CONFIG.memories.most);
+    busy = addExperience(busy, { kind: 'death', who: 3, time: 100 });
+    for (let who = 4; who < 40; who++) busy = addExperience(busy, { kind: 'argued', who: who, time: 100 + who });
+    expect(memoriesOf(busy)).toHaveLength(CONFIG.experiences.most);
     // What matters most is what stays.
-    expect(busy.memories.map(({ kind }) => kind)).toEqual(expect.arrayContaining(['stole-food', 'death']));
+    expect(memoriesOf(busy).map(({ kind }) => kind)).toEqual(expect.arrayContaining(['stole-food', 'death']));
   });
 });
 
@@ -153,12 +155,12 @@ describe('one difference between two people', () => {
     expect(cost(goal('protect', 2))).toBe(0);
     expect(staying({ nourishedUntil: LATE })).toBe(staying({}) + CONFIG.social.stay.hungry);
     const grieving = (trusting: number) =>
-      staying({ traits: { trusting }, mind: { ...liking(7, 60), memories: [{ kind: 'death', who: 7, time: LATE, count: 1 }] } });
+      staying({ traits: { trusting }, mind: { ...liking(7, 60), experiences: [lived('death', LATE, 7)] } });
     expect(grieving(90)).toBeGreaterThan(staying({ traits: { trusting: 90 } }));
     expect(grieving(10)).toBeLessThan(staying({ traits: { trusting: 10 } }));
     // The death of someone they did not care about changes nothing.
-    const memories = [{ kind: 'death', who: 7, time: LATE, count: 1 }] as const;
-    expect(staying({ traits: { trusting: 90 }, mind: { memories } })).toBe(staying({ traits: { trusting: 90 } }));
+    const experiences = [lived('death', LATE, 7)];
+    expect(staying({ traits: { trusting: 90 }, mind: { experiences } })).toBe(staying({ traits: { trusting: 90 } }));
     expect(staying({ mind: { clash: 'wanted-to-look' } })).toBeLessThan(staying({}));
   });
 
@@ -230,7 +232,7 @@ describe('meeting', () => {
     meet(draft, [1, 2], [1, 2]);
     expect(draft.groups).toEqual([]);
     expect(typesOf(draft)).toEqual(['2 refused']);
-    expect(mindOf(draft, 1).memories).toMatchObject([{ kind: 'turned-away', who: 2 }]);
+    expect(memoriesOf(mindOf(draft, 1))).toMatchObject([{ kind: 'turned-away', who: 2 }]);
     // Nor do they or a companion of theirs ask again right away.
     draft.contestants.push(person(3, friendly));
     unite(draft, [1, 3]);
@@ -307,7 +309,7 @@ describe('living together', () => {
     const shared = ask({ ...generous, items: [FOOD, FOOD] });
     expect(typesOf(shared)).toContain('2 shared-food');
     expect([foodOf(shared, 1), foodOf(shared, 2)]).toEqual([1, 1]);
-    expect(mindOf(shared, 1).memories).toMatchObject([{ kind: 'shared-food', who: 2 }]);
+    expect(memoriesOf(mindOf(shared, 1))).toMatchObject([{ kind: 'shared-food', who: 2 }]);
 
     const last = ask({ ...generous, items: [FOOD] });
     expect(typesOf(last)).toContain('2 gave-last-food');
@@ -327,7 +329,7 @@ describe('living together', () => {
     considerOthers(draft, 1);
     considerOthers(draft, 1);
     expect(typesOf(draft)).toEqual(['1 stayed']);
-    expect(mindOf(draft, 1).memories).toMatchObject([{ kind: 'stood-by', who: 2, count: 1 }]);
+    expect(memoriesOf(mindOf(draft, 1))).toMatchObject([{ kind: 'stood-by', who: 2, count: 1 }]);
     draft.time += DAY;
     considerOthers(draft, 1);
     expect(typesOf(draft)).toHaveLength(2);
@@ -341,7 +343,7 @@ describe('living together', () => {
     considerOthers(draft, 1);
     expect(typesOf(draft)).toEqual(['1 parted']);
     expect(draft.groups).toEqual([]);
-    expect(mindOf(draft, 2).memories).toMatchObject([{ kind: 'parted', who: 1 }]);
+    expect(memoriesOf(mindOf(draft, 2))).toMatchObject([{ kind: 'parted', who: 1 }]);
     expect(draft.meetings).toMatchObject([{ between: [1, 2], aware: [1, 2] }]);
   });
 
@@ -359,7 +361,7 @@ describe('living together', () => {
     expect(draft.history[1]?.reasons).toEqual(draft.history[0]?.reasons);
     expect([foodOf(draft, 1), foodOf(draft, 2)]).toEqual([2, 0]);
     expect(draft.groups).toEqual([]);
-    expect(mindOf(draft, 2).memories).toMatchObject([{ kind: 'stole-food', who: 1 }]);
+    expect(memoriesOf(mindOf(draft, 2))).toMatchObject([{ kind: 'stole-food', who: 1 }]);
     expect(draft.meetings).toMatchObject([{ aware: [1] }]);
   });
 
@@ -546,9 +548,9 @@ describe('whole runs', () => {
             return hasChanged || mind.goal.kind === reason.goal;
           }
           case 'feeling': {
-            // `mind.feelings` leaves out what they still remember, and some of what they remembered then is forgotten by now.
+            // `mind.feelings` leaves out what they remember, and some of what they remembered then is forgotten by now.
             const rest = mind.feelings.find(({ toward }) => toward === reason.toward);
-            const known = { ...mind, memories: mind.memories.filter((memory) => memory.time <= time) };
+            const known = { ...mind, experiences: mind.experiences.filter((experience) => experience.time <= time) };
             const then = feelingToward(known, reason.toward, time);
             return !rest || [rest, then].some((feeling) => feeling[reason.feeling] > 0 === reason.isHigh);
           }
@@ -579,9 +581,9 @@ describe('whole runs', () => {
     for (const state of runs) {
       expect(JSON.stringify(state.history).length).toBeLessThan(200_000);
       for (const { mind, ties } of state.contestants) {
-        expect(mind?.memories.length).toBeLessThanOrEqual(CONFIG.memories.most);
+        expect(mind && memoriesOf(mind).length).toBeLessThanOrEqual(CONFIG.experiences.most);
         // Those they have memories of and travelled with come on top of passing strangers.
-        const most = CONFIG.character.strangersRemembered + CONFIG.memories.most + ties.length + 4;
+        const most = CONFIG.character.strangersRemembered + CONFIG.experiences.most + ties.length + 4;
         expect(mind?.feelings.length).toBeLessThanOrEqual(most);
       }
     }

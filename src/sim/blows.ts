@@ -130,5 +130,5 @@ export function moveItem(draft: DraftState, from: ContestantId, to: ContestantId
 
 /** Their gun has clicked in front of someone. */
 export function noticeEmpty(draft: DraftState, id: ContestantId, shooter: ContestantId): void {
-  if (CONFIG.threats.hidesEmptyGuns && npcOf(draft, id)) undergo(draft, id, 'saw-empty', shooter);
+  if (CONFIG.threats.hidesEmptyGuns && npcOf(draft, id)) undergo(draft, id, 'saw-empty', shooter, { how: 'saw' });
 }

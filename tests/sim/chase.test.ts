@@ -36,7 +36,7 @@ import { createRng, nextInt } from '../../src/sim/rng.ts';
 import { copyState } from '../../src/sim/step.ts';
 import { justInside, playerInRoom } from '../../src/sim/walking.ts';
 import { walkFor } from '../../src/sim/ways.ts';
-import { deepFreeze, FOOD, patchContestant, perform, playerOf, roundTrip, soloGame, unlocked, WELL_FED } from './helpers.ts';
+import { deepFreeze, FOOD, lived, patchContestant, perform, playerOf, roundTrip, soloGame, unlocked, WELL_FED } from './helpers.ts';
 import { GUARDED, person, typesOf, type Changes } from './people.ts';
 
 const HOUR = 3600;
@@ -814,7 +814,7 @@ describe('a hospital full of people', () => {
       items: [FOOD],
       traits: { bold: trait(), generous: trait(), trusting: trait(), honest: trait(), calm: trait(), loyal: trait() },
       // By day 5 they have been through something, or few would attack anyone.
-      mind: { value: pick(VALUES), goal: { kind: pick(KINDS), target: null }, hardening: [{ points: 70, at: 0 }] },
+      mind: { value: pick(VALUES), goal: { kind: pick(KINDS), target: null }, experiences: [lived('violent-past', 0, null, 70)] },
     }));
     const items = [FOOD, { kind: 'weapon', type: 'bat', owner: null } as const];
     const draft = copyState({ ...inside(pick(HOSPITAL_ROOMS), others, { items }), time: 4 * DAY + 2 * HOUR, meetings: [] });

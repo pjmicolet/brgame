@@ -24,6 +24,7 @@ import {
   type Wrong,
   type WrongKind,
 } from '../../src/sim/index.ts';
+import { memoriesOf } from '../../src/sim/memories.ts';
 import { tellCompanionNews } from '../../src/sim/companions.ts';
 import { newTalk, weighLettingGo } from '../../src/sim/conversation.ts';
 import { end, meetPlayer } from '../../src/sim/encounters.ts';
@@ -393,7 +394,7 @@ describe('talking them down', () => {
     const { state, events } = say(facing(EASY), ...GOOD);
     expect(outcomeOf({ state, events })).toBe('peace');
     expect(mindOf(state, 1)).toMatchObject({ revenge: null });
-    expect(mindOf(state, 1).memories).toContainEqual(expect.objectContaining({ kind: 'made-peace', who: 0 }));
+    expect(memoriesOf(mindOf(state, 1))).toContainEqual(expect.objectContaining({ kind: 'made-peace', who: 0 }));
     expect(typesOf(state, 1)).toEqual(expect.arrayContaining(['made-peace', 'settled-score']));
     expect(state.groups).toEqual([]);
     expect(state.fights).toEqual([]);
@@ -551,7 +552,7 @@ describe('someone who is after another person', () => {
     };
     const { state } = say(asked(killed).state, 'prey-killed');
     expect(state.inquiries.at(-1)).toMatchObject({ answer: 'dead' });
-    expect(mindOf(state, 1).memories).toContainEqual(expect.objectContaining({ kind: 'death', who: 2 }));
+    expect(memoriesOf(mindOf(state, 1))).toContainEqual(expect.objectContaining({ kind: 'death', who: 2 }));
   });
 });
 
