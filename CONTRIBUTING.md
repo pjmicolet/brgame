@@ -17,7 +17,7 @@ Report a security problem [privately](https://github.com/pjmicolet/brgame/securi
    yet, and `in-progress` means that someone is on it.
 2. **Fork the repository and branch** from `main`, with one subject per branch.
 3. **Find your way** with the table below.
-4. **Check it:** `npm run build` (includes the type check) and `npm test`, which takes a few minutes. While you work, run one file:
+4. **Check it:** `npm run check` (types, lint and unused code, in seconds), `npm run build` and `npm test`, which takes a few minutes. While you work, run one file:
    `npx vitest run tests/sim/clock.test.ts`. If you only changed documents, skip this step.
 5. **Open a pull request.** The same checks run there, once the owner has allowed them for your pull request.
 
@@ -31,6 +31,9 @@ There is no licence yet. If you plan a larger contribution, ask in the issue how
 | `tests/` | Tests, with Vitest |
 | `doc/design.md` | What the game should do. Where the code differs, one of them is wrong |
 | `doc/replays.md` | How runs are recorded and played back |
+
+`npm run lint` fails only on problems that are not in `lint-baseline.json`. Fix a new one rather than adding it there. After fixing old ones, run
+`npm run lint -- --update`. If code with a known problem moves to another file, move its entry by hand.
 
 ## Rules that matter most
 

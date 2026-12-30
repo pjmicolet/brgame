@@ -1,0 +1,388 @@
+{
+  "scripts/group-stats.ts": {
+    "eslint(max-lines-per-function)": 1,
+    "unicorn(no-useless-spread)": 1
+  },
+  "scripts/killer-stats.ts": {
+    "eslint(no-nested-ternary)": 1
+  },
+  "scripts/replay-report.ts": {
+    "eslint(max-lines-per-function)": 2
+  },
+  "scripts/revenge-stats.ts": {
+    "eslint(no-nested-ternary)": 1,
+    "typescript(require-array-sort-compare)": 1,
+    "unicorn(no-useless-spread)": 1
+  },
+  "scripts/stats.ts": {
+    "eslint(max-lines-per-function)": 1
+  },
+  "scripts/talked-down.ts": {
+    "eslint(no-nested-ternary)": 1
+  },
+  "src/sim/actions.ts": {
+    "eslint(max-lines)": 1,
+    "eslint(max-lines-per-function)": 3,
+    "import(no-cycle)": 4
+  },
+  "src/sim/blows.ts": {
+    "eslint(no-nested-ternary)": 1
+  },
+  "src/sim/cast.ts": {
+    "eslint(max-lines-per-function)": 1
+  },
+  "src/sim/chase.ts": {
+    "eslint(max-lines-per-function)": 1
+  },
+  "src/sim/companions.ts": {
+    "import(no-cycle)": 5
+  },
+  "src/sim/conversation.ts": {
+    "eslint(max-lines)": 1,
+    "eslint(max-lines-per-function)": 1,
+    "eslint(no-nested-ternary)": 1,
+    "import(no-cycle)": 8
+  },
+  "src/sim/dialogue/goals.ts": {
+    "eslint(max-lines-per-function)": 2
+  },
+  "src/sim/dialogue/remarks.ts": {
+    "eslint(no-nested-ternary)": 1,
+    "typescript(switch-exhaustiveness-check)": 1
+  },
+  "src/sim/dialogue/stranger.ts": {
+    "eslint(max-lines)": 1
+  },
+  "src/sim/encounter-view.ts": {
+    "eslint(max-lines-per-function)": 2,
+    "eslint(no-nested-ternary)": 6,
+    "import(no-cycle)": 7
+  },
+  "src/sim/encounters.ts": {
+    "eslint(max-lines-per-function)": 1
+  },
+  "src/sim/encounters/course.ts": {
+    "eslint(no-nested-ternary)": 1
+  },
+  "src/sim/factors.ts": {
+    "eslint(no-nested-ternary)": 1
+  },
+  "src/sim/facts.ts": {
+    "eslint(max-lines)": 1,
+    "eslint(max-lines-per-function)": 4,
+    "eslint(no-nested-ternary)": 11,
+    "import(no-cycle)": 8
+  },
+  "src/sim/fight.ts": {
+    "eslint(max-lines-per-function)": 1
+  },
+  "src/sim/game.ts": {
+    "eslint(max-lines-per-function)": 1
+  },
+  "src/sim/getaway.ts": {
+    "eslint(max-lines)": 1,
+    "eslint(no-nested-ternary)": 1
+  },
+  "src/sim/goals.ts": {
+    "eslint(max-lines)": 1,
+    "eslint(no-nested-ternary)": 6
+  },
+  "src/sim/groups.ts": {
+    "eslint(no-nested-ternary)": 1
+  },
+  "src/sim/gun-looks.ts": {
+    "import(no-cycle)": 1
+  },
+  "src/sim/hospital.ts": {
+    "eslint(no-nested-ternary)": 1
+  },
+  "src/sim/killers.ts": {
+    "import(no-cycle)": 3
+  },
+  "src/sim/lives.ts": {
+    "eslint(max-lines)": 1,
+    "import(no-cycle)": 2
+  },
+  "src/sim/melee.ts": {
+    "eslint(max-lines)": 1,
+    "eslint(max-lines-per-function)": 2,
+    "eslint(no-nested-ternary)": 1
+  },
+  "src/sim/moves.ts": {
+    "eslint(no-nested-ternary)": 1
+  },
+  "src/sim/noticing.ts": {
+    "import(no-cycle)": 3
+  },
+  "src/sim/npc/context.ts": {
+    "eslint(no-nested-ternary)": 2
+  },
+  "src/sim/npc/hunting.ts": {
+    "eslint(no-nested-ternary)": 1
+  },
+  "src/sim/npc/tiles.ts": {
+    "eslint(no-nested-ternary)": 2
+  },
+  "src/sim/past-texts.ts": {
+    "eslint(max-lines)": 1
+  },
+  "src/sim/pasts.ts": {
+    "eslint(max-lines-per-function)": 1,
+    "eslint(no-nested-ternary)": 1
+  },
+  "src/sim/places.ts": {
+    "eslint(no-nested-ternary)": 1
+  },
+  "src/sim/player-goals.ts": {
+    "import(no-cycle)": 1
+  },
+  "src/sim/plotting.ts": {
+    "import(no-cycle)": 2
+  },
+  "src/sim/replay.ts": {
+    "eslint(max-lines-per-function)": 1
+  },
+  "src/sim/revenge/asking.ts": {
+    "import(no-cycle)": 9
+  },
+  "src/sim/revenge/grudge.ts": {
+    "import(no-cycle)": 1
+  },
+  "src/sim/revenge/leads.ts": {
+    "eslint(no-nested-ternary)": 1,
+    "import(no-cycle)": 2
+  },
+  "src/sim/revenge/taking-up.ts": {
+    "import(no-cycle)": 4
+  },
+  "src/sim/revenge/words.ts": {
+    "import(no-cycle)": 3
+  },
+  "src/sim/siding.ts": {
+    "import(no-cycle)": 1
+  },
+  "src/sim/sightings.ts": {
+    "import(no-cycle)": 1
+  },
+  "src/sim/sneaking.ts": {
+    "import(no-cycle)": 1
+  },
+  "src/sim/social/food.ts": {
+    "eslint(no-nested-ternary)": 1,
+    "import(no-cycle)": 1
+  },
+  "src/sim/social/joining.ts": {
+    "import(no-cycle)": 1
+  },
+  "src/sim/social/leaving.ts": {
+    "import(no-cycle)": 2
+  },
+  "src/sim/talking.ts": {
+    "import(no-cycle)": 1
+  },
+  "src/sim/threats.ts": {
+    "eslint(no-nested-ternary)": 1,
+    "import(no-cycle)": 4
+  },
+  "src/sim/types/events.ts": {
+    "eslint(max-lines)": 1
+  },
+  "src/sim/types/history.ts": {
+    "eslint(max-lines)": 1
+  },
+  "src/sim/violence.ts": {
+    "import(no-cycle)": 2
+  },
+  "src/sim/warnings.ts": {
+    "eslint(max-lines)": 1,
+    "import(no-cycle)": 5
+  },
+  "src/sim/zones.ts": {
+    "import(no-cycle)": 1
+  },
+  "src/ui/closeUps.ts": {
+    "eslint(max-lines)": 1,
+    "eslint(max-lines-per-function)": 1,
+    "eslint(no-nested-ternary)": 17
+  },
+  "src/ui/crashScreen.ts": {
+    "eslint(max-lines-per-function)": 1
+  },
+  "src/ui/crawl/crawlView.ts": {
+    "eslint(max-lines-per-function)": 1,
+    "eslint(no-nested-ternary)": 1
+  },
+  "src/ui/crawl/doorArt.ts": {
+    "eslint(no-nested-ternary)": 2
+  },
+  "src/ui/crawl/floorMap.ts": {
+    "eslint(max-lines-per-function)": 1,
+    "eslint(no-unused-expressions)": 1
+  },
+  "src/ui/crawl/hospitalLook.ts": {
+    "eslint(max-lines)": 1,
+    "eslint(max-lines-per-function)": 1,
+    "eslint(no-nested-ternary)": 14
+  },
+  "src/ui/crawl/walker.ts": {
+    "eslint(no-nested-ternary)": 3
+  },
+  "src/ui/crawl/wallArt.ts": {
+    "eslint(max-lines)": 1,
+    "eslint(no-nested-ternary)": 1
+  },
+  "src/ui/crowdLayout.ts": {
+    "eslint(no-nested-ternary)": 1
+  },
+  "src/ui/crowdScreen.ts": {
+    "eslint(no-nested-ternary)": 2
+  },
+  "src/ui/doors.ts": {
+    "eslint(no-nested-ternary)": 1
+  },
+  "src/ui/encounterMenu.ts": {
+    "eslint(max-lines)": 1,
+    "eslint(max-lines-per-function)": 2,
+    "eslint(no-nested-ternary)": 9
+  },
+  "src/ui/encounterPicture.ts": {
+    "eslint(no-nested-ternary)": 1
+  },
+  "src/ui/encounterScreen.ts": {
+    "eslint(max-lines-per-function)": 1,
+    "eslint(no-nested-ternary)": 9
+  },
+  "src/ui/encounterText.ts": {
+    "eslint(max-lines)": 1,
+    "eslint(max-lines-per-function)": 1,
+    "eslint(no-nested-ternary)": 5,
+    "import(no-cycle)": 1
+  },
+  "src/ui/fightText.ts": {
+    "eslint(max-lines)": 1,
+    "eslint(max-lines-per-function)": 2,
+    "eslint(no-nested-ternary)": 10,
+    "import(no-cycle)": 1,
+    "typescript(switch-exhaustiveness-check)": 1
+  },
+  "src/ui/figureArt.ts": {
+    "eslint(max-lines-per-function)": 3,
+    "eslint(no-nested-ternary)": 17
+  },
+  "src/ui/firstPerson.ts": {
+    "eslint(no-nested-ternary)": 1
+  },
+  "src/ui/goalMenu.ts": {
+    "eslint(no-nested-ternary)": 1
+  },
+  "src/ui/ground.ts": {
+    "eslint(no-nested-ternary)": 2
+  },
+  "src/ui/groupTable.ts": {
+    "eslint(max-lines-per-function)": 1,
+    "eslint(no-nested-ternary)": 1
+  },
+  "src/ui/hud.ts": {
+    "eslint(max-lines)": 1,
+    "eslint(max-lines-per-function)": 2,
+    "eslint(no-nested-ternary)": 5,
+    "typescript(switch-exhaustiveness-check)": 1
+  },
+  "src/ui/islandMap.ts": {
+    "eslint(max-lines)": 1,
+    "eslint(no-nested-ternary)": 3
+  },
+  "src/ui/mapScene.ts": {
+    "eslint(max-lines)": 1,
+    "eslint(max-lines-per-function)": 4,
+    "eslint(no-nested-ternary)": 5
+  },
+  "src/ui/messages.ts": {
+    "eslint(max-lines)": 1,
+    "eslint(max-lines-per-function)": 1,
+    "eslint(no-nested-ternary)": 3
+  },
+  "src/ui/placeLayout.ts": {
+    "eslint(no-nested-ternary)": 1
+  },
+  "src/ui/placeSurfaces.ts": {
+    "eslint(max-lines)": 1,
+    "eslint(no-nested-ternary)": 7
+  },
+  "src/ui/placeView.ts": {
+    "eslint(no-nested-ternary)": 2
+  },
+  "src/ui/scenarioMenu.ts": {
+    "typescript(switch-exhaustiveness-check)": 1
+  },
+  "src/ui/sleepText.ts": {
+    "eslint(no-nested-ternary)": 2
+  },
+  "src/ui/sprites.ts": {
+    "eslint(max-lines)": 1,
+    "eslint(no-nested-ternary)": 9
+  },
+  "src/ui/story.ts": {
+    "eslint(no-nested-ternary)": 3
+  },
+  "src/ui/talkScreen.ts": {
+    "eslint(no-nested-ternary)": 2
+  },
+  "src/ui/thingArt.ts": {
+    "eslint(max-lines)": 1,
+    "eslint(no-nested-ternary)": 1
+  },
+  "src/ui/wildArt.ts": {
+    "eslint(max-lines)": 1,
+    "eslint(no-nested-ternary)": 7
+  },
+  "tests/sim/ammunition.test.ts": {
+    "typescript(require-array-sort-compare)": 1
+  },
+  "tests/sim/encounters.test.ts": {
+    "eslint(no-unsafe-optional-chaining)": 1
+  },
+  "tests/sim/fight.test.ts": {
+    "eslint(no-nested-ternary)": 1
+  },
+  "tests/sim/hospital.test.ts": {
+    "typescript(require-array-sort-compare)": 1
+  },
+  "tests/sim/plotting.test.ts": {
+    "eslint(no-unsafe-optional-chaining)": 1
+  },
+  "tests/sim/revenge-words.test.ts": {
+    "eslint(no-nested-ternary)": 2
+  },
+  "tests/sim/revenge.test.ts": {
+    "eslint(no-nested-ternary)": 2
+  },
+  "tests/sim/search.test.ts": {
+    "typescript(require-array-sort-compare)": 1
+  },
+  "tests/sim/start.test.ts": {
+    "typescript(require-array-sort-compare)": 1
+  },
+  "tests/sim/zones.test.ts": {
+    "eslint(no-nested-ternary)": 1
+  },
+  "tests/ui/encounter.test.ts": {
+    "eslint(no-nested-ternary)": 1
+  },
+  "tests/ui/graves.test.ts": {
+    "typescript(require-array-sort-compare)": 1
+  },
+  "tests/ui/groupFight.test.ts": {
+    "typescript(require-array-sort-compare)": 2
+  },
+  "tests/ui/revenge.test.ts": {
+    "eslint(no-nested-ternary)": 1
+  },
+  "tests/ui/running.test.ts": {
+    "eslint(no-nested-ternary)": 1
+  },
+  "tests/ui/scenarios.test.ts": {
+    "eslint(no-nested-ternary)": 1,
+    "typescript(require-array-sort-compare)": 1
+  }
+}
