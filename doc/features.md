@@ -31,6 +31,7 @@ One on each island, not marked on the map until you see it, hear of it or find a
 - It is full of medicine, partly emptied or stripped, a third of runs each. The signs of which are honest.
 - Others come for medicine, to lie in wait or to look around. You can sneak past them, and running away means running through the rooms.
 - Things to read in most rooms: 7 to 9 of 33 texts in each run. Those you have read can be read again under J (#10).
+- Locked rooms: break the door down, pry it open or find the keys. A try can fail, make noise that others hear, and break the tool.
 
 ## Other people
 
@@ -62,7 +63,7 @@ Described in the design or in an issue, but not in the game:
 | What | Where |
 |---|---|
 | Others threatening you, and reading the person in front of you | #6 in progress, then #71 |
-| Locked and dark rooms in the hospital | #8 in progress, then #12 |
+| Dark rooms in the hospital, and the generator | #79, then #12 |
 | Better odds with each failed try to run from a fight | #73, next |
 | A second talk about a death that picks up from the first | #74, next |
 | Someone coming in while you search a house: hearing them, hiding, leaving | #35 |
