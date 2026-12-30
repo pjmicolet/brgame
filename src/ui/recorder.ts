@@ -1,4 +1,4 @@
-import { parseReplay, type Replay } from '../sim/index.ts';
+import { isValidSeed, parseReplay, type Replay } from '../sim/index.ts';
 import type { Attempt } from './problems.ts';
 import { readRunUi, type RunUi } from './runUi.ts';
 
@@ -14,6 +14,8 @@ export interface StorageLike {
 export interface Recording {
   replay: Replay;
   ui: RunUi;
+  /** Another version made it, and this one cannot play it. It is kept as it is, to be saved to a file. */
+  isUnreadable?: boolean;
 }
 
 const PREFIX = 'brgame.replay.';
@@ -27,14 +29,10 @@ export class RecordingStore {
     this.storage = storage;
   }
 
-  /** Everything that can be read, latest first. The rest is left alone. */
+  /** Everything that is recognisably a recording, latest first. The rest is left alone. */
   list(): Recording[] {
     return this.keys()
-      .flatMap((key) => {
-        const parsed = parseReplay(this.storage.getItem(key) ?? '');
-        const ui = parsed.ok ? readRunUi(parsed.replay.ui) : null;
-        return parsed.ok && ui ? [{ replay: parsed.replay, ui }] : [];
-      })
+      .flatMap((key) => readRecording(this.storage.getItem(key) ?? '') ?? [])
       .sort((a, b) => b.ui.savedAt - a.ui.savedAt);
   }
 
@@ -75,6 +73,28 @@ export class RecordingStore {
   private keys(): string[] {
     const all = Array.from({ length: this.storage.length }, (_, i) => this.storage.key(i));
     return all.filter((key) => key !== null).filter((key) => key.startsWith(PREFIX));
+  }
+}
+
+function readRecording(json: string): Recording | null {
+  const parsed = parseReplay(json);
+  if (!parsed.ok) return readOtherVersion(json);
+  const ui = readRunUi(parsed.replay.ui);
+  return ui && { replay: parsed.replay, ui };
+}
+
+/**
+ * A version with other actions or another format writes what `parseReplay` refuses. Only what is
+ * needed to offer it as a file is checked, and the rest must not be relied on.
+ */
+function readOtherVersion(json: string): Recording | null {
+  try {
+    const data = JSON.parse(json) as Partial<Replay>;
+    const ui = readRunUi(data.ui);
+    const isRun = isValidSeed(data.seed as number) && Array.isArray(data.actions) && Array.isArray(data.flags);
+    return ui && isRun && typeof data.options === 'object' ? { replay: data as Replay, ui, isUnreadable: true } : null;
+  } catch {
+    return null;
   }
 }
 

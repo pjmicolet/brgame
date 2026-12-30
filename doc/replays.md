@@ -16,7 +16,10 @@ uncommitted changes), seed, game options, and the ordered list of player actions
 
 - Every run is recorded from its first action, with no setup, and survives a reload or crash.
 - One key flags the current moment with an optional short comment, such as "this looks wrong".
-- With the dev server, replays are written to `replays/` in the project (not in git). Elsewhere they can be downloaded.
+- With the dev server, replays are written to `replays/` in the project (not in git). Elsewhere, such as on a static page, the player saves them
+  to a file with X (in the help box, at the end, on the crash screen) and sends it to whoever gave them the link.
+- A run from another version whose rules changed cannot be resumed. The player is told why and can still save it, even one that this version
+  cannot read.
 
 - `npm run play` serves the stable build and saves recordings the same way. `npm run play:update -- [commit]` refreshes
   that build from a commit, only if every check passes and the game isn't being served.

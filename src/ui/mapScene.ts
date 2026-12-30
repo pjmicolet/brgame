@@ -26,6 +26,8 @@ import {
   type ScenarioId,
   type WalkView,
 } from '../sim/index.ts';
+import { version } from '../../package.json';
+import { versionLine } from './buildText.ts';
 import { writeAnnouncement } from './announcement.ts';
 import { buildingFor } from './crawl/art.ts';
 import { Corridor } from './crawl/corridor.ts';
@@ -59,6 +61,7 @@ import { drawPointer, POINTER_SIZE } from './placeScreen.ts';
 import { describeArrival } from './placeText.ts';
 import { addProblem, isCrash, NO_VIEW, type Problem } from './problems.ts';
 import type { Recording } from './recorder.ts';
+import { SEND_SAVED } from './replayFile.ts';
 import { pageAfter } from './reading.ts';
 import { answerClick, answerQuestion, BACK, QUESTION_MS, type Answer } from './question.ts';
 import { RESUME_CHOICES, type ResumeMenu } from './resumeScreen.ts';
@@ -352,11 +355,13 @@ export class MapScene extends Phaser.Scene implements Witness {
     }
     const { replay, ui } = unfinished;
     this.begin(replay.seed);
-    const stage = { type: 'offer', choice: choice === 'start-again' ? 1 : 0 } as const;
+    const stage: ResumeMenu['stage'] = unfinished.isUnreadable
+      ? { type: 'changed', matched: null, choice: 0 }
+      : { type: 'offer', choice: choice === 'start-again' ? 1 : 0 };
     const { length: actions } = replay.actions;
     const menu: ResumeMenu = { type: 'resume', seed: replay.seed, actions, time: ui.time, stage };
     this.openMenu(menu);
-    if (choice) this.confirmResume(menu, unfinished);
+    if (choice && !unfinished.isUnreadable) this.confirmResume(menu, unfinished);
   }
 
   /** Start a run from the very beginning. */
@@ -533,6 +538,7 @@ export class MapScene extends Phaser.Scene implements Witness {
         flagging: this.flagging?.comment ?? null,
         toast: this.toasts[0] ?? null,
         writesFiles: this.startup.recorder.writesFiles,
+        version: versionLine(version, this.startup.build),
         isMuted: this.music.isMuted,
         scenario: scenario && { id: scenario, seed: state.seed },
       });
@@ -830,6 +836,13 @@ export class MapScene extends Phaser.Scene implements Witness {
     this.hudIsStale = true;
   }
 
+  private saveToFile(replay: Replay, startedAt: number): void {
+    download(replay, startedAt);
+    // Only the latest matters, however often the key is pressed.
+    this.toasts = this.toasts.filter((toast) => toast !== SEND_SAVED);
+    this.notify(SEND_SAVED);
+  }
+
   // Going on with an earlier run
 
   private onResumeKey(menu: ResumeMenu, event: KeyPress): void {
@@ -837,7 +850,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     const { unfinished, recorder } = this.startup;
     if (stage.type === 'playing' || !unfinished) return;
     if (stage.type === 'changed' && letterOf(event) === 'X' && !recorder.writesFiles) {
-      download(unfinished.replay, unfinished.ui.startedAt);
+      this.saveToFile(unfinished.replay, unfinished.ui.startedAt);
       return;
     }
     if (directionOf(event.code)) {
@@ -1289,6 +1302,8 @@ export class MapScene extends Phaser.Scene implements Witness {
       this.queue.unshift(menu);
       this.queuePause = 0;
       this.openMenu({ type: 'map', cursor: this.player.position });
+    } else if (menu.type === 'end' && key === 'X' && !this.startup.recorder.writesFiles) {
+      this.saveToFile(this.session.replay, this.session.startedAt);
     } else if (menu.type === 'end') {
       if (direction) this.openMenu({ ...menu, choice: (menu.choice + 1) % END_CHOICES.length });
       else if (isConfirm) this.playOn(menu.choice === 0);
@@ -1326,7 +1341,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     } else if (menu.type === 'map' && (code === 'Backspace' || code === 'Delete')) {
       this.changeNotes(removeNote(this.memory.notes, menu.cursor, 'player'));
     } else if (menu.type === 'help' && key === 'X' && !this.startup.recorder.writesFiles) {
-      download(this.session.replay, this.session.startedAt);
+      this.saveToFile(this.session.replay, this.session.startedAt);
       this.openMenu(null);
     } else if (menu.type === 'sighting' || menu.type === 'news' || menu.type === 'reading') {
       // Nobody should miss this because they were pressing something else.

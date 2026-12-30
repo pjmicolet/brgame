@@ -19,3 +19,7 @@ export function replayName(startedAt: number, seed: number): string {
   const time = [date.getHours(), date.getMinutes(), date.getSeconds()].map(two).join('-');
   return `${day}_${time}_seed-${seed}`;
 }
+
+/** What players are told about a saved run. There is no server of ours to send it to. */
+export const SAVE_HINT = 'X: save your run for whoever gave you the link';
+export const SEND_SAVED = 'Saved. Send it to whoever gave you the link.';

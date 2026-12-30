@@ -14,6 +14,8 @@ What `main` can do as of 30 December 2026, and what it can't do yet. `doc/design
 - Danger zones: more of the island closes each day, announced a day ahead. The loudspeakers also read out the dead at dawn.
 - Two endings: you die, or you are the last one alive. The end screen says how you died, by whose hand if you know, and how long you lasted.
 - An unfinished run can be resumed after closing the game, unless the rules changed in between.
+- The built game is a static page that works from any folder. The opening says which version of the alpha it is, and the recording of a run can be
+  saved to a file (during it, at the end or after a crash) to send back.
 
 ## The island
 

@@ -58,7 +58,9 @@ export function openCrashScreen({ isRecorded, canGoOn, saveFile, choose }: Crash
       y += LINE;
     }
     drawChoices(context, clicks, choices.map((name) => LABELS[name]), choice, y + 8);
-    if (saveFile) drawHints(context, clicks, 'X: save it to a file', LEFT, HINT_Y, UI.grey);
+    if (!saveFile) return;
+    drawText(context, 'Send the saved file to whoever gave you the link.', LEFT, HINT_Y - LINE - 4, UI.white);
+    drawHints(context, clicks, 'X: save it to a file', LEFT, HINT_Y, UI.grey);
   };
   const press = (key: KeyName) => {
     if (key === 'X') saveFile?.();
