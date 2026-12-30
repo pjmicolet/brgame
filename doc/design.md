@@ -271,6 +271,8 @@ Asked for by the user on 29 December 2026.
     - It holds towards everyone, not only towards whoever did it, from the next meeting on: a timid witness still runs in the moment itself.
     - **It sinks in**: the longer they survive after it, the more it counts, so what happened on day 1 shows little that day and fully some days later.
       It goes by the time since it happened, never by the date. That is what makes the killing rise towards the end ("Pace").
+    - **Seeing violence hardens people too** (agreed on 30 December 2026), less than suffering it: watching someone be attacked or killed, or finding
+      a body. Proposed: about a third as much. Not built yet.
     - Proposed: it doesn't wear off, and gentle people harden more slowly.
     - Killers, and people out for revenge, attack as before. Those who refuse to kill still do.
   - The player should meet it once or twice in a full game. That is a target for tuning, not a quota: it depends on their weapon and company.
