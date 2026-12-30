@@ -23,7 +23,8 @@ odd, with a seed to look at; and the path of the full output.
 
 Read `doc/playtesting.md` first. Work in the clean checkout that you are given.
 
-1. `npm run playtest -- --runs 20 --out <scratch folder>`, with the first seed from your brief.
+1. Play 20 runs with `npm run playtest`, from the first seed in your brief: 5 parts of `--runs 4`, at most 4 at a time, each with its own
+   `--seed` (4 apart, so that every style is played) and `--out <folder>/<seed>`. Give the call a timeout of 600000 ms.
 2. Read the summary. Take the worst moments of each kind of flag, at most 15 in all, and read around each:
    `npm run replay -- <file> --story --from <action - 15> --to <action + 5>`. Use `--at <action>` when you need the whole state.
 3. Read one run of each style from start to end as a story, looking for what no flag catches.
@@ -32,4 +33,5 @@ Read `doc/playtesting.md` first. Work in the clean checkout that you are given.
 
 - Report only what you saw in a replay, and give its file and action. If you are not sure that it is wrong, say so.
 - Ask of each: is it the game, or only the scripted player being silly? Leave out the second.
+- Someone called one of the killers is meant not to listen, and food outdoors is meant to be scarce.
 - One finding per cause, however many runs it is in.
