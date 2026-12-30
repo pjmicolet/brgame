@@ -9,6 +9,14 @@ Numbers marked (tune) are starting values, to be adjusted from simulation result
 2. **Trust with an expiry date**: allies keep you alive, but officially only one person lives.
 3. **The island doesn't revolve around you**: NPCs follow the same rules, on-screen or off.
 
+## The alpha
+
+Agreed with the user on 30 December 2026. The tasks are in the milestone "Alpha" on GitHub.
+
+- **The full cycle first, rough but complete**: from the opening to each of the three endings, playable by someone who has never seen the game.
+- The mine, power station and lighthouse reuse the hospital's walls, doors, furniture and music. Better art comes once the cycle is complete.
+- Opening a collar doesn't raise an alert yet. The guards who hunt whoever did it come in alpha 2.
+
 ## Run structure
 
 - 50 contestants: the player and 49 NPCs. 7 days, 1-2 hours of play, permadeath.
@@ -487,7 +495,7 @@ Two halves, each solvable by exploring, by skill, or by recruiting the right per
   - Proposed: a part is one digit, so one missing part gives three chances in ten, and two missing parts three in a hundred.
   - Proposed: a collar dies with its wearer and takes no more codes. Otherwise the code could be guessed safely on the dead.
   - Open: whether other people can know a part, and what happens when the player guesses on somebody else's collar.
-- **Disarming raises an alert.** The collar goes silent, so guards are sent to collect the body. If there is none, they know,
+- **Disarming raises an alert** (alpha 2, not in the alpha). The collar goes silent, so guards are sent to collect the body. If there is none, they know,
   and hunt whoever did it. That leaves a short head start. These are not the soldiers of the harbour. How they find people,
   and how to shake them off, is still to be designed.
 - The organisers never admit it: the name is read out among the dead all the same.
