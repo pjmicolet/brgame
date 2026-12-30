@@ -109,7 +109,7 @@ export function describeEvent(
     case 'left':
       return '';
     case 'inspected':
-      return describeInspection(event, after, visits);
+      return describeSearches(event, events, after, visits);
     case 'scanned':
       return (
         describeDiscoveries(event.discovered, after) || 'You look around, but see nothing new.'
@@ -213,9 +213,30 @@ const TRACES: Readonly<Record<Traces, string>> = {
   'someone-came-back': 'More has been moved. Someone has been here since you last looked.',
 };
 
+type Inspected = Extract<ContestantEvent, { type: 'inspected' }>;
+
+/** Whether all there is to say of a search is that it turned up nothing. */
+const isFruitless = (event: GameEvent | undefined): boolean =>
+  event?.type === 'inspected' &&
+  !event.wasOpened &&
+  !event.reading &&
+  !event.pickedClean &&
+  event.found.length === 0 &&
+  event.discovered.length === 0;
+
+/** Several fruitless searches in a row are told as one, at the last of them. */
+function describeSearches(event: Inspected, events: readonly GameEvent[], after: GameState, visits: Visits): string {
+  const at = events.indexOf(event);
+  if (!isFruitless(event)) return describeInspection(event, after, visits);
+  if (isFruitless(events[at + 1])) return '';
+  let count = 1;
+  while (isFruitless(events[at - count])) count++;
+  return count === 1 ? describeInspection(event, after, visits) : `You search ${count} spots and find nothing you can use.`;
+}
+
 /** The same words whether there was nothing, or something the player missed. */
 function describeInspection(
-  event: Extract<ContestantEvent, { type: 'inspected' }>,
+  event: Inspected,
   after: GameState,
   visits: Visits,
 ): string {

@@ -38,6 +38,21 @@ const event = (what: object): ContestantEvent =>
 const say = (...events: ContestantEvent[]) => describeStep(game(), game(), events, NO_VISITS);
 
 describe('messages', () => {
+  it('tells a row of fruitless searches as one, and then what stopped it', () => {
+    const look = (changes: object = {}) =>
+      event({ type: 'inspected', thing: 1, thingKind: 'bush', found: [], wasOpened: false, discovered: [], pickedClean: false, ...changes });
+    const many = 'You search 3 spots and find nothing you can use.';
+    expect(say(look(), look(), look())).toBe(many);
+    const berries = say(look({ found: [{ kind: 'food', type: 'bread', owner: null }] }));
+    expect(say(look(), look(), look(), look({ found: [{ kind: 'food', type: 'bread', owner: null }] }))).toBe(`${many} ${berries}`);
+    const clean = say(look({ pickedClean: true }));
+    expect(say(look(), look(), look(), look({ pickedClean: true }))).toBe(`${many} ${clean}`);
+    expect(say(look(), look(), look(), event({ type: 'heard-shots', direction: 'north', isNear: false }))).toBe(
+      `${many} You hear shots far off, to the north.`,
+    );
+    expect(say(look(), look({ found: [{ kind: 'food', type: 'bread', owner: null }] }))).toBe(`${say(look())} ${berries}`);
+  });
+
   it('has words for everything that can happen to the player', () => {
     const search = { type: 'inspected', thing: 1, thingKind: 'drawers', found: [], wasOpened: false, discovered: [], pickedClean: false };
     expect(say(event(search))).toBe('You pull out the drawers. You find nothing you can use.');
