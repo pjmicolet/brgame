@@ -53,7 +53,8 @@ whether there is one already (`gh issue list --label workflow`), and comment on 
 - After an hour's pause the same goes for the main session: comment on the open issue if needed and suggest clearing before going on.
 - A brief names the files and sections to read. Collect small follow-ups into one round.
 - Agents report in 30 lines at most. The Game Designer reads the summary and the riskiest file, not whole diffs, and looks at 2 or 3 pictures.
-- Run the full test suite once per commit. In between, only the test files that matter, with short output.
+- Run the full test suite once per commit that changes code. In between, only the test files that matter, with short output.
+- No tests, typecheck or build when only documents changed: markdown, `doc/`, `.claude/` (skills, agents) or issue templates. Say that they were skipped.
 - After each finished batch, update the issues and suggest that the user clears the session.
 
 **Subagents** follow their own file in `.claude/agents/`. They report to the Game Designer and return
