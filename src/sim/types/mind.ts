@@ -44,6 +44,13 @@ export interface GivenUpPlan {
   hadLastResort: boolean;
 }
 
+/** Something others did to someone. */
+export interface Ordeal {
+  /** Towards attacking anyone, once it has sunk in. */
+  points: number;
+  at: Ticks;
+}
+
 /** Who an NPC is, and what they remember and intend. Sim internal, and never for the UI. */
 export interface Mind {
   /** What happens to them can shift these a little. See `CONFIG.lives.shifts`. */
@@ -59,6 +66,8 @@ export interface Mind {
   /** How they felt about people to begin with. Memories come on top: see `feelingToward`. */
   feelings: readonly (Feeling & { toward: ContestantId })[];
   memories: readonly Memory[];
+  /** What makes them readier to attack anyone, oldest first. */
+  hardening: readonly Ordeal[];
   /** Has decided to leave the group as soon as the others sleep. */
   plan: { type: 'slipped-away' | 'stole-food'; reasons: readonly Reason[] } | null;
   /** Means to kill a companion in their sleep. */

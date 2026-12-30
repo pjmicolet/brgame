@@ -21,7 +21,13 @@ export interface ThreatPlan {
 
 /** Null if they don't threaten this person. */
 export function planThreat(state: GameState, me: Npc, other: Contestant): ThreatPlan | null {
-  if (!isOpenTo(state, me, other) || isOutmatched(state, me, other)) return null;
+  if (hasThreatenedLately(state, me.id, other.id) || isOutmatched(state, me, other)) return null;
+  return wouldDemand(state, me, other);
+}
+
+/** What they want badly enough from this person to threaten them for it, even if they can't now. */
+export function wouldDemand(state: GameState, me: Npc, other: Contestant): ThreatPlan | null {
+  if (!isOpenTo(state, me, other)) return null;
   const demand = demandFor(state, me, other);
   if (!demand) return null;
   const { isYes, reasons } = judge(needsAndNature(state, me, other));
@@ -30,8 +36,7 @@ export function planThreat(state: GameState, me: Npc, other: Contestant): Threat
 
 function isOpenTo(state: GameState, me: Npc, other: Contestant): boolean {
   if (me.isKiller || other.isKiller || areCompanions(state, me.id, other.id) || kinAmong(state, me.id, other.id)) return false;
-  if (me.mind.goal.target === other.id) return false;
-  return !hasThreatenedLately(state, me.id, other.id);
+  return me.mind.goal.target !== other.id;
 }
 
 const hasThreatenedLately = ({ history, time }: GameState, id: ContestantId, other: ContestantId): boolean =>

@@ -5,6 +5,7 @@ import { CONFIG } from './config.ts';
 import { feelingToward, isFondOf, remember, strengthOf } from './feelings.ts';
 import { THINGS } from './furniture.ts';
 import { companionsOf, groupOf, record, updateMind, type Details } from './groups.ts';
+import { hardenedBy } from './hardening.ts';
 import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
 import { distance, quadrantAt, terrainAt } from './map.ts';
 import { buildingOf, visibleScene } from './places.ts';
@@ -53,7 +54,7 @@ export function undergo(
   updateMind(draft, id, (mind) => {
     const shift = (RULES.shifts as Partial<Record<MemoryKind, { trait: Trait; by: number }>>)[kind];
     const traits = shift ? shifted(mind.traits, shift) : mind.traits;
-    return { ...remember(mind, kind, who, draft.time), traits };
+    return { ...remember(mind, kind, who, draft.time), traits, hardening: hardenedBy(mind, kind, who, draft.time) };
   });
 }
 
