@@ -18,6 +18,7 @@ import {
 } from '../sim/index.ts';
 import { describeCompany } from './onTheRun.ts';
 import { describeArrival, describeSearching } from './placeText.ts';
+import { describeShotDead } from './shots.ts';
 import { countOf, formatTime, foundName, isSamePlace, itemName, quadrantName } from './text.ts';
 import { describeSlept } from './sleepText.ts';
 import { hasFood, isFull, isRested } from './waste.ts';
@@ -88,10 +89,11 @@ export function describeEvent(
   switch (event.type) {
     case 'departed':
       return 'It is your turn. You are sent out, and the doors lock behind you.';
-    case 'moved':
-      return isSamePlace(quadrantAt(event.from), quadrantAt(event.to))
-        ? ''
-        : `You cross into ${quadrantName(event.to)}.`;
+    case 'moved': {
+      const isSame = isSamePlace(quadrantAt(event.from), quadrantAt(event.to));
+      const crossing = isSame ? '' : `You cross into ${quadrantName(event.to)}.`;
+      return [crossing, event.onHiddenCache ? HIDDEN_HINT : ''].filter(Boolean).join(' ');
+    }
     case 'entered':
     case 'changed-room': {
       const scene = visibleScene(after, event.contestantId);
@@ -135,7 +137,7 @@ export function describeEvent(
       return `The dawn announcement wakes you. ${area} will be a danger zone next dawn. ${describeSlept(event, before, after, events)}`;
     }
     case 'died':
-      return DEATHS[event.cause] ?? 'You are dead.';
+      return describeShotDead(event, after, playerEvents(after, events)) || (DEATHS[event.cause] ?? 'You are dead.');
     case 'heard-shots':
       return describeShots(event);
     default:
@@ -171,6 +173,9 @@ function describeTreatment(
   const now = health >= maxHealth ? 'You are at full health.' : `You have ${health} of ${maxHealth}.`;
   return `${how} and get ${healed} health back. ${now}`;
 }
+
+/** Suggests a search, without saying what is there. */
+const HIDDEN_HINT = 'The branches here have been moved.';
 
 export const LOADING_CUT_SHORT = 'You stop loading. The gun is not loaded.';
 export const TREATMENT_CUT_SHORT = 'You stop treating your wounds. The medicine is not used up.';

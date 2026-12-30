@@ -204,7 +204,7 @@ describe('encounters on screen', () => {
       const pages = write(step).screens.filter(isEncounter).flatMap((menu) => menu.pages);
       const at = pages.findIndex(({ isAttack }) => isAttack);
       expect(pages[at]).toMatchObject({ screen: 'fight', figure: 'there', damage: 0 });
-      expect(pages[at]?.lines.map(({ text }) => text).join(' ')).toMatch(new RegExp(`attacks ${whom} ${how}!`));
+      expect(pages[at]?.lines.map(({ text }) => text).join(' ')).toMatch(new RegExp(`(attacks|opens fire on|shoots at) ${whom} ${how}!${isPlayer ? '|You wake to .+ (attacking|shooting at) you!' : ''}`));
       expect(pages[at + 1]?.lines.map(({ text }) => text).join(' ')).toMatch(new RegExp(`attacks ${isPlayer ? '' : `${whom} `}with .* misses|(hits|grazes|misses) ${whom}`));
     }
   });
@@ -272,8 +272,8 @@ describe('blows', () => {
   };
 
   it('says who did what, with what, and what came of it', () => {
-    expect(strike({})).toMatch(/^The (man|woman) hits you hard with the pistol: 30 health lost\.$/);
-    expect(strike({ result: 'missed', damage: 0, isEmpty: true })).toMatch(/and misses\. That was (his|her) last shot\.$/);
+    expect(strike({ weapon: 'axe' })).toMatch(/^The (man|woman) hits you hard with the axe: 30 health lost\.$/);
+    expect(strike({ result: 'missed', damage: 0, isEmpty: true })).toMatch(/pistol.*(misses|wide|Missed)\.? That was (his|her) last shot\.$/);
     expect(strike({ by: 'you', damage: null, weapon: null, result: 'light' })).toBe('You attack with bare hands: a light hit.');
     expect(strike({ by: 'you', damage: null, result: 'solid', isEmpty: true })).toBe('You fire the pistol: a solid hit. That was the last shot!');
     expect(strike({ by: 'you', damage: null, result: 'missed' })).toBe('You swing the empty pistol and miss.');

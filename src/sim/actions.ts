@@ -4,6 +4,7 @@ import { hoursToTicks } from './clock.ts';
 import { hungerLosses, injurySlowdown, isStarving, slowdown } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { isDirection, nextTile } from './directions.ts';
+import { isOnHiddenCache } from './knowledge.ts';
 import { isWalkable, siteAt, terrainAt } from './map.ts';
 import { canAttackCompanion, canTalkTo } from './companions.ts';
 import { canSay } from './conversation.ts';
@@ -243,7 +244,7 @@ export function completeAction(
       const to = neighbour(from, action.direction) ?? from;
       update({ position: to, fatigue });
       if (contestantId === draft.playerId) draft.heading = { direction: action.direction, time: draft.time };
-      return [{ type: 'moved', contestantId, from, to }];
+      return [movedEvent(draft, contestant, to)];
     }
     case 'enter': {
       const place = describePlace(draft, placeHere(draft, contestant));
@@ -335,12 +336,18 @@ export function completeAction(
       const from = contestant.position;
       const to = awayTo ?? from;
       update({ position: to, location: null, fatigue });
-      return to === from ? [] : [{ type: 'moved', contestantId, from, to }];
+      return to === from ? [] : [movedEvent(draft, contestant, to)];
     }
     default:
       update({ fatigue });
       return [];
   }
+}
+
+function movedEvent(state: GameState, contestant: Contestant, to: Position): GameEvent {
+  const { id: contestantId, position: from } = contestant;
+  const isHinted = contestantId === state.playerId && isOnHiddenCache(state, { ...contestant, position: to });
+  return { type: 'moved', contestantId, from, to, ...(isHinted && { onHiddenCache: true }) };
 }
 
 /** Where someone is after going through a door. */

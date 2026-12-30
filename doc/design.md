@@ -78,6 +78,8 @@ The game never states that escape is possible. It is only hinted at in the world
   player is always told what a rest did, or why it did nothing, and warned before spending an hour for no gain.
 - Hunger builds over time and slowly drains health. Eating stops it and helps healing.
 - Buildings are always visible on the map. Caches and food stay hidden until found by scanning or searching nearby.
+- Walking onto a hidden cache gives the player a small hint, not the cache itself (agreed on 30 December 2026). Searching or
+  scanning on that very tile then always finds it. From further away it stays a matter of chance.
 - Scanning reveals more, and from further away, with higher Survival. Tiredness and night reduce it.
 - Forests and fields can be foraged for small amounts of food, with odds based on Survival. A spot runs out for a while.
 - Finding food is a matter of judgement, not of clicking everything. Places show honest signs of whether they are worth
@@ -199,6 +201,9 @@ Asked for by the user on 29 December 2026. Numbers to tune.
 - A **pistol** and an **automatic**. Nobody here has learned to shoot: they mostly miss, but a hit is usually critical.
 - The automatic fires a burst of three each turn, each bullet with a chance of its own, and is soon empty.
 - One shot or burst still never kills someone healthy, but it can come close. A second one does.
+- Being killed quickly is part of the game (the user, 30 December 2026): sometimes you have to accept bad luck. An ambush with a gun
+  may kill in two shots, with no promised chance to react. Don't soften this when tuning.
+- Being shot is unmistakable: shots have words of their own, not those of a blow, and who is shot dead is told so.
 - Shots are heard from far away and wake everyone near.
 - Ammunition can be found (agreed on 29 December 2026), but is scarce. Pistol and automatic use the same.
 - They are the answer to the soldiers of the harbour later on.

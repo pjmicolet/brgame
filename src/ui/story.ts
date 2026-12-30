@@ -1,4 +1,4 @@
-import { CONFIG, departureOrder, isAlive, knownKillers, type Death, type DeathCause, type GameState, type KnownKiller, whyKilledAsleep, type Reason } from '../sim/index.ts';
+import { CONFIG, departureOrder, isAlive, knownKillers, type Death, type DeathCause, type GameState, type KnownKiller, whyKilledAsleep, type Reason, isShooter } from '../sim/index.ts';
 import { describeLooks, personOf, viewOfKiller, type Person } from './encounterText.ts';
 import { wrapText } from './glyphs.ts';
 import { TEXT_WIDTH } from './style.ts';
@@ -74,13 +74,14 @@ const DEATHS: Readonly<Record<Exclude<DeathCause, 'killed'>, string>> = {
 export const ENDING_LINES = 3;
 
 /** By whom, as far as the player knew them, with what, and for someone killed in their sleep, why. */
-function describeKilling(state: GameState, death: Death): string {
+function describeKilling(state: GameState, death: Death, isClubbed: boolean): string {
   const { weapon, inSleep } = death;
   const view = viewOfKiller(state);
   const name = view?.name;
   const who = name ? `${name.given} ${name.family}` : view ? describeLooks(view) : 'someone';
   const how = weapon === undefined ? '' : ` with ${weapon ? itemName(weapon) : 'bare hands'}`;
-  const text = `${who} killed you${inSleep ? ' in your sleep' : ''}${how}.${name ? '' : ' You never learned their name.'}`;
+  const deed = isShooter(weapon ?? null) && !isClubbed ? 'shot' : 'killed';
+  const text = `${who} ${deed} you${inSleep ? ' in your sleep' : ''}${how}.${name ? '' : ' You never learned their name.'}`;
   const told = text.charAt(0).toUpperCase() + text.slice(1);
   if (!inSleep) return told;
   // As many reasons as there is room for, the weightiest first.
@@ -130,14 +131,14 @@ export function describeMotive(reason: Reason, playerId: number, { he, his, him 
   }
 }
 
-/** Null while the run is still going. */
-export function writeEnding(state: GameState): Ending | null {
+/** Null while the run is still going. `isClubbed` if an empty gun or crossbow struck the last blow. */
+export function writeEnding(state: GameState, isClubbed = false): Ending | null {
   const player = state.contestants[state.playerId];
   if (state.outcome === null || !player) return null;
   const survived = describeSurvival(player.death?.time ?? state.time);
   if (!isAlive(player)) {
     const { death } = player;
-    const text = death?.cause === 'killed' ? describeKilling(state, death) : ((death && DEATHS[death.cause]) ?? 'Your story ends here.');
+    const text = death?.cause === 'killed' ? describeKilling(state, death, isClubbed) : ((death && DEATHS[death.cause]) ?? 'Your story ends here.');
     return { title: 'You are dead', text, survived };
   }
   if (state.outcome === 'sole-survivor') {
