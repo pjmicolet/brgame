@@ -38,7 +38,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `readings.ts`: where the things to read in the hospital are, reading them, and what the player has read (`readingsView`). `hospital-texts.ts`: their words.
 - `walking.ts`: the player on the tiles of a large place, and what they see of it (`walkView`). `ways.ts`: the turns and steps to a room, a thing or out, for scenarios and tests. `directions.ts`: north, east, south and west.
 - `doors.ts`: from room to room in a large place: the way out, or further in.
-- `search.ts`: scanning and inspecting. `items.ts`: making and drawing items, and which of them shoot. `ammunition.ts`: rounds, loading guns, and what the UI shows of it (`ammunitionView`). `knowledge.ts`: which sites someone knows about, and learning of large places.
+- `search.ts`: scanning and inspecting. `search-around.ts`: the player searches a whole spot outdoors in one action (`searchAroundView`). `items.ts`: making and drawing items, and which of them shoot. `ammunition.ts`: rounds, loading guns, and what the UI shows of it (`ammunitionView`). `knowledge.ts`: which sites someone knows about, and learning of large places.
 - `graves.ts`: the graves the player can see, worked out from who is dead.
 
 **People**

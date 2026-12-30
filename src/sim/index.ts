@@ -39,6 +39,7 @@ export { weaponChoices } from './violence.ts';
 export { accusersView, warningsView } from './warnings.ts';
 export { visibleSites } from './knowledge.ts';
 export { visibleScene } from './places.ts';
+export { searchAroundView } from './search-around.ts';
 export { nextActor, step, takeTurn } from './step.ts';
 export type * from './types.ts';
 export { walkView } from './walking.ts';

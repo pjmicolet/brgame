@@ -3,9 +3,9 @@ import { perception } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { isHidden, isPickedClean, isVisibleTo } from './knowledge.ts';
 import { distance } from './map.ts';
-import { describePlace, hoardsIn, traceOf } from './places.ts';
+import { describePlace, hoardsIn, traceOf, visibleScene } from './places.ts';
 import { nextInt } from './rng.ts';
-import type { Contestant, DraftState, Item, PlaceId, Position, Trace } from './types.ts';
+import type { Contestant, DraftState, GameState, Item, PlaceId, Position, Trace } from './types.ts';
 
 /** Scale odds in percent by how well the contestant notices things right now, then try them. */
 function notices(draft: DraftState, contestant: Contestant, percent: number): boolean {
@@ -79,6 +79,13 @@ export function inspect(
   }
   if (isWild && found.length > 0) useUpGround(draft, contestant.position);
   return { found, discovered, pickedClean, wasOpened };
+}
+
+/** Everything nobody has opened where a contestant is searching outdoors. Empty anywhere else. */
+export function unsearchedOutdoors(state: GameState, { id }: Contestant): number[] {
+  const scene = visibleScene(state, id);
+  if (scene?.roomKind !== 'outdoors') return [];
+  return scene.things.filter(({ isOpened }) => !isOpened).map(({ id }) => id);
 }
 
 /** Put a fresh copy of a place's trace in the draft, and return it to be added to. */

@@ -19,7 +19,7 @@ interface Entry {
   after: GameState;
 }
 
-const SEARCHING: ReadonlySet<string> = new Set(['enter', 'inspect', 'leave']);
+const SEARCHING: ReadonlySet<string> = new Set(['enter', 'inspect', 'search-around', 'leave']);
 
 /** `steps` are those of the replay from its start, up to the last action to tell. */
 export function tellStory(replay: Replay, steps: readonly PlayedStep[], from: number): string[] {

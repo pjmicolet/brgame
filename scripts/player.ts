@@ -6,6 +6,7 @@ import {
   encounterView,
   fightChoices,
   lockedDoorView,
+  searchAroundView,
   step,
   type Action,
   type Contestant,
@@ -142,9 +143,10 @@ export function* playRun(seed: number, { contestants, scenario, policy = randomP
       if (before.contestants[before.playerId]?.location?.stance && isRoomAction(action)) {
         [action, ...walk] = walkFor(before, action) as [Action, ...Action[]];
       }
+      if (action.type === 'inspect' && searchAroundView(before)) action = { type: 'search-around' };
     }
     const { state: after, events } = act(before, action, seed);
-    const search = events.find((event) => event.type === 'inspected');
+    const search = events.findLast((event) => event.type === 'inspected');
     mind = { ...mind, searched: search ? { found: search.found, pickedClean: search.pickedClean } : null };
     yield { action, before, after, events };
     before = after;

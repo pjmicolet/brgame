@@ -21,6 +21,14 @@ export interface WalkView {
   signs: LootState;
 }
 
+/** What the player would search with `search-around`. */
+export interface SearchAroundView {
+  /** Ids of the things nobody has opened, in the order they are searched. */
+  things: readonly number[];
+  /** How long it takes if nothing turns up. */
+  longest: Ticks;
+}
+
 /** The locked door right in front of the player, and what they can do about it. */
 export interface LockedDoorView {
   room: number;
