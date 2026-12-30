@@ -2,6 +2,8 @@
 export type * from './types/world.ts';
 /** Buildings on a grid of tiles: where someone stands, walls, doors and furniture. */
 export type * from './types/building.ts';
+/** What a large place consists of: its plan, furniture, locks, loot and texts. */
+export type * from './types/large-place.ts';
 /** Every action, for the player and NPCs, and what someone is busy with. */
 export type * from './types/actions.ts';
 /** Stats, death, names, ties, traits, values, goals, feelings and pasts. */

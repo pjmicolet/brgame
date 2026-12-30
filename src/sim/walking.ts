@@ -1,8 +1,8 @@
 import { required } from './assert.ts';
 import { beside, spotKey, type Building } from './building.ts';
 import { turned } from './directions.ts';
-import { roomNumberAt } from './hospital.ts';
-import { signsFor } from './hospital-loot.ts';
+import { signsFor } from './large-loot.ts';
+import { largePlaceOf } from './large-places.ts';
 import { describePlace, traceOf, wayBack, type Place } from './places.ts';
 import type { Contestant, Direction, GameState, GridSpot, GridStance, Location, StepWay, WalkView } from './types.ts';
 
@@ -47,7 +47,7 @@ export function thingAhead({ building, things }: Place, stance: GridStance): num
 export function lockedDoorAhead({ building }: Place, stance: GridStance): number | null {
   const edge = building?.edgeAt(stance, stance.facing);
   if (!building || typeof edge !== 'object' || !building.locked.includes(edge)) return null;
-  return roomNumberAt(building, beside(stance, stance.facing));
+  return building.roomNumberAt(beside(stance, stance.facing));
 }
 
 const buildingIn = ({ id, building }: Place): Building => required(building, `Place ${id} has no tiles`);
@@ -73,7 +73,7 @@ export function justInside(place: Place, room: number, from: number | null): Gri
 function entryBy(building: Building, spot: GridSpot, side: Direction): { from: number; room: number; stance: GridStance } {
   const step = required(building.stepFrom(spot, side), `There is no way ${side} from ${spotKey(spot)}`);
   const stance = step.link?.to ?? { ...step.to, facing: side };
-  return { from: roomNumberAt(building, spot), room: roomNumberAt(building, step.to), stance };
+  return { from: building.roomNumberAt(spot), room: building.roomNumberAt(step.to), stance };
 }
 
 /** The player's location in a room of a large place, just inside the door on the side of the entrance. */
@@ -94,6 +94,7 @@ export function walkView(state: GameState): WalkView | null {
     thing.room === room && thing.at ? [{ id, kind: thing.kind, at: thing.at, isOpened: opened.includes(id) }] : [],
   );
   return {
+    look: largePlaceOf(place.kind).look,
     floorPlan: plan,
     stance,
     facedThing: thingAhead(place, stance),

@@ -74,7 +74,7 @@ export interface Mind {
   confrontedAt?: Ticks;
   /** The last day on which each concern made them think again. */
   weighed: Readonly<Partial<Record<Concern, number>>>;
-  /** Their last visit to the hospital. */
+  /** Their last visit to a large place. */
   visit: Visit | null;
   /** Someone breaking in, until they have forgotten about it. */
   noise?: HeardNoise;
@@ -131,6 +131,8 @@ export interface Mind {
 
 export interface Visit {
   kind: VisitKind;
+  /** Id of the large place. */
+  site: number;
   stage: 'on-the-way' | 'inside' | 'over';
   /** When this stage began. */
   since: Ticks;
@@ -142,6 +144,7 @@ export interface Visit {
 
 export interface HeardNoise {
   /** Where it came from. */
+  place: PlaceId;
   room: number;
   response: 'went-to-look' | 'kept-clear' | 'made-off';
   /** Rooms where they have been to look. More noise from there does not bring them back. */

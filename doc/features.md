@@ -42,7 +42,7 @@ One on each island, not marked on the map until you see it, hear of it or find a
 - **Meeting someone:** you or they may notice first. Watch, hide, slip away, sneak past, approach, talk or attack. Startling someone has its risks.
 - **Talking:** conversations with choices. Ask for names, news or food, ask someone to join you, or promise to find somebody for them.
 - **Companions** travel with you, fight beside you as they see fit, and can be talked to at any time.
-- **Fights** in turns, up to three against three: strike, change weapon, protect someone, hold back, ask for peace, or run.
+- **Fights** in turns, up to three against three: strike, change weapon, protect someone, hold back, ask for peace, or run, with better odds after each failed try.
 - **Guns** mostly miss and hit terribly. They are loud and need scarce ammunition. Being shot is told in words of its own (#61).
 - **Threats:** demand food or a weapon. They may give in, refuse, run, attack, or call your bluff.
   Desperate people threaten you too (#6, #71). Give in, refuse, call the bluff, attack, run, or analyse them first. An empty gun shows in how they
@@ -70,7 +70,6 @@ Described in the design or in an issue, but not in the game:
 |---|---|
 | Other people threatening each other | #72 |
 | Dark rooms in the hospital, and the generator | #79, then #12 |
-| Better odds with each failed try to run from a fight | #73, next |
 | A second talk about a death that picks up from the first | #74, next |
 | Someone coming in while you search a house: hearing them, hiding, leaving | #35 |
 | Signs in houses of who was there before | #29 |

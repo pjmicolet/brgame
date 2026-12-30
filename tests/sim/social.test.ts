@@ -527,7 +527,7 @@ describe('whole runs', () => {
     'lonely', 'at-peace', 'found-weapon', 'stocked-up', 'holed-up', 'searched-for', 'scouted-coast', 'watched-base',
   ];
   /** Things that only concern whoever went through them. */
-  const SOLO = [...HAPPENINGS.slice(HAPPENINGS.indexOf('starving')), 'lost-hope', 'found-hope', 'changed-goal', 'used-medicine', 'headed-for-hospital', 'left-hospital', 'went-to-look', 'kept-clear', 'made-off'];
+  const SOLO = [...HAPPENINGS.slice(HAPPENINGS.indexOf('starving')), 'lost-hope', 'found-hope', 'changed-goal', 'used-medicine', 'headed-for-large-place', 'left-large-place', 'went-to-look', 'kept-clear', 'made-off'];
   const runs = [11, 12, 13, 14, 15, 16].map((seed) => deepFreeze(simulateGame(seed)));
 
   it('record true reasons for every decision', () => {
@@ -548,8 +548,11 @@ describe('whole runs', () => {
             return hasChanged || mind.goal.kind === reason.goal;
           }
           case 'feeling': {
-            const feeling = mind.feelings.find(({ toward }) => toward === reason.toward);
-            return !feeling || feeling[reason.feeling] > 0 === reason.isHigh;
+            // `mind.feelings` leaves out what they remember, and some of what they remembered then is forgotten by now.
+            const rest = mind.feelings.find(({ toward }) => toward === reason.toward);
+            const known = { ...mind, experiences: mind.experiences.filter((experience) => experience.time <= time) };
+            const then = feelingToward(known, reason.toward, time);
+            return !rest || [rest, then].some((feeling) => feeling[reason.feeling] > 0 === reason.isHigh);
           }
           case 'memory': {
             if (reason.of === null) return reason.time <= time && HAPPENINGS.includes(reason.memory);
@@ -718,6 +721,7 @@ describe('what the UI can see', () => {
       isInActiveZone: sim.isInActiveZone(state, position),
       isInAnnouncedZone: sim.isInAnnouncedZone(state, position),
       isStarving: sim.isStarving(someone, 0),
+      lookOf: sim.lookOf('hospital'),
       lockedDoorView: sim.lockedDoorView(sim.createGame(4, { scenario: 'pharmacy-axe' })),
       knownKillers: sim.knownKillers(state),
       isValidSeed: sim.isValidSeed(1),

@@ -1,5 +1,6 @@
 import { CONFIG } from '../config.ts';
 import { THINGS } from '../furniture.ts';
+import { isLarge } from '../large-places.ts';
 import { distance, siteAt, terrainAt } from '../map.ts';
 import { nearest } from '../paths.ts';
 import { isOpenGround } from '../places.ts';
@@ -38,9 +39,9 @@ export function hasWork(ctx: Context, tile: Position): boolean {
   const { view, mind, leader } = ctx;
   const { me, map, sites, scene } = view;
   const site = siteAt(sites, tile);
-  // The hospital has no food, so without a leader inside it takes a reason of its own to go there.
+  // Nobody expects food in a large place, so without a leader inside it takes a reason of its own to go there.
   const isWithLeader = leader !== undefined && leader.isInside && distance(leader.position, tile) === 0;
-  if (site?.kind === 'hospital' && !isWithLeader) return false;
+  if (site && isLarge(site.kind) && !isWithLeader) return false;
   if (site) return site.kind !== 'base' && !mind.finishedSites.includes(site.id);
   // They only bother with fields once they are already searching one.
   const isHere = scene !== null && distance(tile, me.position) === 0;

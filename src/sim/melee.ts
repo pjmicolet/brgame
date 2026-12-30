@@ -8,7 +8,7 @@ import { moveAgainst, rearm, type Decision, type Move, type Turn } from './moves
 import { witnessKilling } from './revenge/asking.ts';
 import { nextInt } from './rng.ts';
 import { kill } from './run.ts';
-import { addHarm, fighterIn, foesOf, frontOf, isActive, isIn, isPrincipal, matesOf, muster, patchFighter, sideOf } from './sides.ts';
+import { addFailedRun, addHarm, fighterIn, foesOf, frontOf, isActive, isIn, isPrincipal, matesOf, muster, patchFighter, sideOf } from './sides.ts';
 import { chooseSide, chooseTarget, weighApproval, weighFollowing } from './siding.ts';
 import type { ContestantId, Deeds, DraftState, Fight, Fighter, GameEvent, Melee, SocialKind } from './types.ts';
 import { bestWeapon, weighTruce } from './violence.ts';
@@ -190,9 +190,9 @@ export function takeMeleeTurn(draft: DraftState, before: Fight, by: ContestantId
     }
     case 'flee': {
       const chaser = foesOf(before, by).find((id) => fighterIn(before, id)?.about === by) ?? frontOf(before, by);
-      if (nextInt(draft.rng, 100) >= escapeOdds(someone(draft, by), someone(draft, chaser))) {
+      if (nextInt(draft.rng, 100) >= escapeOdds(before, someone(draft, by), someone(draft, chaser))) {
         tellOwn({ type: 'flee-failed' }, { deed: 'flee-failed' });
-        return after(patchFighter(fight, by, { stance: 'runs', about: null }), by);
+        return after(patchFighter({ ...fight, ...addFailedRun(fight, by) }, by, { stance: 'runs', about: null }), by);
       }
       getAway(draft, by, chaser, 'flee');
       if (by !== playerId) tell({ deed: 'fled' });

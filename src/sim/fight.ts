@@ -15,7 +15,7 @@ import { witnessKilling } from './revenge/asking.ts';
 import { takeStock } from './revenge/taking-up.ts';
 import { nextInt } from './rng.ts';
 import { kill } from './run.ts';
-import { addHarm, foesOf, frontOf, isIn, opponentOf, partyIn, passTurn, sideOf } from './sides.ts';
+import { addFailedRun, addHarm, foesOf, frontOf, isIn, opponentOf, partyIn, passTurn, sideOf } from './sides.ts';
 import type { ContestantId, DraftState, Fight, GameEvent } from './types.ts';
 import { bestWeapon, weighTruce } from './violence.ts';
 
@@ -98,12 +98,12 @@ export function takeFightTurn(
       tell({ type: 'changed-weapon', weapon: move.weapon });
       return after(null, { inHand: replaceAt(fight.inHand, side, move.weapon) });
     case 'flee': {
-      if (nextInt(draft.rng, 100) < escapeOdds(someone(draft, by), someone(draft, foe))) {
+      if (nextInt(draft.rng, 100) < escapeOdds(before, someone(draft, by), someone(draft, foe))) {
         getAway(draft, by, foe, 'flee');
         return after({ end: 'flight', by });
       }
       tell({ type: 'flee-failed' });
-      return after(null);
+      return after(null, addFailedRun(fight, by));
     }
     case 'talk':
     case 'give-food': {

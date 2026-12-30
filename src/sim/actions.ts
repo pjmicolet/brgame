@@ -12,10 +12,9 @@ import { canSay } from './conversation.ts';
 import { encounterChoices, fightChoices } from './encounter-view.ts';
 import { describePlace, placeHere } from './places.ts';
 import { readText } from './readings.ts';
-import { roomNumberAt } from './hospital.ts';
 import { isGun, isMedicine } from './items.ts';
 import { inspect, scan, type SearchResult } from './search.ts';
-import { signsFor } from './hospital-loot.ts';
+import { signsFor } from './large-loot.ts';
 import { weaponChoices } from './violence.ts';
 import { isOnGrid, isStepWay, justInside, playerInRoom, stepOf, thingAhead } from './walking.ts';
 import type {
@@ -386,7 +385,7 @@ function afterStep(state: GameState, player: Contestant, way: StepWay): Location
   const to = required(stepOf(state, player, way), `Contestant ${player.id} walks into something`);
   if (to === 'outside') return null;
   const { building } = describePlace(state, location.place);
-  const room = building ? roomNumberAt(building, to) : location.room;
+  const room = building ? building.roomNumberAt(to) : location.room;
   return { ...(intoRoom(state, player, room) as Location), stance: to };
 }
 

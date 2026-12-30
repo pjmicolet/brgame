@@ -6,6 +6,7 @@ import { roomInk } from '../placeSurfaces.ts';
 import { Sketch } from '../sketch.ts';
 import { fromShape, type Sprite } from '../sprites.ts';
 import { tinyRows, tinyWidth } from '../tinyGlyphs.ts';
+import type { CrawlLook, DoorView } from './art.ts';
 import { tileWidthAt, WALL_ART, type EdgeView, type Plate, type Tile } from './crawlView.ts';
 import { doorArt, isDoorLook, paintBackDoor, paintDoorway, paintEntrance, paintLeaf, paintLockedLeaf, paintStairs } from './doorArt.ts';
 import { TILE_SIZE } from './furnitureArt.ts';
@@ -407,26 +408,8 @@ const blankPlate = (width: number, height: number, back: ColourName, front: Colo
     return height > 4 && y === height >> 1 && x > 1 && x < width - 2 ? front : back;
   });
 
-export interface DoorView {
-  link: Link;
-  edges: EdgeView[];
-  /** What both sides show of it unlocked, and while it is locked. */
-  unlocked: Swinging;
-  locked: Swinging;
-}
-
-type Swinging = Required<Pick<EdgeView, 'leaf' | 'isSolid'>>;
-
-export interface HospitalLook {
-  /** By floor, row and column. Null where the building is solid. */
-  tiles: readonly (readonly (Tile | null)[])[][];
-  /** Doors that can swing, with what is drawn of them on both sides. */
-  doors: readonly DoorView[];
-  plates: readonly (readonly Plate[])[];
-}
-
 /** Paints every wall, floor and ceiling once. `nameOf` gives the name of a kind of room. */
-export function buildHospitalLook(building: Building, nameOf: (room: string) => string): HospitalLook {
+export function buildHospitalLook(building: Building, nameOf: (room: string) => string): CrawlLook {
   const doors = new Map<Link, DoorView>();
 
   const edgeView = (spot: Spot, side: Direction, wall: Finish): EdgeView | null => {

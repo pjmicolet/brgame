@@ -8,7 +8,7 @@ import { areCompanions, companionsOf, groupOf, record, updateMind } from './grou
 import { because, fromTrait, judge, type Verdict } from './judge.ts';
 import { describePlace, type Place } from './places.ts';
 import { isFacingPlayer } from './sides.ts';
-import type { Contestant, ContestantId, DraftState, GameEvent, HeardNoise, OpenDoorAction } from './types.ts';
+import type { Contestant, ContestantId, DraftState, GameEvent, HeardNoise, Location, OpenDoorAction } from './types.ts';
 
 /** Who hears someone breaking in, and what they make of it. */
 
@@ -29,7 +29,7 @@ export function soundBreakIn(draft: DraftState, makerId: ContestantId, action: O
     if (one.id === draft.playerId) {
       events.push({ type: 'heard-break-in', contestantId: one.id, through: from.through, isNear: from.away <= CONFIG.locks.nearRooms, way: action.way, gaveWay: tried.outcome === 'opened' });
     } else if (!areCompanions(draft, one.id, makerId) && !isTakenUp(draft, one.id)) {
-      react(draft, one.id, room);
+      react(draft, one.id, maker.location);
     }
   }
   return events;
@@ -55,17 +55,17 @@ const isTakenUp = (draft: DraftState, id: ContestantId): boolean =>
   (draft.flights?.some(({ runner, pursuer }) => runner === id || pursuer === id) ?? false);
 
 /** They make up their mind once, and further noise only keeps them to it. */
-function react(draft: DraftState, id: ContestantId, room: number): void {
+function react(draft: DraftState, id: ContestantId, { place, room }: Location): void {
   const npc = npcOf(draft, id);
   if (!npc) return;
   const until = draft.time + hoursToTicks(RULES.hours);
   const known = npc.mind.noise;
-  if (known && known.until > draft.time) {
+  if (known && known.place === place && known.until > draft.time) {
     updateMind(draft, id, (mind) => ({ ...mind, noise: { ...known, room, until } }));
     return;
   }
   const { response, reasons } = weighNoise(npc, companionsOf(draft, id).length > 0);
-  updateMind(draft, id, (mind) => ({ ...mind, noise: { room, response, lookedIn: [], until } }));
+  updateMind(draft, id, (mind) => ({ ...mind, noise: { place, room, response, lookedIn: [], until } }));
   record(draft, id, response, [], reasons);
   if (response !== 'kept-clear' && npc.activity?.action.type === 'rest') {
     draft.contestants[id] = interrupt(draft.contestants[id] as Contestant, draft.time).contestant;

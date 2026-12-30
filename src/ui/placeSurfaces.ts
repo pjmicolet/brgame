@@ -2,6 +2,7 @@ import type { BuildingRoomKind, PlaceKind, RoomKind } from '../sim/index.ts';
 import { hash, noise } from './noise.ts';
 import type { ColourName } from './palette.ts';
 import { ROOM } from './placeLayout.ts';
+import type { LargeKind } from '../sim/index.ts';
 
 /** What the walls, floors and ceilings of rooms are made of, and what lies around outdoors. */
 
@@ -182,7 +183,7 @@ export function roomInk(kind: Exclude<RoomKind, 'outdoors'>, surface: Surface, a
   return finish(along, up, surface);
 }
 
-export type WildKind = Exclude<PlaceKind, 'house' | 'shop' | 'clinic' | 'workshop' | 'farmhouse' | 'hospital'>;
+export type WildKind = Exclude<PlaceKind, 'house' | 'shop' | 'clinic' | 'workshop' | 'farmhouse' | LargeKind>;
 
 interface WildLook {
   /** Row of the view where the ground begins. */

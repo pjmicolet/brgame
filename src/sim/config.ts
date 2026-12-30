@@ -23,7 +23,7 @@ export const CONFIG = {
   injury, // body.ts: how being hurt slows people down
   locations, // world.ts: searching places
   hospital, // world.ts: the hospital, and chases through it
-  locks, // locks.ts: locked rooms of the hospital, breaking in, and who hears it
+  locks, // locks.ts: locked rooms of large places, breaking in, and who hears it
   scan, // world.ts: finding hidden sites from a distance
   forage, // body.ts: food in the wild
   rest, // body.ts: health from resting
@@ -49,7 +49,7 @@ export const CONFIG = {
   threats, // threats.ts: demanding things, who gives in, and calling the bluff
   social, // npc.ts: how NPCs decide about each other
   npc, // npc.ts: how NPCs behave otherwise
-  visits, // npc.ts: why NPCs go to the hospital, and how long they stay
+  visits, // npc.ts: why NPCs go to large places, and how long they stay
   contestant, // body.ts: the player, and stats and health to start with
   scenarios, // tools.ts: the debug scenarios
   replay, // tools.ts: limits on replay files

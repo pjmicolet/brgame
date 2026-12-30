@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG, readingsView, type GameEvent, type GameState, type Voice } from '../../src/sim/index.ts';
+import { CONFIG, readingsView, type GameEvent, type GameState, type LargePlaceText, type Voice } from '../../src/sim/index.ts';
 import { completeAction } from '../../src/sim/actions.ts';
 import { HOSPITAL_ROOMS } from '../../src/sim/hospital.ts';
-import { HOSPITAL_TEXTS, type HospitalText } from '../../src/sim/hospital-texts.ts';
+import { HOSPITAL_TEXTS } from '../../src/sim/hospital-texts.ts';
 import { describePlace, placeOfSite } from '../../src/sim/places.ts';
 import { fits, placeTexts } from '../../src/sim/readings.ts';
 import { setUpGame } from '../../src/sim/game.ts';
@@ -19,10 +19,10 @@ const hospitalIn = (state: GameState) => {
   return { site, place: describePlace(state, placeOfSite(site)) };
 };
 const { things } = hospitalIn(soloGame(1)).place;
-const PLACED = SEEDS.map((seed) => placeTexts(seed, things));
-const textsOf = (placed: ReadonlyMap<number, HospitalText>) => [...placed.values()];
-const roomsOf = (placed: ReadonlyMap<number, HospitalText>) => new Set([...placed.keys()].map((id) => things[id]?.room));
-const isUseful = ({ tells }: HospitalText) => tells !== 'nothing-useful';
+const PLACED = SEEDS.map((seed) => placeTexts(seed, 'hospital', things));
+const textsOf = (placed: ReadonlyMap<number, LargePlaceText>) => [...placed.values()];
+const roomsOf = (placed: ReadonlyMap<number, LargePlaceText>) => new Set([...placed.keys()].map((id) => things[id]?.room));
+const isUseful = ({ tells }: LargePlaceText) => tells !== 'nothing-useful';
 
 describe('the texts', () => {
   it('are short, in plain characters', () => {
@@ -40,7 +40,7 @@ describe('the texts', () => {
   it('each have something to be in, in every room they are for', () => {
     for (const text of HOSPITAL_TEXTS) {
       for (const room of text.rooms) {
-        expect(things.some((thing) => HOSPITAL_ROOMS[thing.room] === room && fits(text, thing)), `${text.id} in ${room}`).toBe(true);
+        expect(things.some((thing) => HOSPITAL_ROOMS[thing.room] === room && fits(text, 'hospital', thing)), `${text.id} in ${room}`).toBe(true);
       }
     }
   });
@@ -67,7 +67,7 @@ describe('placing the texts', () => {
       expect(new Set(textsOf(placed)).size).toBe(placed.size);
       for (const [id, text] of placed) {
         const thing = things[id];
-        expect(thing && fits(text, thing), text.id).toBe(true);
+        expect(thing && fits(text, 'hospital', thing), text.id).toBe(true);
       }
     }
   });
@@ -104,7 +104,7 @@ describe('placing the texts', () => {
   });
 
   it('is the same for the same seed', () => {
-    for (const seed of SEEDS) expect([...placeTexts(seed, things)]).toEqual([...(PLACED[seed] ?? [])]);
+    for (const seed of SEEDS) expect([...placeTexts(seed, 'hospital', things)]).toEqual([...(PLACED[seed] ?? [])]);
   });
 
   it('leaves no trace of them in the state', () => {
@@ -122,7 +122,7 @@ const SEED = 3;
 function atHospital(): { state: GameState; withText: number[]; place: string } {
   const state = soloGame(SEED);
   const { site, place } = hospitalIn(state);
-  const withText = [...placeTexts(SEED, place.things).keys()];
+  const withText = [...placeTexts(SEED, 'hospital', place.things).keys()];
   return { state: patchContestant(state, state.playerId, { position: site.position, departsAt: 0 }), withText, place: place.id };
 }
 
@@ -147,9 +147,9 @@ describe('reading', () => {
     const { state, withText, place } = atHospital();
     const thing = first(withText);
     const after = search(state, place, thing);
-    const text = placeTexts(SEED, things).get(thing);
+    const text = placeTexts(SEED, 'hospital', things).get(thing);
     const room = HOSPITAL_ROOMS[things[thing]?.room ?? -1];
-    expect(after.event.reading).toEqual({ id: text?.id, voice: text?.voice, source: text?.source, text: text?.text, room });
+    expect(after.event.reading).toEqual({ id: text?.id, voice: text?.voice, source: text?.source, text: text?.text, placeKind: 'hospital', room });
     expect(readingsView(after.state)).toEqual([after.event.reading]);
   });
 

@@ -14,6 +14,8 @@ export interface Fight {
   hasPleaded: readonly [boolean, boolean];
   /** Who has cost whom how much health so far. Only there if anyone has. */
   harm?: readonly { by: ContestantId; to: ContestantId; health: number }[];
+  /** Who has tried to run and failed, once for each try. Only there if anyone has. */
+  failedRuns?: readonly ContestantId[];
   /** What the player has been offered to stop, until they do something else. */
   offer: 'words' | 'food' | null;
   /**

@@ -1,11 +1,12 @@
 import { createAmmunition } from './ammunition.ts';
 import { CONFIG } from './config.ts';
 import { neighbours, SIZE, tilesWhere, toPosition } from './grid.ts';
-import { stockHospital } from './hospital-loot.ts';
 import { createItem, drawWeighted } from './items.ts';
+import { stockLargePlace } from './large-loot.ts';
+import { largeKinds, largeRng } from './large-places.ts';
 import { distance, isWalkable, quadrantAt, TERRAIN_CODES } from './map.ts';
 import { between, createRng, nextFloat, nextInt, RNG_STREAM, shuffle, type Rng } from './rng.ts';
-import type { IslandMap, Item, Position, Site, SiteKind, Terrain } from './types.ts';
+import type { IslandMap, Item, LargeKind, Position, Site, SiteKind, Terrain } from './types.ts';
 import { escapeCheck, quadrantOfTile } from './zones.ts';
 
 export interface Island {
@@ -42,9 +43,9 @@ export function generateIsland(seed: number): Island {
   shuffle(rng, walkable);
   const base = placeBase(rng, terrain, walkable);
   const sites = placeSites(rng, walkable, base);
-  const hospital = placeHospital(seed, walkable, sites, base);
+  const largePlaces = placeLargePlaces(seed, walkable, sites, base);
   const stocked = hideAmmunition(seed, hideBandages(seed, hideRadars(seed, sites, base), base), base);
-  return { map, sites: [...stocked, hospital], start: base };
+  return { map, sites: [...stocked, ...largePlaces], start: base };
 }
 
 /**
@@ -216,20 +217,22 @@ function placeSites(rng: Rng, shuffledTiles: readonly number[], base: Position):
   return [...sites, { id: sites.length, kind: 'base', position: base, items: [] }];
 }
 
-/**
- * Put the hospital on a random tile outside the quadrant of the base, apart from the other sites. It
- * has random numbers of its own and comes last, so that it leaves the rest of the island as it is.
- */
-function placeHospital(seed: number, tiles: readonly number[], sites: readonly Site[], base: Position): Site {
-  const rng = createRng(seed, RNG_STREAM.hospitalSite);
+function placeLargePlaces(seed: number, tiles: readonly number[], sites: readonly Site[], base: Position): Site[] {
+  const place = (placed: Site[], kind: LargeKind) => [...placed, placeLargePlace(seed, kind, tiles, [...sites, ...placed], base)];
+  return largeKinds().reduce(place, []);
+}
+
+/** Each has random numbers of its own and they come last, so that they leave the rest of the island as it is. */
+function placeLargePlace(seed: number, kind: LargeKind, tiles: readonly number[], sites: readonly Site[], base: Position): Site {
+  const rng = largeRng(seed, RNG_STREAM.largeSite, kind);
   const free = tiles.map(toPosition).filter((tile) => !isSameQuadrant(tile, base));
   shuffle(rng, free);
   // As for the others, the spacing gives way if the island is too full.
   for (let gap = CONFIG.sites.spacing; gap > 0; gap--) {
     const position = free.find((tile) => sites.every((site) => distance(tile, site.position) >= gap));
-    if (position) return { id: sites.length, kind: 'hospital', position, ...stockHospital(seed) };
+    if (position) return { id: sites.length, kind, position, ...stockLargePlace(seed, kind) };
   }
-  throw new Error('No room for the hospital');
+  throw new Error(`No room for the ${kind}`);
 }
 
 /**
@@ -279,7 +282,7 @@ function isSameQuadrant(a: Position, b: Position): boolean {
   return one.x === other.x && one.y === other.y;
 }
 
-type StockedKind = Exclude<SiteKind, 'base' | 'hospital'>;
+type StockedKind = Exclude<SiteKind, 'base' | LargeKind>;
 
 /** What someone finds in a site that was never touched. */
 export function stock(rng: Rng, kind: StockedKind): Item[] {

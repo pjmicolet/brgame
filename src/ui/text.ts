@@ -11,6 +11,7 @@ import type { ZoneStatus } from './danger.ts';
 import { textWidth } from './glyphs.ts';
 import type { SeenNote } from './notes.ts';
 import { placeName } from './placeText.ts';
+import { LARGE_WORDS, perLargeKind } from './largeWords.ts';
 
 /** Column letter and row number from the north-west, such as "C4". */
 export function quadrantName(position: Position): string {
@@ -114,7 +115,7 @@ const PLACES: Readonly<Record<SeenNote['kind'], string>> = {
   food: 'Food supply',
   ground: 'Open ground',
   base: 'The base',
-  hospital: 'Hospital',
+  ...perLargeKind((kind) => LARGE_WORDS[kind].name),
 };
 
 /** What the player remembers of a place, on one line: naming what they took if there is room. */

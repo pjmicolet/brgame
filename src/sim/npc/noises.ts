@@ -1,6 +1,6 @@
 import { because } from '../judge.ts';
 import { act, REST, type Context, type Decision } from './context.ts';
-import { leaveFor } from './hospital.ts';
+import { leaveFor } from './visiting.ts';
 import { goOut } from './travel.ts';
 
 /** Do as they decided when they heard someone breaking in. */
@@ -8,7 +8,7 @@ export function answerNoise(ctx: Context): Decision | null {
   const { mind, view } = ctx;
   const { noise, visit } = mind;
   if (!noise) return null;
-  if (view.time >= noise.until || view.scene?.placeKind !== 'hospital') {
+  if (view.time >= noise.until || view.scene?.place !== noise.place) {
     delete mind.noise;
     return null;
   }

@@ -47,7 +47,7 @@ export type ItemType =
   | 'rope'
   | 'whistle'
   | 'radar'
-  /** One bunch, for every locked room of the hospital. */
+  /** One bunch, for every locked room of one large place. */
   | 'keys'
   | 'ammunition'
   | MedicineType;
@@ -60,12 +60,20 @@ export interface Item {
   shots?: number;
   /** Only for ammunition, which fits every gun. Never zero. */
   rounds?: number;
+  /** Only for keys: the place whose doors they open. */
+  place?: PlaceId;
   /** Whose starting bag this came from. Null for things found on the island. */
   owner: ContestantId | null;
 }
 
-/** The base is the locked building where everyone starts. There is exactly one, and one hospital. */
-export type SiteKind = 'lot' | 'cache' | 'food' | 'base' | 'hospital';
+/** The base is the locked building where everyone starts. There is exactly one, and one of each large place. */
+export type SiteKind = 'lot' | 'cache' | 'food' | 'base' | LargeKind;
+
+/** Places to walk through. `LARGE_PLACES` says what each consists of. */
+export type LargeKind = 'hospital';
+
+/** What a large place looks like, outside and in. Several places can share one. */
+export type LargeLook = 'hospital';
 
 /** A tile that was given contents at generation. */
 export interface Site {
@@ -75,7 +83,7 @@ export interface Site {
   position: Position;
   /** What was there at the start. `GameState.traces` says what has been taken since. */
   items: readonly Item[];
-  /** Only for the hospital: how much medicine others had left by the start of the run. */
+  /** Only for a large place: how much others had left by the start of the run. */
   loot?: LootState;
 }
 
@@ -90,7 +98,7 @@ export type PlaceKind =
   | 'clinic'
   | 'workshop'
   | 'farmhouse'
-  | 'hospital'
+  | LargeKind
   | 'cache'
   | 'food-source'
   | 'forest'
@@ -98,7 +106,7 @@ export type PlaceKind =
   | 'beach'
   | 'hill';
 
-export type RoomKind = BuildingRoomKind | HospitalRoomKind | 'outdoors';
+export type RoomKind = BuildingRoomKind | LargeRoomKind | 'outdoors';
 
 /** Rooms of ordinary buildings. */
 export type BuildingRoomKind =
@@ -111,6 +119,9 @@ export type BuildingRoomKind =
   | 'ward'
   | 'office'
   | 'workshop';
+
+/** Rooms of all large places, each of which has at most one of a kind. */
+export type LargeRoomKind = HospitalRoomKind;
 
 /** Rooms of the hospital, which has exactly one of each. */
 export type HospitalRoomKind =
@@ -134,7 +145,7 @@ export type Voice = 'islander' | 'staff' | 'escapee';
 export interface Reading {
   /** Id of the text. */
   text: string;
-  room: HospitalRoomKind;
+  room: LargeRoomKind;
 }
 
 export type ThingKind =
@@ -190,7 +201,7 @@ export interface Location {
   cameFrom?: { room: number; at: Ticks };
   /** In a large place, only for the player: NPCs are in a room, but nowhere in particular. */
   stance?: GridStance;
-  /** In the hospital: what it looked like when they came in. */
+  /** In a large place: what it looked like when they came in. */
   signs?: LootState;
 }
 
