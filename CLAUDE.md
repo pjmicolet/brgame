@@ -11,10 +11,14 @@ A 2D, 16-bit style survival game inspired by the *Battle Royale* novel/film.
 ## Tracking work
 
 Work is tracked only in GitHub issues (`gh`), never in a file. Decisions and rules go in `doc/design.md`, not only in an issue.
-- **Start of a session:** `gh issue list --label in-progress` and `gh issue list --label next`. Open one with `gh issue view <n> --json title,body,comments`.
+- **Start of a session:** `gh issue list --label <label>` for `answered`, `in-progress` and `next`. Open one with `gh issue view <n> --json title,body,comments`.
   Don't list every issue, or read issues that the session doesn't need. Without a task, choose one with the user: the `pick` skill.
 - **Labels:** `sim`, `ui`, `tuner` say who does it. `next`: agreed to come next. `in-progress`: being worked on. `needs-user`: waits for the user.
+  `answered`: the user has replied to one of those.
   `code`: structure only. `workflow`: friction in how we work, for the `github` skill. `idea`: parked and not agreed, so never build from it.
+- **Answers from the user:** they comment on a `needs-user` issue and add `answered`. The author doesn't tell you who wrote a comment, because `gh`
+  posts from the user's account too. Read the comments, record decisions in `doc/design.md`, then remove `answered`. Remove `needs-user` as well
+  if nothing is left to ask, and close the issue or label it as work. Otherwise comment with what is still open.
 - **An issue** is one task, with its acceptance criteria and the section of the design it follows. Milestones group them, with "Done when" in the
   description. Small follow-ups go together in one issue.
 - **At a pause or after a batch:** comment on the open issue where work stopped, in 10 lines at most: branch, what works, what is left.
