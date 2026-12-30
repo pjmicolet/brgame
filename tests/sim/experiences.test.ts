@@ -4,7 +4,7 @@ import { noticeLosses, sleepThrough } from '../../src/sim/suspicion.ts';
 import { unite } from '../../src/sim/groups.ts';
 import { undergo } from '../../src/sim/lives.ts';
 import { tellWitnesses } from '../../src/sim/melee.ts';
-import { memoriesOf } from '../../src/sim/memories.ts';
+import { isBelievedAlive, lastTime, memoriesAbout, memoriesOf, memoriesOfKind, recall, wrongBy } from '../../src/sim/memories.ts';
 import { ASLEEP, HOUR, person, scene, type Npc } from './people.ts';
 
 const { most, mostTimes } = CONFIG.experiences;
@@ -90,5 +90,81 @@ describe('what someone remembers of it', () => {
     undergo(draft, 1, 'saw-empty', 2);
     undergo(draft, 1, 'fired-after-all', 3);
     expect(memoriesOf(mindIn(draft))).toMatchObject([{ kind: 'saw-empty', who: 2 }]);
+  });
+});
+
+describe('what decisions ask about it', () => {
+  it('recalls one kind of thing that one person did, and nothing for anyone else', () => {
+    const draft = trio();
+    repeat(draft, 2, 'threatened', 3);
+    expect(recall(mindIn(draft), 'threatened', 3)).toMatchObject({ time: 4 * HOUR, count: 2 });
+    expect(recall(mindIn(draft), 'threatened', 2)).toBeUndefined();
+    expect(recall(mindIn(draft), 'attacked', 3)).toBeUndefined();
+  });
+
+  it('gives the last time of it', () => {
+    const draft = trio();
+    repeat(draft, 2, 'turned-away', 3);
+    expect(lastTime(mindIn(draft), 'turned-away', 3)).toBe(4 * HOUR);
+  });
+
+  it('puts what never happened before any other time', () => {
+    const draft = trio();
+    undergo(draft, 1, 'turned-away', 3);
+    expect(lastTime(mindIn(draft), 'turned-away', 2)).toBe(Number.NEGATIVE_INFINITY);
+  });
+
+  it('is about nobody for what they went through by themselves', () => {
+    const draft = trio();
+    undergo(draft, 1, 'starving');
+    expect(lastTime(mindIn(draft), 'starving', null)).toBe(draft.time);
+  });
+
+  it('gathers all about one person, the latest last', () => {
+    const draft = trio();
+    for (const kind of ['shared-food', 'argued'] as const) undergo(draft, 1, kind, 3);
+    undergo(draft, 1, 'argued', 2);
+    undergo(draft, 1, 'shared-food', 3);
+    expect(memoriesAbout(mindIn(draft), 3).map(({ kind }) => kind)).toEqual(['argued', 'shared-food']);
+  });
+
+  it('gathers only the given kinds about one person, and nothing if none are given', () => {
+    const draft = trio();
+    for (const kind of ['shared-food', 'argued'] as const) undergo(draft, 1, kind, 3);
+    expect(memoriesAbout(mindIn(draft), 3, ['argued'])).toMatchObject([{ kind: 'argued' }]);
+    expect(memoriesAbout(mindIn(draft), 3, [])).toEqual([]);
+  });
+
+  it('gathers some kinds whoever did it, the latest last', () => {
+    const draft = trio();
+    undergo(draft, 1, 'attacked', 3);
+    undergo(draft, 1, 'argued', 3);
+    undergo(draft, 1, 'attacked', 2);
+    expect(memoriesOfKind(mindIn(draft), ['attacked', 'death']).map(({ who }) => who)).toEqual([3, 2]);
+  });
+
+  it('believes people alive until it hears of their death', () => {
+    const draft = trio();
+    undergo(draft, 1, 'attacked', 3);
+    expect(isBelievedAlive(mindIn(draft), 3)).toBe(true);
+    undergo(draft, 1, 'death', 3);
+    expect(isBelievedAlive(mindIn(draft), 3)).toBe(false);
+    expect(isBelievedAlive(mindIn(draft), 2)).toBe(true);
+  });
+
+  it('holds a wrong against whoever did it, but not a mere quarrel', () => {
+    const draft = trio();
+    undergo(draft, 1, 'argued', 2);
+    undergo(draft, 1, 'stole-food', 3);
+    expect(wrongBy(mindIn(draft), 2)).toBeUndefined();
+    expect(wrongBy(mindIn(draft), 3)).toMatchObject({ kind: 'stole-food' });
+  });
+
+  it('no longer knows what was forgotten, though it is in the history', () => {
+    const draft = trio();
+    undergo(draft, 1, 'turned-away', 2);
+    for (let who = 3; who < 3 + most; who++) undergo(draft, 1, 'attacked', who);
+    expect(mindIn(draft).experiences[0]).toMatchObject({ kind: 'turned-away', who: 2 });
+    expect(recall(mindIn(draft), 'turned-away', 2)).toBeUndefined();
   });
 });

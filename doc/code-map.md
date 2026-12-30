@@ -44,7 +44,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 **People**
 - `cast.ts`: names, ages, ties and stats. `names.ts`: the lists of names. `character.ts`: traits, goals and first impressions.
 - `pasts.ts`: giving everyone a past. `past-texts.ts`: its words.
-- `experiences.ts`: adding to someone's history. `memories.ts`: what they still remember of it, and how strongly. `hardening.ts`: how it makes them readier to attack. What each kind of experience does is in `config/experiences.ts`.
+- `experiences.ts`: adding to someone's history. `memories.ts`: what they still remember of it, how strongly, and the questions that decisions ask about it (when someone last did something, who is dead, who wronged them). `hardening.ts`: how it makes them readier to attack. What each kind of experience does is in `config/experiences.ts`.
 - `feelings.ts`: feelings from memories, and what those say of deaths and suspicion. `lives.ts`: what people go through, changing goals and losing hope.
 
 **NPC decisions**

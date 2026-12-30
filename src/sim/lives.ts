@@ -8,7 +8,7 @@ import { THINGS } from './furniture.ts';
 import { companionsOf, groupOf, record, updateMind, type Details } from './groups.ts';
 import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
 import { distance, quadrantAt, terrainAt } from './map.ts';
-import { memoriesOf, strengthOf } from './memories.ts';
+import { isBelievedAlive, lastTime, memoriesAbout, memoriesOf, recall, strengthOf } from './memories.ts';
 import { buildingOf, visibleScene } from './places.ts';
 import { avengeTheft } from './revenge/taking-up.ts';
 import { isInAnnouncedZone } from './zones.ts';
@@ -57,8 +57,7 @@ export function undergo(
 /** Remember and record something, unless much the same happened not long ago. */
 function goThrough(draft: DraftState, id: ContestantId, kind: SoloKind, details?: Details): void {
   const { againAfterHours = 0 } = CONFIG.experiences.kinds[kind];
-  const last = memoriesOf(npcIn(draft, id).mind).find((memory) => memory.kind === kind);
-  if (last && draft.time - last.time < hoursToTicks(againAfterHours)) return;
+  if (draft.time - lastTime(npcIn(draft, id).mind, kind, null) < hoursToTicks(againAfterHours)) return;
   undergo(draft, id, kind);
   record(draft, id, kind, [], [], details);
 }
@@ -86,16 +85,14 @@ function hearNews(draft: DraftState, id: ContestantId): void {
       other === mind.goal.target ||
       ties.some((tie) => tie.with === other) ||
       isFondOf(mind, other, draft.time) ||
-      memoriesOf(mind).some(({ who, kind }) => who === other && kind !== 'turned-away');
-    const hasSeen = (other: ContestantId) =>
-      memoriesOf(mind).some(({ kind, who }) => kind === 'death' && who === other);
+      memoriesAbout(mind, other).some(({ kind }) => kind !== 'turned-away');
     const dead = draft.contestants.filter(
       ({ id: other, death }) =>
         death !== null &&
         death.time < startOfDay(day) &&
         death.time >= startOfDay(mind.newsDay) &&
         knows(other) &&
-        !hasSeen(other),
+        isBelievedAlive(mind, other),
     );
     for (const { id: who } of dead) {
       undergo(draft, id, 'death', who, { how: 'told' });
@@ -106,7 +103,7 @@ function hearNews(draft: DraftState, id: ContestantId): void {
 
   const now = npcIn(draft, id).mind;
   const { target } = now.goal;
-  const loss = memoriesOf(now).find(({ kind, who }) => kind === 'death' && who === target);
+  const loss = recall(now, 'death', target);
   if (target === null || !loss) return;
   const goal = drawOwnGoal(draft.rng, now.traits);
   changeGoal(draft, id, goal, [{ type: 'memory', memory: 'death', of: target, time: loss.time }], target);

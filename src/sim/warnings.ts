@@ -7,7 +7,7 @@ import { feelingToward, isFondOf } from './feelings.ts';
 import { areCompanions, companionsInSight, updateMind } from './groups.ts';
 import { fromTrait, judge } from './judge.ts';
 import { distance } from './map.ts';
-import { memoriesOf } from './memories.ts';
+import { isBelievedAlive } from './memories.ts';
 import { buildingOf } from './places.ts';
 import { isNamed, isReadOut } from './player-goals.ts';
 import { weighAnswering } from './talking.ts';
@@ -46,7 +46,7 @@ function wouldTell(state: GameState, id: ContestantId, { by, about }: Inquiry): 
   const mind = npcOf(state, id)?.mind;
   // Nobody gives away someone they care about, and those who travel with the player are no danger.
   if (!mind || by === id || areCompanions(state, id, by) || areCompanions(state, about, by) || isFondOf(mind, by, state.time)) return false;
-  return !memoriesOf(mind).some(({ kind, who }) => kind === 'death' && who === by);
+  return isBelievedAlive(mind, by);
 }
 
 /** The latest time that someone heard a person ask about the player, unless they have told the player. Null if they never did, or keep it to themselves. */

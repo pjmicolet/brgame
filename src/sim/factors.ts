@@ -2,7 +2,7 @@ import { clockAt, hoursToTicks } from './clock.ts';
 import { CONFIG } from './config.ts';
 import { firstFeeling } from './feelings.ts';
 import { because, type Factor } from './judge.ts';
-import { effectOf, memoriesOf } from './memories.ts';
+import { effectOf, memoriesAbout } from './memories.ts';
 import type { Contestant, ContestantId, Feeling, GameState, Mind, Tie } from './types.ts';
 
 /** What NPCs weigh in more than one kind of decision. See judge.ts for how. */
@@ -42,8 +42,8 @@ export function fromFeelings({ mind }: Npc, others: readonly Contestant[], now: 
       points: (first[feeling] * feelingPercent[feeling]) / 100 / others.length,
       reason: { type: 'feeling', feeling, isHigh: first[feeling] > 0, toward: id },
     }));
-    const memories = memoriesOf(mind)
-      .filter(({ who, kind }) => who === id && kind !== 'death')
+    const memories = memoriesAbout(mind, id)
+      .filter(({ kind }) => kind !== 'death')
       .map((memory): Factor => {
         const isUnfair = memory.kind === 'refused-food' || memory.kind === 'stole-food';
         const percent = mind.value === 'fairness' && isUnfair ? fairnessPercent : 100;

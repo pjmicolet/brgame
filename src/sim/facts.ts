@@ -4,13 +4,13 @@ import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { newTalk, nodeOf } from './conversation.ts';
 import { ACCUSATIONS, AGAIN } from './dialogue/hunter.ts';
-import { memoriesOf } from './memories.ts';
 import type { Facts, Level, Manner, Says, VariedSays, When } from './dialogue/types.ts';
 import { CALLS_OUT, WARNINGS } from './dialogue/warnings.ts';
 import { foodOf, isHungry, npcOf, type Npc } from './factors.ts';
-import { feelingToward, isBelievedAlive, recentDeath, suspects } from './feelings.ts';
+import { feelingToward, recentDeath, suspects } from './feelings.ts';
 import { areCompanions, companionsInSight, companionsOf, partyOf } from './groups.ts';
 import { distance, quadrantAt } from './map.ts';
+import { isBelievedAlive, lastTime, memoriesOfKind } from './memories.ts';
 import { hasRelented, isCagey } from './plotting.ts';
 import { goalAbout, goalFrom, goalToAskAbout, answerOf, isKnown, isReadOut, lastSeenBy, newsOf } from './player-goals.ts';
 import { wantsToAsk } from './revenge/asking.ts';
@@ -180,7 +180,7 @@ function hasChangedSince(state: GameState, id: ContestantId, { then, time }: Tal
   return (
     CONDITIONS.indexOf(conditionOf(me)) > CONDITIONS.indexOf(then.condition) ||
     (isGoingHungry(me, state.time) && !then.isHungry) ||
-    memoriesOf(me.mind).some((memory) => memory.kind === 'death' && memory.time > time) ||
+    memoriesOfKind(me.mind, ['death']).some((death) => death.time > time) ||
     (then.crowd !== null && crowdOf(state, id) < then.crowd)
   );
 }
@@ -212,7 +212,7 @@ function huntFactsOf(
     harm: wrong?.kind !== 'hurt' ? 'none' : wrong.harm >= CONFIG.revenge.graveHarmPercent ? 'grave' : 'some',
     blame: wrong ? blameFor(state, wrong) : 'unknown',
     wasTold: wrong !== null && wrong.toldBy !== null,
-    starved: wrong?.kind === 'stole-food' && memoriesOf(me.mind).some(({ kind, time }) => kind === 'starving' && time > wrong.time),
+    starved: wrong?.kind === 'stole-food' && lastTime(me.mind, 'starving', null) > wrong.time,
     accused: state.accusations.some(({ by }) => by === me.id),
     hunting: prey !== null,
     asking: wantsToAsk(state, me.id, playerId),

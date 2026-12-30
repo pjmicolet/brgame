@@ -1,6 +1,6 @@
 import { startOfDay } from './clock.ts';
 import { CONFIG } from './config.ts';
-import { effectOf, memoriesOf, strengthOf } from './memories.ts';
+import { effectOf, memoriesAbout, memoriesOfKind, recall, strengthOf } from './memories.ts';
 import type { ContestantId, Feeling, Memory, MemoryKind, Mind, Ticks } from './types.ts';
 
 /** How feelings follow from first impressions and from what people remember of each other. */
@@ -12,7 +12,7 @@ export const firstFeeling = ({ feelings }: Mind, id: ContestantId): Feeling =>
 
 /** How strong the memory of what someone did still is, and 0 if they did not. */
 export function memoryStrength(mind: Mind, kind: MemoryKind, id: ContestantId, now: Ticks): number {
-  const memory = memoriesOf(mind).find((one) => one.kind === kind && one.who === id);
+  const memory = recall(mind, kind, id);
   return memory ? strengthOf(memory, now) : 0;
 }
 
@@ -20,8 +20,7 @@ const clamp = (value: number, least: number): number => Math.min(100, Math.max(l
 
 export function feelingToward(mind: Mind, id: ContestantId, now: Ticks): Feeling {
   const { ...sum } = firstFeeling(mind, id);
-  for (const memory of memoriesOf(mind)) {
-    if (memory.who !== id) continue;
+  for (const memory of memoriesAbout(mind, id)) {
     const { affection, trust, fear } = effectOf(memory, now);
     sum.affection += affection;
     sum.trust += trust;
@@ -36,33 +35,28 @@ export function feelingToward(mind: Mind, id: ContestantId, now: Ticks): Feeling
 
 /** Whether they think that someone may have killed a companion of theirs. */
 export const suspects = (mind: Mind, id: ContestantId): boolean =>
-  memoriesOf(mind).some(({ kind, who }) => kind === 'suspected' && who === id);
+  recall(mind, 'suspected', id) !== undefined;
 
 export const isFondOf = (mind: Mind, id: ContestantId, now: Ticks): boolean =>
   feelingToward(mind, id, now).affection >= CONFIG.social.fondFrom;
 
 /** Of someone they cared about. */
 export const recentDeath = (mind: Mind, now: number) =>
-  memoriesOf(mind).findLast(
-    ({ kind, who, time }) =>
-      kind === 'death' && now - time <= startOfDay(2) && who !== null && isFondOf(mind, who, now),
+  memoriesOfKind(mind, ['death']).findLast(
+    ({ who, time }) => now - time <= startOfDay(2) && who !== null && isFondOf(mind, who, now),
   );
-
-/** Still alive, as far as they know. */
-export const isBelievedAlive = (mind: Mind, id: ContestantId): boolean =>
-  !memoriesOf(mind).some(({ kind, who }) => kind === 'death' && who === id);
 
 /** What they hold against someone most, if anything. */
 export function worstMemory(mind: Mind, id: ContestantId, now: Ticks): Memory | null {
   const cost = (memory: Memory) => effectOf(memory, now).affection;
-  const [worst] = memoriesOf(mind).filter(({ who }) => who === id).sort((a, b) => cost(a) - cost(b));
+  const [worst] = memoriesAbout(mind, id).toSorted((a, b) => cost(a) - cost(b));
   return worst && cost(worst) < 0 ? worst : null;
 }
 
 /** What makes them fear someone most, if anything that happened does. */
 export function scariestMemory(mind: Mind, id: ContestantId, now: Ticks): Memory | null {
   const fear = (memory: Memory) => effectOf(memory, now).fear;
-  const [worst] = memoriesOf(mind).filter(({ who }) => who === id).sort((a, b) => fear(b) - fear(a));
+  const [worst] = memoriesAbout(mind, id).toSorted((a, b) => fear(b) - fear(a));
   return worst && fear(worst) > 0 ? worst : null;
 }
 

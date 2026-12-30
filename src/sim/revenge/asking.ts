@@ -7,7 +7,7 @@ import { areCompanions, companionsInSight, record } from '../groups.ts';
 import { because } from '../judge.ts';
 import { rethinkGoal, undergo } from '../lives.ts';
 import { distance } from '../map.ts';
-import { memoriesOf } from '../memories.ts';
+import { isBelievedAlive } from '../memories.ts';
 import { isWalledOff } from '../noticing.ts';
 import { lastSighting } from '../sightings.ts';
 import { beSpokenTo } from '../social/impressions.ts';
@@ -93,7 +93,7 @@ function askAfterTarget(draft: DraftState, id: ContestantId, otherId: Contestant
     record(draft, otherId, 'kept-quiet', [id], reasons);
     return tell('refused');
   }
-  if (memoriesOf(other.mind).some(({ kind, who }) => kind === 'death' && who === target)) {
+  if (!isBelievedAlive(other.mind, target)) {
     undergo(draft, id, 'death', target, { how: 'told' });
     return tell('dead');
   }
@@ -108,8 +108,7 @@ function learnWhoDidIt(draft: DraftState, id: ContestantId, otherId: ContestantI
     const { victim, by, knownTo } = killing;
     if (by === otherId || by === id || knownTo.includes(id) || !knownTo.includes(otherId)) continue;
     const me = npcOf(draft, id) as Npc;
-    const hasHeard = memoriesOf(me.mind).some(({ kind, who }) => kind === 'death' && who === victim);
-    if (!hasHeard || !caredFor(draft, me, victim)) continue;
+    if (isBelievedAlive(me.mind, victim) || !caredFor(draft, me, victim)) continue;
     const other = beSpokenTo(draft, otherId, id);
     if (areCompanions(draft, otherId, by) || isFondOf(other.mind, by, draft.time)) continue;
     if (!weighAnswering(other, me, 'seen', draft.time).isYes) continue;

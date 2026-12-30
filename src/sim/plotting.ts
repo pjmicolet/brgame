@@ -6,7 +6,7 @@ import { feelingToward } from './feelings.ts';
 import { areCompanions, companionsInSight, partyOf, record, tellPlayer, updateMind } from './groups.ts';
 import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
 import { distance } from './map.ts';
-import { effectOf, memoriesOf } from './memories.ts';
+import { effectOf, memoriesAbout } from './memories.ts';
 import { isInOtherRoom } from './places.ts';
 import { nextInt } from './rng.ts';
 import { caresAbout } from './siding.ts';
@@ -19,7 +19,7 @@ const RULES = CONFIG.betrayal;
 const ATTACK = CONFIG.violence.attack;
 
 /** What can turn someone even against people they care about. */
-const GRAVE: ReadonlySet<MemoryKind> = new Set(['attacked', 'attacked-dear', 'killed-companion', 'killed-dear', 'stole-food']);
+const GRAVE: readonly MemoryKind[] = ['attacked', 'attacked-dear', 'killed-companion', 'killed-dear', 'stole-food'];
 
 const HINTS: ReadonlySet<CompanionHappening> = new Set(['spoke-darkly', 'sized-up', 'watched']);
 
@@ -60,7 +60,7 @@ const markLastResort = ({ givenUpPlans = [] }: Mind, victim: ContestantId) =>
 /** They have never given it up for this person, or were gravely wronged by them since. */
 function isFreeToPlan(mind: Mind, victim: ContestantId): boolean {
   const past = givenUpFor(mind, victim);
-  return !past || memoriesOf(mind).some(({ who, kind, time }) => who === victim && GRAVE.has(kind) && time > past.at);
+  return !past || memoriesAbout(mind, victim, GRAVE).some(({ time }) => time > past.at);
 }
 
 const mayPlan = (mind: Mind, victim: ContestantId, now: Ticks): boolean =>
@@ -80,7 +80,7 @@ export function weighPlot(state: GameState, me: Npc, other: Contestant, firm?: P
   const { time } = state;
   const rules = RULES.plot;
   if (value === 'no-killing') return refusal({ type: 'value', value });
-  const isGrave = memoriesOf(mind).some(({ who, kind }) => who === other.id && GRAVE.has(kind));
+  const isGrave = memoriesAbout(mind, other.id, GRAVE).length > 0;
   const isProtected = isAbout(mind, other.id) && goal.kind === 'protect';
   const isDear = !firm && !isGrave && caresAbout(me, other.id, time);
   if (isProtected || isDear) return refusal(because('cares-about', other.id));
@@ -148,8 +148,8 @@ function softeningNeeded({ mind }: Npc): number {
 
 function whatSoftened({ talks, playerId, time }: GameState, { id, mind }: Npc, { victim, since }: Plot): Reason {
   const warmth = (memory: Memory) => effectOf(memory, time).affection;
-  const [best] = memoriesOf(mind)
-    .filter((memory) => memory.who === victim && memory.time >= since && warmth(memory) > 0)
+  const [best] = memoriesAbout(mind, victim)
+    .filter((memory) => memory.time >= since && warmth(memory) > 0)
     .sort((a, b) => warmth(b) - warmth(a));
   const hasTalked = victim === playerId && talks.some((talk) => talk.with === id && talk.time >= since);
   if (best && !(hasTalked && best.kind === 'stood-by')) return { type: 'memory', memory: best.kind, of: victim, time: best.time };

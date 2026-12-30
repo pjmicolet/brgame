@@ -3,8 +3,8 @@ import { type Npc, npcOf } from '../factors.ts';
 import { updateMind } from '../groups.ts';
 import { because } from '../judge.ts';
 import { changeGoal } from '../lives.ts';
-import { memoriesOf } from '../memories.ts';
-import type { ContestantId, DraftState, Reason, Revenge, WrongKind } from '../types.ts';
+import { memoriesAbout } from '../memories.ts';
+import type { ContestantId, DraftState, MemoryKind, Reason, Revenge, WrongKind } from '../types.ts';
 
 export const updateRevenge = (draft: DraftState, id: ContestantId, changes: Partial<Revenge>): void =>
   updateMind(draft, id, (mind) => (mind.revenge ? { ...mind, revenge: { ...mind.revenge, ...changes } } : mind));
@@ -16,14 +16,14 @@ export const isAfter = ({ goal, revenge }: Npc['mind'], id: ContestantId): boole
 /** The main thing someone holds against the person they are after. */
 export function grudgeOf({ mind }: Npc): Reason {
   const { target } = mind.goal;
-  const kinds: Record<WrongKind, readonly string[]> = {
+  const kinds: Record<WrongKind, readonly MemoryKind[]> = {
     'stole-food': ['stole-food', 'robbed-by'],
     hurt: [],
     'killed-companion': ['killed-companion', 'killed-dear'],
     'killed-kin': ['killed-companion', 'killed-dear'],
   };
   const wrong = mind.revenge?.wrong;
-  const memory = memoriesOf(mind).find(({ kind, who }) => who === target && wrong && kinds[wrong.kind].includes(kind));
+  const [memory] = wrong ? memoriesAbout(mind, target, kinds[wrong.kind]) : [];
   if (memory) return { type: 'memory', memory: memory.kind, of: target, time: memory.time };
   return wrong?.kind === 'hurt' ? because('badly-hurt', target) : { type: 'goal', goal: 'score', target };
 }

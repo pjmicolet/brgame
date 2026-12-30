@@ -3,13 +3,13 @@ import { addExperience } from './experiences.ts';
 import { npcOf } from './factors.ts';
 import { updateMind } from './groups.ts';
 import { isGun } from './items.ts';
-import { memoriesOf } from './memories.ts';
+import { recall } from './memories.ts';
 import type { Contestant, ContestantId, DraftState } from './types.ts';
 
 /** Nobody can see whether someone else's gun is loaded, until it clicks. */
 
 const hasSeenEmpty = ({ mind }: Contestant, id: ContestantId): boolean =>
-  mind !== null && memoriesOf(mind).some(({ kind, who }) => kind === 'saw-empty' && who === id);
+  mind !== null && recall(mind, 'saw-empty', id) !== undefined;
 
 /** Someone with their guns as `me` takes them to be: loaded, unless they know better. */
 export function asSeenBy(me: Contestant, other: Contestant): Contestant {

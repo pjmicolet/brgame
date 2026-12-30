@@ -1,6 +1,6 @@
 import { hoursToTicks } from './clock.ts';
 import { CONFIG } from './config.ts';
-import type { Experience, ExperienceKind, Feeling, Memory, MemoryKind, Mind, Ticks } from './types.ts';
+import type { ContestantId, Experience, ExperienceKind, Feeling, Memory, MemoryKind, Mind, Ticks } from './types.ts';
 
 /** What people still remember of all that they lived through, and how strongly. */
 
@@ -54,3 +54,30 @@ export function memoriesOf({ experiences }: Pick<Mind, 'experiences'>): readonly
   cache.set(experiences, memories);
   return memories;
 }
+
+// What decisions ask about it. `who` is null for what they went through by themselves.
+
+export const recall = (mind: Mind, kind: MemoryKind, who: ContestantId | null): Memory | undefined =>
+  memoriesOf(mind).find((memory) => memory.kind === kind && memory.who === who);
+
+/** Before any other time if they don't remember it. */
+export const lastTime = (mind: Mind, kind: MemoryKind, who: ContestantId | null): Ticks =>
+  recall(mind, kind, who)?.time ?? Number.NEGATIVE_INFINITY;
+
+/** Of every kind, unless some are given. The latest last. */
+export const memoriesAbout = (mind: Mind, who: ContestantId | null, kinds?: readonly MemoryKind[]): readonly Memory[] =>
+  memoriesOf(mind).filter((memory) => memory.who === who && (!kinds || kinds.includes(memory.kind)));
+
+/** Whoever they are about. The latest last. */
+export const memoriesOfKind = (mind: Mind, kinds: readonly MemoryKind[]): readonly Memory[] =>
+  memoriesOf(mind).filter(({ kind }) => kinds.includes(kind));
+
+/** Still alive, as far as they know. */
+export const isBelievedAlive = (mind: Mind, id: ContestantId): boolean => !recall(mind, 'death', id);
+
+const WRONGS: readonly MemoryKind[] = [
+  'attacked', 'attacked-companion', 'killed-companion', 'suspected', 'stole-food', 'threatened', 'robbed-by', 'attacked-dear',
+];
+
+/** What someone holds against this person, if anything. */
+export const wrongBy = (mind: Mind, id: ContestantId): Memory | undefined => memoriesAbout(mind, id, WRONGS)[0];

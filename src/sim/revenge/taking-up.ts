@@ -5,7 +5,7 @@ import { feelingToward } from '../feelings.ts';
 import { areCompanions, record, updateMind } from '../groups.ts';
 import { because, type Factor, fromTrait, judge, type Verdict } from '../judge.ts';
 import { changeGoal } from '../lives.ts';
-import { memoriesOf } from '../memories.ts';
+import { lastTime } from '../memories.ts';
 import { partyIn } from '../sides.ts';
 import type { Contestant, ContestantId, DraftState, Fight, Lead, Reason, Revenge, Wrong, WrongKind } from '../types.ts';
 import { fromHostility, refusal, situation } from '../violence.ts';
@@ -123,7 +123,7 @@ export function takeStock(draft: DraftState, fight: Fight): void {
 }
 
 const madePeace = ({ mind }: Npc, id: ContestantId, now: number): boolean =>
-  memoriesOf(mind).some(({ kind, who, time }) => kind === 'made-peace' && who === id && time === now);
+  lastTime(mind, 'made-peace', id) === now;
 
 function considerHarm(draft: DraftState, id: ContestantId, { harm = [], between }: Fight): void {
   const me = npcOf(draft, id) as Npc;
