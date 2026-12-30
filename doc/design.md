@@ -177,6 +177,8 @@ applies for now. All numbers (tune).
   traits, values, need, days left, and how the two compare. Someone who values not killing only defends themselves.
   Every attack has a recorded reason. Companions who are near take part, see "Combat".
 - **Pace**: few killings on day 1, rising as the days run out. About 10 people alive as day 7 ends.
+- **Desperation** (agreed on 30 December 2026): everyone knows that the end is coming. As the days run out people grow more desperate, allies
+  are harder to make, and more is risked for food and weapons. This should also bring the number alive down in the last days.
 - Nobody can turn away a companion's partner or family on their behalf. That companion decides.
 
 ## Combat (milestone 2)
@@ -254,8 +256,10 @@ Asked for by the user on 29 December 2026.
   - back down, which loses all respect;
   - or attack. With an empty gun there is nothing to prove it with, and the other may well strike.
 - **Others threaten too**, the player and each other, by the same rules (agreed on 30 December 2026):
-  - Proposed: mostly the hungry and the badly armed, who look stronger than the other and are bold enough. Decent people only when
-    desperate. Killers never, as they just attack. Companions don't threaten their own group in the first version.
+  - **It follows from how destitute they are** (agreed on 30 December 2026): hungry, without food, badly armed, and more so as the days run out.
+    Who they are decides how far down they must be. Killers never do it, as they just attack. Companions don't threaten their own group for now.
+  - **Nobody tries it when clearly outmatched**, by weapon or by numbers: not a bat against a gun, nor one knife against three or four people.
+  - The player should meet it once or twice in a full game. That is a target for tuning, not a quota: it depends on their weapon and company.
   - Proposed: they demand only what they see or have good reason to expect.
   - **Their way of speaking gives a bluff away** (the user's idea). Whoever threatens with an empty gun hesitates or stammers
     ("H... hold it right there"). Whoever says it straight ("Stay where you are") is not bluffing. Hesitation makes a bluff more likely
