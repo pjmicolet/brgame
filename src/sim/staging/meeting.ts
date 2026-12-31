@@ -1,3 +1,4 @@
+import { baseCost } from '../actions.ts';
 import { required } from '../assert.ts';
 import { hoursToTicks } from '../clock.ts';
 import { CONFIG } from '../config.ts';
@@ -156,7 +157,7 @@ function placeStranger(draft: DraftState, id: ContestantId, position: Position, 
     const { kind } = createItem(strangerNeeds);
     provide(draft, id, strangerNeeds, (item) => item.kind === kind);
   }
-  if (strangerDoes) begin(draft, id, strangerDoes, hoursToTicks(RULES.busyMinutes / 60));
+  if (strangerDoes) begin(draft, id, strangerDoes, Math.min(hoursToTicks(RULES.busyMinutes / 60), baseCost(strangerDoes) / 2));
 }
 
 /** Have the stranger have been through what the meeting asks for. False if this is not possible for them. */

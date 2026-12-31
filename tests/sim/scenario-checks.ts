@@ -72,6 +72,14 @@ function expectThreat(state: GameState, weapon: string): void {
   expect(encounterChoices(state)).toContainEqual({ type: 'hand-over' });
 }
 
+/** They hurt the player even if they get what they demand. */
+const expectPartingBlow = (weapon: string) => (state: GameState) => {
+  expectThreat(state, weapon);
+  const after = accept(step(state, { type: 'hand-over' }));
+  expect(playerOf(after).health).toBeLessThan(playerOf(state).health);
+  expect(playerOf(after).health).toBeGreaterThan(0);
+};
+
 const expectFight = (condition: string) => (state: GameState) => {
   expect(encounterView(state)).toMatchObject({ stage: 'fight', condition, fight: { round: 1 } });
   // They started it, and nobody has struck yet.
@@ -201,6 +209,11 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
   'seen-first-outdoors': (state) => {
     expect(encounterView(state)).toMatchObject({ stage: 'spotted', attention: 'turned-away' });
     expect(encounterChoices(state)).toContainEqual({ type: 'sneak-past' });
+  },
+  'seen-first-busy': (state) => {
+    expect(encounterView(state)).toMatchObject({ stage: 'spotted', doing: 'eating', attention: 'busy' });
+    expect(otherIn(state).activity?.endsAt).toBeGreaterThan(state.time);
+    expect(encounterChoices(state)).toContainEqual({ type: 'attack' });
   },
   'seen-first-hospital': (state) => {
     expect(playerOf(state).location?.stance).toBeDefined();
@@ -347,11 +360,10 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
     expectThreat(state, 'knife');
     expect(encounterChoices(state)).not.toContainEqual({ type: 'call-bluff' });
   },
-  'threat-from-ruthless': (state) => {
-    expectThreat(state, 'knife');
-    const after = accept(step(state, { type: 'hand-over' }));
-    expect(playerOf(after).health).toBeLessThan(playerOf(state).health);
-    expect(playerOf(after).health).toBeGreaterThan(0);
+  'threat-from-ruthless': expectPartingBlow('knife'),
+  'threat-from-ruthless-gun': (state) => {
+    expect(otherIn(state).items).toMatchObject([{ type: 'pistol', shots: CONFIG.fighting.shots.pistol }]);
+    expectPartingBlow('pistol')(state);
   },
   'companions-asleep': (state) => {
     expect(companionsView(state)).toMatchObject([{ canAttack: true, canTalk: false }, { canAttack: true, canTalk: false }]);
@@ -405,6 +417,12 @@ function expectCodePart(state: GameState, large: LargeKind, read: readonly Large
   expect(trailView(after).parts.map(({ place }) => place)).toEqual([...read, large]);
 }
 
+function expectHurtWithMedicine(state: GameState): void {
+  const { items, health, maxHealth } = playerOf(state);
+  expect(items.map(({ type }) => type)).toEqual(expect.arrayContaining(['bandages', 'medicine-kit']));
+  expect(maxHealth - health).toBeGreaterThan(CONFIG.medicine['medicine-kit'].healing);
+}
+
 /** What to check at the start of each scenario. */
 export const checks: Partial<Record<ScenarioId, (state: GameState) => void>> = {
   ...people,
@@ -432,9 +450,11 @@ export const checks: Partial<Record<ScenarioId, (state: GameState) => void>> = {
   'code-all-but-one': (state) => expectCodePart(state, 'lighthouse', ['hospital', 'mine', 'power-station']),
   medicine: (state) => {
     expectOutdoorsAlone(state);
-    const { items, health, maxHealth } = playerOf(state);
-    expect(items.map(({ type }) => type)).toEqual(expect.arrayContaining(['bandages', 'medicine-kit']));
-    expect(maxHealth - health).toBeGreaterThan(CONFIG.medicine['medicine-kit'].healing);
+    expectHurtWithMedicine(state);
+  },
+  'hospital-hurt': (state) => {
+    expectIn('hospital', 'ward')(state);
+    expectHurtWithMedicine(state);
   },
   ...Object.fromEntries(
     ([['full', 'full'], ['partly', 'partly-emptied'], ['stripped', 'stripped']] as const).map(([name, signs]) => [

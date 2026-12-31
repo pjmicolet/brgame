@@ -122,6 +122,15 @@ export const PLACES = {
       return draft;
     },
   },
+  'hospital-hurt': {
+    label: 'Hospital: hurt',
+    hours: RULES.dayHours,
+    set: (draft, rng) => {
+      hurtWithMedicine(draft);
+      standAtHospital(draft, rng, 'ward');
+      return draft;
+    },
+  },
   radar: {
     label: 'Radar',
     hours: RULES.dayHours,
