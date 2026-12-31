@@ -127,7 +127,7 @@ export const PLACES = {
     hours: RULES.dayHours,
     set: (draft, rng) => {
       hurtWithMedicine(draft);
-      standAtHospital(draft, rng, 'ward');
+      standAtLargePlace(draft, rng, 'hospital', 'ward');
       return draft;
     },
   },
