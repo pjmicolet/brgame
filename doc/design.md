@@ -674,7 +674,7 @@ Every contestant is a person with their own reasons, in the spirit of Dwarf Fort
   - **Scared**: they run, back off, ask for the fight to stop, are more afraid of the player than anything else, or come across as
     frightened by nature. That last one counts only if they don't distrust the player, and not for a
     companion of the player.
-  - **Suspicious**: they don't trust the player, hold something against them, or are uneasy.
+  - **Suspicious**: they don't trust the player, or hold something against them.
   - **Normal**: anything else, and anyone who has not noticed the player.
   - What they do counts before what they feel. It may tell more than their words do, and that is meant: the music is a hint.
   - A killer has none of these, whoever begins. In a fight it stands in until there is music for fights (#27).
