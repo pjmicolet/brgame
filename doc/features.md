@@ -67,7 +67,7 @@ Rough versions, one of each on each island. They are found and walked through li
 
 - Every run is recorded, and any moment can be recreated: `doc/replays.md`. `npm run replay -- <file> --explain <name>` says
   what made someone as they are (#87).
-- `?debug` lists 93 situations to start in, sorted by action and location (#63).
+- `?debug` lists 96 situations to start in, sorted by action and location (#63).
 - `npm run simulate` plays runs without a player and prints figures. `npm run playtest` plays with scripted players, records the runs and flags odd
   moments (#62): `doc/playtesting.md`.
 - `npm run check` finds type errors, lint problems and unused code. GitHub runs it with the tests on pull requests.

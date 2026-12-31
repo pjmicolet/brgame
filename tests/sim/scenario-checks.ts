@@ -440,7 +440,7 @@ export const checks: Partial<Record<ScenarioId, (state: GameState) => void>> = {
     expectHurtWithMedicine(state);
   },
   'hospital-hurt': (state) => {
-    expectAtHospital('ward')(state);
+    expectIn('hospital', 'ward')(state);
     expectHurtWithMedicine(state);
   },
   ...Object.fromEntries(
