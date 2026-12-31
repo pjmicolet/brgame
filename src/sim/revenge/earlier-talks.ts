@@ -1,7 +1,7 @@
 import { HUNTER } from '../dialogue/hunter.ts';
 import type { Facts, OwnAnswer } from '../dialogue/types.ts';
 import type { Npc } from '../factors.ts';
-import type { ContestantId, GameState, TalkRecord } from '../types.ts';
+import type { ContestantId, GameState, Revenge, TalkRecord } from '../types.ts';
 
 /** What someone who is after a person remembers of having it out with them before, about the same wrong. */
 
@@ -11,10 +11,10 @@ const ANSWERS: ReadonlyMap<string, OwnAnswer> = new Map(
     .flatMap(({ id, answers }) => (answers ? [[id, answers] as const] : [])),
 );
 
-/** Their talks with the player since they took up their revenge on them. The one going on now is not among them. */
+/** Their talks with the player about what they are after them for. The one going on now is not among them. */
 export function earlierTalks({ talks, time, playerId }: GameState, { id, mind: { goal, revenge } }: Npc): readonly TalkRecord[] {
   if (!revenge || goal.target !== playerId) return [];
-  return talks.filter((one) => one.with === id && one.time >= revenge.since && one.time < time);
+  return talks.filter((one) => one.with === id && one.about?.since === revenge.since && one.about.kind === revenge.wrong.kind && one.time < time);
 }
 
 /** Whether they have said to the face of the one they are after what they did, on another occasion than this. */
@@ -22,11 +22,15 @@ export function hasHadWords(state: GameState, me: Npc): boolean {
   const { goal, revenge } = me.mind;
   const { target } = goal;
   if (!revenge || target === null) return false;
-  return earlierTalks(state, me).length > 0 || hasConfronted(state, me.id, target, revenge.since);
+  return earlierTalks(state, me).length > 0 || hasConfronted(state, me.id, target, revenge);
 }
 
-const hasConfronted = ({ history, time: now }: GameState, id: ContestantId, target: ContestantId, since: number): boolean =>
-  history.some(({ who, type, time, with: others }) => who === id && type === 'confronted' && time >= since && time < now && others.includes(target));
+// The kind of wrong counts too: the clock stands still in an encounter, so a graver wrong can follow at the very time of the talk.
+const hasConfronted = ({ history, time: now }: GameState, id: ContestantId, target: ContestantId, { since, wrong: { kind } }: Revenge): boolean =>
+  history.some(
+    ({ who, type, time, with: others, wrong }) =>
+      who === id && type === 'confronted' && wrong === kind && time >= since && time < now && others.includes(target),
+  );
 
 /** What the player last said to them about having done it. */
 export function earlierAnswer(state: GameState, me: Npc): Facts['answered'] {

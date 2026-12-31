@@ -132,9 +132,9 @@ export function accuse(draft: DraftState, id: ContestantId): boolean {
 
 export function confront(draft: DraftState, id: ContestantId, otherId: ContestantId): void {
   const me = npcOf(draft, id) as Npc;
-  const { value } = me.mind;
+  const { value, revenge } = me.mind;
   const why: readonly Reason[] = value === 'no-killing' ? [{ type: 'value', value }] : weighHearingOut(me, otherId).reasons.slice(0, 1);
-  record(draft, id, 'confronted', [otherId], [grudgeOf(me), ...why]);
+  record(draft, id, 'confronted', [otherId], [grudgeOf(me), ...why], { wrong: (revenge as Revenge).wrong.kind });
   updateRevenge(draft, id, { isConfronting: true });
 }
 

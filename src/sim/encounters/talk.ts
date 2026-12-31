@@ -25,8 +25,8 @@ export function startTalking(draft: DraftState): GameEvent[] {
   const { other: otherId, cameToTalk, called, startled } = encounterIn(draft);
   const other = npcIn(draft, otherId);
   const wary = startled ? [situation(CONFIG.encounters.alarm.talk[startled], 'startled', draft.playerId)] : [];
-  // A second talk about what the player did was meant to be the last.
-  const hasSaidAll = earlierTalks(draft, other).length > 1;
+  // A second talk about what the player did was meant to be the last. One that a demand broke off and that went on after it is still one.
+  const hasSaidAll = new Set(earlierTalks(draft, other).map(({ time }) => time)).size > 1;
   const verdict = hasSaidAll ? refusal(because('had-it-out', draft.playerId)) : weighTalking(other, playerIn(draft), draft.time, wary);
   if (!hasSaidAll && (cameToTalk || verdict.isYes)) {
     const tree = treeFor(draft, other);
@@ -80,13 +80,19 @@ export function walkAway(draft: DraftState): GameEvent[] {
   return stage === 'spoils' ? leaveBody(draft) : end(draft, 'parted');
 }
 
-/** The player leaves someone standing who is after them. That is an answer as well. */
+/** The player leaves someone standing who is after them. */
 function turnAway(draft: DraftState): GameEvent[] {
-  const { other, talk } = conversationIn(draft);
-  const { outcome, reasons } = weighLettingGo(draft, npcIn(draft, other), talk);
-  if (outcome !== 'peace') return finishTalk(draft, outcome, reasons);
+  const { outcome, reasons } = weighBrokenOff(draft);
+  return finishTalk(draft, outcome, reasons);
+}
+
+/** What someone who is after the player does if the player ends the talk. That is an answer as well. */
+export function weighBrokenOff(state: DraftState): { outcome: 'attacks' | 'leaves' | 'gives-up'; reasons: readonly Reason[] } {
+  const { other, talk } = conversationIn(state);
+  const { outcome, reasons } = weighLettingGo(state, npcIn(state, other), talk);
+  if (outcome !== 'peace') return { outcome, reasons };
   // They might have let go of it, if they had been asked.
-  return finishTalk(draft, talk.tree === 'hunter-again' ? 'gives-up' : 'leaves', [because('they-ended-it', draft.playerId)]);
+  return { outcome: talk.tree === 'hunter-again' ? 'gives-up' : 'leaves', reasons: [because('they-ended-it', state.playerId)] };
 }
 
 /** The end of a conversation. Someone who was asked to join has recorded their reasons already. */

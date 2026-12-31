@@ -1,6 +1,6 @@
 import type { Reason } from './history.ts';
 import type { Feeling } from './people.ts';
-import type { WarningLooks } from './revenge.ts';
+import type { Revenge, WarningLooks, Wrong } from './revenge.ts';
 import type { Appearance, EncounterView } from './views.ts';
 import type { ContestantId, Position, SiteKind, Ticks } from './world.ts';
 
@@ -51,6 +51,8 @@ export interface TalkRecord extends Pick<Talk, 'said' | 'moved'> {
   with: ContestantId;
   time: Ticks;
   outcome: TalkOutcome;
+  /** Which revenge it was about. Only there if it was about one. */
+  about?: Pick<Revenge, 'since'> & Pick<Wrong, 'kind'>;
   /** It ran to its end, with a last reply, and nobody walked away before that. */
   hadClosing?: true;
   /** As in `Talk`. */

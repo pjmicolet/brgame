@@ -356,11 +356,13 @@ export function insist(draft: DraftState, id: ContestantId, talk: Talk): Insiste
 /** Keep how a conversation went. */
 export function rememberTalk(draft: DraftState, id: ContestantId, talk: Talk, outcome: TalkOutcome): void {
   const { said, moved, insisted, obstacle } = talk;
+  const revenge = isAboutRevenge(talk) ? npcOf(draft, id)?.mind.revenge : null;
   const isNo = outcome === 'not-yet' || outcome === 'refuses' || (insisted !== undefined && outcome !== 'joins');
   draft.talks = [
     ...draft.talks,
     {
       with: id, time: draft.time, outcome, said, moved,
+      ...(revenge && { about: { since: revenge.since, kind: revenge.wrong.kind } }),
       ...('end' in nodeOf(talk) && { hadClosing: true as const }),
       ...(insisted !== undefined && { insisted }),
       ...(isNo && { then: stateOf(draft, id, obstacle !== null) }),

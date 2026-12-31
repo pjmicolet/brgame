@@ -71,7 +71,8 @@ export const HUNTER: Tree = {
         { id: 'victim-began', if: { blame: 'victim' }, text: '{VictimHe} attacked me. I fought back.', feels: [{ affection: 2, trust: 8 }, { if: { wrong: 'killed-kin' }, trust: 3 }], answers: 'admitted', to: 'answer' },
         { id: 'own-up', text: 'Yes. That was me.', feels: [{ trust: 9 }, { if: { manner: 'hard' }, trust: 12 }], answers: 'admitted', to: 'answer' },
         { id: 'was-not-me', if: { wasTold: true }, text: "It wasn't me.", feels: [{ affection: -6, trust: -12 }, { if: { manner: 'hard' }, affection: -8, trust: -16 }], answers: 'denied', to: 'denied' },
-        { id: 'say-sorry', text: "I'm sorry for what I did.", feels: [{ affection: 8, trust: 3 }, { if: { manner: 'hard' }, affection: 3 }, { if: { manner: 'grieving' }, affection: 5, trust: 2 }], answers: 'admitted', to: 'answer' },
+        // Only four lines are shown. Someone who was told can hear this one in the next step.
+        { id: 'say-sorry', if: { wasTold: false }, text: "I'm sorry for what I did.", feels: [{ affection: 8, trust: 3 }, { if: { manner: 'hard' }, affection: 3 }, { if: { manner: 'grieving' }, affection: 5, trust: 2 }], answers: 'admitted', to: 'answer' },
         { id: 'nothing-to-say', text: "I've got nothing to say to you.", feels: { affection: -12, trust: -8 }, to: 'answer' },
         { id: 'only-one-lives', text: 'Only one of us gets out. You know that.', feels: [{ affection: -8, trust: -2 }, { if: { manner: 'hard' }, affection: -3, trust: 4 }], to: 'answer' },
       ],

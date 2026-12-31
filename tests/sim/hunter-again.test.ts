@@ -11,21 +11,27 @@ import {
   type ContestantId,
   type DraftState,
   type GameState,
+  type Revenge,
   type TalkRecord,
+  type Wrong,
 } from '../../src/sim/index.ts';
 import { HUNTER } from '../../src/sim/dialogue/hunter.ts';
 import { HUNTER_AGAIN } from '../../src/sim/dialogue/hunter-again.ts';
+import { newTalk, rememberTalk } from '../../src/sim/conversation.ts';
 import { undergo } from '../../src/sim/lives.ts';
+import { hasHadWords } from '../../src/sim/revenge/earlier-talks.ts';
 import { confront, haveHadItOut, wantsWords } from '../../src/sim/revenge/words.ts';
 import { accept } from './helpers.ts';
 import { CALM, facing, FURIOUS, hunter, meets, PEACEFUL, REFUSING } from './hunters.ts';
-import { HOUR, linesOf, outcomeOf, person, say, scene, type Npc } from './people.ts';
+import { HERE, HOUR, linesOf, outcomeOf, person, say, scene, type Npc } from './people.ts';
 
 const TOLD = { kind: 'killed-companion', victim: 2, toldBy: 3 } as const;
 const revengeOf = (state: GameState, id: ContestantId) => state.contestants[id]?.mind?.revenge;
 /** The player's talk with them an hour later than they took it up. */
 const earlier = (said: readonly string[], more: Partial<TalkRecord> = {}) => (draft: DraftState) => {
-  draft.talks = [{ with: 1, time: draft.time - HOUR / 2, outcome: 'leaves', said, moved: { affection: 0, trust: 0, fear: 0 }, ...more }];
+  const { since, wrong } = revengeOf(draft, 1) as Revenge;
+  const about = { since, kind: wrong.kind };
+  draft.talks = [{ with: 1, time: draft.time - HOUR / 2, outcome: 'leaves', about, said, moved: { affection: 0, trust: 0, fear: 0 }, ...more }];
 };
 /** They find the player for the second time, and the player agrees to talk. */
 const returns = (me: Npc, said: readonly string[] = ['nothing-to-say']) =>
@@ -46,6 +52,65 @@ describe('a denial', () => {
   it('is only there for those who were told', () => {
     expect(linesOf(facing(hunter(1, TOLD), {}, [person(2), person(3)]))).toContain('was-not-me');
     expect(linesOf(facing(hunter(1, { ...TOLD, toldBy: null }), {}, [person(2)]))).not.toContain('was-not-me');
+  });
+});
+
+describe('the first answers on the menu', () => {
+  const attackedBy = (attacker: ContestantId, victim: ContestantId) => (draft: DraftState) => {
+    draft.fights = [{ between: [attacker, victim], position: HERE, time: HOUR, isSurprise: false, turns: 3, end: 'death', by: 0 }];
+  };
+  const SEEN = { ...TOLD, toldBy: null };
+  it.each<[string, Partial<Wrong>, ContestantId, string[]]>([
+    ['told', TOLD, 0, ['own-up', 'was-not-me', 'nothing-to-say', 'only-one-lives']],
+    ['told, and the victim began', TOLD, 2, ['victim-began', 'own-up', 'was-not-me', 'nothing-to-say']],
+    ['not told, and the victim began', SEEN, 2, ['victim-began', 'own-up', 'say-sorry', 'nothing-to-say']],
+    ['not told, and they began', { wasAttacked: false }, 0, ['they-began', 'own-up', 'say-sorry', 'nothing-to-say']],
+    ['not told, and nobody else began', SEEN, 0, ['own-up', 'say-sorry', 'nothing-to-say', 'only-one-lives']],
+  ])('%s', (_, wrong, attacker, shown) => {
+    expect(linesOf(facing(hunter(1, wrong), {}, [person(2), person(3)], attackedBy(attacker, attacker === 0 ? 2 : 0)))).toEqual(shown);
+  });
+});
+
+describe('at the very time at which the revenge starts', () => {
+  const LESSER = { mind: { revenge: { ...(hunter(1).mind.revenge as Revenge), since: 0 } } };
+  /** `happen` at that time, before `me` is after someone for something new, and then an hour goes by. */
+  const later = (before: Npc, happen: (draft: DraftState) => void, me: Npc) => {
+    const draft = scene([before, person(2)]);
+    draft.time = HOUR;
+    happen(draft);
+    draft.contestants[1] = me;
+    draft.time += HOUR;
+    return draft;
+  };
+  const opensWith = (draft: DraftState) => {
+    draft.encounter = { other: 1, stage: 'face-off', isWatched: false, cameToTalk: true, asked: [], fight: null };
+    return accept(step(draft, { type: 'talk' })).encounter?.talk?.tree;
+  };
+
+  it('an ordinary chat is no first talk', () => {
+    const chat = (draft: DraftState) => rememberTalk(draft, 1, { ...newTalk('stranger'), said: ['just-talk'] }, 'attacks');
+    const draft = later(person(1), chat, hunter(1, {}, CALM));
+    expect(hasHadWords(draft, draft.contestants[1] as Npc)).toBe(false);
+    expect(wantsWords(draft, 1)).toBe(true);
+    expect(opensWith(draft)).toBe('hunter');
+  });
+
+  it('nor is a talk about an older and lesser wrong', () => {
+    const talk = (draft: DraftState) => rememberTalk(draft, 1, { ...newTalk('hunter'), said: ['own-up'] }, 'attacks');
+    const draft = later(hunter(1, {}, LESSER), talk, hunter(1, { kind: 'killed-companion', victim: 2 }, CALM));
+    expect(hasHadWords(draft, draft.contestants[1] as Npc)).toBe(false);
+    expect(opensWith(draft)).toBe('hunter');
+  });
+
+  it('nor is having had it out about one with someone else', () => {
+    const talk = (draft: DraftState) => confront(draft, 1, 2);
+    const hadWords = (before: Npc, me: Npc) => {
+      const draft = later(before, talk, me);
+      return hasHadWords(draft, draft.contestants[1] as Npc);
+    };
+    const same = hunter(1, {}, PEACEFUL, 2);
+    expect(hadWords(hunter(1, {}, LESSER, 2), hunter(1, { kind: 'killed-companion', victim: 3 }, PEACEFUL, 2))).toBe(false);
+    expect(hadWords(same, same)).toBe(true);
   });
 });
 
