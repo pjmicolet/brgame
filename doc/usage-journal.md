@@ -1,0 +1,46 @@
+# Usage journal
+
+One entry per working day, newest first: what we did, what it cost, what we learned and what we try next. `doc/usage.md` explains the weights.
+Figures are in millions of weighted tokens (M). They come from `npm run usage` and `.scratch/day.py <date>` (local, not in git).
+
+## 30 December 2026
+
+**Did:** 35 pull requests merged. Threats, hardening by experience, locked hospital rooms, several large places, one-crate caches, music. Also the move to
+GitHub: issues, the `github` skill, the merger, the `reviewer`, lint, the playtester and the event harness.
+
+**Cost: 42.8 M** (29 December: 46.8 M), in 23 main sessions and 68 agents.
+
+| Where | M | Share |
+|---|---|---|
+| Game work, without the scans | 26.2 | 61% |
+| Merger sessions and their `/code-review` agents | 7.3 | 17% |
+| Workflow and tooling, mostly set up once | 6.0 | 14% |
+| `reviewer` scans before pushing | 1.7 | 4% |
+| Planning, documents, release | 1.6 | 4% |
+
+By kind: new context 41%, context sent again 35%, output 24%.
+
+**Better than the day before**
+- An average `sim-coder` cost 0.56 M instead of 0.95, a `ui-coder` on Sonnet 0.38 instead of 0.87. Tasks were smaller too, so not all of it is a saving.
+- Caches lost after a pause: 0.6 M instead of 1.7.
+
+**Worse**
+- Main sessions went from 18% to 43% of the cost. Five of the 23 made up over half of that. The largest ran for 7 hours, over four pull requests: 3.2 M.
+- 15,000 lines were added in `src`, `tests` and `scripts`, against 31,000. Per line, game work alone cost about the same as the day before, and the whole day
+  nearly twice as much. A crude measure, as moved code counts too.
+
+**Wasted**
+- The 5-hour limit stopped us from 18:35 to 21:10. It cut off the reviews of 102 and 103 near their end: 0.85 M with no result.
+- The merger kept one context all day. At 23:50 it woke up with its cache gone and paid 0.3 M to find nothing to merge.
+- `npm run usage` skipped every session in a worktree, so nobody could see any of this during the day. Fixed.
+
+**Learned:** a 5-hour window seems to hold about 20 M. It ran out at 19.0 M on the 29th and at 20.6 M on the 30th, and 17.7 M did not reach it.
+Two cases only, with different mixes of models.
+
+**To try, not agreed yet**, by expected effect (estimates):
+1. A gauge for the current window, so that no review or large agent starts when little is left. Would have saved 0.85 M and a cut-off evening.
+2. A fresh merger for each round, instead of one loop that keeps growing. 0.5 to 1 M a day.
+3. One pull request per main session, then clear. Up to 1 or 2 M a day.
+4. No `reviewer` scan where `/code-review` follows anyway. Up to 1 M, but private material would then be found only after the push, so that check has to stay.
+
+**Not measured yet:** the event harness, which was merged at 22:14. Compare agents from 31 December on.

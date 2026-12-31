@@ -9,7 +9,9 @@ import { parseArgs } from 'node:util';
 import { average, measure, parseLog, toLog, type Row } from './usage-log.ts';
 
 const LOG = join(import.meta.dirname, '../doc/usage-log.tsv');
-const TRANSCRIPTS = join(homedir(), '.claude/projects', join(import.meta.dirname, '..').replace(/[^a-zA-Z0-9]/g, '-'));
+const MAIN_FOLDER = join(import.meta.dirname, '..').replace(/\/\.claude\/worktrees\/.*$/, '');
+// Claude Code keeps a folder for each folder that a session ran in, so every worktree has its own.
+const TRANSCRIPTS = join(homedir(), '.claude/projects', MAIN_FOLDER.replace(/[^a-zA-Z0-9]/g, '-'));
 
 function readMeta(transcript: string): { type: string; task: string } {
   const file = transcript.replace(/\.jsonl$/, '.meta.json');
@@ -21,7 +23,7 @@ function readMeta(transcript: string): { type: string; task: string } {
 
 function updateLog(): Row[] {
   const rows = new Map((existsSync(LOG) ? parseLog(readFileSync(LOG, 'utf8')) : []).map((row) => [row.id, row]));
-  for (const file of globSync(`${TRANSCRIPTS}/**/*.jsonl`)) {
+  for (const file of globSync([`${TRANSCRIPTS}/**/*.jsonl`, `${TRANSCRIPTS}--claude-worktrees-*/**/*.jsonl`])) {
     const row = measure(basename(file, '.jsonl'), readMeta(file), readFileSync(file, 'utf8'));
     if (row) rows.set(row.id, row);
   }
