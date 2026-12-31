@@ -1,4 +1,4 @@
-import type { Feeling, Knowledge, MemoryKind, Trait, UnfeltKind } from '../types.ts';
+import type { Feeling, MemoryKind, Trait, UnfeltKind } from '../types.ts';
 
 interface LastingEffect {
   /** Changes someone's personality for good. */
@@ -16,6 +16,9 @@ interface Effect extends Readonly<Feeling>, LastingEffect {
 }
 
 type Kinds = Readonly<Record<MemoryKind, Effect> & Record<UnfeltKind, LastingEffect>>;
+
+/** About a third of what being attacked does. */
+const HARDENED_BY_SEEING = 67;
 
 /** Placeholder: everything that each kind of experience does to someone. */
 const kinds: Kinds = {
@@ -65,12 +68,12 @@ const kinds: Kinds = {
   'scouted-coast': { affection: 0, trust: 0, fear: 0, hope: 5, halfLifeHours: 24, againAfterHours: 30 },
   'watched-base': { affection: 0, trust: 0, fear: 0, hope: -4, halfLifeHours: 24, againAfterHours: 30 },
   'found-companion-killed': { hardening: 200 },
+  'watched-attack': { hardening: HARDENED_BY_SEEING },
+  'watched-killing': { hardening: HARDENED_BY_SEEING },
+  'found-body': { hardening: HARDENED_BY_SEEING },
   'violent-past': {},
   'fired-after-all': {},
 };
-
-/** In percent, by how someone knows of it. */
-const hardeningPercent: Readonly<Record<Knowledge, number>> = { suffered: 100, saw: 100, told: 100 };
 
 export const experiences = {
   kinds,
@@ -78,8 +81,9 @@ export const experiences = {
   most: 20,
   /** Something that keeps happening counts up to this many times. */
   mostTimes: 4,
+  /** How close someone has to come to a body to find it. */
+  bodySeenSteps: 3,
   hardening: {
-    percent: hardeningPercent,
     /** How long it takes to count in full, growing evenly from nothing. */
     sinksInHours: 72,
     /** For each point that these are above ordinary, taken together, this much less in percent. */

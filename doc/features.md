@@ -33,7 +33,7 @@ One on each island, not marked on the map until you see it, hear of it or find a
 - You walk through it step by step in first person: two floors and 12 rooms, with a floor plan and music of its own.
 - It is full of medicine, partly emptied or stripped, a third of runs each. The signs of which are honest.
 - Others come for medicine, to lie in wait or to look around. You can sneak past them, and running away means running through the rooms.
-- Things to read in most rooms: 7 to 9 of 33 texts in each run. Those you have read can be read again under J (#10).
+- Things to read in most rooms: 7 to 9 of 36 texts in each run. Those you have read can be read again under J (#10).
 - Locked rooms: break the door down, pry it open or find the keys. A try can fail, make noise that others hear, and break the tool.
 
 ## The mine, the power station and the lighthouse
@@ -41,7 +41,8 @@ One on each island, not marked on the map until you see it, hear of it or find a
 Rough versions, one of each on each island. They are found and walked through like the hospital, and use its walls, doors, furniture and music for now.
 
 - Six rooms each, with a plan of its own. Food, a torch or an axe in the mine, tools in the power station, binoculars and food in the lighthouse.
-- Things to read in most rooms: 6 to 10 of 16 to 20 texts in each run.
+- Things to read in most rooms: 6 to 10 of 19 to 23 texts in each run.
+- One text in each of the four large places gives a digit of the code of the collars and its position, different every run (#60). Nothing to enter it in yet.
 - Others come to lie in wait or to look around, but only the hospital draws those who are hurt.
 - The areas of all four large places stay open on days 1 to 5.
 
@@ -58,6 +59,7 @@ Rough versions, one of each on each island. They are found and walked through li
   Desperate people threaten you too (#6, #71). Give in, refuse, call the bluff, attack, run, or analyse them first. An empty gun shows in how they
   speak, and giving in is a gamble. Still rarer than intended.
   Whoever has been attacked, robbed or threatened before grows readier to attack without a word (#82).
+  So does, less, whoever watched someone be attacked or killed or found the body (#88).
 - **Betrayal:** you can turn on a companion, awake or asleep, and the others may work out who it was. Companions can plan the same against you.
   They hint at it first, and you get one chance to change their mind (#56).
 - **Killers:** one to three people whom everyone knows, and who hunt all the others.
@@ -67,7 +69,7 @@ Rough versions, one of each on each island. They are found and walked through li
 
 - Every run is recorded, and any moment can be recreated: `doc/replays.md`. `npm run replay -- <file> --explain <name>` says
   what made someone as they are (#87).
-- `?debug` lists 96 situations to start in, sorted by action and location (#63).
+- `?debug` lists 101 situations to start in, sorted by action and location (#63).
 - `npm run simulate` plays runs without a player and prints figures. `npm run playtest` plays with scripted players, records the runs and flags odd
   moments (#62): `doc/playtesting.md`.
 - `npm run check` finds type errors, lint problems and unused code. GitHub runs it with the tests on pull requests.
@@ -86,7 +88,7 @@ Described in the design or in an issue, but not in the game:
 | The full story of a run after it ends | #32, #33 |
 | Playing recordings back in the game | #34 |
 | Music for fights. Sound effects are only an idea | #27, #48 |
-| The harbour, a look of their own for the mine, power station and lighthouse, and what they lead to: the view from the lighthouse, the tool for the collar, the battery, the parts of the code | design, "The trail and the large places" and "Escape" |
+| The harbour, a look of their own for the mine, power station and lighthouse, and what they lead to: the view from the lighthouse, the tool for the collar, the battery, entering the code (#92) | design, "The trail and the large places" and "Escape" |
 | Getting into the starting building again | design, "The starting building" |
 | Lying about a death, and sanity | design, "Lying" and "Combat", #36 |
 | Knocking someone out instead of killing them | design, "Combat" |

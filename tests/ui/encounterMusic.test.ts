@@ -47,10 +47,10 @@ describe('which arrangement a page plays', () => {
   });
 
   it('keeps what a later page tells to that page', () => {
-    const [blow, plea] = play('seen-first-outdoors', { type: 'attack' });
+    const [blow, answer] = play('seen-first-outdoors', { type: 'attack' });
     expect(blow?.mood).toBe('normal');
-    expect(plea?.text).toContain('asks you to stop');
-    expect(plea?.mood).toBe('scared');
+    expect(answer?.text).toContain('The woman hits you');
+    expect(answer?.mood).toBe('aggressive');
   });
 
   const view = firstPage('meet-friendly').view as NonNullable<EncounterPage['view']>;
@@ -82,6 +82,7 @@ describe('which arrangement a page plays', () => {
     expect(told({ type: 'struck', by: 'them' })).toBe('aggressive');
     expect(told({ type: 'struck', by: 'you' })).toBeNull();
     expect(told({ type: 'ran-off' })).toBe('scared');
+    expect(told({ type: 'truce-offered', by: 'them' })).toBe('scared');
     expect(told({ type: 'threat-answered', answer: 'ran' })).toBe('scared');
     expect(told({ type: 'encounter-over', how: 'they-fled' })).toBe('scared');
     expect(told({ type: 'encounter-over', how: 'they-left' })).toBeNull();

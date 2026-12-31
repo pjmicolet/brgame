@@ -7,7 +7,7 @@ export const LIGHTHOUSE_TEXTS: readonly LargePlaceText[] = [
     voice: 'staff',
     source: 'orders for the watch',
     text: 'Look at the harbour first, then the hills. Write down every light you see, and when it goes out. Do not write down why.',
-    tells: 'other-place',
+    tells: 'nothing-useful',
     rooms: ['watch-room', 'lamp-room'],
   },
   {
@@ -16,6 +16,7 @@ export const LIGHTHOUSE_TEXTS: readonly LargePlaceText[] = [
     source: 'notes on a torn chart',
     text: "Watched all night. They carry full sacks into the mine and come out with nothing. Stores, then. I'll wait until fewer of them come.",
     tells: 'other-place',
+    leadsTo: ['mine'],
     rooms: ['watch-room', 'lamp-room', 'oil-store'],
   },
   {
@@ -24,6 +25,7 @@ export const LIGHTHOUSE_TEXTS: readonly LargePlaceText[] = [
     source: "the keeper's diary",
     text: 'The power station rang. They want the lamp lit all night, and nobody here to tend it. I said a lamp needs somebody. They said it has somebody.',
     tells: 'other-place',
+    leadsTo: ['power-station'],
     rooms: ['keepers-kitchen', 'keepers-bedroom', 'porch'],
   },
   {
@@ -97,6 +99,7 @@ export const LIGHTHOUSE_TEXTS: readonly LargePlaceText[] = [
     source: 'a letter to a sister',
     text: 'At six the lamps come up out of the mine, one by one, and go home. I count them while the potatoes boil. Nobody ever asked me to.',
     tells: 'other-place',
+    leadsTo: ['mine'],
     rooms: ['keepers-kitchen', 'keepers-bedroom'],
   },
   {
@@ -105,6 +108,7 @@ export const LIGHTHOUSE_TEXTS: readonly LargePlaceText[] = [
     source: 'a list of lights',
     text: 'Our own lamp dips whenever the power station runs its tests. Nine times tonight. I am to write down every light, so I wrote down ours.',
     tells: 'other-place',
+    leadsTo: ['power-station'],
     rooms: ['watch-room', 'lamp-room', 'oil-store'],
   },
   {
@@ -130,5 +134,29 @@ export const LIGHTHOUSE_TEXTS: readonly LargePlaceText[] = [
     text: 'There was a coat by the door in about my size. Took it. Left my name on the hook, so he knows who to ask.',
     tells: 'nothing-useful',
     rooms: ['porch', 'keepers-bedroom'],
+  },
+  {
+    id: 'light-part-line',
+    voice: 'staff',
+    source: 'a card for the watch',
+    text: 'The lighthouse keeps the <position> number of the four. It is <digit>. Say it to nobody, not even on the telephone. It listens.',
+    tells: 'code-part',
+    rooms: ['watch-room', 'lamp-room'],
+  },
+  {
+    id: 'light-part-frame',
+    voice: 'escapee',
+    source: 'pencil on a tide table',
+    text: 'Someone scratched it into the door frame, very neatly. The number is <digit>, and it goes <position> of the four. He must have looked at it every night.',
+    tells: 'code-part',
+    rooms: ['watch-room', 'lamp-room', 'keepers-bedroom'],
+  },
+  {
+    id: 'light-part-recipes',
+    voice: 'staff',
+    source: 'a card among the recipes',
+    text: "Nobody looks for our number between the soups. It is <digit>, and it goes <position> of the four. I check on it when I can't sleep.",
+    tells: 'code-part',
+    rooms: ['keepers-kitchen'],
   },
 ];

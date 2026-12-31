@@ -18,6 +18,7 @@ export const CATEGORIES = [
   { id: 'hospital-rooms', group: 'location', label: 'Hospital: rooms' },
   { id: 'hospital-situations', group: 'location', label: 'Hospital: situations' },
   { id: 'other-places', group: 'location', label: 'Other large places' },
+  { id: 'code', group: 'location', label: 'Parts of the code' },
 ] as const satisfies readonly { id: string; group: keyof typeof GROUPS; label: string }[];
 
 export type CategoryId = (typeof CATEGORIES)[number]['id'];
@@ -121,6 +122,7 @@ export const CATEGORY_OF: Record<ScenarioId, CategoryId> = {
   'hospital-companion': 'hospital-situations',
   'hospital-pursuit': 'hospital-situations',
   'hospital-visitors': 'hospital-situations',
+  'code-hospital': 'code',
   'pharmacy-axe': 'hospital-situations',
   'pharmacy-knife': 'hospital-situations',
   'pharmacy-hands': 'hospital-situations',
@@ -131,6 +133,10 @@ export const CATEGORY_OF: Record<ScenarioId, CategoryId> = {
   mine: 'other-places',
   'power-station': 'other-places',
   lighthouse: 'other-places',
+  'code-mine': 'code',
+  'code-power-station': 'code',
+  'code-lighthouse': 'code',
+  'code-all-but-one': 'code',
 };
 
 export const scenariosIn = (category: CategoryId): typeof SCENARIOS =>

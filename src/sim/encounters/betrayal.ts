@@ -8,7 +8,7 @@ import { startFight } from '../fight.ts';
 import { companionsInSight, companionsOf, partyOf, record, separate, tellPlayer, unite } from '../groups.ts';
 import { isGun } from '../items.ts';
 import { tellWitnesses } from '../melee.ts';
-import { witnessKilling } from '../revenge/asking.ts';
+import { witnessKilling } from '../revenge/witnessing.ts';
 import { kinAmong } from '../social/joining.ts';
 import { nextInt } from '../rng.ts';
 import { kill } from '../run.ts';

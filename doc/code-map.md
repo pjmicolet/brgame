@@ -37,7 +37,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `hospital.ts`: the entry of the hospital. `hospital-plan.ts`: its plan, drawn by hand. `hospital-texts.ts`: what can be read there.
 - `mine.ts`, `power-station.ts`, `lighthouse.ts`: the same for these, each with its `-plan.ts` and `-texts.ts`. Their loot and texts per run are in `config/large-places.ts`. `plan-parts.ts`: what the plans of all large places are written with.
 - `locks.ts`: which rooms are locked, and where the keys are. `break-in.ts`: opening a locked door, and the odds. `locked-door-view.ts`: the door in front of the player (`lockedDoorView`). `noises.ts`: who hears a break-in, and what they decide.
-- `readings.ts`: where the things to read in large places are, reading them, and what the player has read (`readingsView`).
+- `readings.ts`: where the things to read in large places are, reading them, and what the player has read (`readingsView`) and learned from it: parts of the code, and leads to other places (`trailView`). `collar-code.ts`: the code of a run, and which place keeps which digit.
 - `walking.ts`: the player on the tiles of a large place, and what they see of it (`walkView`). `ways.ts`: the turns and steps to a room, a thing or out, for scenarios and tests. `directions.ts`: north, east, south and west.
 - `doors.ts`: from room to room in a large place: the way out, or further in.
 - `search.ts`: scanning and inspecting. `search-around.ts`: the player searches a whole spot outdoors in one action (`searchAroundView`). `items.ts`: making and drawing items, and which of them shoot. `ammunition.ts`: rounds, loading guns, and what the UI shows of it (`ammunitionView`). `knowledge.ts`: which sites someone knows about, and learning of large places.
@@ -46,7 +46,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 **People**
 - `cast.ts`: names, ages, ties and stats. `names.ts`: the lists of names. `character.ts`: traits, goals and first impressions.
 - `pasts.ts`: giving everyone a past. `past-texts.ts`: its words.
-- `experiences.ts`: adding to someone's history. `memories.ts`: what they still remember of it, how strongly, and the questions that decisions ask about it (when someone last did something, who is dead, who wronged them). `hardening.ts`: how it makes them readier to attack. What each kind of experience does is in `config/experiences.ts`.
+- `experiences.ts`: adding to someone's history. `memories.ts`: what they still remember of it, how strongly, and the questions that decisions ask about it (when someone last did something, who is dead, who wronged them). `hardening.ts`: how it makes them readier to attack. `bystanders.ts`: who sees violence between others, and who finds a body later. What each kind of experience does is in `config/experiences.ts`.
 - `feelings.ts`: feelings from memories, and what those say of deaths and suspicion. `lives.ts`: what people go through, changing goals and losing hope.
 
 **NPC decisions**
@@ -67,7 +67,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `revenge/`: getting even with someone.
   - `taking-up`: who wants revenge, and for what: harm in a fight, a killing, a theft. `grudge`: what they hold against the other, whether they are after them, and letting go of it.
   - `pursuing`: getting ready, setting out, and when to give up. `leads`: which way the other is, seeing them from afar, and finding them.
-  - `asking`: asking others and the player, and who knows of a killing. `words`: having it out, hearing the player out, and peace.
+  - `asking`: asking others and the player, and hearing who did it. `witnessing`: a killing goes on record, with who saw it. `words`: having it out, hearing the player out, and peace.
 - `threats.ts`: how threatening one person looks to another, and whether someone gives in, doubts the gun or runs. `demanding.ts`: who threatens whom, and what they demand. `demeanour.ts`: how scared someone who threatens is, whether they hesitate, and what a close look shows. `robbing.ts`: what someone gives up. `gun-looks.ts`: other people's guns seem loaded until they click.
 - `killers.ts`: who the killers are, whom they attack, and what the player knows of them. `prowling.ts`: how they learn where people are.
 - `plotting.ts`: NPCs who plan to kill a companion in their sleep: why, the hints, giving it up, the player's one chance to talk them out of it, the right moment, and why the player was killed so.

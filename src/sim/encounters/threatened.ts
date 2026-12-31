@@ -1,5 +1,6 @@
 import { required } from '../assert.ts';
 import { fire, strike } from '../blows.ts';
+import { watchAttack } from '../bystanders.ts';
 import { CONFIG } from '../config.ts';
 import { weighHurting } from '../demeanour.ts';
 import { record } from '../groups.ts';
@@ -127,5 +128,6 @@ function hurt(draft: DraftState, id: ContestantId, weapon: ItemType | null): Gam
   draft.contestants[playerId] = { ...player, health: player.health - damage };
   undergo(draft, playerId, 'attacked', id);
   tellWitnesses(draft, playerId, id, 'attacked-companion');
+  watchAttack(draft, playerId, id, [id, playerId]);
   return tell(draft, id, { type: 'struck', by: 'them', ...blow, damage });
 }
