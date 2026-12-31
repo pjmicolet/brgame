@@ -52,13 +52,13 @@ One on each island, not marked on the map until you see it, hear of it or find a
 - **Betrayal:** you can turn on a companion, awake or asleep, and the others may work out who it was. Companions can plan the same against you.
   They hint at it first, and you get one chance to change their mind (#56).
 - **Killers:** one to three people whom everyone knows, and who hunt all the others.
-- **Revenge:** those you hurt, or whose companion you killed, may come looking for you. Others warn you, and you can try to talk the hunter down.
+- **Revenge:** those you hurt, or whose companion you killed, may come looking for you. Others warn you, and you can try to talk the hunter down. If they leave without an answer, they come back once more and settle it.
 
 ## Tools for development
 
 - Every run is recorded, and any moment can be recreated: `doc/replays.md`. `npm run replay -- <file> --explain <name>` says
   what made someone as they are (#87).
-- `?debug` lists 80 situations to start in, sorted by action and location (#63).
+- `?debug` lists 92 situations to start in, sorted by action and location (#63).
 - `npm run simulate` plays runs without a player and prints figures. `npm run playtest` plays with scripted players, records the runs and flags odd
   moments (#62): `doc/playtesting.md`.
 - `npm run check` finds type errors, lint problems and unused code. GitHub runs it with the tests on pull requests.
@@ -71,7 +71,6 @@ Described in the design or in an issue, but not in the game:
 |---|---|
 | Other people threatening each other | #72 |
 | Dark rooms in the hospital, and the generator | #79, then #12 |
-| A second talk about a death that picks up from the first | #74, next |
 | Someone coming in while you search a house: hearing them, hiding, leaving | #35 |
 | Signs in houses of who was there before | #29 |
 | The full story of a run after it ends | #32, #33 |

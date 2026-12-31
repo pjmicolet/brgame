@@ -2,6 +2,7 @@ import { appearanceOf } from './appearance.ts';
 import { CONFIG } from './config.ts';
 import { COMPANION } from './dialogue/companion.ts';
 import { HUNTER } from './dialogue/hunter.ts';
+import { HUNTER_AGAIN } from './dialogue/hunter-again.ts';
 import { CLEAR_HINTS, NO_HINT, VAGUE_HINTS, type Mood } from './dialogue/remarks.ts';
 import { STRANGER } from './dialogue/stranger.ts';
 import type { Facts, Line, Node, Tree } from './dialogue/types.ts';
@@ -12,7 +13,7 @@ import { because, fromTrait, type Factor, type Verdict } from './judge.ts';
 import { answerOf, goalAbout, isNamed } from './player-goals.ts';
 import { nextInt } from './rng.ts';
 import { recentDeath } from './feelings.ts';
-import { weighPeace } from './revenge/words.ts';
+import { weighFighting, weighPeace } from './revenge/words.ts';
 import { impress } from './social/impressions.ts';
 import { joinUp, kinAmong, weighJoining } from './social/joining.ts';
 import { leave, weighStaying } from './social/leaving.ts';
@@ -38,10 +39,11 @@ import { weighAttacking } from './violence.ts';
  */
 
 const RULES = CONFIG.encounters.conversation;
-const TREES: Readonly<Record<Talk['tree'], Tree>> = { stranger: STRANGER, companion: COMPANION, hunter: HUNTER };
+const TREES: Readonly<Record<Talk['tree'], Tree>> = { stranger: STRANGER, companion: COMPANION, hunter: HUNTER, 'hunter-again': HUNTER_AGAIN };
 const UNMOVED: Feeling = { affection: 0, trust: 0, fear: 0 };
 
 export const treeOf = ({ tree }: Talk): Tree => TREES[tree];
+export const isAboutRevenge = ({ tree }: Talk): boolean => tree === 'hunter' || tree === 'hunter-again';
 export const nodeOf = (talk: Talk): Node => treeOf(talk).nodes[talk.node] as Node;
 
 export const newTalk = (tree: Talk['tree']): Talk => ({
@@ -189,9 +191,14 @@ export function weighLettingGo(
   state: GameState,
   me: Npc,
   talk: Talk,
-): { outcome: 'peace' | 'attacks' | 'leaves'; reasons: readonly Reason[] } {
-  const peace = weighPeace(state, me, saidTo(state, me.id, talk));
+): { outcome: 'peace' | 'attacks' | 'leaves' | 'gives-up'; reasons: readonly Reason[] } {
+  const said = saidTo(state, me.id, talk);
+  const peace = weighPeace(state, me, said);
   if (peace.isYes) return { outcome: 'peace', reasons: peace.reasons };
+  if (talk.tree === 'hunter-again') {
+    const fight = weighFighting(state, me, said);
+    return { outcome: fight.isYes ? 'attacks' : 'gives-up', reasons: fight.reasons };
+  }
   const { isYes, reasons } = weighTurningOn(state, me, talk);
   return isYes ? { outcome: 'attacks', reasons } : { outcome: 'leaves', reasons: peace.reasons };
 }
@@ -370,10 +377,10 @@ function moodOf(state: GameState, me: Npc, talk: Talk): Mood {
     const { isYes } = weighStaying(me, others.map((id) => state.contestants[id] as Contestant), state.time);
     return isYes ? 'open' : 'torn';
   }
-  if (talk.tree === 'hunter') {
+  if (isAboutRevenge(talk)) {
     const { score } = weighPeace(state, me, saidTo(state, me.id, talk));
     if (score >= CONFIG.revenge.peace.tornFrom) return score >= 0 ? 'open' : 'torn';
-    return weighTurningOn(state, me, talk).isYes ? 'hostile' : 'closed';
+    return weighLettingGo(state, me, talk).outcome === 'attacks' ? 'hostile' : 'closed';
   }
   if (weighTurningOn(state, me, talk).score >= RULES.looksHostileFrom) return 'hostile';
   const { isInsisting, isWarned } = insistenceWith(state, me.id);

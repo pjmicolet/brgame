@@ -102,6 +102,14 @@ const expectTalk = (manner: Manner) => (state: GameState) => {
 };
 
 /** Someone whom the player attacked before is after them, by a way that ordinary play could have gone. */
+/** They talked before, and want an answer now. */
+function expectSecondTalk(state: GameState): void {
+  const { id } = expectHunter(state);
+  expect(state.talks).toMatchObject([{ with: id, outcome: 'leaves' }]);
+  expect(state.encounter).toMatchObject({ other: id, stage: 'talk', talk: { tree: 'hunter-again' } });
+  expect(conversationView(state)?.lines.length).toBeGreaterThanOrEqual(3);
+}
+
 function expectHunter(state: GameState): Npc {
   const [hunter, ...others] = state.contestants.filter(({ mind }) => mind?.revenge && mind.goal.target === 0) as Npc[];
   expect(others).toEqual([]);
@@ -253,6 +261,11 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
     const talk = accept(step(state, { type: 'talk' }));
     expect(talk.encounter?.talk?.tree).toBe('hunter');
     expect(conversationView(talk)?.lines.length).toBeGreaterThanOrEqual(3);
+  },
+  'hunter-returns': (state) => expectSecondTalk(state),
+  'hunter-returns-harmless': (state) => {
+    expectSecondTalk(state);
+    expect(otherIn(state).mind.value).toBe('no-killing');
   },
   'hunter-asks': (state) => {
     const { mind, id } = otherIn(state);

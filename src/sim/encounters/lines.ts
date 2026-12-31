@@ -120,7 +120,8 @@ function react(draft: DraftState, { to }: Line, by: Feeling): Reaction {
   if (typeof to !== 'string') {
     if ('joins' in to) return askAlong(draft, to);
     const ending = weighLettingGo(draft, me, talk);
-    return { node: to[ending.outcome], obstacle: null, ending };
+    const nodes: Partial<Record<TalkOutcome, string>> = to;
+    return { node: required(nodes[ending.outcome], `No words for ${ending.outcome} in the ${talk.tree} dialogue`), obstacle: null, ending };
   }
   const enough = weighEnough(draft, me, talk, by);
   if (enough) return { node: nodeFor(talk, enough.outcome), obstacle: null, ending: enough };

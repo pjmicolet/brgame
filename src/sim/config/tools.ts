@@ -29,6 +29,8 @@ export const scenarios = {
   refusedHoursAgo: 1,
   /** How long ago the player hurt someone who is after them now, how badly in percent, and how many hours the others are out by then. */
   grudge: { hoursAgo: 10, harmPercent: 45, hours: 13 },
+  /** How long ago the player had a first talk with someone who is after them. */
+  firstTalkHoursAgo: 4,
   /** How long ago someone was last seen whom a hunter asks about. */
   sightingHoursAgo: 2,
   /** How far off that person is, in steps. If they are far, it is also further than `revenge.nearQuadrants`. */

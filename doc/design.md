@@ -614,6 +614,13 @@ Every contestant is a person with their own reasons, in the spirit of Dwarf Fort
 - **How it ends**: a death, peace, giving up, or something that matters more. They can be talked down, but it is hard.
 - **A second talk** picks up from the first: they remember what was admitted or denied, open with that, and don't ask or say the same again.
   It settles the matter: peace, giving up or a fight. They don't leave it open a second time.
+  - Only someone who left the first talk comes back with words, and only once. If it ended in a fight, or the player attacked them since, they
+    attack on sight. Someone who refuses to kill gives up if the player flees from the second talk.
+  - Peace is weighed as in the first talk, so an admission helps and a denial or an insult hurts. Without peace, the bold and hard attack; the calm,
+    generous, badly hurt and tired give up. Those who refuse to kill never attack.
+  - Giving up is for good. Only a new wrong starts it again.
+  - The player can deny it ("It wasn't me."), but only to someone who was told. Whoever saw it knows better.
+  - Two others settle it at the second meeting too, even if it comes to blows.
 
 ### Lying
 

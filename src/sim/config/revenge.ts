@@ -114,6 +114,17 @@ export const revenge = {
     /** From this score on, they look as if they might. */
     tornFrom: -20,
   },
-  /** How often those who refuse to kill come to have it out. After that they leave it at that. */
-  mostConfrontations: 2,
+  /** Whether a second talk without peace ends in a fight. If not, they give up. Those who refuse to kill always do. */
+  fight: {
+    ready: -6,
+    kinds: { 'stole-food': -10, hurt: 0, 'killed-companion': 8, 'killed-kin': 20 },
+    /** Of what the player said to them. */
+    saidPercent: -60,
+    boldPercent: 60,
+    trustingPercent: -30,
+    calmPercent: -40,
+    generousPercent: -40,
+    /** Of what being tired of it and hurt does for peace. */
+    wearyPercent: -100,
+  },
 } as const;

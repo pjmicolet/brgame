@@ -6,6 +6,9 @@ import type { Admission, EncounterView, Feeling, GoalKind, GoalNews, Outlook, Ta
 export type Manner = 'frightened' | 'friendly' | 'hard' | 'grieving' | 'plain';
 export type Level = 'low' | 'middle' | 'high';
 
+/** What the player says to someone who holds something against them. */
+export type OwnAnswer = 'admitted' | 'denied';
+
 /** Everything a condition can ask about. "You" is the player, and the rest is the other person. */
 export interface Facts extends Readonly<Record<Trait, Level>> {
   manner: Manner;
@@ -97,6 +100,8 @@ export interface Facts extends Readonly<Record<Trait, Level>> {
   starved: boolean;
   /** They have said so to the player before. */
   accused: boolean;
+  /** What the player told them about it in an earlier talk. */
+  answered: OwnAnswer | 'nothing';
   /** They are looking for someone else who wronged them. */
   hunting: boolean;
   /** They are about to ask the player about that person. */
@@ -169,12 +174,16 @@ export interface Line extends Conditional {
   /** Something that happens along with it, by the ordinary rules. */
   readonly does?: 'ask-name' | 'ask-seen' | 'give-food' | 'ask-what-is-wrong' | HuntDeed | GoalDeed;
   /** The next node. For a line that asks them to join, or to let go of their revenge, a node for each answer. */
-  readonly to: string | Join | Peace;
+  readonly to: string | Join | Peace | Settling;
+  /** Remembered by someone who is after the player: see `answered`. */
+  readonly answers?: OwnAnswer;
 }
 
 export type Join = { readonly joins: string; readonly 'not-yet': string; readonly refuses: string };
 /** Only for someone who is after the player. */
 export type Peace = { readonly peace: string; readonly attacks: string; readonly leaves: string };
+/** The same in a second talk, which leaves nothing open. */
+export type Settling = { readonly peace: string; readonly attacks: string; readonly 'gives-up': string };
 
 /** What a line can do about people who are after someone. */
 export type HuntDeed =

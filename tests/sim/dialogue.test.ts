@@ -8,13 +8,14 @@ import { THREATENING_WORDS } from '../../src/sim/dialogue/demands.ts';
 import { THREAT_ANSWERS } from '../../src/sim/dialogue/threats.ts';
 import { CLEAR_HINTS, HAPPENINGS, INTRODUCTIONS, NO_HINT, PRESENTATIONS, unwillingFor, VAGUE_HINTS, WILL_NOT_TALK } from '../../src/sim/dialogue/remarks.ts';
 import { ACCUSATIONS, AGAIN, HUNTER } from '../../src/sim/dialogue/hunter.ts';
+import { HUNTER_AGAIN } from '../../src/sim/dialogue/hunter-again.ts';
 import { ADMISSIONS, CALLS_OUT, TAKES_ASIDE, WARNINGS } from '../../src/sim/dialogue/warnings.ts';
 import { STRANGER } from '../../src/sim/dialogue/stranger.ts';
 import type { Facts, Manner, Node, Says, Tree, VariedSays } from '../../src/sim/dialogue/types.ts';
 import { applies, bestFit } from '../../src/sim/facts.ts';
 import { createRng, nextInt } from '../../src/sim/rng.ts';
 
-const TREES = { stranger: STRANGER, companion: COMPANION, hunter: HUNTER };
+const TREES = { stranger: STRANGER, companion: COMPANION, hunter: HUNTER, 'hunter-again': HUNTER_AGAIN };
 
 /** Every value that a condition can ask for. */
 const VALUES: { readonly [K in keyof Facts]: readonly Facts[K][] } = {
@@ -38,7 +39,7 @@ const VALUES: { readonly [K in keyof Facts]: readonly Facts[K][] } = {
   day: [1, 2, 3, 4, 5, 6, 7],
   night: [true, false],
   met: [true, false],
-  last: ['none', 'joins', 'not-yet', 'refuses', 'leaves', 'attacks', 'peace', 'parted', 'stays', 'parts'],
+  last: ['none', 'joins', 'not-yet', 'refuses', 'leaves', 'attacks', 'peace', 'gives-up', 'parted', 'stays', 'parts'],
   watched: [true, false],
   cameToTalk: [true, false],
   said: [''],
@@ -65,6 +66,7 @@ const VALUES: { readonly [K in keyof Facts]: readonly Facts[K][] } = {
   harm: ['none', 'some', 'grave'],
   blame: ['unknown', 'you', 'them', 'victim'],
   wasTold: [true, false],
+  answered: ['admitted', 'denied', 'nothing'],
   starved: [true, false],
   accused: [true, false],
   hunting: [true, false],

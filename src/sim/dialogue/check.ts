@@ -133,7 +133,7 @@ export function checkTree(tree: Tree): string[] {
       problems.push(...[text, ...or].flatMap((one) => checkText(one, when, LIMITS.says)).map((problem) => `${name}: ${problem}`));
     }
     if (!('lines' in node)) continue;
-    if (!node.lines.some((line) => line.if === undefined && typeof line.to === 'string')) {
+    if (!node.lines.some(({ if: when, to }) => when === undefined && (typeof to === 'string' || !('joins' in to)))) {
       problems.push(`${name}: a dead end, as no line always applies (one that asks them to join does not count)`);
     }
     for (const { id, text, if: when, to } of node.lines) {
