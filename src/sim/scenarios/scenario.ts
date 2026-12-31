@@ -32,7 +32,7 @@ export const encounter = (label: string, hours: number, meeting: Meeting, awakeH
 });
 
 /** The player comes across someone who has not noticed them. */
-export const seenFirst = (label: string, hours: number, meeting: Pick<Meeting, 'strangerDoes' | 'room' | 'isKiller'>): Scenario =>
+export const seenFirst = (label: string, hours: number, meeting: Pick<Meeting, 'strangerDoes' | 'strangerNeeds' | 'room' | 'isKiller'>): Scenario =>
   encounter(label, hours, {
     ...meeting,
     suits: () => true,
