@@ -147,7 +147,7 @@ export const LIGHTHOUSE_TEXTS: readonly LargePlaceText[] = [
     id: 'light-part-frame',
     voice: 'escapee',
     source: 'pencil on a tide table',
-    text: 'Someone scratched it into the window frame, very neatly. The number is <digit>, and it goes <position> of the four. He must have looked at it every night.',
+    text: 'Someone scratched it into the door frame, very neatly. The number is <digit>, and it goes <position> of the four. He must have looked at it every night.',
     tells: 'code-part',
     rooms: ['watch-room', 'lamp-room', 'keepers-bedroom'],
   },
