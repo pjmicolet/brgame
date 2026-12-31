@@ -193,6 +193,13 @@ const LOOKS: Readonly<Record<Exclude<RoomKind, 'outdoors'>, RoomLook>> = {
   'watch-room': ORDINARY.office,
   'lamp-room': ORDINARY['living-room'],
   'oil-store': ORDINARY.storeroom,
+  dunes: ORDINARY.storeroom,
+  'harbour-gate': ORDINARY.office,
+  'harbour-yard': ORDINARY.workshop,
+  'harbour-store': ORDINARY.storeroom,
+  'boat-shed': ORDINARY.workshop,
+  barracks: ORDINARY.bedroom,
+  quay: ORDINARY.workshop,
 };
 
 export function roomInk(kind: Exclude<RoomKind, 'outdoors'>, surface: Surface, along: number, up: number): ColourName {

@@ -1,7 +1,7 @@
 import { required } from './assert.ts';
 import { hasDeparted, isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
-import { isLarge } from './large-places.ts';
+import { isHeldBySoldiers, isLarge } from './large-places.ts';
 import { distance, siteAt } from './map.ts';
 import type {
   Contestant,
@@ -53,7 +53,8 @@ export function noticeLargePlaces(draft: DraftState): GameEvent[] {
       const how = howTheyNotice(contestant, site);
       if (how === null) continue;
       learnOf(draft, id, site);
-      events.push({ type: 'learned-of-place', contestantId: id, site: site.id, how });
+      const isHeld = how === 'saw' && isHeldBySoldiers(site.kind);
+      events.push({ type: 'learned-of-place', contestantId: id, site: site.id, how, ...(isHeld && { heldBySoldiers: true }) });
     }
   }
   return events;

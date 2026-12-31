@@ -46,6 +46,10 @@ export type Action =
   | { type: 'attack-companion'; companion: ContestantId; weapon?: ItemType | null }
   /** Try a code of four digits on the player's own collar, or on that of a companion as near as for `talk-to`. See `collarView`. */
   | { type: 'open-collar'; wearer: ContestantId; code: string }
+  /** For the player in the dunes of the harbour: see where the soldiers go. */
+  | { type: 'watch-soldiers' }
+  /** Strike or shoot at a soldier in the same room, with every companion there. See `harbourView`. Those who are left shoot back. */
+  | { type: 'attack-soldier'; soldier: number }
   /** Stop pursuing one of the player's goals, by its id in `goalsView`. Takes no time. */
   | { type: 'drop-goal'; goalId: number }
   | EncounterAction

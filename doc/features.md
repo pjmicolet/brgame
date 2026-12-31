@@ -47,6 +47,14 @@ Rough versions, one of each on each island. They are found and walked through li
 - Others come to lie in wait or to look around, but only the hospital draws those who are hurt.
 - The areas of all four large places stay open on days 1 to 5.
 
+## The harbour
+
+A rough version of the rules (#93), without a screen of its own, the boat or a way to escape. It borrows the look of the power station.
+
+- Four soldiers with rifles hold it. By day they stand at their posts, at night they walk rounds that can be watched from the dunes in front.
+- Someone alone can slip through the store and the boat shed to the quay. A group can too, at more risk, or attack the soldiers.
+- Whoever is spotted is shot at until they are out of sight or out of the harbour. Other contestants only go in as companions.
+
 ## Other people
 
 - Everyone has a past, traits, values, a goal, and feelings about others. They live by the same rules as you, on screen or not.
@@ -88,7 +96,7 @@ Described in the design or in an issue, but not in the game:
 | The full story of a run after it ends | #32, #33 |
 | Playing recordings back in the game | #34 |
 | Music for fights. Sound effects are only an idea | #27, #48 |
-| The harbour, a look of their own for the mine, power station and lighthouse, and what they lead to: the view from the lighthouse, the battery, the screen for entering the code (#92) | design, "The trail and the large places" and "Escape" |
+| At the harbour: the boat, fuel, battery and the escape, its screen, and a look of its own. A look of their own for the mine, power station and lighthouse, and what they lead to: the view from the lighthouse, the battery, the screen for entering the code (#92) | design, "The trail and the large places" and "Escape" |
 | Getting into the starting building again | design, "The starting building" |
 | Lying about a death, and sanity | design, "Lying" and "Combat", #36 |
 | Knocking someone out instead of killing them | design, "Combat" |

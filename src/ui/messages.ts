@@ -18,6 +18,7 @@ import {
   type RejectionReason,
   type VisibleSite,
 } from '../sim/index.ts';
+import { describeHarbour } from './harbourText.ts';
 import { describeBreakIn, describeTry, latestNoises } from './lockedDoor.ts';
 import { describeCompany } from './onTheRun.ts';
 import { describeArrival, describeSearching } from './placeText.ts';
@@ -138,6 +139,13 @@ export function describeEvent(
       return event.wearer === event.contestantId ? '' : 'Wrong code. The collar goes off.';
     case 'collar-unreached':
       return 'They are too far away now to try the code.';
+    case 'watched-soldiers':
+    case 'soldier-noticed':
+    case 'soldier-shot':
+    case 'soldier-struck':
+    case 'soldier-killed':
+    case 'alarm-over':
+      return describeHarbour(event, before);
     case 'collapsed':
       return 'You collapse from exhaustion.';
     case 'slept':
@@ -263,6 +271,7 @@ const DEATHS: Readonly<Record<DeathCause, string>> = {
   detonation: 'Time is up. Every collar goes off. You are dead.',
   hunger: 'You have starved to death.',
   tampering: 'Wrong code. Your collar goes off. You are dead.',
+  soldiers: 'The soldiers have shot you. You are dead.',
   killed: 'You are dead.',
 };
 
@@ -286,12 +295,12 @@ function describeDiscoveries(ids: readonly number[], state: GameState): string {
   return `You spot ${DISCOVERIES[first.kind]} ${bearing(here, first.position)}.`;
 }
 
-function describeLearning({ site: id, how }: Extract<ContestantEvent, { type: 'learned-of-place' }>, state: GameState): string {
+function describeLearning({ site: id, how, heldBySoldiers }: Extract<ContestantEvent, { type: 'learned-of-place' }>, state: GameState): string {
   const here = state.contestants[state.playerId]?.position;
   const site = state.sites[id];
   if (!site || !here) return '';
   const start = how === 'radar' ? 'The radar shows' : 'You see';
-  return `${start} ${DISCOVERIES[site.kind]} ${bearing(here, site.position)}. It is on your map now.`;
+  return `${start} ${DISCOVERIES[site.kind]} ${bearing(here, site.position)}.${heldBySoldiers ? ' Soldiers with rifles hold it.' : ''} It is on your map now.`;
 }
 
 /** Which way something lies, to the nearest of eight directions. */

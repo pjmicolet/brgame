@@ -57,6 +57,16 @@ export const LARGE_WORDS: Readonly<Record<LargeKind, LargeWords>> = {
       stripped: 'Drawers lie on the floor. Nothing has been left on the shelves.',
     },
   },
+  harbour: {
+    name: 'Harbour',
+    the: 'the harbour',
+    arrivals: { dunes: 'A hollow in the dunes behind the fence. You can see the soldiers from here, and they never come here.' },
+    signs: {
+      full: 'Boot prints run along the fence, but none come into the hollow.',
+      'partly-emptied': 'Boot prints run along the fence, but none come into the hollow.',
+      stripped: 'Boot prints run along the fence, but none come into the hollow.',
+    },
+  },
 };
 
 const KINDS = Object.keys(LARGE_WORDS) as LargeKind[];

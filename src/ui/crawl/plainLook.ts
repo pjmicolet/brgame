@@ -55,6 +55,14 @@ const ROOMS: Readonly<Record<OtherRoom, RoomArt>> = {
   'watch-room': { look: { ...LOOKS.frontWest, gloom: 0.4 }, walls: [clock(11, 5), notices(7), crack(17)] },
   'lamp-room': { look: { ...LOOKS.cellarWhite, gloom: 0.3 }, walls: [handrail, valve] },
   'oil-store': { look: { ...LOOKS.cellarLanding, gloom: 1 }, walls: [pipes([14, 30], true), damp(18, 'earthDark', 'woodDeep'), valve] },
+
+  dunes: { look: { ...LOOKS.records, gloom: 0.3 }, walls: homely },
+  'harbour-gate': { look: { ...LOOKS.stairs, gloom: 0.6 }, walls: [notices(4), extinguisher] },
+  'harbour-yard': { look: { ...LOOKS.xRay, gloom: 0.4 }, walls: works },
+  'harbour-store': { look: { ...LOOKS.cellarEast, gloom: 1.2 }, walls: [archive(3), pipes([12])] },
+  'boat-shed': { look: { ...LOOKS.cellarLanding, gloom: 1 }, walls: homely },
+  barracks: { look: LOOKS.backEast, walls: [lockers(GREY, 1), notices(2)] },
+  quay: { look: { ...LOOKS.cellarWhite, gloom: 0.3 }, walls: [handrail] },
 };
 
 /** Light comes in through these, so they are only in walls that have nothing behind them. */

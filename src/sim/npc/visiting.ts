@@ -3,7 +3,7 @@ import { hoursToTicks } from '../clock.ts';
 import { CONFIG } from '../config.ts';
 import { because, fromTrait, judge, type Factor } from '../judge.ts';
 import { isMedicine } from '../items.ts';
-import { isLarge, largePlaceOf } from '../large-places.ts';
+import { isHeldBySoldiers, isLarge, largePlaceOf } from '../large-places.ts';
 import { siteAt } from '../map.ts';
 import { nearest, type Reach } from '../paths.ts';
 import { placeOfSite } from '../places.ts';
@@ -104,7 +104,7 @@ function wayTo(ctx: Context, suits: (site: VisibleSite) => boolean): Way | null 
   const { mind, view } = ctx;
   if (view.scene && isLarge(view.scene.placeKind)) return null;
   const isOpen = ({ id, position }: VisibleSite) => !mind.finishedSites.includes(id) && !isClosing(ctx, position);
-  const sites = view.sites.filter((site) => isLarge(site.kind) && isOpen(site) && suits(site));
+  const sites = view.sites.filter((site) => isLarge(site.kind) && !isHeldBySoldiers(site.kind) && isOpen(site) && suits(site));
   if (sites.length === 0) return null;
   const reach = lookAround(ctx, RULES.steps);
   const index = nearest(reach, (tile) => siteAt(sites, tile) !== null);

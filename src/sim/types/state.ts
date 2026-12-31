@@ -3,6 +3,7 @@ import type { Activity, Direction } from './actions.ts';
 import type { Acquaintance, Contact, Encounter, Meeting } from './encounters.ts';
 import type { FightRecord } from './fights.ts';
 import type { PlayerGoal } from './goals.ts';
+import type { HarbourState } from './harbour.ts';
 import type { HistoryEntry } from './history.ts';
 import type { Flight, Group, Mind } from './mind.ts';
 import type { Collar, Death, Name, Sex, Stats, Tie } from './people.ts';
@@ -96,6 +97,8 @@ export interface GameState {
   traces: Readonly<Record<PlaceId, Trace>>;
   /** Rooms of large places that were locked and have been opened. Only there once there are any. */
   openedDoors?: readonly { site: number; room: number }[];
+  /** What differs from the rounds of the soldiers. Only there once there is any. For the UI there is `harbourView`. */
+  harbour?: HarbourState;
   /** What the player has read, in that order. Only there once there is any. For the UI there is `readingsView`. */
   readings?: readonly Reading[];
   contestants: readonly Contestant[];

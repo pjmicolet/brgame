@@ -1,6 +1,7 @@
 import type { Action, DoorWay } from './actions.ts';
 import type { Question, Startled, ThreatAnswer, ThreatMoment } from './encounters.ts';
 import type { GoalStatus } from './goals.ts';
+import type { HarbourEvent } from './harbour.ts';
 import type { DeathCause, Name } from './people.ts';
 import type { GameState, Outcome } from './state.ts';
 import type { CompanionHappening, TalkOutcome, Testimony } from './talk.ts';
@@ -101,7 +102,7 @@ export type ContestantEvent = { contestantId: ContestantId } & (
     }
   | { type: 'scanned'; discovered: readonly number[] }
   /** Came close to a large place or got hold of a radar. If the player is told of one, `told-seen` says so instead. */
-  | { type: 'learned-of-place'; site: number; how: 'saw' | 'radar' }
+  | { type: 'learned-of-place'; site: number; how: 'saw' | 'radar'; heldBySoldiers?: true }
   | ({ type: 'rested' } & RestEffect)
   | { type: 'ate'; food: Item }
   | { type: 'used-medicine'; medicine: MedicineType; healed: number }
@@ -110,6 +111,7 @@ export type ContestantEvent = { contestantId: ContestantId } & (
   /** What came of a code that the player tried. The collar can be their own. `died` or `companion` follows if it detonated. */
   | { type: 'collar-opened' | 'collar-detonated'; wearer: ContestantId }
   | { type: 'collar-warned'; wearer: ContestantId; triesLeft: number }
+  | HarbourEvent
   /** The companion was gone before the player was done, so the collar took no code. */
   | { type: 'collar-unreached'; wearer: ContestantId }
   /** Fell asleep from exhaustion. `slept` or `woken` follows, as with any other sleep. */

@@ -2,6 +2,7 @@ import { CONFIG } from './config.ts';
 import { deriveRng, RNG_STREAM } from './rng.ts';
 import { COLLARS } from './scenarios/collars.ts';
 import { FIGHTS } from './scenarios/fights.ts';
+import { HARBOUR_SCENES } from './scenarios/harbour.ts';
 import { HOSPITAL_ENCOUNTERS } from './scenarios/hospital-encounters.ts';
 import { MEETINGS } from './scenarios/meetings.ts';
 import { NIGHTS } from './scenarios/nights.ts';
@@ -21,6 +22,7 @@ const ALL = {
   ...TALKS,
   ...PLACES,
   ...COLLARS,
+  ...HARBOUR_SCENES,
   ...HOSPITAL_ENCOUNTERS,
   ...REVENGE,
   ...THREATS,

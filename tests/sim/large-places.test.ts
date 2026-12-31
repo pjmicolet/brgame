@@ -110,14 +110,15 @@ describe('the player', () => {
 
   it('reads what belongs to each', () => {
     let state = unlocked(GAME);
-    for (const kind of largeKinds()) {
+    const kinds = largeKinds().filter((kind) => LARGE_PLACES[kind].texts.all.length > 0);
+    for (const kind of kinds) {
       const { things } = placeIn(state, kind);
       const [thing] = [...placeTexts(SEED, kind, things).keys()] as [number];
       state = goTo(enter(state, kind), things[thing]?.room as number);
       state = perform(state, { type: 'inspect', thing }).state;
       state = perform(state, { type: 'leave' }).state;
     }
-    expect(readingsView(state).map(({ placeKind }) => placeKind)).toEqual(largeKinds());
+    expect(readingsView(state).map(({ placeKind }) => placeKind)).toEqual(kinds);
   });
 });
 

@@ -42,6 +42,13 @@ const ROOMS: Readonly<Record<Exclude<RoomKind, 'outdoors'>, string>> = {
   'watch-room': 'Watch room',
   'lamp-room': 'Lamp room',
   'oil-store': 'Oil store',
+  dunes: 'Dunes',
+  'harbour-gate': 'Gate',
+  'harbour-yard': 'Yard',
+  'harbour-store': 'Store',
+  'boat-shed': 'Boat shed',
+  barracks: 'Barracks',
+  quay: 'Quay',
 };
 
 /** For the map, and for outdoor places, which have no rooms. */
@@ -99,6 +106,13 @@ const ARRIVALS: Readonly<Record<Exclude<RoomKind, 'outdoors'> | Exclude<PlaceKin
   'watch-room': 'A watch room. The window faces the sea.',
   'lamp-room': 'The lamp room. The great lamp is dark.',
   'oil-store': 'An oil store. It reeks of paraffin.',
+  dunes: 'A hollow in the dunes.',
+  'harbour-gate': 'The gate of the harbour.',
+  'harbour-yard': 'A wide yard. There is little cover.',
+  'harbour-store': 'A store, full of crates.',
+  'boat-shed': 'A boat shed. It smells of tar.',
+  barracks: 'The barracks. The beds are still warm.',
+  quay: 'The quay. A boat lies here.',
   cache: 'Someone hid things here, under the branches.',
   'food-source': 'Fruit trees, long untended.',
   forest: 'You push in between the trees and look closer.',

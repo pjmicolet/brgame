@@ -408,7 +408,7 @@ never told it as a whole, only finds pieces of it.
 - Three voices: islanders (sad, ordinary), staff (cold, then doubting), the one who got out (hurried, practical).
 - About a third are useful (tune): a part of the code, how the collar works, or where another large place is. The rest is there for its own sake.
 - What the player has read of the code and of other places is kept for the list of goals. A text only counts as a lead to a place that is on the
-  island. Two texts mention the harbour, and count as nothing useful until it is built.
+  island. Two texts lead to the harbour, which holds no part of the code.
 - Each place points to one or two others. Still nothing points to the hospital from outside.
 - Everything is true for that run, and nothing says that escape is possible.
 
@@ -423,6 +423,16 @@ never told it as a whole, only finds pieces of it.
     someone first (C2 and C2b in `doc/dungeon.md`), and darkness helps.
   - They don't talk. Whoever they spot is shot at, and runs or most likely dies.
   - A group can take the same way, with more risk the larger it is, or fight its way in. Either can fail.
+- **The rooms** (built, all numbers to tune): a hollow in the dunes behind the fence is the first, and no soldier ever goes there. One way leads over the
+  store and the boat shed to the quay, which suits someone alone. The other leads through the gate and the yard, with the barracks beside it.
+- **Four soldiers**. By day each stands at his post, and crossing is close to hopeless. By night each walks a round of his own, the same every night, so that
+  watching pays off. Every night there are stretches in which someone alone can cross without sharing a room with any of them.
+- **Seeing the danger**: whoever finds the harbour sees from outside that soldiers with rifles hold it. From the dunes the player sees where every soldier is,
+  and can watch for 10 minutes to learn who goes where. Elsewhere they only see the soldiers in their own room.
+- **Spotted**: an alarm. Soldiers who share a room with the group shoot at each step or action, also at those running out of the room, and the others come
+  to where it was last seen. It ends 10 minutes after they last saw anyone, or when the player leaves. Running at once is usually survived, staying is not.
+- **Fighting**: the player and each companion strike or shoot once, then the soldiers shoot back. A dead soldier stays dead and drops nothing for now.
+- Other contestants never go there of their own accord, only as companions of the player. Death by a soldier is nobody's murder.
 
 ### The hospital (first to be built)
 

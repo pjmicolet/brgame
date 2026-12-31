@@ -2,6 +2,8 @@
 export type * from './types/world.ts';
 /** Buildings on a grid of tiles: where someone stands, walls, doors and furniture. */
 export type * from './types/building.ts';
+/** The soldiers of the harbour: what is known of them, the view and events. */
+export type * from './types/harbour.ts';
 /** What a large place consists of: its plan, furniture, locks, loot and texts. */
 export type * from './types/large-place.ts';
 /** Every action, for the player and NPCs, and what someone is busy with. */

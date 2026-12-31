@@ -1,4 +1,5 @@
 import {
+  type CompanionView,
   clockAt,
   CONFIG,
   quadrantAt,
@@ -144,3 +145,7 @@ export const ZONE_WARNINGS: Readonly<Record<ZoneStatus, string | null>> = {
   active: 'Danger zone',
   both: 'Danger zone',
 };
+
+/** Their given name, or such as "Man, 30". */
+export const shortNameOf = ({ name, sex, apparentAge }: Pick<CompanionView, 'name' | 'sex' | 'apparentAge'>): string =>
+  name?.given ?? `${sex === 'female' ? 'Woman' : 'Man'}, ${apparentAge}`;

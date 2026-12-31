@@ -69,6 +69,7 @@ const DEATHS: Readonly<Record<Exclude<DeathCause, 'killed'>, string>> = {
   hunger: 'You had nothing left to live on. Hunger took you.',
   detonation: 'The last day ended with more than one of you alive. Every collar went off.',
   tampering: 'You tried one wrong code too many, and your collar went off.',
+  soldiers: 'The soldiers at the harbour shot you.',
 };
 
 /** Lines that the end screen has room for. */

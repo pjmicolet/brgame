@@ -8,11 +8,11 @@ import {
   type GameState,
 } from '../sim/index.ts';
 import type { Clicks } from './clicks.ts';
-import { describeCompanion, shortNameOf } from './companionText.ts';
+import { describeCompanion } from './companionText.ts';
 import { stateOf, type Fighters } from './fightText.ts';
 import { SHORT_CONDITIONS } from './encounterText.ts';
 import { drawText } from './font.ts';
-import { itemLabel } from './text.ts';
+import { itemLabel, shortNameOf } from './text.ts';
 import { drawClickable } from './hints.ts';
 import { ROW, tableRows, tableTop, TEXT_PANEL, WINDOW } from './screen.ts';
 import { LEFT, LINE, UI } from './style.ts';

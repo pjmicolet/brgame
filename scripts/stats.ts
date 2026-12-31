@@ -47,7 +47,7 @@ export function emptyStats(): Stats {
     runs: 0,
     contestants: 0,
     aliveByDay: perDay(),
-    deathsByDay: { 'kill-zone': perDay(), hunger: perDay(), detonation: perDay(), killed: perDay(), tampering: perDay() },
+    deathsByDay: { 'kill-zone': perDay(), hunger: perDay(), detonation: perDay(), killed: perDay(), tampering: perDay(), soldiers: perDay() },
     fightsByDay: perDay(),
     fightEnds: {},
     rounds: {},

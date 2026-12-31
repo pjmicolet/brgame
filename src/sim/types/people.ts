@@ -9,7 +9,7 @@ export interface Stats {
 /** A disarmed collar is not affected by kill zones or by the detonation at the end. */
 export type Collar = 'live' | 'disarmed';
 
-export type DeathCause = 'kill-zone' | 'detonation' | 'hunger' | 'killed' | 'tampering';
+export type DeathCause = 'kill-zone' | 'detonation' | 'hunger' | 'killed' | 'tampering' | 'soldiers';
 
 export interface Death {
   cause: DeathCause;

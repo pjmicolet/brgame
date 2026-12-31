@@ -10,7 +10,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 
 **Shared**
 - `types/`: `world`, `actions`, `people`, `memories`, `history`, `revenge`, `mind`, `encounters`, `talk`, `goals`, `fights`, `views`, `state`, `events`. `types.ts` says what is in each.
-- `config/`: `world`, `large-places`, `body`, `people`, `experiences`, `encounters`, `violence`, `betrayal`, `revenge`, `killers`, `threats`, `npc`, `tools`, `locks`. `config.ts` says which has each section of `CONFIG`.
+- `config/`: `world`, `large-places`, `harbour`, `body`, `people`, `experiences`, `encounters`, `violence`, `betrayal`, `revenge`, `killers`, `threats`, `npc`, `tools`, `locks`. `config.ts` says which has each section of `CONFIG`.
 - `rng.ts`: the seeded generator and its streams. `judge.ts`: adding up points and reasons in decisions of NPCs.
 - `clock.ts`: hours, days and ticks. `fingerprint.ts`: a short code for equal data.
 - `assert.ts`: `assert` for what must never happen, and `required` for a value that can never be missing.
@@ -22,7 +22,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `replay.ts`: recording and playing back. For any new input of the player.
 - `scenarios.ts`: joins the debug scenarios in the order of the menu, and starts a run in one. The scenarios are in `scenarios/`:
   - `meetings`: face to face with a stranger, or seeing them first. `fights`: being attacked, killers included. `talks`: talking, those who look for someone, and a companion.
-  - `places`: rooms, large places, things found and graves. `collars`: the tool for the collars and what is known of the code. `hospital-encounters`: other people in the hospital. `revenge`: being hunted, asked and warned. `threats`: threatening someone. `nights`: companions asleep, one who plans to kill, and the dark.
+  - `places`: rooms, large places, things found and graves. `collars`: the tool for the collars and what is known of the code. `harbour`: its soldiers, alone or with a group. `hospital-encounters`: other people in the hospital. `revenge`: being hunted, asked and warned. `threats`: threatening someone. `nights`: companions asleep, one who plans to kill, and the dark.
   - `scenario`: what a scenario consists of, and making one of a meeting. `characters`: people for more than one theme. `dispositions`: whether a stranger would attack, talk or join. `player-turns`: what the player has said by then.
 - `staging/`: tools to set up scenarios.
   - `basics`: letting the first hours pass, drawing people, and changing, moving and equipping someone. `places`: putting the player outdoors, in a room, in a large place or by an item, and free tiles around them.
@@ -36,6 +36,8 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `large-places.ts`: the list of large places (`LARGE_PLACES`), and what each looks like (`lookOf`). What an entry consists of is in `types/large-place.ts`. `large-building.ts`: rooms, doors and things of a large place, taken from its plan. `large-loot.ts`: how much is left there, and the signs of it. `large-sites.ts`: where on the island they stand. `building.ts`: a building on tiles.
 - `hospital.ts`: the entry of the hospital. `hospital-plan.ts`: its plan, drawn by hand. `hospital-texts.ts`: what can be read there.
 - `mine.ts`, `power-station.ts`, `lighthouse.ts`: the same for these, each with its `-plan.ts` and `-texts.ts`. Their loot and texts per run are in `config/large-places.ts`. `plan-parts.ts`: what the plans of all large places are written with.
+- `harbour.ts`, `harbour-plan.ts`: the harbour, which has nothing to read. Its loot and all numbers of its soldiers are in `config/harbour.ts`.
+- `soldiers.ts`: where the soldiers of the harbour are at any time, who can see them, and what the screen shows (`harbourView`). `soldier-fire.ts`: noticing the player's group, the alarm, and shooting. `soldier-fight.ts`: the group attacks a soldier. Their state and events are in `types/harbour.ts`.
 - `locks.ts`: which rooms are locked, and where the keys and the tool for the collars are. `break-in.ts`: opening a locked door, and the odds. `locked-door-view.ts`: the door in front of the player (`lockedDoorView`). `noises.ts`: who hears a break-in, and what they decide.
 - `readings.ts`: where the things to read in large places are, reading them, and what the player has read (`readingsView`) and learned from it: parts of the code, and leads to other places (`trailView`). `collar-code.ts`: the code of a run, and which place keeps which digit.
 - `open-collar.ts`: whose collar the player can open, and what the screen shows of it (`collarView`). `collar-tries.ts`: what a try does: opening, a warning, or the death of the wearer.

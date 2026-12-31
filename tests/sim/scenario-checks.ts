@@ -12,6 +12,7 @@ import {
   encounterView,
   goalsView,
   gravesInSight,
+  harbourView,
   isInAnnouncedZone,
   isWalkable,
   lockedDoorView,
@@ -37,6 +38,7 @@ import {
   type Mind,
   type ScenarioId,
 } from '../../src/sim/index.ts';
+import { required } from '../../src/sim/assert.ts';
 import type { Manner } from '../../src/sim/dialogue/types.ts';
 import { memoriesOf } from '../../src/sim/memories.ts';
 import { insistenceWith, mannerOf } from '../../src/sim/facts.ts';
@@ -469,6 +471,35 @@ export const checks: Partial<Record<ScenarioId, (state: GameState) => void>> = {
   mine: expectIn('mine', 'mine-entrance'),
   'power-station': expectIn('power-station', 'gatehouse'),
   lighthouse: expectIn('lighthouse', 'porch'),
+  'harbour-outside': (state) => {
+    expectOutdoorsAlone(state);
+    const { position } = playerOf(state);
+    const harbour = required(state.sites.find(({ kind }) => kind === 'harbour'), 'There is no harbour');
+    expect(distance(harbour.position, position)).toBeLessThanOrEqual(CONFIG.sites.largeSeenFrom);
+    expect(clockAt(state.time).isNight).toBe(false);
+  },
+  'harbour-watch': (state) => {
+    expectIn('harbour', 'dunes')(state);
+    expect(harbourView(state)).toMatchObject({ isAlarm: false, canWatch: true });
+    expect(clockAt(state.time).isNight).toBe(true);
+  },
+  'harbour-spotted': (state) => {
+    expectIn('harbour', 'harbour-yard')(state);
+    const view = harbourView(state);
+    expect(view?.isAlarm).toBe(true);
+    expect(view?.soldiers.map(({ id }) => id)).toContain(0);
+    expect(clockAt(state.time).isNight).toBe(true);
+  },
+  'harbour-group': (state) => {
+    expect(visibleScene(state, 0)).toMatchObject({ placeKind: 'harbour', roomKind: 'dunes' });
+    expect(companionsView(state)).toHaveLength(2);
+    for (const { id } of [playerOf(state), ...companionsView(state)]) {
+      const one = state.contestants[id];
+      expect(one?.location?.room).toBe(0);
+      expect(one?.items.some(({ kind }) => kind === 'weapon')).toBe(true);
+    }
+    expect(clockAt(state.time).isNight).toBe(true);
+  },
   ...Object.fromEntries(
     (['hospital', 'mine', 'power-station', 'lighthouse'] as const).map((large) => [`code-${large}`, (state: GameState) => expectCodePart(state, large, [])]),
   ),

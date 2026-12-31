@@ -20,6 +20,8 @@ const DETAIL = {
   'talk-to': 'companion',
   'attack-companion': 'companion',
   'open-collar': 'wearer',
+  'watch-soldiers': null,
+  'attack-soldier': 'soldier',
   'drop-goal': 'goalId',
   say: 'line',
   watch: null,

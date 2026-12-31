@@ -35,6 +35,8 @@ export interface LargePlace {
   };
   /** Whether the tool for the collars is here, whatever others took. Exactly one place has it. */
   hasCollarTool?: true;
+  /** NPCs never go in of their own accord. */
+  heldBySoldiers?: true;
   loot: LargePlaceLoot;
   texts: LargePlaceTexts;
 }

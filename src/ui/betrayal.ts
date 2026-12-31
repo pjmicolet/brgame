@@ -10,11 +10,10 @@ import {
   type ItemType,
 } from '../sim/index.ts';
 import type { KeyPress } from './clicks.ts';
-import { shortNameOf } from './companionText.ts';
 import { directionOf, isConfirmKey } from './controls.ts';
 import { personOf } from './encounterText.ts';
 import { fightersIn } from './fightText.ts';
-import { itemLabel } from './text.ts';
+import { itemLabel, shortNameOf } from './text.ts';
 
 /** Turning on a companion: whom the player can turn to, the question before it, and what it led to. */
 
