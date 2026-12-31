@@ -48,6 +48,11 @@ export const sleep = {
   exhaustedAfterHours: 36,
   /** Placeholder: extra time that actions take just before collapsing. */
   tiredSlowdownPercent: 50,
+  /** Placeholder: shares of the way to collapsing at which the player is warned, the most urgent first. */
+  warnings: [
+    { level: 'barely-standing', from: 0.9 },
+    { level: 'eyes-closing', from: 0.7 },
+  ],
   /**
    * Placeholder: length of a collapse, in hours at full health. Must not exceed
    * `zones.escapeSleepHours`, or someone who collapses could be unable to leave a closing zone.

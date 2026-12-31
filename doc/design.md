@@ -129,6 +129,10 @@ The game never states that escape is possible. It is only hinted at in the world
 - Outdoor places have things to click too: bushes, fallen logs, tracks, disturbed earth.
 - **A hidden cache is one crate and nothing else** (agreed on 30 December 2026). It holds everything that was hidden there, one thing or
   more. Opening it once gives all of it, and nothing in it can be missed. Finding a cache is the reward: no searching around it.
+- **Searching around** (issue 30): outdoors, one action searches everything that nobody has opened, thing by thing, with the same
+  time, odds and finds as one at a time. It stops as soon as anything turns up or happens, such as food, a hidden place, ground picked
+  clean, dawn or someone coming, and before staying would be deadly in a closing area. It also stops once the player loses health,
+  is starving or gets tired enough for a warning, so while starving it searches one thing at a time. Single things can still be searched.
 - NPCs search by the same rules and costs, without the view.
 - Opened drawers and taken items stay that way. The player can notice that someone was here before, and so can others.
 - People rarely search a place completely. They often leave once they have found something, depending on their character

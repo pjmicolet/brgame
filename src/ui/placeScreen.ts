@@ -1,4 +1,4 @@
-import { actionCost, type Contestant, type GameState, type Scene } from '../sim/index.ts';
+import { actionCost, type Contestant, type GameState, type Scene, type SearchAroundView } from '../sim/index.ts';
 import type { Clicks } from './clicks.ts';
 import type { Mark } from './placeView.ts';
 import { WAY_OUT } from './doors.ts';
@@ -7,7 +7,7 @@ import { drawFrame } from './frame.ts';
 import { textWidth } from './glyphs.ts';
 import { drawGroup, drawLines } from './groupTable.ts';
 import { drawHints } from './hints.ts';
-import { EXIT_SIGN, type Choice } from './placeMode.ts';
+import { AROUND_KEY, aroundSign, EXIT_SIGN, type Choice } from './placeMode.ts';
 import { sceneName } from './placeText.ts';
 import { HINT_Y, TEXT_PANEL, WINDOW } from './screen.ts';
 import { drawStrip } from './strip.ts';
@@ -22,6 +22,8 @@ export interface PlaceModel {
   choice: Choice | null;
   /** On the door the player came in by. */
   back: Mark | null;
+  /** What can be searched in one go, if it is worth offering. */
+  around: SearchAroundView | null;
 }
 
 const LABEL_HEIGHT = 12;
@@ -32,7 +34,7 @@ export function drawPlaceScreen(
   clicks: Clicks,
   state: GameState,
   player: Contestant,
-  { scene, choice, back }: PlaceModel,
+  { scene, choice, back, around }: PlaceModel,
   message: readonly string[],
   blink: boolean,
 ): void {
@@ -42,7 +44,9 @@ export function drawPlaceScreen(
   if (scene.canLeave) drawExitSign(context, choice?.action.type === 'leave');
   if (back) drawBackMark(context, back);
 
-  if (choice) drawLabel(context, player, choice, ceiling);
+  const isAroundChosen = choice?.action.type === 'search-around';
+  if (around) drawAroundSign(context, around, isAroundChosen);
+  if (choice && !isAroundChosen) drawLabel(context, player, choice, ceiling);
   const hint = `Enter: use   Tab: next   ${scene.canLeave ? 'Esc: out   ' : ''}B: bag   H: help`;
   drawLines(context, message);
   drawGroup(context, clicks, state, { contestant: player, canTalk: true }, blink);
@@ -54,6 +58,17 @@ function drawExitSign(context: Context, isLit: boolean): void {
   context.fillStyle = isLit ? UI.amber : PANEL.label;
   context.fillRect(left, top, EXIT_SIGN.width, EXIT_SIGN.height);
   drawText(context, WAY_OUT, left + Math.floor((EXIT_SIGN.width - textWidth(WAY_OUT)) / 2), top + 3, isLit ? UI.black : UI.amber);
+}
+
+/** It says its key and the longest it takes, so it needs no label when pointed at. */
+function drawAroundSign(context: Context, around: SearchAroundView, isLit: boolean): void {
+  const { text, time, box } = aroundSign(around);
+  const [left, top] = [WINDOW.left + box.left, WINDOW.top + box.top];
+  context.fillStyle = isLit ? UI.amber : PANEL.label;
+  context.fillRect(left, top, box.width, box.height);
+  const afterKey = drawText(context, AROUND_KEY, left + 4, top + 2, isLit ? UI.black : UI.amber);
+  const end = drawText(context, text, afterKey + 6, top + 2, isLit ? UI.black : UI.white);
+  drawText(context, time, end + 6, top + 2, isLit ? UI.black : UI.amber);
 }
 
 const BACK_MARK = ['..#....', '.##....', '######.', '.##..##', '..#...#', '.....##', '..####.'];

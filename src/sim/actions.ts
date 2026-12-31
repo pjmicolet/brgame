@@ -13,7 +13,7 @@ import { encounterChoices, fightChoices } from './encounter-view.ts';
 import { describePlace, placeHere } from './places.ts';
 import { readText } from './readings.ts';
 import { isGun, isMedicine } from './items.ts';
-import { inspect, scan, type SearchResult } from './search.ts';
+import { inspect, scan, unsearchedOutdoors, type SearchResult } from './search.ts';
 import { signsFor } from './large-loot.ts';
 import { weaponChoices } from './violence.ts';
 import { isOnGrid, isStepWay, justInside, playerInRoom, stepOf, thingAhead } from './walking.ts';
@@ -76,6 +76,10 @@ export function checkAction(
       const isInReach = location.stance ? thingAhead(place, location.stance) === thing : place.things[thing]?.room === location.room;
       return isInReach ? null : 'out-of-reach';
     }
+    case 'search-around':
+      if (contestant.id !== state.playerId) return 'invalid-action';
+      if (!location) return 'not-in-location';
+      return unsearchedOutdoors(state, contestant).length > 0 ? null : 'out-of-reach';
     case 'go': {
       const { room } = action;
       if (!Number.isInteger(room)) return 'invalid-action';
@@ -130,7 +134,7 @@ export function checkAction(
 }
 
 const MAP_ACTIONS: ReadonlySet<unknown> = new Set<Action['type']>([
-  'move', 'enter', 'inspect', 'go', 'open-door', 'leave', 'step', 'turn', 'scan', 'rest', 'eat', 'use-medicine', 'load-gun', 'sleep', 'talk-to', 'attack-companion', 'drop-goal',
+  'move', 'enter', 'inspect', 'search-around', 'go', 'open-door', 'leave', 'step', 'turn', 'scan', 'rest', 'eat', 'use-medicine', 'load-gun', 'sleep', 'talk-to', 'attack-companion', 'drop-goal',
 ]);
 const ENCOUNTER_ACTIONS: Readonly<Record<EncounterAction['type'], true>> = {
   watch: true,
@@ -200,6 +204,7 @@ export function baseCost(action: Action): Ticks {
     case 'step':
       return hoursToTicks(stepSeconds / 3600);
     case 'inspect':
+    case 'search-around':
       return hoursToTicks(inspectMinutes / 60);
     case 'open-door':
       return hoursToTicks(effortOf(action).minutes / 60);

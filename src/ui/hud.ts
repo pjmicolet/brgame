@@ -53,6 +53,7 @@ import type { ScenarioTag } from './scenarioMenu.ts';
 import { drawScenarioTag } from './scenarioScreen.ts';
 import { lockedDoorLines, type LockedDoorMenu } from './lockedDoor.ts';
 import { drawPlaceScreen, type PlaceModel } from './placeScreen.ts';
+import { AROUND_KEY } from './placeMode.ts';
 import { drawWalkScreen, type WalkModel } from './walkScreen.ts';
 import { drawStrip } from './strip.ts';
 import { LEFT, LINE, TEXT_WIDTH, textLines, UI } from './style.ts';
@@ -249,6 +250,7 @@ function drawHelp(context: Context, clicks: Clicks, { state, player, place, walk
     ['Tab', 'Next thing', 'no time'],
     ['Click, Enter', 'Search it', cost({ type: 'inspect', thing: 0 })],
     ['Esc', 'Way out', cost({ type: 'leave' })],
+    ...(place?.around ? ([[AROUND_KEY, 'Search all', formatDuration(place.around.longest)]] as const) : []),
   ];
   // Too short to say in minutes.
   const stepTime = `${actionCost(player, { type: 'step', way: 'forward' })} s`;

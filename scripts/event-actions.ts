@@ -5,6 +5,7 @@ const DETAIL = {
   move: 'direction',
   enter: null,
   inspect: 'thing',
+  'search-around': null,
   go: 'room',
   'open-door': null,
   step: 'way',
