@@ -67,4 +67,10 @@ export const THREATS = {
     set: (draft, rng) => faceRuthless(draft, rng, createItem('knife'), [COLD]),
     needs: 2,
   },
+  'threat-from-ruthless-gun': {
+    label: 'Threatened: shoots anyway',
+    hours: RULES.dayHours,
+    set: (draft, rng) => faceRuthless(draft, rng, createItem('pistol'), [COLD]),
+    needs: 2,
+  },
 } satisfies Record<string, Scenario>;

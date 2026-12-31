@@ -32,6 +32,7 @@ export const CATEGORY_OF: Record<ScenarioId, CategoryId> = {
   'meet-refused': 'meet',
   'meet-with-news': 'meet',
   'seen-first-outdoors': 'meet',
+  'seen-first-busy': 'meet',
   'seen-first-asleep': 'meet',
   'killer-seen-first': 'meet',
 
@@ -59,6 +60,7 @@ export const CATEGORY_OF: Record<ScenarioId, CategoryId> = {
   'threat-from-frightened': 'threaten',
   'threat-from-blade': 'threaten',
   'threat-from-ruthless': 'threaten',
+  'threat-from-ruthless-gun': 'threaten',
 
   'hunted-far': 'hunted',
   'hunted-near': 'hunted',
@@ -123,6 +125,7 @@ export const CATEGORY_OF: Record<ScenarioId, CategoryId> = {
   'pharmacy-knife': 'hospital-situations',
   'pharmacy-hands': 'hospital-situations',
   'pharmacy-keys': 'hospital-situations',
+  'hospital-hurt': 'hospital-situations',
   'pharmacy-break-in': 'hospital-situations',
 
   mine: 'other-places',
