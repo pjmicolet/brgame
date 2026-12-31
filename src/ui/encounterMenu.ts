@@ -11,6 +11,7 @@ import {
   type ContestantEvent,
   type EncounterAction,
   type EncounterEvent,
+  type EncounterMood,
   type EncounterView,
   type GameEvent,
   type GameState,
@@ -22,6 +23,7 @@ import {
 import { describeTurning } from './betrayal.ts';
 import type { KeyPress } from './clicks.ts';
 import { directionOf, isConfirmKey } from './controls.ts';
+import { moodTold } from './encounterMusic.ts';
 import { orderOf } from './crowdLayout.ts';
 import { describeEncounterEvent, describeGuess, describeOutcome, describeScene, describeSpeaker, describeStartled, describeTestimony, lookAt, nameSpoil, personOf, nameWeapon, shotsLeft, countShots, viewWith, type Said, type Telling, type Tone } from './encounterText.ts';
 import { describeFightEvent, describeOwnMove, fightersIn, FightTracker, foesIn, gatherFighters, isOut, nameAll, type Fighters, type Told } from './fightText.ts';
@@ -54,6 +56,8 @@ export interface EncounterPage {
   isNews: boolean;
   /** Says so in large letters. */
   isAttack: boolean;
+  /** How they come across on this page, where `view` may not have it: see `moodTold`. For the music. */
+  tells?: EncounterMood;
   /** A critical blow lands on it, given or taken. */
   isCritical: boolean;
   /** For the top of the screen, in place of "Critical blow!". */
@@ -426,10 +430,12 @@ class PageWriter {
   private readonly telling: Telling;
   private pages: Draft[] = [];
   /** What the next page starts from. */
-  private scene: Omit<Draft, 'lines' | 'health' | 'damage' | 'isCritical' | 'headline'>;
+  private scene: Omit<Draft, 'lines' | 'health' | 'damage' | 'isCritical' | 'headline' | 'tells'>;
   /** The player said one of the lines, so the answer is in the reply. */
   private hasSaid = false;
   private isTalkOver = false;
+  /** They have run from a threat. */
+  private hasRouted = false;
   private hasNews = false;
   /** What is told from here on needs a page of its own. */
   private isElsewhere = false;
@@ -525,6 +531,22 @@ class PageWriter {
   }
 
   add(event: ContestantEvent, said: readonly Said[]): void {
+    this.narrate(event, said);
+    if (event.type === 'threat-answered' && event.answer === 'ran') this.hasRouted = true;
+    const mood = moodTold(event, this.hasRouted);
+    if (mood && 'otherId' in event && event.otherId === this.page?.view?.otherId) this.tellMood(mood);
+  }
+
+  private tellMood(mood: EncounterMood): void {
+    const before = encounterView(this.telling.before);
+    // The pages before this one must not give it away, so they stay as things were.
+    for (const earlier of this.pages.slice(0, -1)) {
+      if (before?.mood && earlier.view?.otherId === before.otherId) earlier.tells ??= before.mood;
+    }
+    if (this.page) this.page.tells = mood;
+  }
+
+  private narrate(event: ContestantEvent, said: readonly Said[]): void {
     this.arrange(event);
     if (this.tracker && this.scene.screen === 'fight') {
       const told = describeFightEvent(event, this.tracker.now, this.telling);

@@ -95,6 +95,11 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `warnings.ts`: being told that someone is asking about the player.
 - `dialogue/`: the words. `stranger`, `companion` and `hunter` are trees, `goals` is shared by trees, `plotter` has what a companion with a plan to kill says, and `remarks`, `warnings`, `threats` and `demands` are outside them. `types.ts` is the format, and `check.ts` finds mistakes. Read `doc/dialogue.md` first.
 
+# Music, in `src/ui`
+
+- `music.ts`: which track plays and how loud. `musicTrack.ts`: one track on the browser's sound, its fades and its layers. `openMusic.ts`: the files.
+- `ambush.ts`: when a killer's ambush is on. `encounterMusic.ts`: whom any other encounter's music is for, and in which arrangement.
+
 # Scripts for trying out an event
 
 `npm run event`, described in `doc/events.md`.
