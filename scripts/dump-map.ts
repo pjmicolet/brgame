@@ -10,7 +10,16 @@ import {
   type Terrain,
 } from '../src/sim/index.ts';
 
-const SITE_CODES: Record<SiteKind, string> = { lot: 'L', cache: 'W', food: 'F', base: 'B', hospital: 'H' };
+const SITE_CODES: Record<SiteKind, string> = {
+  lot: 'L',
+  cache: 'W',
+  food: 'F',
+  base: 'B',
+  hospital: 'H',
+  mine: 'M',
+  'power-station': 'P',
+  lighthouse: 'T',
+};
 
 const seed = Number(process.argv[2] ?? 1);
 const { map, sites } = createGame(seed);
@@ -34,7 +43,8 @@ console.log(rule);
 
 const total = map.width * map.height;
 const share = (count: number) => `${((100 * count) / total).toFixed(1)}%`;
-console.log(`seed ${seed}   B base (start)   L lot   W weapon cache   F food   H hospital`);
+console.log(`seed ${seed}   B base (start)   L lot   W weapon cache   F food`);
+console.log('H hospital   M mine   P power station   T lighthouse');
 console.log([...tally].map(([t, n]) => `${TERRAIN_CODES[t]} ${t} ${share(n)}`).join('   '));
 const walkable = [...tally].reduce((sum, [t, n]) => sum + (isWalkable(t) ? n : 0), 0);
 console.log(`walkable ${walkable} tiles (${share(walkable)})`);

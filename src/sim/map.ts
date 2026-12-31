@@ -32,6 +32,11 @@ export function quadrantAt({ x, y }: Position): Position {
   return { x: Math.floor(x / quadrantTiles), y: Math.floor(y / quadrantTiles) };
 }
 
+export function isSameQuadrant(a: Position, b: Position): boolean {
+  const [one, other] = [quadrantAt(a), quadrantAt(b)];
+  return one.x === other.x && one.y === other.y;
+}
+
 /** Steps between two tiles over open ground. */
 export function distance(a: Position, b: Position): number {
   return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);

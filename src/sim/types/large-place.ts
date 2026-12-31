@@ -1,6 +1,6 @@
 import type { PlainItemType } from '../items.ts';
 import type { BuildingPlan } from './building.ts';
-import type { ItemType, LargeLook, LargeRoomKind, LootState, ThingKind, Voice } from './world.ts';
+import type { ItemType, LargeLook, LargeRoomKind, LootState, Terrain, ThingKind, Voice } from './world.ts';
 
 /** Rooms are of kinds that large places have. */
 export interface LargePlan extends BuildingPlan {
@@ -16,6 +16,8 @@ interface Range {
 /** Everything about a large place. The rules are the same for all of them. */
 export interface LargePlace {
   look: LargeLook;
+  /** Where it stands, if there is room. */
+  terrain: readonly Terrain[] | 'any';
   /** A link that looks like a `back-door` is only there on some islands. */
   plan: LargePlan;
   backDoorPercent: number;

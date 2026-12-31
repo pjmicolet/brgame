@@ -44,11 +44,11 @@ it('texts have ids that no other place uses', () => {
   expect(new Set(ids).size).toBe(ids.length);
 });
 
-describe('an island with two large places', () => {
+describe('an island with one more large place', () => {
   it('has one of each, away from the base and from other sites', () => {
     for (const island of ISLANDS) {
       const large = island.sites.filter(({ kind }) => isLarge(kind));
-      expect(large.map(({ kind }) => kind)).toEqual(['hospital', MILL]);
+      expect(large.map(({ kind }) => kind)).toEqual(largeKinds());
       for (const site of large) {
         expect(areaOf(site)).not.toEqual(quadrantAt(island.start));
         expect(island.sites.filter(({ position }) => position.x === site.position.x && position.y === site.position.y)).toEqual([site]);
@@ -56,13 +56,13 @@ describe('an island with two large places', () => {
     }
   });
 
-  it('is otherwise the same as with one', () => {
+  it('is otherwise the same as without it', () => {
     ISLANDS.forEach(({ sites, ...island }, seed) => {
       expect({ ...island, sites: sites.filter(({ kind }) => kind !== MILL) }).toEqual(WITHOUT_MILL[seed]);
     });
   });
 
-  it('keeps the areas of both open for the first days', () => {
+  it('keeps the areas of all open for the first days', () => {
     ISLANDS.forEach(({ sites }) => {
       const spared = sparedZones(sites, CONFIG.zones.largePlaceOpenDays);
       for (const kind of largeKinds()) expect(spared).toContainEqual(areaOf(siteOf({ sites }, kind)));
@@ -91,7 +91,7 @@ const roomSeen = (state: GameState) => {
 };
 
 describe('the player', () => {
-  it('walks through both', () => {
+  it('walks through one after another', () => {
     const inHospital = goTo(enter(GAME, 'hospital'), HOSPITAL_WARD);
     expect(roomSeen(inHospital)).toEqual(['hospital', 'ward']);
     const outside = perform(inHospital, { type: 'leave' }).state;
@@ -117,7 +117,7 @@ describe('the player', () => {
       state = perform(state, { type: 'inspect', thing }).state;
       state = perform(state, { type: 'leave' }).state;
     }
-    expect(readingsView(state).map(({ placeKind }) => placeKind)).toEqual(['hospital', MILL]);
+    expect(readingsView(state).map(({ placeKind }) => placeKind)).toEqual(largeKinds());
   });
 });
 
@@ -130,7 +130,7 @@ describe('locked rooms', () => {
   const unlock = { type: 'open-door', room: MILL_ROOMS.records, way: 'unlock', tool: 'keys' } as const;
 
   it('each have keys in their own place', () => {
-    for (const kind of largeKinds()) {
+    for (const kind of largeKinds().filter((one) => LARGE_PLACES[one].locks.rooms.length > 0)) {
       const place = placeIn(GAME, kind);
       const keys = hoardsIn(GAME, place).flatMap(({ item }) => (item.type === 'keys' ? [item.place] : []));
       expect(keys).toEqual([place.id]);
@@ -175,6 +175,10 @@ describe('an NPC', () => {
 
   it('who has given up on one still goes to the other', () => {
     expect(visitChosen(meadow({ traits: { bold: 90 }, mind: { finishedSites: [1] } }))).toMatchObject({ kind: 'look-around', site: 0 });
+  });
+
+  it('who has been in one looks around in another next', () => {
+    expect(visitChosen(meadow({ traits: { bold: 90 }, mind: { visitedAt: { 1: 0 } } }))).toMatchObject({ kind: 'look-around', site: 0 });
   });
 
   it('does not take a noise from one place for one in the same room of another', () => {

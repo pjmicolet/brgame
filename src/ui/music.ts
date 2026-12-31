@@ -28,8 +28,8 @@ const MUTED_KEY = 'brgame.music-muted';
 /** What this needs from the browser, so that tests can do without one. */
 export interface MusicSource {
   load(): Promise<ArrayBuffer>;
-  /** The music of the large places, for each look. */
-  places?: Readonly<Record<LargeLook, () => Promise<PlaceFiles>>>;
+  /** The music of the large places, for each look that has tracks of its own or lends them: see `largeArt.ts`. */
+  places?: Readonly<Partial<Record<LargeLook, () => Promise<PlaceFiles>>>>;
   /** The loop for the pages before a run. */
   loadOpening?(): Promise<ArrayBuffer>;
   /** The loop for a killer's ambush. */

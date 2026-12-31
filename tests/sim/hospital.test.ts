@@ -19,6 +19,7 @@ import {
   type Position,
   type Scene,
   type Site,
+  type SiteKind,
   type Temperament,
   type Traits,
   type Mind,
@@ -29,6 +30,7 @@ import { fingerprint } from '../../src/sim/fingerprint.ts';
 import { setUpGame } from '../../src/sim/game.ts';
 import { HOSPITAL_ROOMS } from '../../src/sim/hospital.ts';
 import { generateIsland, type Island } from '../../src/sim/island.ts';
+import { isLarge, largeKinds } from '../../src/sim/large-places.ts';
 import { createMind, decide, viewOf } from '../../src/sim/npc.ts';
 import { createPasts } from '../../src/sim/pasts.ts';
 import { directionOf, explore } from '../../src/sim/paths.ts';
@@ -87,7 +89,7 @@ const formerFingerprint = <T>(value: T): string =>
   fingerprint(JSON.parse(JSON.stringify(value).replaceAll('"pistol"', '"gun"')));
 
 describe('the rest of the island', () => {
-  it('is what it was before there was a hospital', () => {
+  it('is what it was before there were large places', () => {
     useFormerGun();
     const islands = range(200).map(generateIsland);
     // Each for twenty seeds, from the commit before a cache became a single crate, and so without what caches look like.
@@ -96,7 +98,7 @@ describe('the rest of the island', () => {
       'f75da6bdcc2c58c7', '4953af8ef9a7e4ef', '1b32cdf6ffc76253', '9ba14e8d309ef1fe', 'c1595351cc3575f7',
     ];
     const describeIsland = ({ map, start, sites }: Island, seed: number) => {
-      const others = withoutLaterItems(sites).filter(({ kind }) => kind !== 'hospital');
+      const others = withoutLaterItems(sites).filter(({ kind }) => !isLarge(kind));
       const state = { ...game, seed, map, sites: others, time: 0 };
       const places = others
         .filter(({ kind }) => kind !== 'base' && kind !== 'cache')
@@ -114,7 +116,7 @@ describe('the rest of the island', () => {
     expect(now).toEqual(BEFORE);
   });
 
-  it('is lived on as before, by everyone, when the hospital is taken away', { timeout: 60_000 }, () => {
+  it('is lived on as before, by everyone, when the large places are taken away', { timeout: 60_000 }, () => {
     useFormerGun();
     // `simulateGame` for each seed, from the commit before a cache became a single crate, but with nobody readier to attack as the days run out. Caches are food sources here, which have not changed since.
     const BEFORE = { 1: 'f10897acf5d94bc3', 2: '90a0b9087a114aef' };
@@ -155,7 +157,7 @@ describe('the rest of the island', () => {
       const seed = Number(text);
       const start = setUpGame(seed);
       const sites = withoutLaterItems(start.sites)
-        .filter(({ kind }) => kind !== 'hospital')
+        .filter(({ kind }) => !isLarge(kind))
         .map((site): Site => (site.kind === 'cache' ? { ...site, kind: 'food' } : site));
       const rng = createRng(seed, RNG_STREAM.play);
       const zones = { active: [], announced: drawZones(rng, start.map, [], 2, permanentZones(sites)) };
@@ -171,8 +173,8 @@ describe('the rest of the island', () => {
       const { inquiries, warnings, accusations, rumours, seenDead, killings, heading: _, ...rest } = state;
       expect([inquiries, warnings, accusations, rumours, seenDead, killings]).toEqual([[], [], [], [], [], []]);
       const people = state.contestants.map((one) => {
-        const { revenge: none, visit, missed, experiences, ...mind } = one.mind as Mind;
-        expect([none, visit, missed]).toEqual([null, null, []]);
+        const { revenge: none, visit, visitedAt, missed, experiences, ...mind } = one.mind as Mind;
+        expect([none, visit, visitedAt, missed]).toEqual([null, null, {}, []]);
         expect(experiences.every((experience) => experience.hardening === 0)).toBe(true);
         return { ...one, mind: { ...mind, memories: memoriesOf({ experiences }) } };
       });
@@ -191,7 +193,7 @@ describe('where the hospital is', () => {
       const label = `seed ${seed}`;
       expect(sites.filter(({ kind }) => kind === 'hospital'), label).toHaveLength(1);
       const hospital = hospitalOf({ sites });
-      expect(hospital.id, label).toBe(sites.length - 1);
+      expect(sites.slice(hospital.id).map(({ kind }) => kind), label).toEqual(largeKinds());
       expect(isWalkable(terrainAt(map, hospital.position)), label).toBe(true);
       expect(areaOf(hospital.position), label).not.toBe(areaOf(start));
       expect(explore(map, start, [], 128 * 128).includes(hospital.position), label).toBe(true);
@@ -203,25 +205,26 @@ describe('where the hospital is', () => {
     expect(new Set(ISLANDS.map((island) => areaOf(hospitalOf(island).position))).size).toBeGreaterThan(20);
   });
 
-  it('never closes on days 1 to 3 and may close later, without closing less of the island', { timeout: 60_000 }, () => {
-    expect(CONFIG.zones.largePlaceOpenDays).toBe(3);
-    const closedOn = new Map<number, number>();
+  it('never closes on days 1 to 5, nor do the other large places, and may close later, without closing less of the island', { timeout: 60_000 }, () => {
+    expect(CONFIG.zones.largePlaceOpenDays).toBe(5);
+    const closings: { kind: SiteKind; day: number }[] = [];
     ISLANDS.slice(0, 200).forEach(({ map, sites }, seed) => {
-      const home = areaOf(hospitalOf({ sites }).position);
+      const large = sites.filter(({ kind }) => isLarge(kind));
       const rng = createRng(seed, RNG_STREAM.play);
       let active: Position[] = [];
       for (let day = 2; day <= CONFIG.run.days; day++) {
         const spared = sparedZones(sites, day);
-        expect(spared.map(key)).toEqual(day <= 3 ? [home] : []);
+        expect(spared.map(key)).toEqual(day <= 5 ? large.map(({ position }) => areaOf(position)) : []);
         active = drawZones(rng, map, active, day, permanentZones(sites), spared);
         // No island in this range has to settle for fewer.
         expect(active.length, `seed ${seed}, day ${day}`).toBe(targetZoneCount(map, day));
-        if (active.some((area) => key(area) === home)) closedOn.set(day, (closedOn.get(day) ?? 0) + 1);
+        const closed = new Set(active.map(key));
+        closings.push(...large.filter(({ position }) => closed.has(areaOf(position))).map(({ kind }) => ({ kind, day })));
       }
     });
-    expect([...closedOn.keys()].sort()).toEqual([4, 5, 6, 7]);
+    expect(new Set(closings.map(({ day }) => day))).toEqual(new Set([6, 7]));
     // On the last day, 56% of all areas are closed.
-    expect(closedOn.get(7)).toBeGreaterThan(80);
+    for (const large of largeKinds()) expect(closings.filter(({ kind, day }) => kind === large && day === 7).length, large).toBeGreaterThan(80);
   });
 
   it('stays open when the draw has to be built up area by area', () => {
