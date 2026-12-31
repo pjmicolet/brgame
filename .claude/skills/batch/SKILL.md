@@ -33,7 +33,7 @@ so that your context stays small. Best in a fresh session. If this one has alrea
 
 For each issue, as soon as its last agent is done:
 1. Read the report, not the diff. Run the event command of the brief yourself and hold the result against the acceptance criteria. Open a file only to settle a doubt.
-2. Follow "Pull requests" in the `github` skill, up to marking it ready. The full suite runs for one worktree at a time.
+2. Follow "Pull requests" in the `github` skill, up to marking it ready.
 3. Skip `wait.sh`: this session should be able to end. What the merger sends back goes to a new session with `/pickup <n>`.
 
 **A design question** from an agent: decide small, easily changed details yourself and mention them. For anything else park that issue: comment with the question, label it
