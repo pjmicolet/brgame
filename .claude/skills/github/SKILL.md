@@ -56,21 +56,26 @@ and don't start on them.
 
 The session that wrote it fixes it, as it knows the code. If that session is gone, or more than an hour has passed, a new one does with the `pickup` skill,
 which is cheaper than loading an old context again.
-1. Check each finding, and fix those that are right. No new scan by the `reviewer`: the merger looks again.
+1. `git fetch` and `git merge --ff-only origin/<branch>` first, as the merger may have pushed to it. Check each finding, and fix those that are right. No new scan by the `reviewer`: the merger looks again.
 2. Do what "Before opening" above says (merge `main`, checks, build, tests), push, and bring the description up to date.
 3. Comment on the pull request, starting with `**Fixed**`: for each finding the commit, or why it is not a fault.
 4. `gh pr ready <n>`, and run `wait.sh` again.
 
 ## Merging what is pending
 
-One session at a time does this, the merger: when the user asks for it, or repeatedly with `/loop 30m /github merge what is pending`. That request is
+One session at a time does this, the merger: when the user asks for it with `/github merge what is pending`. That request is
 the approval to merge what meets the bar, so don't ask about each one. If nothing is ready, say so in a line and stop.
 
+**Each round gets a fresh session**, not a `/loop`: the diffs of earlier rounds would be sent again with every step. If this session has already done a round or
+other work, suggest a new one before starting. After the report, suggest clearing.
+
 Take the pull requests that are ours and not drafts, the oldest first, but a smaller one first if two touch the same files. For each:
-1. **Read** the description and the diff, and choose how deep to look:
-   - Only documents, or small and plain: reading the diff is enough.
+1. **Read** the description and `git diff --stat origin/main...origin/<branch>`, and choose how deep to look:
+   - Only documents, or small and plain: read the diff yourself. That is enough.
    - Rules in `src/sim`, replays or saved runs, or more than about 300 changed lines in `src`: `/code-review medium <n>`.
      First run `npm run usage -- --window`. If it says LOW, leave the pull request for a round after the reset, and say so. One review at a time.
+     Then don't read the whole diff again. Check each important finding in the code, and look up only what the bar below needs and the review doesn't answer.
+     If the review was cut off or failed, run it again after the reset rather than replacing it by hand.
 2. **Hold it against the bar:**
    - The acceptance criteria are met, or the issue stays open with what is left.
    - No randomness or time in `src/sim`, rules in `src/ui`, unrecorded player input, or numbers outside the config.
@@ -80,8 +85,15 @@ Take the pull requests that are ours and not drafts, the oldest first, but a sma
 3. **Merge** with `.claude/skills/github/merge.sh <n>`, in the background: it waits for the checks, about 4 minutes. It refuses drafts, incomplete
    descriptions, code that is behind `main`, failed checks, and changes to the files that guard `main`. Never go around it with `gh pr merge`.
    It makes a merge commit, because the documents refer to commits by hash.
-4. **If something is missing:** settle what needs no knowledge of the change yourself: bringing it up to date, a plain conflict, lint, a gap in the
-   description. Do it in a worktree of your own, unless the branch's worktree is `IN USE`. Anything else you **send back**, and don't fix:
+4. **If something is missing:** settle what needs no knowledge of the change yourself: bringing it up to date, a plain conflict, a test that only has to follow
+   what `main` changed, lint, a gap in the description. Never send a pull request back only because it is behind `main`.
+   - Behind without a conflict: `gh pr update-branch <n>`.
+   - Otherwise in a temporary worktree, also if the branch's own is `IN USE`, as ready means finished: `git worktree add --detach .claude/worktrees/merge-<n> origin/<branch>`,
+     link `node_modules`, merge `origin/main`, run `npm run check` and the test files that the conflict touched, then `git push origin HEAD:<branch>`. Never
+     force it: if it is refused, someone has pushed, so fetch and look again. GitHub runs the full suite. Remove the worktree afterwards.
+   - A comment on the pull request says what you changed.
+
+   A real fault, or a conflict where you would have to guess what the change means, you **send back**, and don't fix:
    - Comment first, starting with `**Sent back**`. For each finding: `file:line`, what goes wrong and when, and what must hold afterwards. Write it for someone
      who has never seen the conversation. Only what blocks merging: put the rest in an issue.
    - Then `gh pr ready <n> --undo`, which wakes the session that waits for it.

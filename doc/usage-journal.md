@@ -46,11 +46,13 @@ building it: hardening took six coder agents and about 3 M, partly because its s
 **Changed:** the `batch` skill, an orchestrator for settled issues. The one of the 30th opened six pull requests in under 40 minutes for 6.4 M: about 2.3 M per
 1,000 lines, as much as the locked rooms and less than the threats (3.0). Its fault was the timing: it began with less than an hour of the limit left.
 
+**Changed:** the merger. Seven finished code reviews cost 2.9 M and found 10 important faults in five pull requests, so they stay. But three of the eight times that
+work was sent back, it was only behind `main` or in a small conflict. The merger now settles that itself, doesn't read a diff again after a `/code-review`, and
+gets a fresh session for each round. Estimate: 1 to 2 M on a day like this.
+
 **Looked at and left alone:** terser agents. All prose together, briefs and reports included, was about 1 M, so halving it saves 1%. Output that the
 transcripts don't show, probably mostly thinking, was about 6.5 M. Less effort for small fixes may be worth a trial.
 
-**To try, not agreed yet** (estimates):
-1. A fresh merger for each round, instead of one loop that keeps growing. 0.5 to 1 M a day.
-2. No `reviewer` scan where `/code-review` follows anyway. Up to 1 M, but private material would then be found only after the push, so that check has to stay.
+**Also left alone:** the `reviewer` scan before pushing. It is cheap, looks for private material before it is public, and found a few real faults.
 
 **Not measured yet:** the event harness, which was merged at 22:14. Compare agents from 31 December on.
