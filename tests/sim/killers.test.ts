@@ -10,6 +10,7 @@ import {
   type DraftState,
   type GameState,
 } from '../../src/sim/index.ts';
+import { collapse, previewRest, previewSleep, wake } from '../../src/sim/actions.ts';
 import { weighReaction } from '../../src/sim/alarm.ts';
 import { setUpGame } from '../../src/sim/game.ts';
 import { createItem } from '../../src/sim/items.ts';
@@ -158,6 +159,53 @@ describe('what they never do', () => {
   it('fight on below the share of health in the config', () => {
     const at = (health: number) => weighBreakingOff(killer(1, { health, maxHealth: 100 }), person(2)).isYes;
     expect([at(RULES.breakOffPercent), at(RULES.breakOffPercent - 1)]).toEqual([false, true]);
+  });
+});
+
+describe('how they recover', () => {
+  const NIGHT = 22 * HOUR;
+  const hurt: Changes = { health: 50, maxHealth: 150, fatigue: 30 * HOUR, items: [FOOD] };
+  const me = killer(1, hurt);
+  const { isKiller: _, ...other } = me;
+  const asleepFor = (one: Npc, hours: number): Npc => ({
+    ...one,
+    activity: { action: { type: 'sleep', hours }, startedAt: 0, endsAt: hours * HOUR },
+  });
+  const rested = (one: Npc, hours: number) => {
+    const { contestant } = wake(asleepFor(one, hours), hours * HOUR);
+    return { health: contestant.health, fatigue: contestant.fatigue };
+  };
+
+  it.each([1, 3, 4, 5])('is by %i hours of sleep as much as others by twice as many', (hours) => {
+    expect(rested(me, hours)).toEqual(rested(other, 2 * hours));
+    expect(previewSleep(me, 0, hours).healed).toBe(previewSleep(other, 0, 2 * hours).healed);
+  });
+
+  it('is by a rest twice as much as others', () => {
+    expect(previewRest(other, 0).healed).toBe(CONFIG.rest.healing);
+    expect(previewRest(me, 0).healed).toBe(2 * CONFIG.rest.healing);
+  });
+
+  it('is not at all while they starve', () => {
+    const starving = { ...me, nourishedUntil: 0 };
+    expect(previewRest(starving, 0)).toEqual({ healed: 0, blockedBy: 'starving' });
+    expect(previewSleep(starving, 0, 4)).toMatchObject({ healed: 0, blockedBy: 'starving' });
+  });
+
+  it.each([13, 15, 17])('takes half the hours of sleep, rounded up, after %i hours awake', (awake) => {
+    const hoursChosen = (one: Npc) => {
+      const draft = { ...scene([{ ...one, fatigue: awake * HOUR }]), time: NIGHT };
+      const { action } = decide(viewOf(draft, 1), one.mind, createRng(1, 0));
+      if (action.type !== 'sleep') throw new Error(`Chose ${action.type}`);
+      return action.hours;
+    };
+    expect(hoursChosen(me)).toBe(Math.ceil(hoursChosen(other) / 2));
+  });
+
+  it('takes half as long after a collapse', () => {
+    const lengthOf = (one: Npc) => collapse({ ...one, health: one.maxHealth }, 0).activity?.endsAt;
+    expect(lengthOf(other)).toBe(CONFIG.sleep.collapseHours * HOUR);
+    expect(lengthOf(me)).toBe((CONFIG.sleep.collapseHours / 2) * HOUR);
   });
 });
 
