@@ -1,7 +1,7 @@
 import { required } from '../assert.ts';
 import { fire, noticeEmpty } from '../blows.ts';
 import { CONFIG } from '../config.ts';
-import { rememberTalk } from '../conversation.ts';
+import { isAboutRevenge, rememberTalk } from '../conversation.ts';
 import { THREAT_ANSWERS } from '../dialogue/threats.ts';
 import { foodOf, isAsleep, npcOf } from '../factors.ts';
 import { word } from '../facts.ts';
@@ -10,6 +10,8 @@ import { noticeLoaded } from '../gun-looks.ts';
 import { because, type Factor } from '../judge.ts';
 import { undergo } from '../lives.ts';
 import { lastTime } from '../memories.ts';
+import { giveUp } from '../revenge/grudge.ts';
+import { goOnHunting } from '../revenge/words.ts';
 import { nextInt } from '../rng.ts';
 import { giveUpFood, giveUpWeapon } from '../robbing.ts';
 import {
@@ -19,7 +21,7 @@ import type { ContestantId, Demand, DraftState, GameEvent, Item, ThreatAnswer } 
 import { situation, weaponSeenOn } from '../violence.ts';
 import { change, encounterIn, npcIn, playerIn, tell } from './basics.ts';
 import { considerAttack } from './course.ts';
-import { speakColdly, walkOff } from './talk.ts';
+import { finishTalk, speakColdly, walkOff, weighBrokenOff } from './talk.ts';
 
 /** The player demands food or a weapon from someone, and may have to show that the gun is loaded. */
 
@@ -29,8 +31,9 @@ export function threaten(draft: DraftState, demand: Demand): GameEvent[] {
   const { other: id } = encounterIn(draft);
   const { playerId } = draft;
   record(draft, playerId, demand === 'food' ? 'demanded-food' : 'demanded-weapon', [id]);
-  breakOffTalk(draft);
   upsetCompanions(draft, id);
+  const attack = breakOffTalk(draft);
+  if (attack) return attack;
   if (npcIn(draft, id).isKiller) {
     const reasons = [because('out-to-kill', id)];
     record(draft, id, 'stood-firm', [playerId], reasons);
@@ -39,11 +42,21 @@ export function threaten(draft: DraftState, demand: Demand): GameEvent[] {
   return callsBluff(draft, id, demand) ?? answerThreat(draft, id, demand);
 }
 
-/** From now on they only face each other, and nobody has to talk. */
-function breakOffTalk(draft: DraftState): void {
+/** From now on they only face each other, and nobody has to talk. Unless they attack instead: null if not. */
+function breakOffTalk(draft: DraftState): GameEvent[] | null {
   const { talk, ...encounter } = encounterIn(draft);
-  if (talk?.said.length) rememberTalk(draft, encounter.other, talk, 'parted');
+  const { other } = encounter;
+  if (talk?.tree === 'hunter-again') {
+    const { outcome, reasons } = weighBrokenOff(draft);
+    if (outcome === 'attacks') return finishTalk(draft, outcome, reasons);
+    rememberTalk(draft, other, talk, 'gives-up');
+    giveUp(draft, other, reasons);
+  } else if (talk && (isAboutRevenge(talk) || talk.said.length > 0)) {
+    rememberTalk(draft, other, talk, 'parted');
+    goOnHunting(draft, other);
+  }
   draft.encounter = { ...encounter, stage: 'face-off', cameToTalk: false };
+  return null;
 }
 
 function upsetCompanions(draft: DraftState, victimId: ContestantId): void {

@@ -19,7 +19,6 @@ import {
   type GameState,
   type Inquiry,
   type Mind,
-  type Revenge,
   type ScenarioId,
   type Wrong,
   type WrongKind,
@@ -27,7 +26,7 @@ import {
 import { memoriesOf } from '../../src/sim/memories.ts';
 import { tellCompanionNews } from '../../src/sim/companions.ts';
 import { newTalk, weighLettingGo } from '../../src/sim/conversation.ts';
-import { end, meetPlayer } from '../../src/sim/encounters.ts';
+import { end } from '../../src/sim/encounters.ts';
 import { areaOf, factsOf, looksOf } from '../../src/sim/facts.ts';
 import { feelingToward } from '../../src/sim/feelings.ts';
 import { unite } from '../../src/sim/groups.ts';
@@ -36,26 +35,12 @@ import { kill } from '../../src/sim/run.ts';
 import { weighPeace } from '../../src/sim/revenge/words.ts';
 import { giveWarning, passOn, placeToWarn, warningFrom } from '../../src/sim/warnings.ts';
 import { accept, deepFreeze, FOOD, roundTrip, WEAPON } from './helpers.ts';
+import { CALM, facing, FURIOUS, hunter, meets, PEACEFUL, REFUSING, textOf } from './hunters.ts';
 import { ASLEEP, HERE, HOUR, linesOf, outcomeOf, person, replyOf, say, scene, talking, type Changes, type Npc } from './people.ts';
 
 const NOTHING = { affection: 0, trust: 0, fear: 0 };
 const mindOf = (state: GameState, id: ContestantId) => state.contestants[id]?.mind as Mind;
 const typesOf = ({ history }: GameState, who: ContestantId) => history.filter((one) => one.who === who).map(({ type }) => type);
-const wronged = (kind: WrongKind = 'hurt', more: Partial<Wrong> = {}): Wrong =>
-  ({ kind, victim: null, harm: 40, wasAttacked: true, time: HOUR, position: HERE, toldBy: null, ...more });
-const after = (wrong: Wrong): Revenge => ({
-  wrong, since: HOUR, stage: 'hunting', armUntil: null, setOutAt: HOUR, heading: null, cameBy: null, newsAt: HOUR,
-  lead: null, areas: [], spots: [], foundAt: null, isConfronting: false,
-});
-/** Someone who is after the player, or after `target`. */
-const hunter = (id: ContestantId, wrong: Partial<Wrong> & { kind?: WrongKind } = {}, { mind, ...rest }: Changes = {}, target = 0): Npc =>
-  person(id, {
-    age: 41, sex: 'male', traits: { bold: 60 }, ...rest,
-    mind: { value: 'family', goal: { kind: 'score', target }, revenge: after(wronged(wrong.kind, wrong)), ...mind },
-  });
-const CALM: Changes = { traits: { bold: 50, calm: 90, honest: 90, trusting: 60, generous: 70 } };
-const PEACEFUL: Changes = { traits: { bold: 60 }, mind: { value: 'no-killing' } };
-const FURIOUS: Changes = { traits: { bold: 95, calm: 20, honest: 20, trusting: 10, generous: 10 }, mind: { value: 'own-life' } };
 
 const KIND: Changes = { traits: { trusting: 90, generous: 85, honest: 90, loyal: 90 } };
 const inquiry = (changes: Partial<Inquiry> = {}): Inquiry => ({
@@ -300,14 +285,6 @@ describe('what the player makes of a warning', () => {
 });
 
 /** Someone walks up to the player, who knows that they are there. */
-function meets(me: Npc, player: Changes = {}, aware = [0, 1], more: Npc[] = [], setUp: (draft: DraftState) => void = () => {}) {
-  const draft = scene([me, ...more], player as object);
-  draft.meetings = [{ between: [0, 1], aware, hasLooked: true }];
-  setUp(draft);
-  const events = meetPlayer(draft, 1);
-  return { draft, events };
-}
-const textOf = (events: readonly GameEvent[]) => events.flatMap((event) => ('text' in event && (event.type === 'encounter' || event.type === 'fight-started') ? [event.text] : []));
 
 describe('the first words of someone who is after the player', () => {
   const dead = (id: ContestantId, changes: Changes = {}) => person(id, { sex: 'male', health: 0, death: { cause: 'killed', time: HOUR, by: 0, weapon: null }, ...changes });
@@ -377,17 +354,8 @@ describe('hearing the player out', () => {
   });
 });
 
-/** In a conversation with someone who is after the player. */
-const facing = (me: Npc, player: Changes = { items: [FOOD, WEAPON] }, more: Npc[] = [], setUp: (draft: DraftState) => void = () => {}) =>
-  talking([me, ...more], player as object, (draft) => {
-    draft.encounter = { ...(draft.encounter as NonNullable<GameState['encounter']>), cameToTalk: true, talk: newTalk('hunter') };
-    draft.accusations = [{ by: 1, wrong: me.mind.revenge?.wrong.kind as WrongKind, time: draft.time }];
-    setUp(draft);
-  });
-
 describe('talking them down', () => {
   const EASY = hunter(1, { wasAttacked: false }, { ...CALM, traits: { bold: 40, calm: 95, honest: 95, generous: 95 } });
-  const REFUSING = ['nothing-to-say', 'what-do-you-want', 'owe-you-nothing'];
   const GOOD = ['they-began', 'offer-hunter-food', 'let-it-end'];
 
   it('ends their revenge as made peace, and never has them join', () => {
@@ -413,16 +381,6 @@ describe('talking them down', () => {
     const { state, events } = say(facing(hunter(1, {}, PEACEFUL)), ...REFUSING);
     expect(outcomeOf({ state, events })).toBe('leaves');
     expect(mindOf(state, 1).revenge).toMatchObject({ stage: 'hunting', isConfronting: false });
-  });
-
-  it('is over after so many times for those who refuse to kill', () => {
-    const confronting = hunter(1, {}, PEACEFUL);
-    const me = { ...confronting, mind: { ...confronting.mind, revenge: { ...(confronting.mind.revenge as Revenge), isConfronting: true } } };
-    const times = (count: number) => (draft: DraftState) =>
-      void (draft.accusations = Array.from({ length: count }, (_, i) => ({ by: 1, wrong: 'hurt' as const, time: i === count - 1 ? draft.time : i })));
-    const { mostConfrontations } = CONFIG.revenge;
-    expect(mindOf(say(facing(me, {}, [], times(mostConfrontations - 1)), ...REFUSING).state, 1).revenge).not.toBeNull();
-    expect(mindOf(say(facing(me, {}, [], times(mostConfrontations)), ...REFUSING).state, 1).revenge).toBeNull();
   });
 
   it('takes an answer: walking away is none', () => {

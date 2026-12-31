@@ -18,7 +18,7 @@ import { copyState } from '../step.ts';
 import type { Action, Contestant, ContestantId, Direction, DraftState, GameState, HospitalRoomKind, Item, Position } from '../types.ts';
 import { begin, bring, change, drawPeople, giveCharacter, playerIn, provide, type Persona } from './basics.ts';
 import { accompany, type Company } from './companions.ts';
-import { holdGrudge } from './grudges.ts';
+import { holdGrudge, talkBefore } from './grudges.ts';
 import { beAsked, hunt } from './hunters.ts';
 import { bereave, hasLovedOne, separateFromSomeone, type StepRange } from './loved-ones.ts';
 import { standAtLargePlace, standOutside } from './places.ts';
@@ -58,6 +58,11 @@ export interface Meeting {
   hasRefused?: true;
   /** The player attacked and hurt the stranger some hours ago, who got away and has been after them since. */
   hasGrudge?: true;
+  /**
+   * They have found the player once already, who said these lines of the dialogue, and left without an answer that
+   * they could live with. It needs `hasGrudge`.
+   */
+  hasTalked?: readonly string[];
   /** Someone who is after the player has just asked the stranger about them, who had seen the player pass by. */
   wasAsked?: true;
   /** The stranger is after someone else who is close by, and whom the player has seen. */
@@ -165,6 +170,7 @@ function givePast(draft: DraftState, id: ContestantId, people: readonly Contesta
   const { position } = draft.contestants[id] as Contestant;
   const { company, seeks } = meeting;
   if (meeting.hasGrudge && !holdGrudge(draft, id, position)) return false;
+  if (meeting.hasTalked && !talkBefore(draft, id, meeting.hasTalked)) return false;
   if (meeting.isAfterOther && !hunt(draft, id, people, rng)) return false;
   if (meeting.wasAsked && !beAsked(draft, id, people, rng)) return false;
   if (meeting.isMourning) bereave(draft, id);

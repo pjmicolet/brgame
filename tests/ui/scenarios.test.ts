@@ -141,7 +141,7 @@ describe('the start of a scenario', () => {
       if (scene) expect(visits[scene.place]?.rooms[scene.room]?.kind).toBe(scene.roomKind);
       else expect(notes).toEqual([]);
       if (!menu) continue;
-      const isTalk = id.startsWith('talk') || id === 'warned-stranger';
+      const isTalk = id.startsWith('talk') || id.startsWith('hunter-returns') || id === 'warned-stranger';
       const isMeeting = id.startsWith('meet') || id.startsWith('seen-first') || id.startsWith('threat-') || id === 'killer-seen-first' || id === 'hunter-talks' || id === 'hunter-asks' || isTalk;
       expect(isDeciding(menu, state)).toBe(menu.pages.length === 1);
       for (const page of menu.pages) {

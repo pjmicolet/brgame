@@ -4,7 +4,7 @@ import { wantsToAsk } from '../revenge/asking.ts';
 import { wantsWords } from '../revenge/words.ts';
 import { playerIn, type Persona } from '../staging/basics.ts';
 import { setHunter } from '../staging/hunters.ts';
-import type { GameState } from '../types.ts';
+import type { GameState, Mind } from '../types.ts';
 import { wantsToWarn } from '../warnings.ts';
 import { DEVOTED, KILLER, TRUSTING } from './characters.ts';
 import { attacks, comesAlong, isPeaceful, talks } from './dispositions.ts';
@@ -19,12 +19,38 @@ const HONOURABLE: readonly Persona[] = [
   { traits: { loyal: 60, generous: 75, bold: 90, calm: 85, trusting: 65, honest: 85 }, value: 'fairness', goal: { kind: 'truth', target: null } },
 ];
 
+/** Decent enough to talk first, and not bold enough to attack someone with a gun. But easily angered. */
+const HESITANT: readonly Persona[] = [
+  { traits: { loyal: 60, generous: 75, bold: 45, calm: 15, trusting: 65, honest: 100 }, value: 'fairness', goal: { kind: 'truth', target: null } },
+  { traits: { loyal: 60, generous: 90, bold: 35, calm: 15, trusting: 75, honest: 100 }, value: 'fairness', goal: { kind: 'truth', target: null } },
+  { traits: { loyal: 95, generous: 100, bold: 35, calm: 15, trusting: 95, honest: 100 }, value: 'fairness', goal: { kind: 'truth', target: null } },
+];
+
+/** They want revenge, but not badly enough to refuse an apology for ever. */
+const GENTLE: readonly Persona[] = [
+  { traits: { loyal: 80, generous: 85, bold: 70, calm: 90, trusting: 75, honest: 85 }, value: 'no-killing', goal: { kind: 'truth', target: null } },
+  { traits: { loyal: 90, generous: 85, bold: 90, calm: 90, trusting: 75, honest: 85 }, value: 'no-killing', goal: { kind: 'truth', target: null } },
+];
+
 /** Someone whom the player attacked and hurt earlier in the day, and who has come after them since. */
 const hunted = (label: string, how: 'far' | 'near'): Scenario => ({
   label,
   hours: RULES.grudge.hours,
   needs: 2,
   set: (draft, rng) => setHunter(draft, rng, how, [KILLER]),
+});
+
+/** Someone who talked with the player before about what they did, and got no answer that they could live with. */
+const returns = (label: string, characters: readonly Persona[], suits: (mind: Mind) => boolean): Scenario => ({
+  ...encounter(label, RULES.grudge.hours, {
+    hasGrudge: true,
+    hasTalked: ['own-up', 'what-do-you-want', 'let-it-end'],
+    playerNeeds: 'pistol',
+    suits: (state, stranger) => wantsWords(state, stranger.id) && suits(stranger.mind),
+    characters,
+    isRight: ({ encounter }) => encounter?.stage === 'face-off' && encounter.cameToTalk,
+  }),
+  then: (state) => act(state, { type: 'talk' }),
 });
 
 /** Someone would call out their warning as they meet. Here they keep it for later. */
@@ -50,6 +76,8 @@ export const REVENGE = {
     characters: HONOURABLE,
     isRight: ({ encounter }) => encounter?.stage === 'face-off' && encounter.cameToTalk,
   }),
+  'hunter-returns': returns('Hunted: talks again', HESITANT, (mind) => mind.value !== 'no-killing'),
+  'hunter-returns-harmless': returns('Hunted: again, harmless', GENTLE, (mind) => mind.value === 'no-killing'),
   'hunter-asks': {
     ...encounter('Asked about someone', RULES.grudge.hours, {
       healthPercent: 100,

@@ -114,6 +114,7 @@ export function unwillingFor(reasons: readonly Reason[]): Unwilling {
       case 'situation':
         if (reason.situation === 'days-running-out') return 'days';
         if (reason.situation === 'out-to-kill') return 'killer';
+        if (reason.situation === 'had-it-out') return 'wronged';
         break;
     }
   }

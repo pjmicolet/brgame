@@ -14,6 +14,7 @@ import { isBelievedAlive, lastTime, memoriesOfKind } from './memories.ts';
 import { hasRelented, isCagey } from './plotting.ts';
 import { goalAbout, goalFrom, goalToAskAbout, answerOf, isKnown, isReadOut, lastSeenBy, newsOf } from './player-goals.ts';
 import { wantsToAsk } from './revenge/asking.ts';
+import { earlierAnswer } from './revenge/earlier-talks.ts';
 import { weighStaying } from './social/leaving.ts';
 import type {
   AccusationDetails,
@@ -200,7 +201,7 @@ export const stateOf = (state: GameState, id: ContestantId, isUpToOthers: boolea
 function huntFactsOf(
   state: GameState,
   me: Npc,
-): Pick<Facts, 'score' | 'wrong' | 'harm' | 'blame' | 'wasTold' | 'starved' | 'accused' | 'hunting' | 'asking' | 'prey'> {
+): Pick<Facts, 'score' | 'wrong' | 'harm' | 'blame' | 'wasTold' | 'starved' | 'accused' | 'answered' | 'hunting' | 'asking' | 'prey'> {
   const { playerId } = state;
   const { goal, revenge } = me.mind;
   const score = goal.kind !== 'score' ? 'none' : goal.target === playerId ? 'you' : 'other';
@@ -214,6 +215,7 @@ function huntFactsOf(
     wasTold: wrong !== null && wrong.toldBy !== null,
     starved: wrong?.kind === 'stole-food' && lastTime(me.mind, 'starving', null) > wrong.time,
     accused: state.accusations.some(({ by }) => by === me.id),
+    answered: earlierAnswer(state, me),
     hunting: prey !== null,
     asking: wantsToAsk(state, me.id, playerId),
     prey: (prey !== null && knowledgeOf(state, prey)?.how) || 'unknown',

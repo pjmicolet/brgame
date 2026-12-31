@@ -19,6 +19,7 @@ import {
 import { COMPANION } from '../../src/sim/dialogue/companion.ts';
 import { CLEAR_HINTS } from '../../src/sim/dialogue/remarks.ts';
 import { HUNTER } from '../../src/sim/dialogue/hunter.ts';
+import { HUNTER_AGAIN } from '../../src/sim/dialogue/hunter-again.ts';
 import { STRANGER } from '../../src/sim/dialogue/stranger.ts';
 import { entriesOf, isDeciding, openScene, writeStep, type EncounterMenu, type EncounterPage, type Entry } from '../../src/ui/encounterMenu.ts';
 import { describeLook, headingFor, SHORT_CONDITIONS } from '../../src/ui/encounterText.ts';
@@ -37,6 +38,7 @@ const OUTCOMES: Readonly<Record<TalkOutcome, RegExp>> = {
   joins: /travels? with you from now on/,
   'not-yet': /does not come with you/,
   refuses: /does not want to come/,
+  'gives-up': /gives up on it/,
   leaves: /turns and goes/,
   attacks: /attacks you!/,
   peace: /lets you go/,
@@ -176,7 +178,7 @@ describe('a conversation on screen', () => {
         { type: 'talk-over', outcome, ...about },
         ...(outcome === 'attacks'
           ? ([{ type: 'encounter', how: 'they-attacked', asksForFood: false, ...about }, { type: 'fight-started', by: 'them', isSurprise: false, ...about }] as const)
-          : ([{ type: 'encounter-over', how: outcome === 'leaves' ? 'they-left' : 'parted', ...about }] as const)),
+          : ([{ type: 'encounter-over', how: outcome === 'leaves' || outcome === 'gives-up' ? 'they-left' : 'parted', ...about }] as const)),
       ];
       const after = { ...before, encounter: null };
       const { screens } = writeStep(before, { type: 'say', line: 'x' }, after, events, NO_VISITS);
@@ -193,7 +195,7 @@ describe('a conversation on screen', () => {
         .replace(/\{(\w*Area)\}/g, 'H8')
         .replace(/\{\w*When\}/g, 'the day before yesterday')
         .replace(/\{\w+\}/g, 'Marguerite');
-    const texts = [STRANGER, COMPANION, HUNTER].flatMap(({ nodes }) => Object.values(nodes));
+    const texts = [STRANGER, COMPANION, HUNTER, HUNTER_AGAIN].flatMap(({ nodes }) => Object.values(nodes));
     const lines = texts.flatMap((node) => ('lines' in node ? node.lines.map(({ text }) => fill(text)) : []));
     const [longest = ''] = lines.sort((a, b) => textWidth(b) - textWidth(a));
     const say = (label: string): Entry => ({ label, cost: '', use: { type: 'say', line: label } });

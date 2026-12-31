@@ -67,10 +67,12 @@ export const HUNTER: Tree = {
         { text: "Well? What have you got to say to me?" },
       ],
       lines: [
-        { id: 'they-began', if: { wrong: 'hurt', blame: 'them' }, text: 'You started that fight. I fought back.', feels: [{ affection: 2, trust: 9 }, { if: { manner: 'hard' }, trust: 11 }], to: 'answer' },
-        { id: 'victim-began', if: { blame: 'victim' }, text: '{VictimHe} attacked me. I fought back.', feels: [{ affection: 2, trust: 8 }, { if: { wrong: 'killed-kin' }, trust: 3 }], to: 'answer' },
-        { id: 'own-up', text: 'Yes. That was me.', feels: [{ trust: 9 }, { if: { manner: 'hard' }, trust: 12 }], to: 'answer' },
-        { id: 'say-sorry', text: "I'm sorry for what I did.", feels: [{ affection: 8, trust: 3 }, { if: { manner: 'hard' }, affection: 3 }, { if: { manner: 'grieving' }, affection: 5, trust: 2 }], to: 'answer' },
+        { id: 'they-began', if: { wrong: 'hurt', blame: 'them' }, text: 'You started that fight. I fought back.', feels: [{ affection: 2, trust: 9 }, { if: { manner: 'hard' }, trust: 11 }], answers: 'admitted', to: 'answer' },
+        { id: 'victim-began', if: { blame: 'victim' }, text: '{VictimHe} attacked me. I fought back.', feels: [{ affection: 2, trust: 8 }, { if: { wrong: 'killed-kin' }, trust: 3 }], answers: 'admitted', to: 'answer' },
+        { id: 'own-up', text: 'Yes. That was me.', feels: [{ trust: 9 }, { if: { manner: 'hard' }, trust: 12 }], answers: 'admitted', to: 'answer' },
+        { id: 'was-not-me', if: { wasTold: true }, text: "It wasn't me.", feels: [{ affection: -6, trust: -12 }, { if: { manner: 'hard' }, affection: -8, trust: -16 }], answers: 'denied', to: 'denied' },
+        // Only four lines are shown. Someone who was told can hear this one in the next step.
+        { id: 'say-sorry', if: { wasTold: false }, text: "I'm sorry for what I did.", feels: [{ affection: 8, trust: 3 }, { if: { manner: 'hard' }, affection: 3 }, { if: { manner: 'grieving' }, affection: 5, trust: 2 }], answers: 'admitted', to: 'answer' },
         { id: 'nothing-to-say', text: "I've got nothing to say to you.", feels: { affection: -12, trust: -8 }, to: 'answer' },
         { id: 'only-one-lives', text: 'Only one of us gets out. You know that.', feels: [{ affection: -8, trust: -2 }, { if: { manner: 'hard' }, affection: -3, trust: 4 }], to: 'answer' },
       ],
@@ -94,9 +96,23 @@ export const HUNTER: Tree = {
       lines: [
         { id: 'offer-hunter-food', if: { youFood: true }, text: 'Take this. You need to eat, too.', feels: [{ affection: 6, trust: 4 }, { if: { wrong: 'stole-food' }, affection: 12, trust: 8 }], does: 'give-food', to: 'demand' },
         { id: 'offer-hunter-weapon', if: { youArmed: true }, text: 'Here. My weapon. Take it. I want no more of this.', feels: { affection: 6, trust: 16, fear: -10 }, does: 'give-weapon', to: 'demand' },
-        { id: 'sorry-after-all', if: { said: ['they-began', 'victim-began', 'own-up', 'only-one-lives', 'nothing-to-say'] }, text: "I'm sorry. I mean that.", feels: [{ affection: 8, trust: 3 }, { if: { manner: 'hard' }, affection: 3 }], to: 'demand' },
+        { id: 'sorry-after-all', if: { said: ['they-began', 'victim-began', 'own-up', 'only-one-lives', 'nothing-to-say'] }, text: "I'm sorry. I mean that.", feels: [{ affection: 8, trust: 3 }, { if: { manner: 'hard' }, affection: 3 }], answers: 'admitted', to: 'demand' },
         { id: 'what-do-you-want', text: 'What do you want from me?', to: 'demand' },
-        { id: 'no-regrets', text: "I'd do it again.", feels: [{ affection: -22, trust: -4, fear: 6 }], to: 'demand' },
+        { id: 'no-regrets', text: "I'd do it again.", feels: [{ affection: -22, trust: -4, fear: 6 }], answers: 'admitted', to: 'demand' },
+      ],
+    },
+
+    // Or if the player says it was someone else.
+    denied: {
+      says: [
+        { if: { manner: 'hard' }, text: "Someone saw you. Don't insult me." },
+        { if: { manner: 'friendly' }, text: "I want to believe that. ...I don't think I do." },
+        { text: "That's not what I was told. ...Look at me and say it again." },
+      ],
+      lines: [
+        { id: 'was-me-after-all', text: 'All right. It was me.', feels: [{ affection: 2, trust: 8 }, { if: { manner: 'hard' }, affection: 0, trust: 10 }], answers: 'admitted', to: 'demand' },
+        { id: 'told-you-wrong', text: 'Whoever told you that got it wrong.', feels: { affection: -3, trust: -6 }, answers: 'denied', to: 'demand' },
+        { id: 'denied-what-now', text: "Believe what you like. What now?", feels: { affection: -2, trust: -2 }, to: 'demand' },
       ],
     },
 
@@ -108,6 +124,8 @@ export const HUNTER: Tree = {
         { if: { said: 'offer-hunter-weapon' }, text: "You'd just hand it to me? ...Why should I let you walk away?" },
         { if: { said: 'offer-hunter-food', manner: 'hard' }, text: 'You think you can buy me with that? Give me a better reason.' },
         { if: { said: 'offer-hunter-food' }, text: "You're feeding me. Me. ...Why should I let you walk away?" },
+        { if: { said: 'was-me-after-all' }, text: 'So you lied to me first. ...Then why should I let you go?' },
+        { if: { said: 'told-you-wrong' }, text: "Then who was it? ...You can't say. So why should I let you go?" },
         { if: { said: 'no-regrets' }, text: 'Again. You would do it again. ...Then why should I let you go?' },
         { if: { wrong: ['killed-companion', 'killed-kin'] }, text: 'I want {victimHim} back. Can you do that? No. ...So why should I let you go?' },
         { text: 'I want one reason to let you walk away. Just one.' },

@@ -24,6 +24,7 @@ import type {
   Position,
   Reason,
   Testimony,
+  TalkOutcome,
   Ticks,
   Warning,
   WarningView,
@@ -227,10 +228,13 @@ export function knownEnding(state: GameState, id: ContestantId, isNameKnown: boo
   return isSeen || (isNameKnown && isReadOut(death, time)) ? 'dead' : null;
 }
 
-/** Whether the player has made peace with someone since then. */
-const isAtPeace = ({ talks, fights, playerId }: GameState, id: ContestantId, since: Ticks): boolean =>
-  talks.some(({ with: other, outcome, time }) => other === id && outcome === 'peace' && time >= since) ||
-  fights.some(({ between, end, time }) => end === 'truce' && between.includes(id) && between.includes(playerId) && time >= since);
+/** How the player has settled it with someone since then. */
+function settledSince({ talks, fights, playerId }: GameState, id: ContestantId, since: Ticks): 'peace' | 'gave-up' | null {
+  const hasEnded = (how: TalkOutcome) => talks.some(({ with: other, outcome, time }) => other === id && outcome === how && time >= since);
+  const isTruce = fights.some(({ between, end, time }) => end === 'truce' && between.includes(id) && between.includes(playerId) && time >= since);
+  if (isTruce || hasEnded('peace')) return 'peace';
+  return hasEnded('gives-up') ? 'gave-up' : null;
+}
 
 /** Everything that the player was told about people who asked after them, oldest first. */
 export function warningsView(state: GameState): WarningView[] {
@@ -242,7 +246,7 @@ export function warningsView(state: GameState): WarningView[] {
     // to know that it was them, if the player meets or kills someone.
     const isHeard = told.name !== null && isReadOut(someone(state, who).death, state.time);
     const ending: HunterEnding | null =
-      (person !== null ? (knownEnding(state, person, nameKnown(state, person) !== null) ?? (isAtPeace(state, person, told.time) ? 'peace' : null)) : null) ??
+      (person !== null ? (knownEnding(state, person, nameKnown(state, person) !== null) ?? settledSince(state, person, told.time)) : null) ??
       (isHeard ? 'dead' : null);
     return {
       id,
@@ -286,7 +290,7 @@ export function accusersView(state: GameState): AccuserView[] {
     const isNamed = acquaintances.some(({ id, isNamed }) => id === person && isNamed);
     // Someone who travels with the player now is not after them, whatever was said before.
     const isWithPlayer = areCompanions(state, person, playerId);
-    const ending = knownEnding(state, person, isNamed) ?? (isWithPlayer || isAtPeace(state, person, last.time) ? 'peace' : null);
+    const ending = knownEnding(state, person, isNamed) ?? (isWithPlayer ? 'peace' : settledSince(state, person, last.time));
     return [{
       person,
       ...appearanceOf(someone(state, person)),

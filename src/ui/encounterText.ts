@@ -479,6 +479,8 @@ export function describeOutcome(outcome: TalkOutcome, otherId: number, telling: 
       return alert(`You and ${who} go separate ways. ${He} is no longer with you.`);
     case 'peace':
       return alert(`${Who} lets you go. It is over between you.`);
+    case 'gives-up':
+      return alert(`${Who} gives up on it. It is over between you.`);
     case 'leaves':
     case 'attacks':
       return [];

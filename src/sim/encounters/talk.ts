@@ -1,18 +1,21 @@
 import { runFrom } from '../alarm.ts';
 import { CONFIG } from '../config.ts';
-import { newTalk, rememberTalk, weighLettingGo } from '../conversation.ts';
+import { isAboutRevenge, newTalk, rememberTalk, weighLettingGo } from '../conversation.ts';
 import { unwillingFor, WILL_NOT_TALK } from '../dialogue/remarks.ts';
+import type { Npc } from '../factors.ts';
 import { word } from '../facts.ts';
 import { record } from '../groups.ts';
 import { because } from '../judge.ts';
 import { undergo } from '../lives.ts';
 import { settlePlot } from '../plotting.ts';
+import { earlierTalks, hasHadWords } from '../revenge/earlier-talks.ts';
+import { giveUp } from '../revenge/grudge.ts';
 import { goOnHunting, makePeace } from '../revenge/words.ts';
 import { leave } from '../social/leaving.ts';
 import { deriveRng, nextInt, RNG_STREAM } from '../rng.ts';
 import { weighTalking } from '../talking.ts';
-import type { ContestantId, DraftState, GameEvent, GameState, Reason, TalkOutcome } from '../types.ts';
-import { situation, weighAttacking } from '../violence.ts';
+import type { ContestantId, DraftState, GameEvent, GameState, Reason, Talk, TalkOutcome } from '../types.ts';
+import { refusal, situation, weighAttacking } from '../violence.ts';
 import { testimonyOf } from '../warnings.ts';
 import { change, conversationIn, encounterIn, npcIn, playerIn, tell } from './basics.ts';
 import { stopForPlayer } from './beginning.ts';
@@ -22,10 +25,11 @@ export function startTalking(draft: DraftState): GameEvent[] {
   const { other: otherId, cameToTalk, called, startled } = encounterIn(draft);
   const other = npcIn(draft, otherId);
   const wary = startled ? [situation(CONFIG.encounters.alarm.talk[startled], 'startled', draft.playerId)] : [];
-  const verdict = weighTalking(other, playerIn(draft), draft.time, wary);
-  if (cameToTalk || verdict.isYes) {
-    const { goal, revenge } = other.mind;
-    const tree = revenge && goal.target === draft.playerId ? 'hunter' : 'stranger';
+  // A second talk about what the player did was meant to be the last. One that a demand broke off and that went on after it is still one.
+  const hasSaidAll = new Set(earlierTalks(draft, other).map(({ time }) => time)).size > 1;
+  const verdict = hasSaidAll ? refusal(because('had-it-out', draft.playerId)) : weighTalking(other, playerIn(draft), draft.time, wary);
+  if (!hasSaidAll && (cameToTalk || verdict.isYes)) {
+    const tree = treeFor(draft, other);
     const news = called === undefined ? null : testimonyOf(draft, called);
     change(draft, { stage: 'talk', talk: { ...newTalk(tree), news } });
     return [tell(draft, otherId, { type: 'agreed-to-talk' })];
@@ -35,6 +39,12 @@ export function startTalking(draft: DraftState): GameEvent[] {
   if (startled === 'raises-weapon') return attackPlayer(draft, otherId, false, verdict.reasons);
   const text = partingWords(draft, otherId, verdict.reasons);
   return [tell(draft, otherId, { type: 'would-not-talk', ...(text !== null && { text }) }), ...walkOff(draft, otherId)];
+}
+
+function treeFor(state: GameState, other: Npc): Talk['tree'] {
+  const { goal, revenge } = other.mind;
+  if (!revenge || goal.target !== state.playerId) return 'stranger';
+  return hasHadWords(state, other) ? 'hunter-again' : 'hunter';
 }
 
 /** A killer says a few words at most, and then goes for the player, unless too strong for them. */
@@ -65,18 +75,24 @@ export function walkOff(draft: DraftState, id: ContestantId): GameEvent[] {
 
 export function walkAway(draft: DraftState): GameEvent[] {
   const { stage, talk } = encounterIn(draft);
-  if (talk?.tree === 'hunter') return turnAway(draft);
+  if (talk && isAboutRevenge(talk)) return turnAway(draft);
   if (talk?.said.length) return finishTalk(draft, talk.tree === 'companion' ? 'stays' : 'parted');
   return stage === 'spoils' ? leaveBody(draft) : end(draft, 'parted');
 }
 
-/** The player leaves someone standing who is after them. That is an answer as well. */
+/** The player leaves someone standing who is after them. */
 function turnAway(draft: DraftState): GameEvent[] {
-  const { other, talk } = conversationIn(draft);
-  const { outcome, reasons } = weighLettingGo(draft, npcIn(draft, other), talk);
-  if (outcome !== 'peace') return finishTalk(draft, outcome, reasons);
+  const { outcome, reasons } = weighBrokenOff(draft);
+  return finishTalk(draft, outcome, reasons);
+}
+
+/** What someone who is after the player does if the player ends the talk. That is an answer as well. */
+export function weighBrokenOff(state: DraftState): { outcome: 'attacks' | 'leaves' | 'gives-up'; reasons: readonly Reason[] } {
+  const { other, talk } = conversationIn(state);
+  const { outcome, reasons } = weighLettingGo(state, npcIn(state, other), talk);
+  if (outcome !== 'peace') return { outcome, reasons };
   // They might have let go of it, if they had been asked.
-  return finishTalk(draft, 'leaves', [because('they-ended-it', draft.playerId)]);
+  return { outcome: talk.tree === 'hunter-again' ? 'gives-up' : 'leaves', reasons: [because('they-ended-it', state.playerId)] };
 }
 
 /** The end of a conversation. Someone who was asked to join has recorded their reasons already. */
@@ -92,6 +108,10 @@ export function finishTalk(draft: DraftState, outcome: TalkOutcome, reasons: rea
     case 'leaves':
       record(draft, other, 'walked-off', [playerId], reasons);
       goOnHunting(draft, other);
+      return [over, ...walkOff(draft, other)];
+    case 'gives-up':
+      record(draft, other, 'walked-off', [playerId], reasons);
+      giveUp(draft, other, reasons);
       return [over, ...walkOff(draft, other)];
     case 'peace':
       makePeace(draft, other, reasons);

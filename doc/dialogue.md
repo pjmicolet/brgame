@@ -13,6 +13,7 @@ Everything people say in a conversation is data. Changing it needs no code.
 | `src/sim/dialogue/threats.ts` | What people answer when the player demands their food or their weapon |
 | `src/sim/dialogue/demands.ts` | What people say who threaten the player: straight, or hesitant. A hesitant line always has "...", a straight one never |
 | `src/sim/dialogue/hunter.ts` | Someone who is after the player: what they say was done to them, and the talk about it |
+| `src/sim/dialogue/hunter-again.ts` | Their second talk about it, which settles it |
 | `src/sim/dialogue/types.ts` | Every condition there is, with its values |
 
 After a change, run `npx vitest run tests/sim/dialogue.test.ts`. It takes a second and says what is wrong and where.
@@ -38,7 +39,7 @@ know: {
   At most 60 characters.
 - **`to`**: the next node. A line that asks them to join has a node for each answer: `to: JOIN`.
   One must always be shown, also after they said no. The rules decide the answer, not the text.
-  A line that asks a hunter to let it go works the same way, with `to: PEACE`.
+  A line that asks a hunter to let it go works the same way, with `to: PEACE`, or `to: SETTLED` in the second talk, which never leaves it open.
 - For words that may come again soon, `or` gives other ways to say the same: `{ text: 'Tired.', or: ['Worn out.'] }`. They take turns.
 - An ending has `end` instead of `lines`. Every path must end within five lines, and can't go round in circles.
 
@@ -60,7 +61,8 @@ All parts of an `if` must hold. A list means any of them: `manner: ['hard', 'pla
 - When the player looks for someone for somebody else: `helping`, `missing`, `word`, `reaction` and `waiting` for the one
   who asked, `wanted` and `found` for the one who is sought, `searching` for anyone, `reunited` for both afterwards.
 - About revenge on the player: `wrong` (`stole-food`, `hurt`, `killed-companion`, `killed-kin`), `harm` (`some`, `grave`), `blame`
-  (who started it: `you`, `them`, `victim`), `wasTold`, `starved`, `accused`. `score` says whether the one they have something
+  (who started it: `you`, `them`, `victim`), `wasTold`, `starved`, `accused`, `answered` (what the player said in the first talk: `admitted`,
+  `denied` or `nothing`). `score` says whether the one they have something
   to settle with is the player (`you`) or someone else (`other`).
 - About a hunter who asks the player about someone else: `hunting`, `asking`, `prey` (what the player really knows of them).
 - About a warning (these can also hold in the opening, after someone has called out): `hearsay` (they only heard of it), `warning`, `hunterNamed`, `hunterHurt`, `hunterArmed`, and `warner` for what they say they answered.
@@ -78,6 +80,8 @@ With `countsAgain: true` a line counts in every conversation.
 `does` makes something happen as well, such as `ask-name`, `ask-seen` or `give-food`. All of them are in `types.ts`
 (`Line.does`, `HuntDeed` and `GoalDeed`).
 
+`answers: 'admitted'` or `'denied'` marks a line to a hunter that they remember as the player's answer. The last one counts.
+
 ## Gaps
 
 `{name}` is filled in by the game, and `{Name}` starts with a capital. The test says which condition each one needs.
@@ -89,7 +93,7 @@ With `countsAgain: true` a line counts in every conversation.
 | `{seenArea}`, `{seenWhen}` | C4, yesterday: where and when the player saw or heard of that person |
 | `{lost}`, `{yourLost}` | my sister, your sister |
 | `{newsLooks}`, `{newsHe}`, `{newsArea}`, `{newsWhen}` | What they tell when asked what they have seen |
-| `{victim}`, `{victimName}`, `{wrongArea}`, `{wrongWhen}` | my brother, his name, where and when it happened: only in `hunter.ts` |
+| `{victim}`, `{victimName}`, `{wrongArea}`, `{wrongWhen}` | my brother, his name, where and when it happened: only in `hunter.ts` and `hunter-again.ts` |
 | `{hunterName}`, `{hunterLooks}`, `{hunterState}`, `{hunterWeapon}`, `{hunterArea}`, `{hunterWhen}` | the person who was asking: only for warnings |
 | `{who}`, `{they}`, `{them}`, `{their}` | the woman, she, her, her: only in `remarks.ts` |
 
@@ -98,6 +102,6 @@ With `countsAgain: true` a line counts in every conversation.
 - **Never change or reuse an `id`.** Recorded runs refer to it. Text, conditions, points and order can change.
   Adding a line breaks no recording. Changing points can, since that changes what happens.
 - **The player only says what is true.** A line that states a fact needs a condition that makes sure of it, such as
-  `youArmed: true` for "I'm putting this down".
+  `youArmed: true` for "I'm putting this down". The one exception is denying a wrong to a hunter who was only told of it.
 - What they say must be true as well. Don't invent a past, clothes or events: the game doesn't know them.
 - Short, plain and tense. Only letters, digits and `. , ? ! ' " -`.
