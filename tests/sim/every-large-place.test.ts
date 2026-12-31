@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG, quadrantAt, type LargePlaceText, type Site } from '../../src/sim/index.ts';
+import { Building, roomKindsOf, spotKey } from '../../src/sim/building.ts';
+import { DIRECTIONS } from '../../src/sim/directions.ts';
 import { generateIsland } from '../../src/sim/island.ts';
 import { createItem } from '../../src/sim/items.ts';
 import { noticeLargePlaces } from '../../src/sim/knowledge.ts';
@@ -8,6 +10,7 @@ import { isLarge, LARGE_PLACES, largeKinds } from '../../src/sim/large-places.ts
 import { explore } from '../../src/sim/paths.ts';
 import { describePlace, hoardsIn, placeOfSite } from '../../src/sim/places.ts';
 import { fits, placeTexts } from '../../src/sim/readings.ts';
+import { thingAhead } from '../../src/sim/walking.ts';
 import { soloGame } from './helpers.ts';
 import { HERE, person, scene } from './people.ts';
 
@@ -45,6 +48,26 @@ describe.each(largeKinds())('the %s', (kind) => {
       for (const door of [...(rooms[room]?.doors ?? []), ...(rooms[room]?.lockedDoors ?? [])]) reached.add(door);
     }
     expect(reached.size).toBe(rooms.length);
+  });
+
+  it('has nothing to search that cannot be faced from a free tile in its room, on foot from the entrance', () => {
+    const { place } = placeOn(1);
+    const { plan } = place.building as Building;
+    const building = new Building(plan);
+    const reached = building.walkFrom(plan.start);
+    const stances = building
+      .spots()
+      .filter((spot) => reached.has(spotKey(spot)))
+      .flatMap((spot) => DIRECTIONS.map((facing) => ({ ...spot, facing })))
+      .filter((stance) => building.edgeAt(stance, stance.facing) === 'none');
+    const faced = new Set(stances.map((stance) => thingAhead({ ...place, building }, stance)));
+    expect(things.filter((_, id) => !faced.has(id))).toEqual([]);
+  });
+
+  it('has no weight for loot in passages, where others never search', () => {
+    const { plan, passages, loot } = LARGE_PLACES[kind];
+    const weighted = roomKindsOf(plan).filter((room) => Object.values(loot.weights).some((weights) => room in weights));
+    expect(weighted.filter((room) => passages.includes(room))).toEqual([]);
   });
 
   it('holds all of its loot, and some of it unless it is stripped', () => {
