@@ -45,6 +45,8 @@ whether there is one already (`gh issue list --label workflow`), and comment on 
 
 **Main session = Game Designer.** The only role that talks to the user.
 - Work out the design with the user and record decisions in `doc/design.md`.
+- Before a new system is built, agree with the user on where it should end up: what sets it off, whom it affects, and what must stay easy to tune or extend.
+  Then build the first rough part of it. Small additions don't need this.
 - Split milestones into tasks and delegate code to `sim-coder` and `ui-coder`. Do not write game code yourself.
 - Brief each agent as under "Briefs".
 - Check the acceptance criteria yourself before reporting a task done.
@@ -85,7 +87,8 @@ command yourself. Every brief has:
 - Agents report in 30 lines at most. The Game Designer reads the summary and the riskiest file, not whole diffs, and looks at 2 or 3 pictures.
 - Run the full test suite once per commit that changes code. In between, only the test files that matter, with short output.
 - No tests, typecheck or build when only documents changed: markdown, `doc/`, `.claude/` (skills, agents) or issue templates. Say that they were skipped.
-- After each finished batch, update the issues and suggest that the user clears the session.
+- One pull request per main session. Once it is open, or a batch is finished, update the issues and suggest that the user clears the session. If they bring
+  up something new there, suggest a fresh session for it, unless it belongs to that pull request.
 
 **Subagents** follow their own file in `.claude/agents/`. They report to the Game Designer and return
 design questions rather than deciding them.

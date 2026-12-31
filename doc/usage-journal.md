@@ -40,9 +40,14 @@ Two cases only, with different mixes of models.
 **Changed:** a gauge for the current window, `npm run usage -- --window`, to check before a review or a coder agent starts. On the 30th it would have
 said LOW from 18:20, and the two lost reviews started at 18:33.
 
+**Changed:** one pull request per main session, then clear (estimate: up to 1 or 2 M a day). And we agree on the end state of a new system before
+building it: hardening took six coder agents and about 3 M, partly because its shape changed after the first version.
+
+**Looked at and left alone:** terser agents. All prose together, briefs and reports included, was about 1 M, so halving it saves 1%. Output that the
+transcripts don't show, probably mostly thinking, was about 6.5 M. Less effort for small fixes may be worth a trial.
+
 **To try, not agreed yet** (estimates):
 1. A fresh merger for each round, instead of one loop that keeps growing. 0.5 to 1 M a day.
-2. One pull request per main session, then clear. Up to 1 or 2 M a day.
-3. No `reviewer` scan where `/code-review` follows anyway. Up to 1 M, but private material would then be found only after the push, so that check has to stay.
+2. No `reviewer` scan where `/code-review` follows anyway. Up to 1 M, but private material would then be found only after the push, so that check has to stay.
 
 **Not measured yet:** the event harness, which was merged at 22:14. Compare agents from 31 December on.
