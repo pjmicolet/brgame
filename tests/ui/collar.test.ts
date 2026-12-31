@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, step, type Action, type GameState, type ScenarioId } from '../../src/sim/index.ts';
 import { bagEntries, KEY_LABEL, plainItems } from '../../src/ui/bag.ts';
-import { pressOf } from '../../src/ui/clicks.ts';
+import { Clicks, pressOf } from '../../src/ui/clicks.ts';
 import {
   collarAgain,
   collarChoices,
   collarKey,
+  digitAreas,
   KEYPAD_HINTS,
   keypadWords,
   LAST_TRY,
   startCollar,
+  turnDigit,
   WHOSE_HINTS,
   WRONG_CODE,
   type CollarMenu,
@@ -97,6 +99,18 @@ describe('the keypad', () => {
     expect(press(state, menu, '9', 'Left', 'Up').digits).toEqual([1, 0, 9, 3]);
     expect(press(state, menu, 'Up').digits[1]).toBe(0);
     expect(press(state, menu, 'Up', 'Down').digits[1]).toBe(9);
+  });
+
+  it('turns the digit whose arrow is clicked', () => {
+    const clicks = new Clicks();
+    for (const { box, click } of digitAreas(50)) clicks.add(box, click);
+    // Just above and below the second cell.
+    const [, cell] = digitAreas(50).filter(({ click }) => click.type === 'choose');
+    const { left, top, height } = cell!.box;
+    expect(clicks.at({ x: left, y: top - 1 })).toEqual({ type: 'turn-digit', digit: 1, by: 1 });
+    expect(clicks.at({ x: left, y: top + height })).toEqual({ type: 'turn-digit', digit: 1, by: -1 });
+    expect(turnDigit(codeOn(state), 3, 1)).toMatchObject({ menu: { cursor: 3, digits: [1, null, 9, 4] } });
+    expect(turnDigit(codeOn(state), 1, -1)).toMatchObject({ menu: { cursor: 1, digits: [1, 9, 9, 3] } });
   });
 
   it('ignores Enter while it has only just come up', () => {

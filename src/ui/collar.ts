@@ -7,9 +7,10 @@ import {
   type GameEvent,
   type GameState,
 } from '../sim/index.ts';
-import type { KeyPress } from './clicks.ts';
+import type { Click, KeyPress } from './clicks.ts';
 import { shortNameOf } from './companionText.ts';
 import { directionOf, isConfirmKey } from './controls.ts';
+import { SCREEN, type Box } from './screen.ts';
 import { formatDuration } from './text.ts';
 
 /** Opening a collar with the code: whose it is, then the four digits. */
@@ -102,6 +103,13 @@ function setDigit(menu: Keypad, digit: number, cursor = menu.cursor): CollarStep
   return show({ ...menu, digits: menu.digits.map((old, i) => (i === menu.cursor ? digit : old)), cursor });
 }
 
+/** Up or down by one, from 9 to 0 and back. The cursor goes to that digit. */
+export function turnDigit(menu: Keypad, cursor: number, by: 1 | -1): CollarStep {
+  // An unknown digit starts at 0 going up, and at 9 going down.
+  const from = menu.digits[cursor] ?? (by === 1 ? 9 : 0);
+  return setDigit({ ...menu, cursor }, (from + by + 10) % 10);
+}
+
 /** `waitFor` is how long the screen still ignores Enter, so that a second press in a hurry costs no try. */
 export function collarKey(state: GameState, menu: CollarMenu, { code, key, repeat }: KeyPress, waitFor = 0): CollarStep {
   if (key === 'b' || key === 'B') return { type: 'close' };
@@ -121,12 +129,7 @@ export function collarKey(state: GameState, menu: CollarMenu, { code, key, repea
   if (direction === 'west' || direction === 'east') {
     return show({ ...menu, cursor: (menu.cursor + (direction === 'west' ? 3 : 1)) % 4 });
   }
-  if (direction) {
-    const old = menu.digits[menu.cursor] ?? null;
-    // An unknown digit starts at 0 going up, and at 9 going down.
-    const from = old ?? (direction === 'north' ? 9 : 0);
-    return setDigit(menu, (from + (direction === 'north' ? 1 : 9)) % 10);
-  }
+  if (direction) return turnDigit(menu, menu.cursor, direction === 'north' ? 1 : -1);
   if (/^[0-9]$/.test(key)) return setDigit(menu, Number(key), Math.min(3, menu.cursor + 1));
   const entered = toCode(menu.digits);
   if (!isConfirmKey(code) || repeat || waitFor > 0 || entered === null) return null;
@@ -141,9 +144,29 @@ export function collarClick(state: GameState, menu: CollarMenu, choice: number):
 /** The keypad again after a wrong code, with what was entered, unless something else has come up. */
 export function collarAgain(state: GameState, action: Action, events: readonly GameEvent[]): Keypad | null {
   const isWarned = events.some((event) => event.type === 'collar-warned' && event.contestantId === state.playerId);
-  if (action.type !== 'open-collar' || !isWarned || state.encounter || state.outcome !== null) return null;
+  if (action.type !== 'open-collar' || !isWarned || state.outcome !== null) return null;
   if (!collarView(state).collars.some(({ wearer, canTry }) => wearer === action.wearer && canTry)) return null;
   return keypad(state, action.wearer, [...action.code].map(Number), true);
+}
+
+export const CELL = { width: 16, height: 15, gap: 8 };
+export const ARROW = 5;
+
+/** Where the four cells are under `top`, and what clicks on them and their arrows mean. */
+export function digitAreas(top: number): { box: Box; click: Click }[] {
+  const step = CELL.width + CELL.gap;
+  const first = Math.round((SCREEN.width - 4 * step + CELL.gap) / 2);
+  const cellTop = top + ARROW + 4;
+  return [0, 1, 2, 3].flatMap((digit) => {
+    const x = first + digit * step;
+    // Each arrow is clicked anywhere from its cell to the line beyond it, and halfway to the next.
+    const reach = { left: x - CELL.gap / 2, width: step, height: ARROW + 4 };
+    return [
+      { box: { left: x, top: cellTop, width: CELL.width, height: CELL.height }, click: { type: 'choose', choice: digit } },
+      { box: { ...reach, top }, click: { type: 'turn-digit', digit, by: 1 } },
+      { box: { ...reach, top: cellTop + CELL.height }, click: { type: 'turn-digit', digit, by: -1 } },
+    ];
+  });
 }
 
 /** The words of the keypad. Kept apart from the drawing, so that they can be tested without a screen. */

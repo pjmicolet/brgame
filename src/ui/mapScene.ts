@@ -43,7 +43,7 @@ import { paintGround } from './ground.ts';
 import { wrapText } from './glyphs.ts';
 import { LONGEST_COMMENT } from './flagBox.ts';
 import { bagEntries } from './bag.ts';
-import { collarAgain, collarClick, collarKey, startCollar, type CollarStep } from './collar.ts';
+import { collarAgain, collarClick, collarKey, startCollar, turnDigit, type CollarStep } from './collar.ts';
 import { answerAttack, attackQuestion, companyEntries, type AttackAnswer } from './betrayal.ts';
 import { drawHud, linesShown, MESSAGE_WIDTH, type AttackMenu, type MapMenu, type Menu, type QuestionMenu } from './hud.ts';
 import { tileAt } from './islandMap.ts';
@@ -1152,6 +1152,8 @@ export class MapScene extends Phaser.Scene implements Witness {
       if (menu?.type === 'encounter' && !this.busy) this.openMenu({ ...menu, aim: click.target });
     } else if (click.type === 'icon') {
       if (menu?.type === 'note') this.openMenu({ ...menu, draft: { ...menu.draft, icon: click.icon } });
+    } else if (click.type === 'turn-digit') {
+      if (menu?.type === 'collar' && menu.stage === 'code') this.settleCollar(turnDigit(menu, click.digit, click.by));
     } else if (click.type === 'talk-to') {
       if (!menu && !this.flagging && !this.walk) this.talkTo(click.companion);
     } else if (menu?.type === 'encounter') {
