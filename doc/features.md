@@ -42,7 +42,7 @@ Rough versions, one of each on each island. They are found and walked through li
 
 - Six rooms each, with a plan of its own. Food, a torch or an axe in the mine, tools in the power station, binoculars and food in the lighthouse.
 - Things to read in most rooms: 6 to 10 of 19 to 23 texts in each run.
-- One text in each of the four large places gives a digit of the code of the collars and its position, different every run (#60).
+- One text in each of the four large places gives a digit of the code of the collars and its position, different every run (#60). The list under J sums up the digits found in their positions, and the places read of (#13).
 - The tool for the collars lies in the power station. With it, chosen in the bag, the player enters four digits on their own collar or a companion's: the digits they have read are filled in, a missing one can be guessed, two wrong tries warn and the third detonates.
 - Others come to lie in wait or to look around, but only the hospital draws those who are hurt.
 - The areas of all four large places stay open on days 1 to 5.
