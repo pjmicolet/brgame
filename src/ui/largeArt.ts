@@ -16,15 +16,42 @@ export interface LargeArt {
   cleared: number;
   /** Where its name goes while looking around. A sign above could hide what it is known by. */
   sign: 'above' | 'below';
+  /** Whose music plays within. */
+  music: LargeLook;
 }
 
-const LARGE_ART: Readonly<Record<LargeLook, LargeArt>> = {
+export const LARGE_ART: Readonly<Record<LargeLook, LargeArt>> = {
   hospital: {
     sprite: SCENERY.hospital,
     icon: ['#######', '###.###', '###.###', '#.....#', '###.###', '###.###', '#######'],
     cleared: 2,
     // Above, it would hide the red cross.
     sign: 'below',
+    music: 'hospital',
+  },
+  mine: {
+    sprite: SCENERY.mine,
+    // Crossed picks.
+    icon: ['.#####.', '#..#..#', '...#...', '...#...', '..###..', '.##.##.', '##...##'],
+    cleared: 2,
+    sign: 'below',
+    music: 'hospital',
+  },
+  'power-station': {
+    sprite: SCENERY['power-station'],
+    // A flash of electricity.
+    icon: ['....##.', '...##..', '..##...', '.#####.', '...##..', '..##...', '.##....'],
+    cleared: 2,
+    sign: 'below',
+    music: 'hospital',
+  },
+  lighthouse: {
+    sprite: SCENERY.lighthouse,
+    // A tower with its beams.
+    icon: ['#.###.#', '..###..', '#.###.#', '..#.#..', '..###..', '..#.#..', '.#####.'],
+    cleared: 2,
+    sign: 'below',
+    music: 'hospital',
   },
 };
 

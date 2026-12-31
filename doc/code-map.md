@@ -10,7 +10,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 
 **Shared**
 - `types/`: `world`, `actions`, `people`, `memories`, `history`, `revenge`, `mind`, `encounters`, `talk`, `goals`, `fights`, `views`, `state`, `events`. `types.ts` says what is in each.
-- `config/`: `world`, `body`, `people`, `experiences`, `encounters`, `violence`, `betrayal`, `revenge`, `killers`, `threats`, `npc`, `tools`, `locks`. `config.ts` says which has each section of `CONFIG`.
+- `config/`: `world`, `large-places`, `body`, `people`, `experiences`, `encounters`, `violence`, `betrayal`, `revenge`, `killers`, `threats`, `npc`, `tools`, `locks`. `config.ts` says which has each section of `CONFIG`.
 - `rng.ts`: the seeded generator and its streams. `judge.ts`: adding up points and reasons in decisions of NPCs.
 - `clock.ts`: hours, days and ticks. `fingerprint.ts`: a short code for equal data.
 - `assert.ts`: `assert` for what must never happen, and `required` for a value that can never be missing.
@@ -22,10 +22,10 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `replay.ts`: recording and playing back. For any new input of the player.
 - `scenarios.ts`: joins the debug scenarios in the order of the menu, and starts a run in one. The scenarios are in `scenarios/`:
   - `meetings`: face to face with a stranger, or seeing them first. `fights`: being attacked, killers included. `talks`: talking, those who look for someone, and a companion.
-  - `places`: rooms, the hospital, things found and graves. `hospital-encounters`: other people in the hospital. `revenge`: being hunted, asked and warned. `threats`: threatening someone. `nights`: companions asleep, one who plans to kill, and the dark.
+  - `places`: rooms, large places, things found and graves. `hospital-encounters`: other people in the hospital. `revenge`: being hunted, asked and warned. `threats`: threatening someone. `nights`: companions asleep, one who plans to kill, and the dark.
   - `scenario`: what a scenario consists of, and making one of a meeting. `characters`: people for more than one theme. `dispositions`: whether a stranger would attack, talk or join. `player-turns`: what the player has said by then.
 - `staging/`: tools to set up scenarios.
-  - `basics`: letting the first hours pass, drawing people, and changing, moving and equipping someone. `places`: putting the player outdoors, in a room, in the hospital or by an item, and free tiles around them.
+  - `basics`: letting the first hours pass, drawing people, and changing, moving and equipping someone. `places`: putting the player outdoors, in a room, in a large place or by an item, and free tiles around them.
   - `meeting`: finding a stranger who suits, and having them meet the player. `companions`: company for the player or a stranger, awake or asleep. `loved-ones`: someone they lost or look for.
   - `grudges`: an attack some hours ago. `hunters`: who is out for revenge, near or far, and whom they asked. `threats`: someone worth threatening, and people who threaten the player.
   - `visitors`: others in the hospital. `graves`: graves around the player. `plotters`: a companion who plans to kill the player.
@@ -33,8 +33,9 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 **Island and places**
 - `island.ts`: generating the island, radars and ammunition included. `map.ts`: terrain, quadrants and distance. `grid.ts`: tiles as flat indexes. `paths.ts`: walking routes.
 - `places.ts`: rooms, doors and things of a place. `furniture.ts`: which kinds there are. `spots.ts`: where in a room things stand.
-- `large-places.ts`: the list of large places (`LARGE_PLACES`), and what each looks like (`lookOf`). What an entry consists of is in `types/large-place.ts`. `large-building.ts`: rooms, doors and things of a large place, taken from its plan. `large-loot.ts`: how much is left there, and the signs of it. `building.ts`: a building on tiles.
+- `large-places.ts`: the list of large places (`LARGE_PLACES`), and what each looks like (`lookOf`). What an entry consists of is in `types/large-place.ts`. `large-building.ts`: rooms, doors and things of a large place, taken from its plan. `large-loot.ts`: how much is left there, and the signs of it. `large-sites.ts`: where on the island they stand. `building.ts`: a building on tiles.
 - `hospital.ts`: the entry of the hospital. `hospital-plan.ts`: its plan, drawn by hand. `hospital-texts.ts`: what can be read there.
+- `mine.ts`, `power-station.ts`, `lighthouse.ts`: the same for these, each with its `-plan.ts` and `-texts.ts`. Their loot and texts per run are in `config/large-places.ts`. `plan-parts.ts`: what the plans of all large places are written with.
 - `locks.ts`: which rooms are locked, and where the keys are. `break-in.ts`: opening a locked door, and the odds. `locked-door-view.ts`: the door in front of the player (`lockedDoorView`). `noises.ts`: who hears a break-in, and what they decide.
 - `readings.ts`: where the things to read in large places are, reading them, and what the player has read (`readingsView`).
 - `walking.ts`: the player on the tiles of a large place, and what they see of it (`walkView`). `ways.ts`: the turns and steps to a room, a thing or out, for scenarios and tests. `directions.ts`: north, east, south and west.

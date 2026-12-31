@@ -88,6 +88,7 @@ import { wasteOf } from './waste.ts';
 import type { Aftermath, Witness } from './watch.ts';
 import { drawWorld, type Walker, type World } from './worldView.ts';
 import { isAtLargePlace } from './largeWords.ts';
+import { LARGE_ART } from './largeArt.ts';
 import { lookOf, type LargeLook } from '../sim/index.ts';
 
 /** Real time to walk one tile. */
@@ -656,7 +657,7 @@ export class MapScene extends Phaser.Scene implements Witness {
   private musicTheme(): Theme {
     if (this.menu?.type === 'opening') return 'opening';
     if (this.isAmbushed) return 'ambush';
-    return this.insideLook ?? 'world';
+    return this.insideLook ? LARGE_ART[this.insideLook].music : 'world';
   }
 
   /** The world theme goes with the island; the opening, each large place and a killer's ambush have their own. Other fights have none yet. */

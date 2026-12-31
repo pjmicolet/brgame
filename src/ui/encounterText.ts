@@ -177,7 +177,7 @@ export const nameInHand = (weapon: ItemType | null, shots: number | null): strin
   shots === null ? nameWeapon(weapon, null) : `${nameWeapon(weapon, null)} (${shots})`;
 
 export const nameSpoil = ({ type, shots, rounds }: Item): string =>
-  rounds === undefined ? nameWeapon(type, shots ?? null) : `${itemLabel(type)}, ${countOf(rounds, 'round')}`;
+  rounds === undefined ? nameWeapon(type, shots ?? null) : `Ammo, ${countOf(rounds, 'round')}`;
 
 // Someone who is after the player
 

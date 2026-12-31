@@ -113,6 +113,8 @@ The game never states that escape is possible. It is only hinted at in the world
 - Being inside an active zone with a live collar is fatal.
 - Share of land quadrants closed grows daily: 0, 6, 12, 22, 31, 44, 56% (tune). All-sea quadrants don't count.
 - The starting building's quadrant is always closed from day 2 and counts towards the share.
+- The areas of the four large places stay open on days 1 to 5 (tune), so that all of them can be visited in one run. With 4 hours for each,
+  someone who always walks to the nearest one left visits all four on 196 of 200 islands. With days 1 to 3 it was 138.
 - From anywhere safe today, tomorrow's safe land must be reachable without crossing an active zone.
 - Each dawn announcement also reads out the names of the dead.
 
@@ -517,7 +519,7 @@ Two halves, each solvable by exploring, by skill, or by recruiting the right per
 - **Disarmed collar**: kill zones no longer affect you, and the system records you as dead. Your name is read out at dawn, and people who knew you react.
 - **Boat**: at the guarded harbour. Needs fuel and a battery. A repair as well may come after the alpha.
 - Leaving with a live collar is fatal. The boat has 3 seats (tune), so a larger group must choose.
-- Since all four places must be visited, the danger zones must leave each of them open and reachable for long enough. How is still to be designed.
+- Since all four places must be visited, their areas stay open on days 1 to 5. See "Kill zones".
 - Generation must guarantee that every seed is escapable, with key items spread out and never all locked behind early kill zones.
 
 ## The starting building (milestone 4)

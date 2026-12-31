@@ -7,7 +7,7 @@ import type { LargePlace } from './types.ts';
 const RULES = CONFIG.powerStation;
 
 export const POWER_STATION_PLACE: LargePlace = {
-  look: 'hospital',
+  look: 'power-station',
   terrain: ['field'],
   plan: POWER_STATION,
   backDoorPercent: RULES.backDoorPercent,

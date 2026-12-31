@@ -66,8 +66,8 @@ export const zones = {
   escapeSleepHours: 8,
   /** Placeholder: full draws to try before settling for fewer zones. */
   drawAttempts: 20,
-  /** Areas with a large place never close on the days up to this one. */
-  largePlaceOpenDays: 3,
+  /** Areas with a large place never close on the days up to this one, so that all of them can be visited in one run. */
+  largePlaceOpenDays: 5,
 } as const;
 
 /** The odds and ranges in this block and the next two are at 100% perception. */

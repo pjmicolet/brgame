@@ -7,7 +7,7 @@ import type { LargePlace } from './types.ts';
 const RULES = CONFIG.lighthouse;
 
 export const LIGHTHOUSE_PLACE: LargePlace = {
-  look: 'hospital',
+  look: 'lighthouse',
   terrain: ['beach'],
   plan: LIGHTHOUSE,
   backDoorPercent: 0,

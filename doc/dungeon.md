@@ -72,7 +72,7 @@ After a change, build first: `npx vite build --outDir .scratch/walk --emptyOutDi
 - Steps, and the facing that a search or a way out depends on, are recorded. The glide on screen is not.
 
 **Must survive from H1 and H1b** (rules in `doc/design.md`, "The hospital"):
-- One of each large place per island (`placeLargePlaces`), its area open on days 1 to 3 (`zones.largePlaceOpenDays`), and enough time to walk out.
+- One of each large place per island (`placeLargePlaces`), its area open on days 1 to 5 (`zones.largePlaceOpenDays`), and enough time to walk out.
 - Leaving only by the entrance or, on some islands, the back door. NPCs walk out in time when the area closes.
 - Who gives chase and why (`weighChasing` in `getaway.ts`), its reasons and story entries, and that every chase ends.
 - The player never learns of a silent pursuer other than by hearing them. Footsteps are always true.

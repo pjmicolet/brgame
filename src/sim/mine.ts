@@ -7,7 +7,7 @@ import type { LargePlace } from './types.ts';
 const RULES = CONFIG.mine;
 
 export const MINE_PLACE: LargePlace = {
-  look: 'hospital',
+  look: 'mine',
   terrain: ['hill'],
   plan: MINE,
   backDoorPercent: 0,

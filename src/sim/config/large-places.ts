@@ -7,7 +7,7 @@ const states = [
 
 const searchedPercent = { full: 0, 'partly-emptied': 50, stripped: 100 } as const;
 
-const texts = { total: { min: 5, max: 6 }, useful: { min: 1, max: 2 }, fewestRooms: 4 } as const;
+const texts = { total: { min: 6, max: 10 }, useful: { min: 2, max: 3 }, fewestRooms: 4 } as const;
 
 export const mine = {
   loot: {
@@ -47,7 +47,7 @@ export const powerStation = {
       knife: { 'tool-store': 3, 'testing-room': 1 },
     },
   },
-  texts: { ...texts, useful: { min: 2, max: 2 } },
+  texts,
 } as const;
 
 export const lighthouse = {

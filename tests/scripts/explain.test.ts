@@ -12,7 +12,7 @@ import { lived, patchContestant } from '../sim/helpers.ts';
 type Person = Contestant & { mind: Mind };
 
 const HOUR = 3600;
-const steps = [...playRun(5, { policy: talkingPolicy })];
+const steps = [...playRun(10, { policy: talkingPolicy })];
 const MIDDLE = steps[Math.floor(steps.length / 2)]?.after as GameState;
 const END = steps.at(-1)?.after as GameState;
 

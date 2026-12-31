@@ -17,12 +17,12 @@ async function fetchFile(url: string): Promise<ArrayBuffer> {
 }
 
 /** Music from the files at these addresses, that starts by itself on the first key or click and pauses in a hidden tab. */
-export function openMusic(world: string, places: Readonly<Record<LargeLook, PlaceMusic>>, opening: string, ambush: string): Music {
+export function openMusic(world: string, places: Readonly<Partial<Record<LargeLook, PlaceMusic>>>, opening: string, ambush: string): Music {
   const music = new Music({
     load: () => fetchFile(world),
     places: Object.fromEntries(
       Object.entries<PlaceMusic>(places).map(([look, { intro, main }]) => [look, () => Promise.all([fetchFile(intro), fetchFile(main)])]),
-    ) as unknown as Required<MusicSource>['places'],
+    ) as Required<MusicSource>['places'],
     loadOpening: () => fetchFile(opening),
     loadAmbush: () => fetchFile(ambush),
     createContext: () => new AudioContext({ sampleRate: RATE }),

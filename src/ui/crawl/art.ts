@@ -4,6 +4,7 @@ import { roomName } from '../placeText.ts';
 import type { EdgeView, Plate, Standing, Tile } from './crawlView.ts';
 import { furnitureView } from './furnitureArt.ts';
 import { buildHospitalLook } from './hospitalLook.ts';
+import { buildPlainLook } from './plainLook.ts';
 
 /**
  * The one place that hands out the walls, doors and furniture of a large place to whoever draws it. They are
@@ -35,6 +36,9 @@ export interface CrawlLook {
  */
 const PAINTERS: Readonly<Record<LargeLook, (building: Building, nameOf: (room: string) => string) => CrawlLook>> = {
   hospital: buildHospitalLook,
+  mine: buildPlainLook,
+  'power-station': buildPlainLook,
+  lighthouse: buildPlainLook,
 };
 
 export interface BuildingArt {
@@ -64,17 +68,20 @@ export function artFor(plan: BuildingPlan, look: LargeLook): BuildingArt {
   let art = looks.get(look);
   if (!art) {
     const building = buildingFor(plan);
-    art = { building, look: PAINTERS[look](building, nameOfRoom), furniture: plan.levels.map((_, level) => placeFurniture(building, level)) };
+    art = { building, look: PAINTERS[look](building, nameOfRoom), furniture: plan.levels.map((_, level) => placeFurniture(building, level, look)) };
     looks.set(look, art);
   }
   return art;
 }
 
-function placeFurniture(building: Building, level: number): Standing[] {
+/** Outside the hospital, what was made for it is drawn as the everyday thing that it is searched as. */
+const EVERYDAY: Readonly<Record<string, string>> = { 'hospital-bed': 'bed', 'fallen-bed': 'bed', trolley: 'table' };
+
+function placeFurniture(building: Building, level: number, look: LargeLook): Standing[] {
   return building.plan.furniture
     .filter((thing) => thing.level === level)
     .map((thing) => {
-      const { picture, width, height, above, isTall } = furnitureView(thing.kind);
+      const { picture, width, height, above, isTall } = furnitureView((look === 'hospital' ? undefined : EVERYDAY[thing.kind]) ?? thing.kind);
       // Tall things stand against a wall.
       const back = isTall ? DIRECTIONS.find((side) => building.edgeAt(thing, side) === 'wall') : undefined;
       const aside = back ? beside({ level, x: 0, y: 0 }, back) : { x: 0, y: 0 };

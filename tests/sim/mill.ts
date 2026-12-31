@@ -10,6 +10,7 @@ const at = (x: number, y: number) => ({ level: 0, x, y });
 
 const PLACE: LargePlace = {
   look: 'hospital',
+  terrain: 'any',
   plan: {
     legend: { H: 'entrance-hall', W: 'ward', R: 'records' },
     levels: [['HHHWWW', 'HHHWWW', 'RRR...']],

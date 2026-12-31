@@ -73,7 +73,7 @@ export type SiteKind = 'lot' | 'cache' | 'food' | 'base' | LargeKind;
 export type LargeKind = 'hospital' | 'mine' | 'power-station' | 'lighthouse';
 
 /** What a large place looks like, outside and in. Several places can share one. */
-export type LargeLook = 'hospital';
+export type LargeLook = 'hospital' | 'mine' | 'power-station' | 'lighthouse';
 
 /** A tile that was given contents at generation. */
 export interface Site {
