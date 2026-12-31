@@ -84,7 +84,8 @@ Take the pull requests that are ours and not drafts, the oldest first, but a sma
    - New rules are in `doc/design.md`.
    - What the player sees was looked at in a browser, at least on its main path. The rest is in an open issue, as nobody reads the description later.
 3. **Merge** with `.claude/skills/github/merge.sh <n>`, in the background: it starts the full suite on GitHub and waits for it, about 4 minutes. This is
-   the only time that all tests run, so a failure here may be the first sign of a fault: see 4. It refuses drafts, incomplete
+   the only time that all tests run, so a failure here may be the first sign of a fault: see 4.
+   If GitHub itself failed, not a test: `gh run rerun <run> --failed`, then `merge.sh` again. It refuses drafts, incomplete
    descriptions, code that is behind `main`, failed checks, and changes to the files that guard `main`. Never go around it with `gh pr merge`.
    It makes a merge commit, because the documents refer to commits by hash.
 4. **If something is missing:** settle what needs no knowledge of the change yourself: bringing it up to date, a plain conflict, a test that only has to follow

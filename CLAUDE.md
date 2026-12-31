@@ -86,7 +86,7 @@ command yourself. Every brief has:
 - A brief names the files and sections to read. Collect small follow-ups into one round.
 - Agents report in 30 lines at most. The Game Designer reads the summary and the riskiest file, not whole diffs, and looks at 2 or 3 pictures.
 - Run only the test files around the change, with short output: `npx vitest run hospital visits` takes parts of file names. The full suite runs on GitHub
-  when the merger merges, and nothing that fails it gets into `main`. Don't run it yourself, except after a change that reaches everything.
+  when the merger merges, and nothing that fails it gets into `main`. Don't run it yourself.
 - No tests, typecheck or build when only documents changed: markdown, `doc/`, `.claude/` (skills, agents) or issue templates. Say that they were skipped.
 - One pull request per main session. Once it is open, or a batch is finished, update the issues and suggest that the user clears the session. If they bring
   up something new there, suggest a fresh session for it, unless it belongs to that pull request. The exception is the `batch` skill: an orchestrator that hands
