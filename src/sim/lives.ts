@@ -11,7 +11,7 @@ import { distance, quadrantAt, terrainAt } from './map.ts';
 import { isBelievedAlive, lastTime, memoriesAbout, memoriesOf, recall, strengthOf } from './memories.ts';
 import { buildingOf, visibleScene } from './places.ts';
 import { avengeTheft } from './revenge/taking-up.ts';
-import { isInAnnouncedZone } from './zones.ts';
+import { isInAnnouncedZone } from './in-zone.ts';
 import type {
   Contestant,
   ContestantId,

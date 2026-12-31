@@ -3,7 +3,7 @@ import { nextTile } from './directions.ts';
 import { isWalkable, terrainAt } from './map.ts';
 import type { Contestant, GameState, Position } from './types.ts';
 import { isOnGrid } from './walking.ts';
-import { isInActiveZone, isInAnnouncedZone } from './zones.ts';
+import { isInActiveZone, isInAnnouncedZone } from './in-zone.ts';
 
 /** Going on past someone who has not noticed the player. */
 
