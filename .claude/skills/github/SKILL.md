@@ -70,6 +70,7 @@ Take the pull requests that are ours and not drafts, the oldest first, but a sma
 1. **Read** the description and the diff, and choose how deep to look:
    - Only documents, or small and plain: reading the diff is enough.
    - Rules in `src/sim`, replays or saved runs, or more than about 300 changed lines in `src`: `/code-review medium <n>`.
+     First run `npm run usage -- --window`. If it says LOW, leave the pull request for a round after the reset, and say so. One review at a time.
 2. **Hold it against the bar:**
    - The acceptance criteria are met, or the issue stays open with what is left.
    - No randomness or time in `src/sim`, rules in `src/ui`, unrecorded player input, or numbers outside the config.

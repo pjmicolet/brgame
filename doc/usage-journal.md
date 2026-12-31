@@ -37,10 +37,12 @@ By kind: new context 41%, context sent again 35%, output 24%.
 **Learned:** a 5-hour window seems to hold about 20 M. It ran out at 19.0 M on the 29th and at 20.6 M on the 30th, and 17.7 M did not reach it.
 Two cases only, with different mixes of models.
 
-**To try, not agreed yet**, by expected effect (estimates):
-1. A gauge for the current window, so that no review or large agent starts when little is left. Would have saved 0.85 M and a cut-off evening.
-2. A fresh merger for each round, instead of one loop that keeps growing. 0.5 to 1 M a day.
-3. One pull request per main session, then clear. Up to 1 or 2 M a day.
-4. No `reviewer` scan where `/code-review` follows anyway. Up to 1 M, but private material would then be found only after the push, so that check has to stay.
+**Changed:** a gauge for the current window, `npm run usage -- --window`, to check before a review or a coder agent starts. On the 30th it would have
+said LOW from 18:20, and the two lost reviews started at 18:33.
+
+**To try, not agreed yet** (estimates):
+1. A fresh merger for each round, instead of one loop that keeps growing. 0.5 to 1 M a day.
+2. One pull request per main session, then clear. Up to 1 or 2 M a day.
+3. No `reviewer` scan where `/code-review` follows anyway. Up to 1 M, but private material would then be found only after the push, so that check has to stay.
 
 **Not measured yet:** the event harness, which was merged at 22:14. Compare agents from 31 December on.

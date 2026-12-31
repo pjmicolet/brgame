@@ -75,6 +75,8 @@ command yourself. Every brief has:
 - If the session pauses with questions left, write them in the open issue or a `needs-user` issue, so that none is lost.
 
 **Keep usage low.** Every step sends the whole context again, so long contexts are what costs most.
+- Before starting a `sim-coder`, a `ui-coder` or a `/code-review`, run `npm run usage -- --window`: what is left of the 5-hour limit. If it says LOW,
+  don't start it: tell the user when the limit resets. The limit cuts agents off, and their work is lost.
 - One task per agent. For the next task start a fresh one.
 - Resume an agent only within 5 minutes of its last step, and only to fix its own work: after that its whole context is paid for
   again. For a later fix start a fresh agent, with a brief that names the files and what is wrong.

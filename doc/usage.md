@@ -26,6 +26,12 @@ To see the effect of a change: `npm run usage -- --since <when it was made>`.
 Tasks differ in size, so wait for about 5 ordinary tasks, and look at `filesRead` and `peak` before `cost`. Don't compare cost between models: it is in
 tokens of the model itself. Refactors and tooling are not ordinary tasks.
 
+## The gauge
+
+`npm run usage -- --window` estimates how much of the current 5-hour limit is used, over all projects on this machine, and when it resets.
+`--at 2026-12-30T18:30` shows it for an earlier moment. The size, 19 M, is the lower of two times that the limit was reached. When it is reached again, compare
+and correct `LIMIT` in `scripts/usage.ts`. Use on claude.ai or other machines is not counted.
+
 ## Changed on 29 December, effect not measured yet
 
 1. Contexts are compacted at 200,000 tokens: `.claude/settings.json` and both coder agents. Estimated saving 14%.
