@@ -43,7 +43,7 @@ const LIMIT = 19;
 const RESERVE = 3;
 const TWO_DAYS = 48 * 60 * 60_000;
 
-/** Counts all projects, as they share the limit. Use on other machines or on claude.ai is missing. */
+/** Counts all projects, as they share the limit. What is used on other machines or on claude.ai is not counted. */
 function describeWindow(now: number): string {
   const files = globSync(`${PROJECTS}/**/*.jsonl`).filter((file) => statSync(file).mtimeMs > now - TWO_DAYS);
   const open = windowAt(now, files.flatMap((file) => stepsOf(readFileSync(file, 'utf8'))));
