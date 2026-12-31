@@ -53,7 +53,7 @@ export class Music {
   private readonly places: readonly (readonly [LargeLook, Track])[];
   private readonly opening: Track | null;
   private readonly ambush: Track | null;
-  private readonly encounter: Track | null;
+  private readonly encounterTrack: Track | null;
   /** Whom the encounter's music was last for. */
   private facing: Facing | null = null;
   private loudness: Loudness = 'silent';
@@ -74,7 +74,7 @@ export class Music {
     const ambush = source.loadAmbush?.().then((file) => [file]);
     this.ambush = ambush ? track('ambush', ambush, true) : null;
     const encounter = source.loadEncounter?.().then((files) => MOODS.map((mood) => files[mood]));
-    this.encounter = encounter ? track('encounter', encounter, true, true) : null;
+    this.encounterTrack = encounter ? track('encounter', encounter, true, true) : null;
     try {
       this.muted = source.storage?.getItem(MUTED_KEY) === 'yes';
     } catch {
@@ -100,8 +100,8 @@ export class Music {
     this.facing = who;
     this.isNewVisit = false;
     // Somebody else gets the piece from its beginning.
-    if (isOther) this.encounter?.end(MUSIC_FADE_MS);
-    if (who) this.encounter?.mix(MOODS.indexOf(who.mood), CROSSFADE_MS);
+    if (isOther) this.encounterTrack?.end(MUSIC_FADE_MS);
+    if (who) this.encounterTrack?.mix(MOODS.indexOf(who.mood), CROSSFADE_MS);
     this.update(MUSIC_FADE_MS);
   }
 
@@ -110,7 +110,7 @@ export class Music {
     for (const [, track] of this.places) track.end(MUSIC_FADE_MS);
     this.opening?.end(MUSIC_FADE_MS);
     this.ambush?.end(MUSIC_FADE_MS);
-    this.encounter?.end(MUSIC_FADE_MS);
+    this.encounterTrack?.end(MUSIC_FADE_MS);
     this.isNewVisit = true;
   }
 
@@ -137,7 +137,7 @@ export class Music {
     for (const [, track] of this.places) track.onGesture();
     this.opening?.onGesture();
     this.ambush?.onGesture();
-    this.encounter?.onGesture();
+    this.encounterTrack?.onGesture();
   }
 
   private volume(): number {
@@ -150,11 +150,11 @@ export class Music {
     for (const [look, track] of this.places) if (this.theme !== look && !isInterruption) track.end(duration);
     if (this.theme !== 'opening') this.opening?.end(duration);
     if (this.theme !== 'ambush') this.ambush?.end(duration);
-    if (this.theme !== 'encounter') this.encounter?.end(duration);
+    if (this.theme !== 'encounter') this.encounterTrack?.end(duration);
     this.world.head(duration);
     for (const [, track] of this.places) track.head(duration);
     this.opening?.head(duration);
     this.ambush?.head(duration);
-    this.encounter?.head(duration);
+    this.encounterTrack?.head(duration);
   }
 }

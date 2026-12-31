@@ -580,7 +580,9 @@ class PageWriter {
       if (event.type === 'struck' && event.damage && this.page) this.page.damage += event.damage;
       if (event.type === 'encounter-over') {
         this.tracker = null;
-        this.set({ isOver: true }, true);
+        this.change({ isOver: true });
+        // Only that, so the page keeps what it has to tell and show.
+        if (this.page) this.page.isOver = true;
       }
       return;
     }
