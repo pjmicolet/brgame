@@ -12,7 +12,7 @@ import { areCompanions, companionsInSight, companionsOf, partyOf } from './group
 import { distance, quadrantAt } from './map.ts';
 import { isBelievedAlive, lastTime, memoriesOfKind } from './memories.ts';
 import { hasRelented, isCagey } from './plotting.ts';
-import { goalAbout, goalFrom, goalToAskAbout, answerOf, isKnown, isReadOut, lastSeenBy, newsOf } from './player-goals.ts';
+import { goalAbout, goalFrom, goalToAskAbout, answerOf, isKnown, isReadOut, lastSeenBy, newsOf, personIn } from './player-goals.ts';
 import { wantsToAsk } from './revenge/asking.ts';
 import { earlierAnswer } from './revenge/earlier-talks.ts';
 import { weighStaying } from './social/leaving.ts';
@@ -101,7 +101,7 @@ function goalFactsOf(
   me: Npc,
   sought: Contestant | null,
   talk: Talk | null,
-): Pick<Facts, 'soughtDead' | 'soughtLast' | 'helping' | 'missing' | 'word' | 'reaction' | 'waiting' | 'wanted' | 'found' | 'reunited' | 'searching'> {
+): Pick<Facts, 'soughtDead' | 'soughtLast' | 'helping' | 'missing' | 'mournsLiving' | 'word' | 'reaction' | 'waiting' | 'wanted' | 'found' | 'reunited' | 'searching'> {
   const mine = goalFrom(state, me.id, talk);
   const about = goalAbout(state, me.id, talk);
   const isTold = about !== null && (about.ruledOut.includes(me.id) || answerOf(about) !== null);
@@ -110,6 +110,7 @@ function goalFactsOf(
     soughtLast: sought && lastPlaceOf(state, me, sought.id) ? 'known' : 'unknown',
     helping: mine ? helpingWith(mine) : 'none',
     missing: mine ? whatBecameOf(state, me, mine.target) : 'none',
+    mournsLiving: mine !== null && !isBelievedAlive(me.mind, mine.target) && isAlive(personIn(state, mine.target)),
     word: mine?.ending === null ? newsOf(state, mine).news : 'nothing',
     reaction: mine?.ending?.reaction ?? 'none',
     waiting: me.mind.waiting !== null,

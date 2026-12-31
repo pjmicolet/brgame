@@ -1,6 +1,7 @@
 import { interrupt } from './actions.ts';
 import { concludeMelee } from './aftermath.ts';
 import { escapeOdds, firstBlowOf, handOver, someone, strike } from './blows.ts';
+import { learnAlive } from './awareness.ts';
 import { watchAttack } from './bystanders.ts';
 import { CONFIG } from './config.ts';
 import { compassTo } from './encounter-view.ts';
@@ -45,6 +46,7 @@ export function startFight(draft: DraftState, attackerId: ContestantId, victimId
   for (const id of fighting) {
     draft.contestants[id] = interrupt(someone(draft, id), draft.time).contestant;
   }
+  learnAlive(draft, victimId, attackerId);
   undergo(draft, victimId, 'attacked', attackerId);
   tellWitnesses(draft, victimId, attackerId, 'attacked-companion');
   watchAttack(draft, victimId, attackerId, fighting);

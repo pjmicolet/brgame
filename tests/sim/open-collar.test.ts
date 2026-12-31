@@ -19,6 +19,7 @@ import {
 } from '../../src/sim/index.ts';
 import { collarCode } from '../../src/sim/collar-code.ts';
 import { noteLook } from '../../src/sim/contacts.ts';
+import { startFight } from '../../src/sim/fight.ts';
 import { unite } from '../../src/sim/groups.ts';
 import { createItem } from '../../src/sim/items.ts';
 import { stockLargePlace } from '../../src/sim/large-loot.ts';
@@ -29,6 +30,8 @@ import { describePlace, hoardsIn, placeOfSite } from '../../src/sim/places.ts';
 import { isReadOut } from '../../src/sim/player-goals.ts';
 import { breakDawn, kill } from '../../src/sim/run.ts';
 import { inspect } from '../../src/sim/search.ts';
+import { beSpokenTo } from '../../src/sim/social/impressions.ts';
+import { copyState } from '../../src/sim/step.ts';
 import { accept, patchContestant, playerOf, roundTrip, soloGame } from './helpers.ts';
 import { ASLEEP, busy, HERE, HOUR, person, scene, STILL, typesOf, type Changes, type Npc } from './people.ts';
 
@@ -224,8 +227,11 @@ describe('the announcement at dawn', () => {
 });
 
 describe('those who knew them', () => {
-  const heard = (state: GameState, id: number): DraftState => {
+  /** They take in the names of the next dawn, after what happened since it. */
+  const heard = (state: GameState, id: number, happen: (draft: DraftState) => void = () => {}): DraftState => {
     const draft = { ...roundTrip(state), time: DAY } as DraftState;
+    breakDawn(draft);
+    happen(draft);
     reflect(draft, id);
     return draft;
   };
@@ -250,6 +256,78 @@ describe('those who knew them', () => {
   it('do not mourn if they travel together, even if they were not there', () => {
     const start = group({ ...friendOf(0), position: FAR });
     expect(believes(heard(tryCodes(start, 0, RIGHT).state, 1), 1, 0)).toBe(true);
+  });
+
+  describe('and are near at dawn', () => {
+    /** Friends of 1, whose collar is opened out of their sight. */
+    const opened = () => copyState(tryCodes(group({}, {}, friendOf(1)), 1, RIGHT).state);
+    const meetWith = (draft: DraftState, aware: number[]) => void (draft.meetings = [{ between: [1, 2], aware, hasLooked: true }]);
+    const part = (draft: DraftState) => void (draft.meetings = []);
+
+    it('know better if they are aware of them, also if they part before taking it in', () => {
+      const draft = opened();
+      meetWith(draft, [2]);
+      expect(believes(heard(draft, 2), 2, 1)).toBe(true);
+      expect(believes(heard(draft, 2, part), 2, 1)).toBe(true);
+    });
+
+    it('mourn if they are not aware of them', () => {
+      const draft = opened();
+      meetWith(draft, [1]);
+      expect(believes(heard(draft, 2), 2, 1)).toBe(false);
+    });
+
+    it('know better as companions, also if they part before taking it in', () => {
+      const draft = opened();
+      unite(draft, [1, 2]);
+      const leave = (one: DraftState) => void (one.groups = []);
+      expect(believes(heard(draft, 2, leave), 2, 1)).toBe(true);
+    });
+
+    it('know better if they notice them between dawn and taking it in', () => {
+      const notice = (draft: DraftState) => noteLook(draft, { between: [1, 2], aware: [2], hasLooked: true }, HERE);
+      expect(believes(heard(opened(), 2, notice), 2, 1)).toBe(true);
+    });
+
+    it('mourn if they only noticed them before the name was read out', () => {
+      const draft = opened();
+      noteLook(draft, { between: [1, 2], aware: [2], hasLooked: true }, HERE);
+      part(draft);
+      expect(believes(heard(draft, 2), 2, 1)).toBe(false);
+    });
+  });
+
+  describe('no longer take them for dead', () => {
+    const mourning = (wearer: number): DraftState => {
+      const draft = copyState(tryCodes(group({}, {}, { position: HERE }), wearer, RIGHT).state);
+      undergo(draft, 2, 'death', wearer);
+      return draft;
+    };
+
+    it('when the player speaks to them first', () => {
+      const draft = mourning(0);
+      draft.meetings = [{ between: [0, 2], aware: [0], hasLooked: true }];
+      draft.encounter = { other: 2, stage: 'spotted', isWatched: false, cameToTalk: false, asked: [], fight: null };
+      expect(believes(accept(step(draft, { type: 'talk' })), 2, 0)).toBe(true);
+    });
+
+    it('when the wearer speaks to them', () => {
+      const draft = mourning(1);
+      beSpokenTo(draft, 2, 1);
+      expect(believes(draft, 2, 1)).toBe(true);
+    });
+
+    it('when they join the same group', () => {
+      const draft = mourning(1);
+      unite(draft, [0, 1, 2]);
+      expect(believes(draft, 2, 1)).toBe(true);
+    });
+
+    it('when the wearer attacks them', () => {
+      const draft = mourning(1);
+      startFight(draft, 1, 2, true);
+      expect(believes(draft, 2, 1)).toBe(true);
+    });
   });
 
   it('hear nothing about themselves', () => {

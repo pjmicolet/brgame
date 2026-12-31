@@ -5,10 +5,10 @@ import { CONFIG } from './config.ts';
 import { addExperience, type Happening } from './experiences.ts';
 import { feelingToward, isFondOf } from './feelings.ts';
 import { THINGS } from './furniture.ts';
-import { areCompanions, companionsOf, groupOf, record, updateMind, type Details } from './groups.ts';
+import { companionsOf, groupOf, record, updateMind, type Details } from './groups.ts';
 import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
 import { distance, quadrantAt, terrainAt } from './map.ts';
-import { isBelievedAlive, lastTime, memoriesAbout, memoriesOf, recall, strengthOf } from './memories.ts';
+import { isBelievedAlive, isKnownAlive, lastTime, memoriesAbout, memoriesOf, recall, strengthOf } from './memories.ts';
 import { buildingOf, visibleScene } from './places.ts';
 import { avengeTheft } from './revenge/taking-up.ts';
 import { isInAnnouncedZone } from './in-zone.ts';
@@ -86,15 +86,13 @@ function hearNews(draft: DraftState, id: ContestantId): void {
       ties.some((tie) => tie.with === other) ||
       isFondOf(mind, other, draft.time) ||
       memoriesAbout(mind, other).some(({ kind }) => kind !== 'turned-away');
-    const knowsBetter = (other: ContestantId) =>
-      areCompanions(draft, id, other) || mind.experiences.some(({ kind, who }) => kind === 'knows-alive' && who === other);
     const dead = draft.contestants.filter(
       (one) =>
         one.id !== id &&
         isCountedDead(one, startOfDay(mind.newsDay), startOfDay(day)) &&
         knows(one.id) &&
         isBelievedAlive(mind, one.id) &&
-        !(one.collarOpenedAt !== undefined && knowsBetter(one.id)),
+        !(one.collarOpenedAt !== undefined && isKnownAlive(mind, one.id)),
     );
     for (const { id: who } of dead) {
       undergo(draft, id, 'death', who, { how: 'told' });

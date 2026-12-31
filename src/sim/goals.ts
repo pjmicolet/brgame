@@ -1,4 +1,5 @@
 import { appearanceOf } from './appearance.ts';
+import { learnAlive } from './awareness.ts';
 import { clockAt, hoursToTicks } from './clock.ts';
 import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
@@ -183,6 +184,8 @@ export function actOnGoal(draft: DraftState, id: ContestantId, deed: Exclude<Goa
         return bringWord(draft, goal, newsOf(draft, goal).news);
       case 'tell-met':
         return bringWord(draft, goal, 'met');
+      case 'tell-alive':
+        return tellAlive(draft, goal);
       case 'settle-goal': {
         const how = whatBecameOf(draft, npcOf(draft, id) as Npc, goal.target) === 'found' ? 'found-alone' : 'died-first';
         return [finish(draft, goal.id, how, takeIn(draft, goal, how === 'found-alone' ? 'met' : 'known-dead'))];
@@ -265,7 +268,7 @@ function fitsLooks(state: GameState, { told }: PlayerGoal, id: ContestantId): bo
 /** They may know more by now than the player does. */
 function hearOut(draft: DraftState, goal: PlayerGoal): GameEvent[] {
   const { id, asker, target } = goal;
-  if (!isOpen(goal) || isKnownDead(goal)) return [];
+  if (!isOpen(goal) || isKnownDead(goal) || isAlive(personIn(draft, target))) return [];
   if (whatBecameOf(draft, npcOf(draft, asker) as Npc, target) !== 'dead') return [];
   addClue(draft, id, { type: 'dead', how: 'told', position: personIn(draft, asker).position, time: draft.time });
   return [tellClue(draft, id)];
@@ -317,6 +320,15 @@ function bringWord(draft: DraftState, goal: PlayerGoal, news: GoalNews): GameEve
   }
 }
 
+/** The one who asked took them for dead, and learns that they are not. */
+function tellAlive(draft: DraftState, goal: PlayerGoal): GameEvent[] {
+  const { asker, target } = goal;
+  learnAlive(draft, asker, target, 'told');
+  if (isOpen(goal)) return bringWord(draft, goal, 'met');
+  record(draft, draft.playerId, 'brought-word', [asker, target], [], { news: 'met' });
+  return [];
+}
+
 /** How the one who asked takes something. They remember it, if it was the player's doing. */
 function takeIn(draft: DraftState, { asker, target }: PlayerGoal, news: 'glad' | 'met' | 'unwilling' | 'dead' | 'killed' | 'given-up' | 'known-dead'): 'well' | 'badly' {
   const { playerId, time } = draft;
@@ -364,6 +376,7 @@ export function meetSought(draft: DraftState, goalId: number, id: ContestantId):
 
 /** The person sought learns who is looking for them. */
 function hearOfSeeker(draft: DraftState, { id, asker, target }: PlayerGoal): 'glad' | 'unwilling' {
+  learnAlive(draft, target, asker, 'told');
   impress(draft, target, asker);
   const { isYes, reasons } = weighBeingFound(npcOf(draft, target) as Npc, personIn(draft, asker), draft.time);
   record(draft, target, isYes ? 'glad-to-be-sought' : 'would-not-be-found', [asker, draft.playerId], reasons);
@@ -530,6 +543,8 @@ function reunite(draft: DraftState, id: number): GameEvent[] {
     );
   };
   if (!isThere(a) || !isThere(b) || !isNear(a, b)) return [];
+  learnAlive(draft, asker, target);
+  learnAlive(draft, target, asker);
   // Nobody has introduced them to the player yet, but the two know each other's names.
   if (!isKnown(draft, goalIn(draft, id))) makeSure(draft, goalIn(draft, id), b.position);
   const before = answerOf(goalIn(draft, id));

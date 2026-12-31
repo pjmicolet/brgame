@@ -541,6 +541,7 @@ Two halves, each solvable by exploring, by skill, or by recruiting the right per
   they are not read out again.
 - **Disarmed collar**: kill zones no longer affect you, and the system records you as dead. Your name is read out at dawn, and people who knew you react.
   Your companions and those who saw the collar opened know better. Whoever took you for dead and then notices you alive no longer does.
+  Those who are aware of you at that dawn know better too. Hearsay does not change what they know, and the player can tell someone who mourns that the wearer is alive.
   Being the last one alive still wins, whoever has an open collar.
 - **Boat**: at the guarded harbour. Needs fuel and a battery. A repair as well may come after the alpha.
 - Leaving with a live collar is fatal. The boat has 3 seats (tune), so a larger group must choose.

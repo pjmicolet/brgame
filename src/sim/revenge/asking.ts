@@ -1,4 +1,5 @@
 import { hoursToTicks } from '../clock.ts';
+import { isAlive } from '../condition.ts';
 import { CONFIG } from '../config.ts';
 import { areKin, isAsleep, type Npc, npcOf, someone } from '../factors.ts';
 import { isFondOf } from '../feelings.ts';
@@ -6,7 +7,7 @@ import { areCompanions, companionsInSight, record } from '../groups.ts';
 import { because } from '../judge.ts';
 import { undergo } from '../lives.ts';
 import { distance } from '../map.ts';
-import { isBelievedAlive } from '../memories.ts';
+import { isBelievedAlive, isKnownAlive } from '../memories.ts';
 import { lastSighting } from '../sightings.ts';
 import { beSpokenTo } from '../social/impressions.ts';
 import { weighAnswering } from '../talking.ts';
@@ -91,7 +92,8 @@ function askAfterTarget(draft: DraftState, id: ContestantId, otherId: Contestant
     record(draft, otherId, 'kept-quiet', [id], reasons);
     return tell('refused');
   }
-  if (!isBelievedAlive(other.mind, target)) {
+  const knowsBetter = isAlive(someone(draft, target)) && isKnownAlive(me.mind, target);
+  if (!isBelievedAlive(other.mind, target) && !knowsBetter) {
     undergo(draft, id, 'death', target, { how: 'told' });
     return tell('dead');
   }

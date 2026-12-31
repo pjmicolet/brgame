@@ -76,6 +76,10 @@ export const memoriesOfKind = (mind: Mind, kinds: readonly MemoryKind[]): readon
 /** Still alive, as far as they know. */
 export const isBelievedAlive = (mind: Mind, id: ContestantId): boolean => !recall(mind, 'death', id);
 
+/** They know that this person was alive after the organisers counted them as dead. */
+export const isKnownAlive = ({ experiences }: Mind, id: ContestantId): boolean =>
+  experiences.some(({ kind, who }) => kind === 'knows-alive' && who === id);
+
 const WRONGS: readonly MemoryKind[] = [
   'attacked', 'attacked-companion', 'killed-companion', 'suspected', 'stole-food', 'threatened', 'robbed-by', 'attacked-dear',
 ];
