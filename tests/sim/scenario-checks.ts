@@ -101,7 +101,6 @@ const expectTalk = (manner: Manner) => (state: GameState) => {
   expect(conversationView(state)?.lines.length).toBeGreaterThanOrEqual(2);
 };
 
-/** Someone whom the player attacked before is after them, by a way that ordinary play could have gone. */
 /** They talked before, and want an answer now. */
 function expectSecondTalk(state: GameState): void {
   const { id } = expectHunter(state);
@@ -110,6 +109,7 @@ function expectSecondTalk(state: GameState): void {
   expect(conversationView(state)?.lines.length).toBeGreaterThanOrEqual(3);
 }
 
+/** Someone whom the player attacked before is after them, by a way that ordinary play could have gone. */
 function expectHunter(state: GameState): Npc {
   const [hunter, ...others] = state.contestants.filter(({ mind }) => mind?.revenge && mind.goal.target === 0) as Npc[];
   expect(others).toEqual([]);
