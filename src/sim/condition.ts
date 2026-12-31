@@ -41,6 +41,12 @@ export function isExhausted({ fatigue }: Contestant): boolean {
   return fatigue >= hoursToTicks(CONFIG.sleep.exhaustedAfterHours);
 }
 
+/** How much an hour of sleep or rest does for them, as a multiple of the usual. */
+export const recoveryRate = ({ isKiller }: Contestant): number => (isKiller ? CONFIG.killers.recovery : 1);
+
+/** Whole hours of sleep that do at least as much for them as `usualHours` do for most people. */
+export const sleepNeeded = (contestant: Contestant, usualHours: number): number => Math.ceil(usualHours / recoveryRate(contestant));
+
 /** 0 when completely full, 1 when hunger has started to cost health. */
 export function hunger({ nourishedUntil }: Contestant, time: Ticks): number {
   return toShare(1 - (nourishedUntil - time) / hoursToTicks(CONFIG.hunger.fullHours));
