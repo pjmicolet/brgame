@@ -22,17 +22,25 @@ export function encounterMood(state: GameState, encounter: Encounter): Encounter
     case 'chase':
       return 'scared';
     case 'fight':
-      return encounter.fight && wantsOut(encounter.fight, other.id) ? 'scared' : 'aggressive';
+      return moodInFight(state, encounter.fight, other);
     case 'threatened':
     case 'bluff':
       return 'aggressive';
     case 'face-off':
-    case 'talk':
       if (encounter.startled) return encounter.startled === 'backs-off' ? 'scared' : 'aggressive';
-      return moodByFeeling(state, encounter, other);
+      return moodTowardPlayer(state, encounter, other);
+    case 'talk':
+      return moodTowardPlayer(state, encounter, other);
     case 'spoils':
       return null;
   }
+}
+
+function moodInFight(state: GameState, fight: Fight | null, me: Npc): EncounterMood {
+  if (!fight) return 'aggressive';
+  if (wantsOut(fight, me.id)) return 'scared';
+  const stance = fighterIn(fight, me.id)?.stance;
+  return stance === 'stopped' || stance === 'holds-back' ? moodByFeeling(state, me) : 'aggressive';
 }
 
 /** They ask the player to stop, or try to run. */
@@ -44,11 +52,15 @@ function wantsOut(fight: Fight, id: ContestantId): boolean {
   return stance === 'pleads' || stance === 'runs' || melee.offeredBy?.id === id;
 }
 
-function moodByFeeling(state: GameState, { talk }: Encounter, me: Npc): EncounterMood {
+function moodTowardPlayer(state: GameState, { talk }: Encounter, me: Npc): EncounterMood {
+  const player = state.contestants[state.playerId] as Contestant;
+  const isAboutToAttack = talk ? looksHostile(state, me, talk) : weighAttacking(state, me, player).score >= RULES.aggressiveFrom;
+  return isAboutToAttack ? 'aggressive' : moodByFeeling(state, me);
+}
+
+function moodByFeeling(state: GameState, me: Npc): Exclude<EncounterMood, 'aggressive'> {
   const { playerId, time } = state;
   const player = state.contestants[playerId] as Contestant;
-  const isAboutToAttack = talk ? looksHostile(state, me, talk) : weighAttacking(state, me, player).score >= RULES.aggressiveFrom;
-  if (isAboutToAttack) return 'aggressive';
   const { fear, trust } = feelingToward(me.mind, playerId, time);
   if (fear >= RULES.scaredFrom || impressionOn(state, me, player) === 'frightened') return 'scared';
   const isWary = trust <= RULES.suspiciousUpTo || suspects(me.mind, playerId) || accusationOf(state, me.id) !== null;

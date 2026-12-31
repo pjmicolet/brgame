@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createGame, step, type Action, type ContestantEvent, type EncounterMood, type ScenarioId } from '../../src/sim/index.ts';
+import { createGame, step, type Action, type ContestantEvent, type EncounterMood, type GameState, type ScenarioId } from '../../src/sim/index.ts';
 import { facingAfter, moodTold, type Facing } from '../../src/ui/encounterMusic.ts';
 import { openScene, writeStep, type EncounterPage } from '../../src/ui/encounterMenu.ts';
 import { CROSSFADE_MS, Music, MUSIC_FADE_MS } from '../../src/ui/music.ts';
@@ -11,18 +11,35 @@ const MOODS: readonly EncounterMood[] = ['normal', 'suspicious', 'aggressive', '
 describe('which arrangement a page plays', () => {
   const start = (scenario: ScenarioId) => createGame(1, { scenario });
   const firstPage = (scenario: ScenarioId) => openScene(start(scenario), false)?.pages[0] as EncounterPage;
-  /** What plays on each page, in turn, from the start of a scenario through one action. */
-  function play(scenario: ScenarioId, action: Action) {
-    const before = start(scenario);
-    const result = step(before, action);
-    if (!result.ok) throw new Error(result.reason);
-    const { screens } = writeStep(before, action, result.state, result.events, NO_VISITS);
-    const pages = screens.flatMap((screen) => (screen.type === 'encounter' ? screen.pages : []));
-    let facing: Facing | null = facingAfter(null, firstPage(scenario), true);
-    return pages.map((page) => {
-      facing = facingAfter(facing, page, true);
-      return { mood: facing?.mood ?? null, text: page.lines.map((line) => line.text).join(' ') };
+  /** What plays on each page, in turn, from the start of a scenario through the actions. */
+  function play(scenario: ScenarioId, actions: Action | readonly Action[], seed = 1, contestants?: number) {
+    let state = createGame(seed, { scenario, ...(contestants && { contestants }) });
+    let facing: Facing | null = facingAfter(null, openScene(state, false)?.pages[0] as EncounterPage, true);
+    return [actions].flat().flatMap((action) => {
+      const result = step(state, action);
+      if (!result.ok) throw new Error(result.reason);
+      const { screens } = writeStep(state, action, result.state, result.events, NO_VISITS);
+      state = result.state;
+      const pages = screens.flatMap((screen) => (screen.type === 'encounter' ? screen.pages : []));
+      return pages.map((page) => {
+        facing = facingAfter(facing, page, true);
+        const text = page.lines.map((line) => line.text).join(' ');
+        return { facing, mood: facing?.mood ?? null, shown: page.view?.otherId, text };
+      });
     });
+  }
+  const talk: Action = { type: 'talk' };
+  const attack: Action = { type: 'attack' };
+  const attacks = (times: number) => Array<Action>(times).fill(attack);
+  /** Pages told in a fight that is already on, from events of its own. */
+  function tellOf(events: (own: { contestantId: number; otherId: number }) => object[]) {
+    const state = createGame(3, { scenario: 'fight-two-each' });
+    const first = openScene(state, false)?.pages[0] as EncounterPage;
+    const { otherId } = first.view as NonNullable<EncounterPage['view']>;
+    const told = events({ contestantId: state.playerId, otherId }) as ContestantEvent[];
+    const { screens } = writeStep(state, attack, state, told, NO_VISITS);
+    const pages = screens.flatMap((screen) => (screen.type === 'encounter' ? screen.pages : []));
+    return { state, first, otherId, pages };
   }
 
   it.each([
@@ -62,18 +79,100 @@ describe('which arrangement a page plays', () => {
       expect(facingAfter(was, onScreen, true)).toBe(was);
       expect(facingAfter(was, onScreen, false)).toBeNull();
     }
-    expect(facingAfter(was, page, false)).toEqual({ otherId: view.otherId, mood: 'normal' });
+    expect(facingAfter(was, page, false)).toMatchObject({ otherId: view.otherId, mood: 'normal' });
   });
 
   it('is silent for a body or a killer, whatever the page tells', () => {
     expect(facingAfter(was, { ...page, view: { ...view, mood: null }, tells: 'aggressive' }, true)).toBeNull();
   });
 
-  it('stays the same encounter while whom the player faces changes in a fight of several', () => {
+  it('stays the same encounter while whom the player faces changes, until it is over', () => {
     const next = { ...view, otherId: view.otherId + 1 };
-    const fighters = [{ id: view.otherId }, { id: next.otherId }] as unknown as NonNullable<EncounterPage['fighters']>;
-    expect(facingAfter(was, { ...page, view: next, fighters }, true)?.otherId).toBe(view.otherId);
-    expect(facingAfter(was, { ...page, view: next }, true)?.otherId).toBe(next.otherId);
+    const before = facingAfter(null, page, true);
+    const changed = facingAfter(before, { ...page, view: next, meeting: {} }, true);
+    expect(changed).toMatchObject({ otherId: view.otherId, since: before?.since });
+    const over = facingAfter(before, { ...page, isOver: true }, true);
+    expect(facingAfter(over, { ...page, view: next, isOver: true }, true)?.since).toBe(before?.since);
+    // Another one, even with the same person and even if it is over on the page that starts it.
+    for (const isOver of [false, true]) {
+      const meeting = {};
+      expect(facingAfter(over, { ...page, meeting, isOver }, true)?.since).toBe(meeting);
+    }
+    expect(facingAfter(facingAfter(before, { ...page, view: null, isOver: true }, true), { ...page, meeting: {} }, true)?.since).not.toBe(before?.since);
+  });
+
+  it.each([
+    ['the player dies', 5, 50, [talk, attack, attack], 'You are dead'],
+    ['the player dies, with few on the island', 2, 12, attacks(4), 'You are dead'],
+    ['the last one runs off', 2, 12, [talk, ...attacks(6)], 'The woman breaks off and runs'],
+  ] as const)('stays the same encounter in a fight of several when %s', (_, seed, contestants, actions, end) => {
+    const pages = play('fight-two-each', actions, seed, contestants);
+    const heard = pages.flatMap(({ facing, shown }) => (facing ? [{ ...facing, shown }] : []));
+    const last = pages.findIndex(({ text }) => text.includes(end));
+    expect(pages[last]?.facing).not.toBeNull();
+    // Somebody else than the one faced first is in the picture by then.
+    expect(pages[last]?.shown).not.toBe(heard[0]?.shown);
+    expect(new Set(heard.map(({ otherId }) => otherId)).size).toBe(1);
+    expect(new Set(heard.map(({ since }) => since)).size).toBe(1);
+  });
+
+  it('stays the same encounter when the one who runs off last is not the one faced first', () => {
+    const state = createGame(3, { scenario: 'fight-two-each' });
+    const first = openScene(state, false)?.pages[0] as EncounterPage;
+    const other = first.fighters?.find(({ id, side }) => side !== 'yours' && id !== first.view?.otherId)?.id as number;
+    // By the end of the step it is the other one whom the player faces.
+    const after = { ...state, encounter: { ...state.encounter, other, stage: 'chase', fight: null } } as GameState;
+    const ran: ContestantEvent = { type: 'ran-off', contestantId: state.playerId, otherId: other, room: 0 };
+    const [screen] = writeStep(state, attack, after, [ran], NO_VISITS).screens;
+    const pages = screen?.type === 'encounter' ? screen.pages : [];
+    const last = pages.find(({ view }) => view?.otherId === other) as EncounterPage;
+    expect(last).toMatchObject({ fighters: null, view: { otherId: other } });
+    const before = facingAfter(null, first, true);
+    expect(facingAfter(before, last, true)).toMatchObject({ otherId: before?.otherId, since: before?.since, mood: 'scared' });
+  });
+
+  it('starts another encounter for somebody met in the same step as the last one ended', () => {
+    const { first, pages } = tellOf(({ contestantId, otherId }) => [
+      { type: 'encounter-over', contestantId, otherId, how: 'they-fled' },
+      { type: 'encounter', contestantId, otherId: otherId === 1 ? 2 : 1, how: 'you-noticed', asksForFood: false },
+    ]);
+    let facing = facingAfter(null, first, true);
+    const since = pages.map((page) => (facing = facingAfter(facing, page, true))?.since);
+    expect(since[0]).toBe(first.meeting);
+    expect(since.at(-1)).not.toBe(first.meeting);
+  });
+
+  it('is scared from the page on which the one faced tries to run', () => {
+    const pages = play('fight-two-each', [talk, ...attacks(5)], 2, 12);
+    const at = pages.findIndex(({ text }) => text.includes('tries to run'));
+    expect(pages[at]?.mood).toBe('scared');
+    expect(pages[at - 1]).toMatchObject({ mood: 'aggressive', shown: pages[at]?.shown });
+    expect(pages.slice(at).map(({ mood }) => mood)).not.toContain('aggressive');
+  });
+
+  it.each(['fled', 'flee-failed'] as const)('is scared by the deed %s of the one faced, and of nobody else', (deed) => {
+    const told = (isFaced: boolean) =>
+      tellOf(({ contestantId, otherId }) => {
+        const by = isFaced ? otherId : contestantId;
+        return [{ type: 'deed', contestantId, otherId: by, by, deed }];
+      });
+    expect(told(true).first.view?.mood).toBe('aggressive');
+    expect(told(true).pages[0]?.tells).toBe('scared');
+    const { state, otherId } = told(true);
+    const other = state.contestants.find(({ id }) => id !== otherId && id !== state.playerId)?.id as number;
+    for (const by of [other, state.playerId]) {
+      const { pages } = tellOf(({ contestantId }) => [{ type: 'deed', contestantId, otherId: by, by, deed }]);
+      expect(pages.map(({ tells }) => tells)).not.toContain('scared');
+    }
+  });
+
+  it('goes on being scared on the pages after the one that tells it', () => {
+    const { pages } = tellOf(({ contestantId, otherId }) => [
+      { type: 'flee-failed', contestantId, otherId, by: 'them' },
+      ...Array(6).fill({ type: 'struck', contestantId, otherId, by: 'you', weapon: null, result: 'light', damage: null, isEmpty: false }),
+    ]);
+    expect(pages.length).toBeGreaterThan(1);
+    expect(pages.slice(0, -1).map(({ tells }) => tells)).toEqual(Array(pages.length - 1).fill('scared'));
   });
 
   it('knows what tells of an attack and of running', () => {
@@ -82,6 +181,8 @@ describe('which arrangement a page plays', () => {
     expect(told({ type: 'struck', by: 'them' })).toBe('aggressive');
     expect(told({ type: 'struck', by: 'you' })).toBeNull();
     expect(told({ type: 'ran-off' })).toBe('scared');
+    expect(told({ type: 'flee-failed', by: 'them' })).toBe('scared');
+    expect(told({ type: 'flee-failed', by: 'you' })).toBeNull();
     expect(told({ type: 'truce-offered', by: 'them' })).toBe('scared');
     expect(told({ type: 'threat-answered', answer: 'ran' })).toBe('scared');
     expect(told({ type: 'encounter-over', how: 'they-fled' })).toBe('scared');
@@ -171,6 +272,16 @@ describe('encounter music', () => {
     music.newVisit();
     music.setLoudness('full', 'encounter', facing('aggressive', 4));
     expect(encounter.started).toHaveLength(16);
+  });
+
+  it('starts over for another encounter with the same person', async () => {
+    const { music, encounter } = await outside();
+    const since = {};
+    music.setLoudness('full', 'encounter', { ...facing('normal'), since });
+    music.setLoudness('full', 'encounter', { ...facing('scared'), since });
+    expect(encounter.started).toHaveLength(4);
+    music.setLoudness('full', 'encounter', { ...facing('scared'), since: {} });
+    expect(encounter.started).toHaveLength(8);
   });
 
   it('lets the world theme and a visit to a large place go on afterwards', async () => {

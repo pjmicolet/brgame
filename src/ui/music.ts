@@ -92,7 +92,7 @@ export class Music {
    */
   setLoudness(loudness: Loudness, theme: Theme = this.theme, facing: Facing | null = null): void {
     const who = facing ?? this.facing;
-    const isOther = who?.otherId !== this.facing?.otherId;
+    const isOther = who?.otherId !== this.facing?.otherId || who?.since !== this.facing?.since;
     const isChanged = isOther || who?.mood !== this.facing?.mood;
     if (loudness === this.loudness && theme === this.theme && !isChanged && !this.isNewVisit) return;
     this.loudness = loudness;

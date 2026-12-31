@@ -5,6 +5,11 @@ import type { EncounterPage } from './encounterMenu.ts';
 export interface Facing {
   otherId: ContestantId;
   mood: EncounterMood;
+  /** The `meeting` of the page its music started on. Another one is another encounter. */
+  since?: object | undefined;
+  /** Those of the last page that counted. */
+  meeting?: object;
+  isOver?: boolean;
 }
 
 /**
@@ -28,6 +33,11 @@ export function moodTold(event: ContestantEvent, hasRouted: boolean): EncounterM
       return event.reaction === 'runs' || event.reaction === 'backs-off' ? 'scared' : null;
     case 'ran-off':
       return 'scared';
+    case 'flee-failed':
+      return event.by === 'them' ? 'scared' : null;
+    // Whose deed it is, the caller has to see to.
+    case 'deed':
+      return event.deed === 'fled' || event.deed === 'flee-failed' ? 'scared' : null;
     case 'encounter-over':
       return event.how === 'they-fled' || (event.how === 'they-left' && hasRouted) ? 'scared' : null;
     default:
@@ -42,13 +52,23 @@ export function moodTold(event: ContestantEvent, hasRouted: boolean): EncounterM
  */
 export function facingAfter(
   was: Facing | null,
-  page: Pick<EncounterPage, 'view' | 'tells' | 'fighters'> | null,
+  page: Pick<EncounterPage, 'view' | 'tells' | 'isOver' | 'meeting'> | null,
   isUnfinished: boolean,
 ): Facing | null {
   const view = page?.view;
-  if (!view) return isUnfinished ? was : null;
+  if (!view) {
+    if (!isUnfinished) return null;
+    return was && page?.isOver ? { ...was, meeting: page.meeting, isOver: true } : was;
+  }
   if (view.mood === null) return null;
-  // In a fight of several people, whom the player faces may change without it being another encounter.
-  const isSame = was !== null && (page.fighters?.some(({ id }) => id === was.otherId) ?? false);
-  return { otherId: isSame ? was.otherId : view.otherId, mood: page.tells ?? view.mood };
+  // Whom the player faces, and who is in the picture, may change within an encounter. Only after its end is there
+  // another one, and the pages of that are not of the same meeting.
+  const isSame = was !== null && !(was.isOver && was.meeting !== page.meeting);
+  return {
+    otherId: isSame ? was.otherId : view.otherId,
+    mood: page.tells ?? view.mood,
+    since: isSame ? was.since : page.meeting,
+    meeting: page.meeting,
+    isOver: page.isOver,
+  };
 }

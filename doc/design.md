@@ -699,6 +699,8 @@ Every contestant is a person with their own reasons, in the spirit of Dwarf Fort
   - **Suspicious**: they don't trust the player, or hold something against them.
   - **Normal**: anything else, and anyone who has not noticed the player.
   - What they do counts before what they feel. It may tell more than their words do, and that is meant: the music is a hint.
+    How they took being startled counts only until they talk: from then on it is how they feel.
+  - In a fight of several, those who have made peace with the player or stay out of it go by what they feel too, and are never aggressive.
   - A killer has none of these, whoever begins. In a fight it stands in until there is music for fights (#27).
 - After any encounter the music before it resumes where it stopped, a large place's without a new intro.
 - One key mutes everything, and the choice is remembered.

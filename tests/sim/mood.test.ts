@@ -24,6 +24,11 @@ const feeling = (feelings: { trust?: number; fear?: number }): Changes => ({
 });
 const TALKING = { stage: 'talk', talk: newTalk('stranger') } as const;
 const AFRAID = feeling({ fear: 100 });
+const ruthless = (generous: number): Changes => ({
+  ...AFRAID,
+  traits: { generous },
+  mind: { ...AFRAID.mind, value: 'own-life', goal: { kind: 'home', target: null } },
+});
 
 describe('nobody with a mood', () => {
   it.each(['spotted', 'face-off', 'fight', 'chase'] as const)('is a killer, in %s', (stage) => {
@@ -50,6 +55,13 @@ describe('what they do counts before what they feel', () => {
 
   it.each([['backs-off', 'scared'], ['raises-weapon', 'aggressive']] as const)('follows how they were startled: %s', (startled, mood) => {
     expect(moodIn(facing({}, { startled }))).toBe(mood);
+  });
+
+  it.each(['backs-off', 'raises-weapon'] as const)('follows their feelings once they talk, after they were startled: %s', (startled) => {
+    const moodOf = (me: Changes) => moodIn(facing(me, { ...TALKING, startled }));
+    expect(moodOf(feeling({ trust: 100 }))).toBe('normal');
+    expect(moodOf(feeling({ trust: RULES.suspiciousUpTo }))).toBe('suspicious');
+    expect(moodOf(AFRAID)).toBe('scared');
   });
 
   it('is aggressive when they threaten the player, however afraid', () => {
@@ -90,6 +102,31 @@ describe('in a fight', () => {
   it('of several goes by who made the offer', () => {
     expect(moodIn(meleeWith((one) => one, 1))).toBe('scared');
     expect(moodIn(meleeWith((one) => one, 2))).toBe('aggressive');
+  });
+
+  describe.each(['stopped', 'holds-back'] as const)('of several, for someone out of it: %s', (stance) => {
+    const moodOf = (me: Changes) => {
+      const draft = structuredClone(createGame(1, { scenario: 'fight-two-each' })) as DraftState;
+      const encounter = draft.encounter as NonNullable<DraftState['encounter']>;
+      const fight = encounter.fight as NonNullable<typeof encounter.fight>;
+      const melee = fight.melee as NonNullable<typeof fight.melee>;
+      const id = encounter.other;
+      melee.people = melee.people.map((one) => (one.id === id ? { ...one, stance } : one));
+      draft.contestants[id] = { ...person(id, me), position: playerOf(draft).position };
+      return { mood: moodIn(draft), draft, id };
+    };
+
+    it('goes by their feelings', () => {
+      expect(moodOf(AFRAID).mood).toBe('scared');
+      expect(moodOf(feeling({ trust: RULES.suspiciousUpTo })).mood).toBe('suspicious');
+      expect(moodOf({}).mood).toBe('normal');
+    });
+
+    it('is never aggressive, even for someone who would attack', () => {
+      const { mood, draft, id } = moodOf(ruthless(0));
+      expect(weighAttacking(draft, draft.contestants[id] as Npc, playerOf(draft)).score).toBeGreaterThanOrEqual(RULES.aggressiveFrom);
+      expect(mood).toBe('scared');
+    });
   });
 
   type People = NonNullable<Fight['melee']>['people'];
@@ -171,12 +208,6 @@ it('is suspicious of a player who may have killed a companion, however much they
 });
 
 describe('about to turn on the player', () => {
-  const ruthless = (generous: number): Changes => ({
-    ...AFRAID,
-    traits: { generous },
-    mind: { ...AFRAID.mind, value: 'own-life', goal: { kind: 'home', target: null } },
-  });
-
   it('is aggressive from a certain score on, even if afraid', () => {
     const seen = Array.from({ length: 100 }, (_, generous) => {
       const state = facing(ruthless(generous));
