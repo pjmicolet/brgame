@@ -225,11 +225,11 @@ function readOptions(options: unknown): GameOptions {
   return { ...(contestants !== undefined && { contestants }), ...(scenario !== undefined && { scenario }) };
 }
 
-/** An action has a type, and otherwise only simple values. */
+/** An action has a type, and otherwise only simple values or lists of them. */
 function readAction(action: unknown, i: number): Action {
   const isSimple = (value: unknown) => value === null || typeof value !== 'object';
   demand(
-    isObject(action) && typeof action.type === 'string' && Object.values(action).every(isSimple),
+    isObject(action) && typeof action.type === 'string' && Object.values(action).flat().every(isSimple),
     `Bad actions[${i}]: ${show(action)}`,
   );
   return action as unknown as Action;

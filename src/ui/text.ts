@@ -71,6 +71,8 @@ const ITEMS: Readonly<Record<string, readonly [label: string, phrase: string]>> 
   whistle: ['Whistle', 'a whistle'],
   radar: ['Radar', 'a radar'],
   'collar-tool': ['Narrow steel key', 'a narrow steel key'],
+  'boat-battery': ['Heavy battery', 'a heavy battery'],
+  'boat-fuel': ['Can of fuel', 'a can of fuel'],
   ammunition: ['Ammunition', 'some ammunition'],
   bandages: ['Bandages', 'some bandages'],
   'medicine-kit': ['Medicine kit', 'a medicine kit'],

@@ -44,6 +44,7 @@ const SHOWS: Partial<Record<Action['type'], Showing>> = {
   sleep: 'sleeping',
   watch: 'watching',
   'watch-soldiers': 'watching',
+  'leave-by-boat': 'searching',
   hide: 'hiding',
   'slip-away': 'slippingAway',
   'sneak-past': 'sneakingPast',

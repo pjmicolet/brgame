@@ -27,6 +27,21 @@ export interface HarbourView {
   soldiers: readonly { id: SoldierId; room: number; roomKind: HarbourRoomKind; isHurt: boolean }[];
 }
 
+export interface BoatView {
+  hasFuel: boolean;
+  hasBattery: boolean;
+  /** The player's included. */
+  seats: number;
+  /** The player's own collar is live, which kills them at sea. */
+  isFatal: boolean;
+  companions: readonly BoatCompanion[];
+}
+
+export type BoatCompanion = { id: ContestantId } & (
+  | { canCome: true }
+  | { canCome: false; whyNot: 'far' | 'asleep' | 'live-collar' }
+);
+
 export interface SoldierMove {
   soldier: SoldierId;
   from: HarbourRoomKind;
@@ -49,4 +64,6 @@ export type HarbourEvent =
       isEmpty: boolean;
     }
   | { type: 'soldier-killed'; soldier: SoldierId; by: ContestantId }
-  | { type: 'alarm-over' };
+  | { type: 'alarm-over' }
+  /** `ended` follows, after `died` if the player's collar was live. */
+  | { type: 'left-by-boat'; with: readonly ContestantId[] };

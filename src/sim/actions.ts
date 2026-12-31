@@ -1,5 +1,6 @@
 import { checkLoading, loadGun } from './ammunition.ts';
 import { required } from './assert.ts';
+import { checkBoat } from './boat.ts';
 import { checkDoor, effortOf, tryDoor } from './break-in.ts';
 import { hoursToTicks } from './clock.ts';
 import { hungerLosses, injurySlowdown, isStarving, slowdown } from './condition.ts';
@@ -114,6 +115,8 @@ export function checkAction(
     case 'watch-soldiers':
     case 'attack-soldier':
       return checkSoldierAction(state, contestant, action);
+    case 'leave-by-boat':
+      return checkBoat(state, contestant, action);
     case 'attack-companion':
       if (contestant.id !== state.playerId || !Number.isInteger(action.companion)) return 'invalid-action';
       if (action.weapon !== undefined && !weaponChoices(contestant).includes(action.weapon)) return 'not-a-choice';
@@ -141,7 +144,7 @@ export function checkAction(
 }
 
 const MAP_ACTIONS: ReadonlySet<unknown> = new Set<Action['type']>([
-  'move', 'enter', 'inspect', 'search-around', 'go', 'open-door', 'leave', 'step', 'turn', 'scan', 'rest', 'eat', 'use-medicine', 'load-gun', 'sleep', 'talk-to', 'attack-companion', 'open-collar', 'watch-soldiers', 'attack-soldier', 'drop-goal',
+  'move', 'enter', 'inspect', 'search-around', 'go', 'open-door', 'leave', 'step', 'turn', 'scan', 'rest', 'eat', 'use-medicine', 'load-gun', 'sleep', 'talk-to', 'attack-companion', 'open-collar', 'watch-soldiers', 'attack-soldier', 'leave-by-boat', 'drop-goal',
 ]);
 const ENCOUNTER_ACTIONS: Readonly<Record<EncounterAction['type'], true>> = {
   watch: true,
@@ -232,6 +235,8 @@ export function baseCost(action: Action): Ticks {
       return hoursToTicks(CONFIG.collar.minutesPerTry / 60);
     case 'watch-soldiers':
       return hoursToTicks(CONFIG.harbour.watchMinutes / 60);
+    case 'leave-by-boat':
+      return hoursToTicks(CONFIG.harbour.boat.minutes / 60);
     case 'sleep':
       return hoursToTicks(action.hours);
     case 'watch':
@@ -343,6 +348,7 @@ export function completeAction(
       return [{ type: 'used-medicine', contestantId, medicine, healed }];
     }
     case 'open-collar':
+    case 'leave-by-boat':
       update({ fatigue });
       return [];
     case 'watch-soldiers':

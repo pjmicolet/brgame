@@ -89,7 +89,8 @@ function openFire(draft: DraftState, glance: Glance): GameEvent[] {
     return target ? shoot(draft, soldier, target.id, hitPercent) : [];
   });
   if (seenIn !== null) soundAlarm(draft, seenIn);
-  return shots.length > 0 ? [...shots, ...interruptPlayer(draft)] : shots;
+  const isLeaving = someone(draft, draft.playerId).activity?.action.type === 'leave-by-boat';
+  return shots.length > 0 && !isLeaving ? [...shots, ...interruptPlayer(draft)] : shots;
 }
 
 /** A soldier also sees which way the player leaves his room. Null if nobody sees any of the group. */

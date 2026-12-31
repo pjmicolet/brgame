@@ -41,6 +41,12 @@ export type RejectionReason =
   | 'no-ammunition'
   | 'no-collar-tool'
   | 'collar-open'
+  | 'not-at-quay'
+  | 'no-fuel'
+  | 'no-battery'
+  | 'boat-full'
+  /** Someone chosen for the boat won't or can't come. See `boatView`. */
+  | 'cannot-come'
   /** There is someone to deal with first. See `encounterChoices`. */
   | 'in-encounter'
   /** There is nobody there. */

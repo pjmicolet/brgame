@@ -14,6 +14,7 @@ export const HARBOUR_PLACE: LargePlace = {
   passages: [],
   locks: { rooms: [], openedByLooters: [], darkRooms: [] },
   heldBySoldiers: true,
+  escapeItems: ['boat-fuel'],
   loot: RULES.loot,
   texts: { ...RULES.texts, all: [], alwaysTells: [], alwaysFrom: [] },
 };

@@ -21,6 +21,7 @@ import { nextLook, planLooks, takeLooks } from './looks.ts';
 import { soundBreakIn } from './noises.ts';
 import { tryCode } from './collar-tries.ts';
 import { showing } from './noticing.ts';
+import { putToSea } from './boat-trip.ts';
 import { attackSoldier } from './soldier-fight.ts';
 import { planGlance, takeGlance, type Glance } from './soldier-fire.ts';
 import { isFacingPlayer } from './sides.ts';
@@ -257,6 +258,10 @@ function finishActivities(draft: DraftState): GameEvent[] {
     draft.contestants[id] = freed;
     const outcome = completeAction(draft, freed, activity);
     events.push(...outcome);
+    if (activity.action.type === 'leave-by-boat') {
+      events.push(...putToSea(draft, activity.action));
+      continue;
+    }
     if (activity.action.type === 'open-collar') events.push(...tryCode(draft, activity.action));
     events.push(...killIfInZone(draft, id));
     if (activity.action.type === 'open-door') events.push(...soundBreakIn(draft, id, activity.action, outcome));

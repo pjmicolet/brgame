@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import {
   ammunitionView,
+  boatView,
   checkScenario,
   clockAt,
   collarView,
@@ -414,6 +415,15 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
 };
 
 /** In a room of a large place, or outside it for null, with nobody around. */
+/** At night, with all it takes to leave, and no soldier who gets in the way. */
+const expectAtBoat = (view: { isFatal: boolean; companions: object[] }) => (state: GameState) => {
+  expect(visibleScene(state, 0)).toMatchObject({ placeKind: 'harbour', roomKind: 'quay' });
+  expect(clockAt(state.time).isNight).toBe(true);
+  expect(boatView(state)).toMatchObject({ hasFuel: true, hasBattery: true, ...view });
+  const { events } = perform(state, { type: 'leave-by-boat', with: [] });
+  expect(events.map(({ type }) => type)).toEqual(['left-by-boat', ...(view.isFatal ? ['died'] : []), 'ended']);
+};
+
 const expectIn = (large: LargeKind, kind: string | null) => (state: GameState) => {
   expect(state.encounter).toBeNull();
   const { position, location } = playerOf(state);
@@ -471,6 +481,10 @@ export const checks: Partial<Record<ScenarioId, (state: GameState) => void>> = {
   mine: expectIn('mine', 'mine-entrance'),
   'power-station': expectIn('power-station', 'gatehouse'),
   lighthouse: expectIn('lighthouse', 'porch'),
+  'boat-ready': expectAtBoat({ isFatal: false, companions: [] }),
+  'boat-live-collar': expectAtBoat({ isFatal: true, companions: [] }),
+  'boat-group': expectAtBoat({ isFatal: false, companions: [{ canCome: true }, { canCome: true }] }),
+  'boat-group-live-collar': expectAtBoat({ isFatal: false, companions: [{ canCome: true }, { canCome: false, whyNot: 'live-collar' }] }),
   'harbour-outside': (state) => {
     expectOutdoorsAlone(state);
     const { position } = playerOf(state);

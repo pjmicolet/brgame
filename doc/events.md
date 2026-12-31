@@ -12,7 +12,8 @@ npm run event -- ambushed --do "attack" --screen "Enter shot:hit"   pictures, ri
 ```
 
 - **Actions** are types from `src/sim/types/actions.ts`, with their one detail after a colon: `move:north`, `say:ask-now`, `use-weapon:null` for
-  bare hands. `open-collar:0=1234` tries that code on the collar of contestant 0, and `open-collar:0=code` the right one. `rest*3` is three times. `inspect` alone searches
+  bare hands. `open-collar:0=1234` tries that code on the collar of contestant 0, and `open-collar:0=code` the right one. `leave-by-boat:1,2` takes these two companions along, and
+  `leave-by-boat` nobody. `rest*3` is three times. `inspect` alone searches
   the thing the player faces. Anything longer is JSON without spaces. The output ends with what the player has read, and what is possible next.
 - **Events** for `--expect` are types from `src/sim/types/events.ts`. The setup itself is not among them, only what follows from the actions.
 - **Steps on the screen** are keys (`Enter`, `ArrowDown`, `m`, `1`), `click:x,y`, `move:x,y`, `wait:ms`, `shot:name` and

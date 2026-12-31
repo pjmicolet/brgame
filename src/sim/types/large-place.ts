@@ -1,6 +1,6 @@
 import type { PlainItemType } from '../items.ts';
 import type { BuildingPlan } from './building.ts';
-import type { ItemType, LargeKind, LargeLook, LargeRoomKind, LootState, Terrain, ThingKind, Voice } from './world.ts';
+import type { EscapeItemType, ItemType, LargeKind, LargeLook, LargeRoomKind, LootState, Terrain, ThingKind, Voice } from './world.ts';
 
 /** Rooms are of kinds that large places have. */
 export interface LargePlan extends BuildingPlan {
@@ -30,11 +30,11 @@ export interface LargePlace {
     rooms: readonly LargeRoomKind[];
     /** Those of them that are open if someone took anything before the run. */
     openedByLooters: readonly LargeRoomKind[];
-    /** Like locked rooms, these never have the keys or the tool for the collars. */
+    /** Like locked rooms, these never have the keys or an `EscapeItemType`. */
     darkRooms: readonly LargeRoomKind[];
   };
-  /** Whether the tool for the collars is here, whatever others took. Exactly one place has it. */
-  hasCollarTool?: true;
+  /** Those that are here in every run. */
+  escapeItems?: readonly EscapeItemType[];
   /** NPCs never go in of their own accord. */
   heldBySoldiers?: true;
   loot: LargePlaceLoot;

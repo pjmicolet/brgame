@@ -50,6 +50,8 @@ export type Action =
   | { type: 'watch-soldiers' }
   /** Strike or shoot at a soldier in the same room, with every companion there. See `harbourView`. Those who are left shoot back. */
   | { type: 'attack-soldier'; soldier: number }
+  /** Go out to sea from the quay of the harbour with these companions. Whoever stays is left behind. See `boatView`. */
+  | { type: 'leave-by-boat'; with: readonly ContestantId[] }
   /** Stop pursuing one of the player's goals, by its id in `goalsView`. Takes no time. */
   | { type: 'drop-goal'; goalId: number }
   | EncounterAction

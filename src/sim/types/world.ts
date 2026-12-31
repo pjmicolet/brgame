@@ -28,6 +28,9 @@ export type MedicineType = 'bandages' | 'medicine-kit';
 
 export type GunType = 'pistol' | 'automatic';
 
+/** What it takes to get off the island. There is one of each, and only the player ever takes them. */
+export type EscapeItemType = 'collar-tool' | 'boat-battery' | 'boat-fuel';
+
 export type ItemType =
   | 'bread'
   | 'tinned-food'
@@ -47,8 +50,7 @@ export type ItemType =
   | 'rope'
   | 'whistle'
   | 'radar'
-  /** Opens the casing of a collar. Only the player ever takes it. */
-  | 'collar-tool'
+  | EscapeItemType
   /** One bunch, for every locked room of one large place. */
   | 'keys'
   | 'ammunition'

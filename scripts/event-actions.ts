@@ -22,6 +22,7 @@ const DETAIL = {
   'open-collar': 'wearer',
   'watch-soldiers': null,
   'attack-soldier': 'soldier',
+  'leave-by-boat': 'with',
   'drop-goal': 'goalId',
   say: 'line',
   watch: null,
@@ -57,7 +58,7 @@ const DETAIL = {
 
 /**
  * Read actions such as `rest*3 move:north say:ask-now {"type":"open-door","room":4,"way":"pry","tool":"axe"}`, and
- * `open-collar:0=1234` for the collar of contestant 0. See `aim` for `open-collar:0=code`.
+ * `open-collar:0=1234` for the collar of contestant 0. See `aim` for `open-collar:0=code`. `leave-by-boat:1,2` takes these two along.
  */
 export const readActions = (text: string): Action[] => text.split(/\s+/).filter(Boolean).flatMap(readAction);
 
@@ -67,12 +68,18 @@ function readAction(word: string): Action[] {
   if (!isActionType(type)) throw new Error(`No action "${word}". There are: ${Object.keys(DETAIL).join(', ')}`);
   const field = DETAIL[type];
   if (detail !== undefined && field === null) throw new Error(`"${type}" takes nothing after a colon. Write it as JSON without spaces.`);
-  const details = type === 'open-collar' ? readCode(detail) : field !== null && detail !== undefined && { [field]: readDetail(detail) };
-  const action = { type, ...details } as Action;
+  const action = { type, ...readDetails(type, detail) } as Action;
   return Array.from({ length: Number(times) }, () => action);
 }
 
 const isActionType = (type: string): type is Action['type'] => Object.hasOwn(DETAIL, type);
+
+function readDetails(type: Action['type'], detail: string | undefined): Record<string, unknown> {
+  if (type === 'open-collar') return readCode(detail);
+  if (type === 'leave-by-boat') return { with: detail?.split(',').map(Number) ?? [] };
+  const field = DETAIL[type];
+  return field === null || detail === undefined ? {} : { [field]: readDetail(detail) };
+}
 
 function readCode(detail = ''): { wearer: number; code: string } {
   const [, wearer, code] = /^(\d+)=(\w+)$/.exec(detail) ?? [];
@@ -89,6 +96,7 @@ function readDetail(detail: string): string | number | null {
 /** The other way round, for showing what is possible. */
 export function writeAction(action: Action): string {
   if (action.type === 'open-collar') return `open-collar:${action.wearer}=${action.code}`;
+  if (action.type === 'leave-by-boat') return action.with.length > 0 ? `${action.type}:${action.with.join(',')}` : action.type;
   const { type, ...details } = action;
   const field = DETAIL[type];
   const entries = Object.entries(details);

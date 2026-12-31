@@ -1,5 +1,6 @@
 import { collarCode } from '../src/sim/collar-code.ts';
 import {
+  boatView,
   collarView,
   conversationView,
   encounterChoices,
@@ -68,7 +69,7 @@ export function tellEvent(run: EventRun): string {
   const summary = describe(replay, replay.actions.length, playReplay(replay), []);
   const types = steps.map(({ action, events }, i) => `${i + 1} ${writeAction(action)}: ${events.map(({ type }) => type).join(', ') || 'no events'}`);
   const story = steps.length > 0 ? tellStory(replay, steps, 0) : [];
-  return [toText(summary), ...story, ...types, ...tellReadings(state), ...tellCollars(state), ...tellHarbour(state), possible(state)].join('\n');
+  return [toText(summary), ...story, ...types, ...tellReadings(state), ...tellCollars(state), ...tellHarbour(state), ...tellBoat(state), possible(state)].join('\n');
 }
 
 function tellReadings(state: GameState): string[] {
@@ -96,6 +97,14 @@ function tellHarbour(state: GameState): string[] {
   const told = livingSoldiers(state).map((id) => `${id} in ${kindOf(roomOfSoldier(state, id))}${seen.includes(id) ? '' : ' (unseen)'}`);
   const room = state.contestants[state.playerId]?.location?.room ?? 0;
   return [`Harbour: player in ${kindOf(room)}, ${view.isAlarm ? 'ALARM' : 'no alarm'}. Soldiers: ${told.join(', ') || 'none'}`];
+}
+
+function tellBoat(state: GameState): string[] {
+  const view = boatView(state);
+  if (!view) return [];
+  const { hasFuel, hasBattery, seats, isFatal, companions } = view;
+  const told = companions.map((one) => `${one.id} ${one.canCome ? 'can come' : `can't come (${one.whyNot})`}`);
+  return [`Boat: ${hasFuel ? 'fuel' : 'no fuel'}, ${hasBattery ? 'battery' : 'no battery'}, ${seats} seats${isFatal ? ', FATAL: own collar live' : ''}. Companions: ${told.join(', ') || 'none'}`];
 }
 
 function possible(state: GameState): string {

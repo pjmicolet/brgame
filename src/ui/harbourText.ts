@@ -1,6 +1,6 @@
 import { companionsView, type GameState, type HarbourEvent } from '../sim/index.ts';
 import { theRoom } from './placeText.ts';
-import { itemName, shortNameOf } from './text.ts';
+import { itemName, listed, shortNameOf } from './text.ts';
 
 const STRUCK = { missed: 'but misses', light: 'and grazes him', solid: 'and hits him', heavy: 'and hurts him badly' } as const;
 const STRUCK_BY_YOU = { missed: 'but miss', light: 'and graze him', solid: 'and hit him', heavy: 'and hurt him badly' } as const;
@@ -32,6 +32,10 @@ export function describeHarbour(event: HarbourEvent, before: GameState): string 
       return 'The soldier is dead.';
     case 'alarm-over':
       return 'The soldiers have stopped looking for you.';
+    case 'left-by-boat': {
+      const mates = event.with.map((id) => mateIn(before, id) ?? 'someone');
+      return `The boat leaves the quay with ${mates.length > 0 ? listed(['you', ...mates]) : 'you alone'}.`;
+    }
   }
 }
 

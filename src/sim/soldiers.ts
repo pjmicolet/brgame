@@ -23,6 +23,7 @@ const NIGHT = hoursToTicks(CONFIG.time.hoursPerDay) - DAYLIGHT;
 
 export const kindOf = (room: number): HarbourRoomKind => required(ROOMS[room], `The harbour has no room ${room}`);
 const roomOf = (kind: HarbourRoomKind): number => ROOMS.indexOf(kind);
+export const QUAY = roomOf('quay');
 const dutyOf = (soldier: SoldierId) => required(RULES.duties[soldier], `There is no soldier ${soldier}`);
 
 /** The room someone is in, or null if they are not in the harbour. */
@@ -35,7 +36,7 @@ export function harbourRoomOf(state: GameState, { location }: Contestant): numbe
 const playerRoom = (state: GameState): number | null =>
   harbourRoomOf(state, required(state.contestants[state.playerId], 'There is no player'));
 
-export const isAtQuay = (state: GameState): boolean => playerRoom(state) === roomOf('quay');
+export const isAtQuay = (state: GameState): boolean => playerRoom(state) === QUAY;
 
 export const isAlarm = ({ harbour, time }: GameState): boolean => time < (harbour?.alarm?.until ?? 0);
 

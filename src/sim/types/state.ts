@@ -81,6 +81,8 @@ export type Outcome =
   /** See `death` on the player for the cause. */
   | 'died'
   | 'sole-survivor'
+  /** By boat. See `aboard` for who came along. */
+  | 'escaped'
   /** The last day ended with the player and someone else alive. Needs a disarmed collar. */
   | 'time-up';
 
@@ -99,6 +101,8 @@ export interface GameState {
   openedDoors?: readonly { site: number; room: number }[];
   /** What differs from the rounds of the soldiers. Only there once there is any. For the UI there is `harbourView`. */
   harbour?: HarbourState;
+  /** Who left with the player in the boat. Only there once it has left, also if the player then died at sea. */
+  aboard?: readonly ContestantId[];
   /** What the player has read, in that order. Only there once there is any. For the UI there is `readingsView`. */
   readings?: readonly Reading[];
   contestants: readonly Contestant[];

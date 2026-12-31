@@ -49,11 +49,13 @@ Rough versions, one of each on each island. They are found and walked through li
 
 ## The harbour
 
-A rough version of the rules (#93), without a screen of its own, the boat or a way to escape. It borrows the look of the power station.
+A rough version of the rules (#93), without a screen of its own. It borrows the look of the power station.
 
 - Four soldiers with rifles hold it. By day they stand at their posts, at night they walk rounds that can be watched from the dunes in front.
 - Someone alone can slip through the store and the boat shed to the quay. A group can too, at more risk, or attack the soldiers.
 - Whoever is spotted is shot at until they are out of sight or out of the harbour. Other contestants only go in as companions.
+- A boat lies at the quay. With the battery from the power station and the fuel from the harbour, the player leaves in 10 minutes, with up to two companions
+  whose collars are open. That ends the run as an escape. With a live collar of their own it kills them at sea. There is no way to choose this on the screen yet.
 
 ## Other people
 
@@ -96,7 +98,7 @@ Described in the design or in an issue, but not in the game:
 | The full story of a run after it ends | #32, #33 |
 | Playing recordings back in the game | #34 |
 | Music for fights. Sound effects are only an idea | #27, #48 |
-| At the harbour: the boat, fuel, battery and the escape, its screen, and a look of its own. A look of their own for the mine, power station and lighthouse, and what they lead to: the view from the lighthouse, the battery | design, "The trail and the large places" and "Escape" |
+| At the harbour: a screen for the boat and for escaping, one for the soldiers, and a look of its own. A look of their own for the mine, power station and lighthouse, and what they lead to: the view from the lighthouse | design, "The trail and the large places" and "Escape" |
 | Getting into the starting building again | design, "The starting building" |
 | Lying about a death, and sanity | design, "Lying" and "Combat", #36 |
 | Knocking someone out instead of killing them | design, "Combat" |

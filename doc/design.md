@@ -551,6 +551,13 @@ Two halves, each solvable by exploring, by skill, or by recruiting the right per
   Being the last one alive still wins, whoever has an open collar.
 - **Boat**: at the guarded harbour. Needs fuel and a battery. A repair as well may come after the alpha.
 - Leaving with a live collar is fatal. The boat has 3 seats (tune), so a larger group must choose.
+  - In every run there is exactly one battery, in the power station, and one can of fuel, in the harbour. They are never in a room that can be locked or is
+    dark. As with the tool for the collars, others leave them where they are. Their names don't say what they are for.
+  - The player chooses who comes. Only companions who are near, awake and have an open collar do. The others stay behind, without a quarrel for now.
+  - Leaving takes 10 minutes (tune). A soldier who notices the group then interrupts it once. After that they shoot, but the player goes on. Whoever dies
+    stays behind.
+  - The player's own live collar goes off at sea. The player is told beforehand, but may do it. Nobody who came along gets away then either.
+  - Away: the run ends as an escape, and the ending names who came along. Others never leave by boat.
 - Since all four places must be visited, their areas stay open on days 1 to 5. See "Kill zones".
 - Generation must guarantee that every seed is escapable, with key items spread out and never all locked behind early kill zones.
 

@@ -1,6 +1,6 @@
 import { CONFIG } from './config.ts';
-import { nextInt, type Rng } from './rng.ts';
-import type { ContestantId, Item, ItemKind, GunType, ItemType, MedicineType } from './types.ts';
+import { nextInt, RNG_STREAM, type Rng } from './rng.ts';
+import type { ContestantId, EscapeItemType, Item, ItemKind, GunType, ItemType, MedicineType } from './types.ts';
 
 /** Ammunition is made with a number of rounds, by `createAmmunition`, and keys for a place, by `createKeys`. */
 export type PlainItemType = Exclude<ItemType, 'ammunition' | 'keys'>;
@@ -26,9 +26,20 @@ const KINDS: Readonly<Record<PlainItemType, ItemKind>> = {
   whistle: 'tool',
   radar: 'tool',
   'collar-tool': 'tool',
+  'boat-battery': 'tool',
+  'boat-fuel': 'tool',
   bandages: 'medicine',
   'medicine-kit': 'medicine',
 };
+
+/** What decides where each of them is. */
+export const ESCAPE_ITEM_STREAMS: Readonly<Record<EscapeItemType, number>> = {
+  'collar-tool': RNG_STREAM.collarTool,
+  'boat-battery': RNG_STREAM.boatBattery,
+  'boat-fuel': RNG_STREAM.boatFuel,
+};
+
+export const isEscapeItem = (type: ItemType): type is EscapeItemType => Object.hasOwn(ESCAPE_ITEM_STREAMS, type);
 
 /** The value may come from anywhere. */
 export const isMedicine = (type: unknown): type is MedicineType =>

@@ -38,4 +38,6 @@ export const harbour = {
   alarmMinutes: 10,
   rifle: { hitPercent: { moving: 24, still: 50 }, damage: 38 },
   soldier: { health: 120, fighting: 6 },
+  /** Seats include the player's. The minutes are for making it ready and getting away from the quay. */
+  boat: { seats: 3, minutes: 10 },
 } as const;
