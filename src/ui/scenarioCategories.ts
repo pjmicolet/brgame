@@ -143,6 +143,7 @@ export const CATEGORY_OF: Record<ScenarioId, CategoryId> = {
   'collar-one-missing': 'code',
   'collar-last-try': 'code',
   'harbour-outside': 'other-places',
+  'harbour-known': 'other-places',
   'harbour-watch': 'other-places',
   'harbour-spotted': 'other-places',
   'harbour-group': 'other-places',

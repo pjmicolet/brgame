@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG, harbourView, step, type Action, type GameState } from '../../src/sim/index.ts';
+import { CONFIG, harbourView, step, type Action, type Contestant, type GameState, type SiteKind } from '../../src/sim/index.ts';
 import { hoursToTicks, startOfDay } from '../../src/sim/clock.ts';
+import { createItem } from '../../src/sim/items.ts';
 import { noticeLargePlaces } from '../../src/sim/knowledge.ts';
 import { describePlace, placeOfSite } from '../../src/sim/places.ts';
 import { DUNES, harbourRoomOf, isAlarm, isAtQuay, roomOfSoldier, soldiersIn } from '../../src/sim/soldiers.ts';
@@ -8,6 +9,7 @@ import { copyState } from '../../src/sim/step.ts';
 import { walkFor } from '../../src/sim/ways.ts';
 import { alone, DUSK, FEW, harbourOf, MINUTE, performAll, roomOf, ROOMS, RULES, scenario, SEEDS, SOLDIERS, typesOf, withLuck } from './harbour-setup.ts';
 import { patchContestant, perform, playerOf, soloGame } from './helpers.ts';
+import { HERE, person, scene, type Changes } from './people.ts';
 
 const NIGHT = hoursToTicks(CONFIG.time.hoursPerDay) - DUSK;
 
@@ -83,6 +85,40 @@ describe('the soldiers', () => {
 });
 
 describe('seeing the danger', () => {
+  const STEPS = 2;
+  /** A meadow with the harbour to the east, in sight after so many steps. */
+  const meadow = (player: Partial<Contestant>, people: Changes[] = [], kind: SiteKind = 'harbour'): GameState => {
+    const position = { x: HERE.x + CONFIG.sites.largeSeenFrom + STEPS, y: HERE.y };
+    return { ...scene(people.map((changes, i) => person(i + 1, changes)), player), sites: [{ id: 0, kind, position, items: [] }] };
+  };
+  const walk = (direction: 'east' | 'west'): Action[] => Array.from({ length: STEPS }, () => ({ type: 'move', direction }));
+  /** What they learn of the place on coming near, leaving and coming back. */
+  const learnedOnTheWay = (state: GameState) =>
+    performAll(state, [...walk('east'), ...walk('west'), ...walk('east')]).events.filter(({ type }) => type !== 'moved');
+  const WARNING = { type: 'saw-soldiers-hold', contestantId: 0, site: 0 };
+  const RADAR = createItem('radar');
+
+  it('comes once on coming near, if a radar showed the harbour from afar', () => {
+    expect(learnedOnTheWay(meadow({ items: [RADAR] }))).toEqual([{ type: 'learned-of-place', contestantId: 0, site: 0, how: 'radar' }, WARNING]);
+  });
+
+  it('comes once on coming near, if someone told the player of the harbour', () => {
+    const start = meadow({}, [{ traits: { trusting: 90, honest: 95, generous: 90 }, discovered: [0] }]);
+    const encounter = { other: 1, stage: 'talk', isWatched: false, cameToTalk: false, asked: [], fight: null } as const;
+    const { state, events } = perform({ ...start, encounter }, { type: 'ask-seen' });
+    expect(events).toContainEqual(expect.objectContaining({ type: 'told-seen', seen: expect.objectContaining({ kind: 'hidden-place', site: 0 }) }));
+    expect(typesOf(events)).not.toContain('saw-soldiers-hold');
+    expect(learnedOnTheWay({ ...state, encounter: null, contestants: [playerOf(state)] })).toEqual([WARNING]);
+  });
+
+  it('is part of finding the harbour by sight, and is not told again', () => {
+    expect(learnedOnTheWay(meadow({}))).toEqual([{ type: 'learned-of-place', contestantId: 0, site: 0, how: 'saw', heldBySoldiers: true }]);
+  });
+
+  it('does not come at a place without soldiers', () => {
+    expect(learnedOnTheWay(meadow({ discovered: [0] }, [], 'hospital'))).toEqual([]);
+  });
+
   it('begins outdoors: whoever comes near sees that soldiers hold it', () => {
     const game = soloGame(1);
     const { position } = harbourOf(game);

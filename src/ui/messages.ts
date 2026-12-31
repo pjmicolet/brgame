@@ -120,6 +120,8 @@ export function describeEvent(
       );
     case 'learned-of-place':
       return describeLearning(event, after);
+    case 'saw-soldiers-hold':
+      return describeSoldiersAt(event.site, after);
     case 'rested':
       return describeRest(event, after.contestants[event.contestantId] as Contestant);
     case 'ate': {
@@ -304,6 +306,12 @@ function describeLearning({ site: id, how, heldBySoldiers }: Extract<ContestantE
   if (!site || !here) return '';
   const start = how === 'radar' ? 'The radar shows' : 'You see';
   return `${start} ${DISCOVERIES[site.kind]} ${bearing(here, site.position)}.${heldBySoldiers ? ' Soldiers with rifles hold it.' : ''} It is on your map now.`;
+}
+
+function describeSoldiersAt(id: number, state: GameState): string {
+  const here = state.contestants[state.playerId]?.position;
+  const site = state.sites[id];
+  return site && here ? `Soldiers with rifles hold ${DISCOVERIES[site.kind]} ${bearing(here, site.position)}.` : '';
 }
 
 /** Which way something lies, to the nearest of eight directions. */

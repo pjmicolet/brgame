@@ -6,7 +6,7 @@ import { DIRECTIONS, turned } from '../directions.ts';
 import { tilesWhere, toPosition } from '../grid.ts';
 import { HOSPITAL_ROOMS } from '../hospital.ts';
 import { canHoldRadar, stock } from '../island.ts';
-import { learnOf } from '../knowledge.ts';
+import { learnOf, seeSoldiersAt } from '../knowledge.ts';
 import { earlierTraces, stockLargePlace } from '../large-loot.ts';
 import { unlockFor } from '../locks.ts';
 import { distance, isWalkable, siteAt, terrainAt } from '../map.ts';
@@ -102,6 +102,7 @@ export function standAtLargePlace(draft: DraftState, rng: Rng, large: LargeKind,
   unlockFor(draft, site, room);
   standAlone(draft, rng, site.position, kind && playerInRoom(draft, describePlace(draft, place), room));
   learnOf(draft, draft.playerId, site);
+  seeSoldiersAt(draft, draft.playerId, site);
 }
 
 /** Put the player outdoors, so many tiles away from a large place, without telling them about it. */

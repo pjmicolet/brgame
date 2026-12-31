@@ -424,6 +424,17 @@ const expectAtBoat = (view: { isFatal: boolean; companions: object[] }) => (stat
   expect(events.map(({ type }) => type)).toEqual(['left-by-boat', ...(view.isFatal ? ['died'] : []), 'ended']);
 };
 
+/** Close enough to see who holds it, which they are told on their first action. */
+const expectNearHarbour = ({ isKnown }: { isKnown: boolean }) => (state: GameState) => {
+  expectOutdoorsAlone(state);
+  const harbour = required(state.sites.find(({ kind }) => kind === 'harbour'), 'There is no harbour');
+  expect(distance(harbour.position, playerOf(state).position)).toBeLessThanOrEqual(CONFIG.sites.largeSeenFrom);
+  expect(clockAt(state.time).isNight).toBe(false);
+  expect(visibleSites(state, 0).some(({ id }) => id === harbour.id)).toBe(isKnown);
+  const news = isKnown ? { type: 'saw-soldiers-hold' } : { type: 'learned-of-place', how: 'saw', heldBySoldiers: true };
+  expect(perform(state, { type: 'scan' }).events).toContainEqual(expect.objectContaining({ ...news, contestantId: 0, site: harbour.id }));
+};
+
 const expectIn = (large: LargeKind, kind: string | null) => (state: GameState) => {
   expect(state.encounter).toBeNull();
   const { position, location } = playerOf(state);
@@ -485,13 +496,8 @@ export const checks: Partial<Record<ScenarioId, (state: GameState) => void>> = {
   'boat-live-collar': expectAtBoat({ isFatal: true, companions: [] }),
   'boat-group': expectAtBoat({ isFatal: false, companions: [{ canCome: true }, { canCome: true }] }),
   'boat-group-live-collar': expectAtBoat({ isFatal: false, companions: [{ canCome: true }, { canCome: false, whyNot: 'live-collar' }] }),
-  'harbour-outside': (state) => {
-    expectOutdoorsAlone(state);
-    const { position } = playerOf(state);
-    const harbour = required(state.sites.find(({ kind }) => kind === 'harbour'), 'There is no harbour');
-    expect(distance(harbour.position, position)).toBeLessThanOrEqual(CONFIG.sites.largeSeenFrom);
-    expect(clockAt(state.time).isNight).toBe(false);
-  },
+  'harbour-outside': expectNearHarbour({ isKnown: false }),
+  'harbour-known': expectNearHarbour({ isKnown: true }),
   'harbour-watch': (state) => {
     expectIn('harbour', 'dunes')(state);
     expect(harbourView(state)).toMatchObject({ isAlarm: false, canWatch: true });

@@ -109,6 +109,8 @@ export type ContestantEvent = { contestantId: ContestantId } & (
   | { type: 'scanned'; discovered: readonly number[] }
   /** Came close to a large place or got hold of a radar. If the player is told of one, `told-seen` says so instead. */
   | { type: 'learned-of-place'; site: number; how: 'saw' | 'radar'; heldBySoldiers?: true }
+  /** Came close for the first time to a place held by soldiers that they knew of already. */
+  | { type: 'saw-soldiers-hold'; site: number }
   | ({ type: 'rested' } & RestEffect)
   | { type: 'ate'; food: Item }
   | { type: 'used-medicine'; medicine: MedicineType; healed: number }

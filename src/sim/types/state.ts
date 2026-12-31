@@ -53,6 +53,8 @@ export interface Contestant {
   location: Location | null;
   /** Ids of the sites this contestant has found or been told of, of those not known from the start. See `visibleSites`. */
   discovered: readonly number[];
+  /** Ids of the sites at which they have seen the soldiers who hold them. Only there once there are any. */
+  soldiersSeenAt?: readonly number[];
   /** Ticks spent awake that sleep has not yet made up for. */
   fatigue: Ticks;
   /** When hunger starts to cost health. */

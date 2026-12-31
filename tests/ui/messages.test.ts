@@ -72,6 +72,8 @@ describe('messages', () => {
     const hospital = game().sites.find(({ kind }) => kind === 'hospital')?.id;
     expect(say(event({ type: 'learned-of-place', site: hospital, how: 'saw' }))).toMatch(/^You see the hospital .* on your map now\.$/);
     expect(say(event({ type: 'learned-of-place', site: hospital, how: 'radar' }))).toMatch(/^The radar shows the hospital /);
+    const harbour = game().sites.find(({ kind }) => kind === 'harbour')?.id;
+    expect(say(event({ type: 'saw-soldiers-hold', site: harbour }))).toMatch(/^Soldiers with rifles hold the harbour to the [a-z-]+\.$/);
     expect(say(event({ type: 'departed' }))).toMatch(/sent out/);
     expect(say(event({ type: 'woken', cause: 'zone-announced', healed: 0, blockedBy: 'full-health', endsStarving: false }))).toMatch(/danger zone/);
     expect(say(event({ type: 'died', cause: 'hunger' }))).toMatch(/starved/);

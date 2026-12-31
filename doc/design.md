@@ -430,8 +430,9 @@ never told it as a whole, only finds pieces of it.
   store and the boat shed to the quay, which suits someone alone. The other leads through the gate and the yard, with the barracks beside it.
 - **Four soldiers**. By day each stands at his post, and crossing is close to hopeless. By night each walks a round of his own, the same every night, so that
   watching pays off. Every night there are stretches in which someone alone can cross without sharing a room with any of them.
-- **Seeing the danger**: whoever finds the harbour sees from outside that soldiers with rifles hold it. From the dunes the player sees where every soldier is,
-  and can watch for 10 minutes to learn who goes where. Elsewhere they only see the soldiers in their own room.
+- **Seeing the danger**: whoever finds the harbour sees from outside that soldiers with rifles hold it. So does whoever
+  knew of it already, by radar or from others, on first coming near. From the dunes the player sees where every soldier is, and can watch for 10 minutes to
+  learn who goes where. Elsewhere they only see the soldiers in their own room.
 - **Spotted**: an alarm. Soldiers who share a room with the group shoot at each step or action, also at those running out of the room, and the others come
   to where it was last seen. It ends 10 minutes after they last saw anyone, or when the player leaves. Running at once is usually survived, staying is not.
 - **Fighting**: the player and each companion strike or shoot once, then the soldiers shoot back. A dead soldier stays dead and drops nothing for now.

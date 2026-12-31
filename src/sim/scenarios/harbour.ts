@@ -4,6 +4,7 @@ import { clockAt } from '../clock.ts';
 import { CONFIG } from '../config.ts';
 import { createItem } from '../items.ts';
 import { companionsOf } from '../groups.ts';
+import { learnOf } from '../knowledge.ts';
 import { soundAlarm } from '../soldier-fire.ts';
 import { DUNES, harbourRoomOf, movesBetween, QUAY, soldiersIn } from '../soldiers.ts';
 import { describePlace } from '../places.ts';
@@ -101,6 +102,15 @@ export const HARBOUR_SCENES = {
     hours: RULES.dayHours,
     set: (draft, rng) => {
       standNearLargePlace(draft, rng, 'harbour', TILES_AWAY);
+      return draft;
+    },
+  },
+  'harbour-known': {
+    label: 'Harbour: known before',
+    hours: RULES.dayHours,
+    set: (draft, rng) => {
+      standNearLargePlace(draft, rng, 'harbour', TILES_AWAY);
+      learnOf(draft, draft.playerId, required(draft.sites.find(({ kind }) => kind === 'harbour'), 'There is no harbour'));
       return draft;
     },
   },
