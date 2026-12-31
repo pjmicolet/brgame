@@ -38,7 +38,7 @@ One on each island, not marked on the map until you see it, hear of it or find a
 
 ## The mine, the power station and the lighthouse
 
-Rough versions, one of each on each island. They are found and walked through like the hospital, and look like it for now.
+Rough versions, one of each on each island. They are found and walked through like the hospital, and use its walls, doors, furniture and music for now.
 
 - Six rooms each, with a plan of its own. Food, a torch or an axe in the mine, tools in the power station, binoculars and food in the lighthouse.
 - Things to read in most rooms: 6 to 10 of 16 to 20 texts in each run.
