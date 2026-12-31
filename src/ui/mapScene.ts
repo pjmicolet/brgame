@@ -3,8 +3,10 @@ import {
   actionCost,
   checkScenario,
   clockAt,
+  boatView,
   companionsView,
   CONFIG,
+  harbourView,
   hasDeparted,
   isAlive,
   lockedDoorView,
@@ -36,13 +38,15 @@ import { activeQuadrants, riskOf } from './danger.ts';
 import { DIRECTIONS, facingTowards, moveCursor, nextTile, turned } from './directions.ts';
 import { isAmbushOn } from './ambush.ts';
 import { answerEncounter, choose, entriesOf, isDeciding, isOngoing, isUnanswered, needsPause, openScene, reopen, skipAhead, writeStep, type EncounterMenu, type EncounterPage, type StepScreen } from './encounterMenu.ts';
-import { drawFightBackdrop, drawPeople, drawRunner, facingOf, pictureKey, drawLineUp } from './encounterPicture.ts';
+import { drawFightBackdrop, drawPeople, drawRunner, drawSoldiers, facingOf, pictureKey, drawLineUp } from './encounterPicture.ts';
 import { drawFirstPerson } from './firstPerson.ts';
 import { listEntries, steerGoals, type GoalMenu } from './goalMenu.ts';
 import { paintGround } from './ground.ts';
 import { wrapText } from './glyphs.ts';
 import { LONGEST_COMMENT } from './flagBox.ts';
 import { bagEntries } from './bag.ts';
+import { BOAT_KEY, boatKey, boatPick, startBoat, type BoatStep } from './boat.ts';
+import { harbourAction } from './harbour.ts';
 import { collarAgain, collarClick, collarKey, startCollar, turnDigit, type CollarStep } from './collar.ts';
 import { answerAttack, attackQuestion, companyEntries, type AttackAnswer } from './betrayal.ts';
 import { drawHud, linesShown, MESSAGE_WIDTH, type AttackMenu, type MapMenu, type Menu, type QuestionMenu } from './hud.ts';
@@ -162,6 +166,7 @@ const MENU_KEYS: Readonly<Record<Menu['type'], string | null>> = {
   bag: 'B',
   'locked-door': null,
   collar: 'B',
+  boat: BOAT_KEY,
   danger: null,
   waste: null,
   sighting: null,
@@ -585,12 +590,14 @@ export class MapScene extends Phaser.Scene implements Witness {
     } else if (this.walked) {
       this.sightKey = '';
       const { ahead } = this;
-      if (ahead) this.corridor.forgetDrawing();
+      const soldiers = this.soldiersInPicture();
+      const isPeopled = ahead !== null || soldiers.length > 0;
+      if (isPeopled) this.corridor.forgetDrawing();
       if (!this.drawCorridor()) return;
-      if (ahead) {
-        drawPeople(this.viewPixels, ahead, this.palette);
-        this.corridor.forgetDrawing();
-      }
+      if (ahead) drawPeople(this.viewPixels, ahead, this.palette);
+      else if (soldiers.length > 0) drawSoldiers(this.viewPixels, soldiers, harbourView(this.state)?.isAlarm ?? false, this.palette);
+      // Drawn anew once they are gone.
+      if (isPeopled) this.corridor.forgetDrawing();
     } else if (this.place.scene) {
       this.sightKey = '';
       if (!this.place.draw(this.viewPixels, this.nightShown(), this.isPointing())) return;
@@ -600,6 +607,12 @@ export class MapScene extends Phaser.Scene implements Witness {
     }
     this.view.context.putImageData(this.viewImage, 0, 0);
     this.view.refresh();
+  }
+
+  /** The soldiers in the same room as the player. */
+  private soldiersInPicture(): number[] {
+    const room = this.player.location?.room;
+    return (harbourView(this.state)?.soldiers ?? []).filter((soldier) => soldier.room === room).map(({ id }) => id);
   }
 
   /** The people of an encounter, where the player is or in the dark of a fight. */
@@ -1161,6 +1174,9 @@ export class MapScene extends Phaser.Scene implements Witness {
       this.onKeyPress(pressOf('Enter'));
     } else if (menu?.type === 'goal-list') {
       this.openMenu({ ...menu, choice: click.choice, page: 0 });
+    } else if (menu?.type === 'boat') {
+      const view = boatView(this.state);
+      if (view) this.settleBoat(boatPick(view, menu, click.choice));
     } else if (menu?.type === 'collar') {
       this.settleCollar(collarClick(this.state, menu, click.choice));
     } else if (menu?.type === 'company' || menu?.type === 'bag' || menu?.type === 'locked-door') {
@@ -1198,8 +1214,9 @@ export class MapScene extends Phaser.Scene implements Witness {
 
   private onActionKey(key: string): void {
     if (this.busy || this.queue.length > 0) return;
-    const action = ACTION_KEYS[key];
+    const action = harbourAction(this.state, this.player, key) ?? ACTION_KEYS[key];
     if (action) this.attempt(action);
+    else if (key === BOAT_KEY) this.openBoat();
     else if (key === 'H') this.openMenu({ type: 'help' });
     else if (key === 'B') this.openMenu({ type: 'bag', choice: 0 });
     else if (key === 'M') this.openMenu({ type: 'map', cursor: this.player.position });
@@ -1210,6 +1227,24 @@ export class MapScene extends Phaser.Scene implements Witness {
       const hours = Math.min(USUAL_SLEEP_HOURS, CONFIG.actions.maxSleepHours);
       this.openMenu({ type: 'sleep', hours });
     }
+  }
+
+  private openBoat(): void {
+    const view = boatView(this.state);
+    if (view) this.openMenu(startBoat(view));
+  }
+
+  private settleBoat(step: BoatStep): void {
+    if (!step) return;
+    if (step.type === 'show') {
+      // A second press in a hurry must not answer the question.
+      const isNewQuestion = step.menu.isAsking && !(this.menu?.type === 'boat' && this.menu.isAsking);
+      this.openMenu(step.menu);
+      if (isNewQuestion) this.newScreenFor = QUESTION_MS;
+      return;
+    }
+    this.openMenu(null);
+    if (step.type === 'leave') this.attempt(step.action);
   }
 
   private lookAtGoals(): void {
@@ -1289,6 +1324,11 @@ export class MapScene extends Phaser.Scene implements Witness {
     }
     if (menu.type === 'collar') {
       this.settleCollar(collarKey(this.state, menu, event, this.newScreenFor));
+      return;
+    }
+    if (menu.type === 'boat') {
+      const view = boatView(this.state);
+      if (view) this.settleBoat(boatKey(view, menu, event, this.newScreenFor));
       return;
     }
     if (menu.type === 'attack') {
@@ -1691,6 +1731,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     if (message || left !== null) this.say(message);
     this.isHeardBreakIn = playerEvents(state, events).some(({ type }) => type === 'heard-break-in');
     this.queueScreens(state, screens, events);
+    if (events.some((event) => event.type === 'soldier-shot' && event.target === state.playerId && event.damage !== null)) this.flashFor(HIT_MS);
     const again = collarAgain(state, action, events);
     if (again) this.queue.push(again);
   }

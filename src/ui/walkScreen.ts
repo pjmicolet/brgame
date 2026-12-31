@@ -2,6 +2,7 @@ import {
   actionCost,
   beside,
   goalsView,
+  harbourView,
   isSameSpot,
   readingsView,
   spotKey,
@@ -19,6 +20,7 @@ import { drawFrame } from './frame.ts';
 import { textWidth } from './glyphs.ts';
 import { drawGroup, drawLines } from './groupTable.ts';
 import { drawHints } from './hints.ts';
+import { harbourLines, soldierMarks, type HarbourLine } from './harbour.ts';
 import type { OnTheRun } from './onTheRun.ts';
 import { theRoom, thingName } from './placeText.ts';
 import { HINT_Y, STRIP_HEIGHT, TEXT_PANEL, WINDOW } from './screen.ts';
@@ -58,14 +60,15 @@ export function drawWalkScreen(
   const { stance } = view;
   drawFrame(context, { picture: WINDOW, panel: TEXT_PANEL });
   const compass = stance.facing.charAt(0).toUpperCase() + stance.facing.slice(1);
-  const ceiling = drawStrip(context, state, player, { about: nameOfRoom(building.roomAt(stance) ?? ''), end: compass });
+  const isAlarm = harbourView(state)?.isAlarm ?? false;
+  const ceiling = drawStrip(context, state, player, { about: nameOfRoom(building.roomAt(stance) ?? ''), end: compass, isAlarm });
 
   if (showsPlan) {
     const { width, height } = planSize(building);
     const box = { left: WINDOW.left + WINDOW.width - width, top: WINDOW.top + STRIP_HEIGHT, width, height };
     // The player came in by the entrance, so that one is known. Any other way out has to be seen.
     const known = view.exits.filter((exit) => isSameSpot(exit, view.floorPlan.start) || seen.has(spotKey(exit)));
-    drawFloorMap(context, box, building, seen, stance, known, view.lockedDoors);
+    drawFloorMap(context, box, building, seen, stance, known, view.lockedDoors, soldierMarks(state));
   }
 
   // Someone who has just turned up is all there is to look at.
@@ -82,6 +85,8 @@ export function drawWalkScreen(
     const text = 'Running';
     drawLabel(context, { text, note: '' }, WINDOW.left + WINDOW.width - textWidth(text) - 8, WINDOW.top + WINDOW.height - LABEL_HEIGHT, UI.amber, UI.black);
   }
+
+  if (isFree) drawHarbourLines(context, clicks, harbourLines(state, player), ceiling);
 
   drawLines(context, message.map((text) => ({ text, colour: run?.isHeard || isHeard ? UI.amber : UI.white })));
   drawGroup(context, clicks, state, { contestant: { ...player, health: healthBefore ?? player.health }, canTalk: isFree }, blink);
@@ -113,6 +118,16 @@ export function describeAhead(view: WalkView, player: Contestant): { text: strin
 export function isFacingLocked({ floorPlan, lockedDoors, stance }: WalkView): boolean {
   const edge = buildingFor(floorPlan).edgeAt(stance, stance.facing);
   return typeof edge === 'object' && lockedDoors.includes(edge);
+}
+
+/** Down the left side of the picture, under the strip. */
+function drawHarbourLines(context: Context, clicks: Clicks, lines: readonly HarbourLine[], top: number): void {
+  lines.forEach(({ text, tone }, i) => {
+    const y = top + i * LABEL_HEIGHT;
+    context.fillStyle = tone === 'alarm' ? PANEL.alarm : PANEL.label;
+    context.fillRect(WINDOW.left, y, textWidth(text) + 8, LABEL_HEIGHT);
+    drawHints(context, clicks, text, WINDOW.left + 4, y + 2, UI.white);
+  });
 }
 
 const labelWidth = ({ text, note }: { text: string; note: string }): number => textWidth(text) + (note ? textWidth(note) + 14 : 8);
