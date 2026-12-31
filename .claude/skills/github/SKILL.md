@@ -38,8 +38,9 @@ and don't start on them.
    Keep it short-lived: open the pull request when the first task works, not when the milestone ends.
 2. **Commits:** one finished task each. The subject says what changes for the game or the project, in the imperative, without a prefix:
    "Let food last 14 hours".
-3. **Before opening:** merge `origin/main` into the branch, then run `npm run check`, `npm run build` and `npm test`. If only
-   documents, skills or agent files changed, skip both and say so: `checks.yml` skips them too, and its `checks` job still passes.
+3. **Before opening:** merge `origin/main` into the branch, then run `npm run check`, `npm run build` and the test files around the
+   change, not all of them: the merger's `merge.sh` runs the full suite. Name the files under **Checked**. If only documents, skills or agent files
+   changed, skip all of it and say so.
 4. **Scan:** commit, then have the `reviewer` agent (Haiku) look at the branch, with the worktree and the acceptance criteria. Fix what it is
    right about, and say in the description if you disagree with a `FIX`. One scan per branch, not one per fix.
 5. **Push and open it**, without asking the user. The description follows the template:
@@ -82,7 +83,9 @@ Take the pull requests that are ours and not drafts, the oldest first, but a sma
    - Tests, lint rules and the baseline were not weakened to pass.
    - New rules are in `doc/design.md`.
    - What the player sees was looked at in a browser, at least on its main path. The rest is in an open issue, as nobody reads the description later.
-3. **Merge** with `.claude/skills/github/merge.sh <n>`, in the background: it waits for the checks, about 4 minutes. It refuses drafts, incomplete
+3. **Merge** with `.claude/skills/github/merge.sh <n>`, in the background: it starts the full suite on GitHub and waits for it, about 4 minutes. This is
+   the only time that all tests run, so a failure here may be the first sign of a fault: see 4.
+   If GitHub itself failed, not a test: `gh run rerun <run> --failed`, then `merge.sh` again. It refuses drafts, incomplete
    descriptions, code that is behind `main`, failed checks, and changes to the files that guard `main`. Never go around it with `gh pr merge`.
    It makes a merge commit, because the documents refer to commits by hash.
 4. **If something is missing:** settle what needs no knowledge of the change yourself: bringing it up to date, a plain conflict, a test that only has to follow
@@ -90,7 +93,7 @@ Take the pull requests that are ours and not drafts, the oldest first, but a sma
    - Behind without a conflict: `gh pr update-branch <n>`.
    - Otherwise in a temporary worktree, also if the branch's own is `IN USE`, as ready means finished: `git worktree add --detach .claude/worktrees/merge-<n> origin/<branch>`,
      link `node_modules`, merge `origin/main`, run `npm run check` and the test files that the conflict touched, then `git push origin HEAD:<branch>`. Never
-     force it: if it is refused, someone has pushed, so fetch and look again. GitHub runs the full suite. Remove the worktree afterwards.
+     force it: if it is refused, someone has pushed, so fetch and look again. `merge.sh` runs the full suite. Remove the worktree afterwards.
    - A comment on the pull request says what you changed.
 
    A real fault, or a conflict where you would have to guess what the change means, you **send back**, and don't fix:

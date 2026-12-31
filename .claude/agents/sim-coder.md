@@ -24,7 +24,7 @@ You implement the simulation for brgame. Read your assigned task first, then onl
   - A new event that the user can meet gets its own scenario in `src/sim/scenarios/`, so that they can try it as well.
   - Only what the brief asks to check, and nothing else. No batches of runs, and no `played-*` or `npc-runs*` tests, unless it asks for them.
   - Run a command in the foreground and read its result. Don't wait with `sleep`.
-- Before finishing, run `npm run check` and the test files that the brief names, or those of the files you changed, with short output. The Game Designer runs the full suite.
+- Before finishing, run `npm run check` and the test files that the brief names, or those of the files you changed, with short output. Never the full suite: it runs once, before merging.
 - `npm run check` fails on new lint problems and unused exports. Fix them: never add to `lint-baseline.json`.
 - Stay within the task. If the design is ambiguous, stop and return the question.
 

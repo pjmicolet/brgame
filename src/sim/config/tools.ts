@@ -19,7 +19,7 @@ export const scenarios = {
   },
   /** How long the player has slept when they are attacked. */
   sleptHours: 3,
-  /** How long someone who has not noticed the player has been busy. */
+  /** How long someone who has not noticed the player has been busy, but never more than half of what it takes. */
   busyMinutes: 20,
   /** How far off the person is whom someone looks for, in steps, and how long ago the player promised to help. */
   soughtFar: { min: 12, max: 25 },

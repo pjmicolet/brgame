@@ -204,7 +204,7 @@ describe('NPCs and the hospital', () => {
       const start = setUpSimulation(seed);
       const { state, events } = playNpcs(start);
       const hospital = state.sites.find(({ kind }) => kind === 'hospital') as Site;
-      const noticed = new Set(events.flatMap((event) => (event.type === 'learned-of-place' ? [event.contestantId] : [])));
+      const noticed = new Set(events.flatMap((event) => (event.type === 'learned-of-place' && event.site === hospital.id ? [event.contestantId] : [])));
       const knowing = state.contestants.filter(({ discovered }) => discovered.includes(hospital.id));
       const hadCompany = new Set(state.history.flatMap((entry) => (entry.type === 'joined' ? [entry.who, ...entry.with] : [])));
       expect(knowing.length, `seed ${seed}`).toBeGreaterThan(0);

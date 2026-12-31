@@ -1,13 +1,29 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { HOSPITAL, lookOf } from '../../src/sim/index.ts';
-import { largePlaceOf } from '../../src/sim/large-places.ts';
+import { largeKinds, largePlaceOf } from '../../src/sim/large-places.ts';
+import { roomKindsOf } from '../../src/sim/building.ts';
 import { artFor } from '../../src/ui/crawl/art.ts';
 import { largeArt } from '../../src/ui/largeArt.ts';
-import { isAtLargePlace, largeWords } from '../../src/ui/largeWords.ts';
-import { describeArrival } from '../../src/ui/placeText.ts';
+import { isAtLargePlace, LARGE_WORDS, largeWords } from '../../src/ui/largeWords.ts';
+import { describeArrival, roomName } from '../../src/ui/placeText.ts';
 import { addMill, MILL } from '../sim/mill.ts';
 
 addMill();
+
+/** Counts what is painted of the things that belong to a hospital. */
+const ofAHospital = vi.hoisted(() => vi.fn());
+vi.mock('../../src/ui/crawl/wallArt.ts', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../../src/ui/crawl/wallArt.ts')>();
+  const made = () => () => ofAHospital;
+  return {
+    ...original,
+    anatomy: ofAHospital, coats: ofAHospital, eyeChart: ofAHospital, films: ofAHospital, hands: ofAHospital,
+    radiation: ofAHospital, teeth: ofAHospital, seascape: ofAHospital, basins: ofAHospital, portrait: ofAHospital,
+    directory: made(), drawers: made(), medicine: made(), bigLetter: made(),
+  };
+});
+
+const OTHERS = ['mine', 'power-station', 'lighthouse'] as const;
 
 describe('what a large place looks like', () => {
   const mill = largePlaceOf(MILL).plan;
@@ -44,6 +60,48 @@ describe('the words for a large place', () => {
 
   it('knows which scenarios start at one', () => {
     expect(isAtLargePlace('hospital-ward')).toBe(true);
+    expect(isAtLargePlace('mine')).toBe(true);
     expect(isAtLargePlace('pharmacy-axe')).toBe(false);
+  });
+
+  it('has a name for every room of every plan', () => {
+    for (const kind of largeKinds()) {
+      for (const room of roomKindsOf(largePlaceOf(kind).plan)) expect(roomName(room)).toBeTruthy();
+    }
+  });
+
+  it('says nothing of a hospital in the other places', () => {
+    for (const kind of OTHERS) {
+      const rooms = roomKindsOf(largePlaceOf(kind).plan);
+      const said = rooms.flatMap((roomKind) => [roomName(roomKind), describeArrival({ placeKind: kind, roomKind })]);
+      expect(JSON.stringify([LARGE_WORDS[kind], said])).not.toMatch(/hospital/i);
+    }
+  });
+});
+
+describe('the other large places', () => {
+  it('each have a name, an icon and a sprite of their own', () => {
+    const all = ['hospital', ...OTHERS] as const;
+    for (const own of [
+      all.map((kind) => largeWords(kind)?.name),
+      all.map((kind) => largeArt(kind)?.icon.join()),
+      all.map((kind) => largeArt(kind)?.sprite),
+    ]) {
+      expect(new Set<unknown>(own).size).toBe(all.length);
+    }
+  });
+
+  it('are painted on every tile, with nothing from the hospital', () => {
+    ofAHospital.mockClear();
+    for (const kind of OTHERS) {
+      const { plan } = largePlaceOf(kind);
+      const { building, look } = artFor(plan, lookOf(kind) ?? 'hospital');
+      plan.levels.forEach((rows, level) =>
+        rows.forEach((row, y) =>
+          [...row].forEach((_, x) => expect(look.tiles[level]?.[y]?.[x] === null).toBe(building.roomAt({ level, x, y }) === null)),
+        ),
+      );
+    }
+    expect(ofAHospital).not.toHaveBeenCalled();
   });
 });

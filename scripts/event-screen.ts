@@ -73,10 +73,11 @@ async function takeSteps(page: Page, steps: readonly string[], name: string): Pr
   for (const step of all) {
     const [what = '', detail = ''] = step.split(':');
     if (what === 'shot') await shoot(page, join(OUT, `${name}-${detail}.png`));
+    else if (what === 'snap') savePicture(join(OUT, `${name}-${detail}.png`), await page.picture());
     else if (what === 'wait') await sleep(Number(detail));
     else if (what === 'click' || what === 'move') await point(page, detail, what === 'click');
     else await page.press(codeOf(step));
-    if (what !== 'shot') await sleep(150);
+    if (what !== 'shot' && what !== 'snap') await sleep(150);
   }
 }
 

@@ -10,7 +10,7 @@ import { describePlace, placeOfSite } from '../places.ts';
 import type { Rng } from '../rng.ts';
 import type { Contestant, ContestantId, DraftState, HospitalRoomKind, Site, VisitKind } from '../types.ts';
 import { bring, change, drawPeople, giveCharacter, type Persona } from './basics.ts';
-import { standAtHospital } from './places.ts';
+import { standAtLargePlace } from './places.ts';
 
 export interface Visitor {
   kind: VisitKind;
@@ -23,7 +23,7 @@ export interface Visitor {
 
 /** Put the player in the entrance hall of the hospital, with others in rooms further on. */
 export function enterAmongVisitors(draft: DraftState, rng: Rng, visitors: readonly Visitor[]): DraftState {
-  standAtHospital(draft, rng, 'entrance-hall');
+  standAtLargePlace(draft, rng, 'hospital', 'entrance-hall');
   const people = drawPeople(draft, rng);
   if (people.length < visitors.length) throw new Error(`Seed ${draft.seed}: too few people are left to visit the hospital`);
   visitors.forEach((visitor, i) => placeVisitor(draft, people[i] as ContestantId, visitor));

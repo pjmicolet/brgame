@@ -1,34 +1,7 @@
-import type { BuildingPlan, Direction, GridSpot, HospitalRoomKind, PlanFurniture, PlanLink, ThingKind } from './types.ts';
+import { at, link, things } from './plan-parts.ts';
+import type { BuildingPlan, HospitalRoomKind } from './types.ts';
 
 /** The hospital, laid out by hand. Plain data. */
-
-/** What each piece of furniture is to someone who searches it, or null if there is nothing to look through. */
-export const HOSPITAL_FURNITURE = {
-  barricade: null,
-  boiler: null,
-  cabinet: 'cabinet',
-  chairs: null,
-  counter: 'counter',
-  crate: 'crate',
-  curtain: 'curtain',
-  desk: 'desk',
-  drip: null,
-  'fallen-bed': 'bed',
-  files: 'drawers',
-  'hospital-bed': 'bed',
-  'operating-table': 'table',
-  sacks: 'sacks',
-  shelf: 'shelf',
-  sink: 'sink',
-  slab: 'table',
-  sofa: 'sofa',
-  table: 'table',
-  trolley: 'table',
-  wheelchair: null,
-  'x-ray-machine': null,
-} as const satisfies Record<string, ThingKind | null>;
-
-export type HospitalFurniture = keyof typeof HOSPITAL_FURNITURE;
 
 const GROUND = [
   'OOOOXXX.RRRR.',
@@ -54,11 +27,6 @@ const BASEMENT = [
   '......MMMMM',
   '......MMMMM',
 ];
-
-const at = (level: number, x: number, y: number): GridSpot => ({ level, x, y });
-const link = (spot: GridSpot, side: Direction, kind: PlanLink['kind'], look: string): PlanLink => ({ ...spot, side, kind, look });
-const things = (level: number, list: readonly (readonly [kind: HospitalFurniture, ...spots: (readonly [x: number, y: number])[]])[]): PlanFurniture[] =>
-  list.flatMap(([kind, ...spots]) => spots.map(([x, y]) => ({ kind, ...at(level, x, y) })));
 
 /** With the back door, which only some islands have. */
 export const HOSPITAL = {

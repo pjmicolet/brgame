@@ -1,16 +1,18 @@
 import { roomKindsOf } from './building.ts';
 import { CONFIG } from './config.ts';
-import { HOSPITAL, HOSPITAL_FURNITURE } from './hospital-plan.ts';
+import { HOSPITAL } from './hospital-plan.ts';
 import { HOSPITAL_TEXTS } from './hospital-texts.ts';
+import { LARGE_FURNITURE } from './plan-parts.ts';
 import type { LargePlace } from './types.ts';
 
 const RULES = CONFIG.hospital;
 
 export const HOSPITAL_PLACE: LargePlace = {
   look: 'hospital',
+  terrain: 'any',
   plan: HOSPITAL,
   backDoorPercent: RULES.backDoorPercent,
-  furniture: HOSPITAL_FURNITURE,
+  furniture: LARGE_FURNITURE,
   passages: ['front-corridor', 'back-corridor'],
   locks: {
     rooms: ['pharmacy', 'records'],

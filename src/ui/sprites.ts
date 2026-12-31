@@ -182,6 +182,67 @@ const HOSPITAL = fromShape(40, 31, (x, y) => {
   return x > 33 ? 'wall' : 'wallLight';
 });
 
+/** The mine: a timbered mouth in a heap of rock, under a winding tower with its wheel. */
+const MINE = fromShape(42, 33, (x, y) => {
+  // The tower: two legs that lean together, with braces, and the wheel on top.
+  const wheel = Math.hypot(x - 30, y - 5);
+  if (wheel < 5.2) return wheel > 3.8 || x === 30 || y === 5 ? 'ink' : null;
+  const lean = (y - 6) * 0.24;
+  if (y >= 6 && y < 27 && (Math.abs(x - (28 - lean)) < 1.2 || Math.abs(x - (32 + lean)) < 1.2)) return 'trunk';
+  if ((y === 12 || y === 19) && x > 28 - lean && x < 32 + lean) return 'woodDark';
+  // The way in: a black opening framed by heavy timber.
+  if (x >= 8 && x <= 21 && y >= 19) {
+    if (y < 22) return y === 19 ? 'ink' : 'woodLight';
+    if (x < 11 || x > 18) return x === 8 || x === 21 ? 'ink' : 'wood';
+    return 'hole';
+  }
+  const top = 14 + Math.abs(x - 17) * 0.45 + noise(x / 4, 1, 71) * 4;
+  if (y < top) return null;
+  if (y < top + 1 || y === 32) return 'ink';
+  if (noise(x / 3, y / 3, 72) > 0.55) return 'rockDark';
+  return x < 17 ? 'rockLight' : 'rockMid';
+});
+
+/** The power station: a long brick block with two tall chimneys. */
+const POWER_STATION = fromShape(44, 36, (x, y) => {
+  for (const left of [7, 19]) {
+    if (x >= left && x < left + 6 && y < 19) {
+      if (x === left || x === left + 5 || y === 0) return 'ink';
+      if ((y >= 3 && y <= 5) || (y >= 9 && y <= 11)) return 'sheet';
+      return x > left + 3 ? 'concreteDark' : 'concrete';
+    }
+  }
+  if (y < 18) return null;
+  if (x === 0 || x === 43 || y === 18 || y === 35) return 'ink';
+  if (y < 21) return 'steel';
+  // Tall narrow windows, and a wide way in.
+  if (x >= 31 && x <= 39 && y >= 27) return y === 27 || x === 31 || x === 39 ? 'ink' : 'steel';
+  if (y >= 23 && y <= 31 && x < 29 && x % 7 >= 3 && x % 7 <= 4) return 'brass';
+  return y % 3 === 0 || x > 40 ? 'brickDark' : 'brick';
+});
+
+/** The lighthouse: a tall tower striped red and white, with its lamp on top. */
+const LIGHTHOUSE = fromShape(20, 46, (x, y) => {
+  const dx = x - 9.5;
+  // The roof and the lamp under it.
+  if (y < 5) {
+    if (Math.abs(dx) >= y + 1) return null;
+    return Math.abs(dx) > y - 0.5 || y === 0 ? 'ink' : 'roof';
+  }
+  if (y < 11) {
+    if (Math.abs(dx) > 5) return null;
+    return Math.abs(dx) > 4 || y === 5 || x === 9 ? 'ink' : 'brass';
+  }
+  if (y < 13) return Math.abs(dx) < 8 ? 'ink' : null;
+  const half = 4.5 + ((y - 13) * 4) / 32;
+  if (Math.abs(dx) > half) return null;
+  if (Math.abs(dx) > half - 1 || y === 45) return 'ink';
+  if (y >= 38 && Math.abs(dx) < 2.5) return 'hole';
+  const isRed = Math.floor((y - 13) / 7) % 2 === 0;
+  if (dx > half - 3) return isRed ? 'roofDark' : 'sheetDark';
+  return isRed ? 'stakeRed' : 'sheet';
+});
+
 /** The organisers' base: a big concrete block with barred windows, a flag and a wire fence. */
 const BASE = fromShape(58, 38, (x, y) => {
   const wing = x < 14 ? x : x >= 44 ? 57 - x : null;
@@ -400,6 +461,9 @@ export const SCENERY = {
   alarmStake: ALARM_STAKE,
   lot: LOT,
   hospital: HOSPITAL,
+  mine: MINE,
+  'power-station': POWER_STATION,
+  lighthouse: LIGHTHOUSE,
   base: BASE,
   cache: CACHE,
   food: FOOD,
