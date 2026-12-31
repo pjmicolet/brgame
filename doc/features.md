@@ -43,7 +43,7 @@ Rough versions, one of each on each island. They are found and walked through li
 - Six rooms each, with a plan of its own. Food, a torch or an axe in the mine, tools in the power station, binoculars and food in the lighthouse.
 - Things to read in most rooms: 6 to 10 of 19 to 23 texts in each run.
 - One text in each of the four large places gives a digit of the code of the collars and its position, different every run (#60).
-- The tool for the collars lies in the power station. The rules for opening a collar with it and the code are there, but no screen for it yet (#92).
+- The tool for the collars lies in the power station. With it, chosen in the bag, the player enters four digits on their own collar or a companion's: the digits they have read are filled in, a missing one can be guessed, two wrong tries warn and the third detonates.
 - Others come to lie in wait or to look around, but only the hospital draws those who are hurt.
 - The areas of all four large places stay open on days 1 to 5.
 
@@ -96,7 +96,7 @@ Described in the design or in an issue, but not in the game:
 | The full story of a run after it ends | #32, #33 |
 | Playing recordings back in the game | #34 |
 | Music for fights. Sound effects are only an idea | #27, #48 |
-| At the harbour: the boat, fuel, battery and the escape, its screen, and a look of its own. A look of their own for the mine, power station and lighthouse, and what they lead to: the view from the lighthouse, the battery, the screen for entering the code (#92) | design, "The trail and the large places" and "Escape" |
+| At the harbour: the boat, fuel, battery and the escape, its screen, and a look of its own. A look of their own for the mine, power station and lighthouse, and what they lead to: the view from the lighthouse, the battery | design, "The trail and the large places" and "Escape" |
 | Getting into the starting building again | design, "The starting building" |
 | Lying about a death, and sanity | design, "Lying" and "Combat", #36 |
 | Knocking someone out instead of killing them | design, "Combat" |
