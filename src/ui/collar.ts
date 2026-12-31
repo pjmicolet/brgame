@@ -8,10 +8,9 @@ import {
   type GameState,
 } from '../sim/index.ts';
 import type { Click, KeyPress } from './clicks.ts';
-import { shortNameOf } from './companionText.ts';
 import { directionOf, isConfirmKey } from './controls.ts';
 import { SCREEN, type Box } from './screen.ts';
-import { formatDuration } from './text.ts';
+import { formatDuration, shortNameOf } from './text.ts';
 
 /** Opening a collar with the code: whose it is, then the four digits. */
 
