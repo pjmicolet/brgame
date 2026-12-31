@@ -12,7 +12,7 @@ import { lived, patchContestant } from '../sim/helpers.ts';
 type Person = Contestant & { mind: Mind };
 
 const HOUR = 3600;
-const steps = [...playRun(10, { policy: talkingPolicy })];
+const steps = [...playRun(11, { policy: talkingPolicy })];
 const MIDDLE = steps[Math.floor(steps.length / 2)]?.after as GameState;
 const END = steps.at(-1)?.after as GameState;
 
@@ -83,7 +83,9 @@ describe('what became of an experience', () => {
 });
 
 describe('the text', () => {
-  const dead = peopleIn(END).find(({ death, mind }) => death?.cause === 'killed' && mind.experiences.length > 10) as Person;
+  const [dead] = peopleIn(END)
+    .filter(({ death }) => death?.cause === 'killed')
+    .sort((a, b) => b.mind.experiences.length - a.mind.experiences.length) as [Person];
 
   it('says what violence someone saw', () => {
     const seen = (['watched-attack', 'watched-killing', 'found-body', 'found-companion-killed'] as const).map((kind) => ({ ...lived(kind, HOUR, 2), to: 3 }));

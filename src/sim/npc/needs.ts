@@ -1,7 +1,7 @@
 import { actionCost } from '../actions.ts';
 import { loadableGuns } from '../ammunition.ts';
 import { hoursToTicks } from '../clock.ts';
-import { isExhausted, isStarving } from '../condition.ts';
+import { isExhausted, isStarving, sleepNeeded } from '../condition.ts';
 import { CONFIG } from '../config.ts';
 import { explore, nearest } from '../paths.ts';
 import type { Activity, MedicineType } from '../types.ts';
@@ -62,7 +62,7 @@ export function sleep(ctx: Context): Decision | null {
   if (!isSleepy && awakeHours(me) < CONFIG.npc.sleepAnywayAfterHours && !isExhausted(me)) return null;
   const { minHours, maxHours } = CONFIG.npc.sleep;
   const needed = Math.ceil(awakeHours(me) / CONFIG.sleep.recoveryPerHour);
-  const hours = Math.min(maxHours, Math.max(minHours, needed));
+  const hours = sleepNeeded(me, Math.min(maxHours, Math.max(minHours, needed)));
   const asleep = actionCost(me, { type: 'sleep', hours }) / hoursToTicks(1);
   if (mustLeave && hoursLeft - asleep <= margin) {
     const out = leave(ctx);

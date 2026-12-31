@@ -62,7 +62,7 @@ Rough versions, one of each on each island. They are found and walked through li
   So does, less, whoever watched someone be attacked or killed or found the body (#88).
 - **Betrayal:** you can turn on a companion, awake or asleep, and the others may work out who it was. Companions can plan the same against you.
   They hint at it first, and you get one chance to change their mind (#56).
-- **Killers:** one to three people whom everyone knows, and who hunt all the others.
+- **Killers:** one to three people whom everyone knows, and who hunt all the others. They sleep half as long as others and recover twice as fast.
 - **Revenge:** those you hurt, or whose companion you killed, may come looking for you. Others warn you, and you can try to talk the hunter down. If they leave without an answer, they come back once more and settle it.
 
 ## Tools for development
