@@ -106,7 +106,7 @@ function goalFactsOf(
   const about = goalAbout(state, me.id, talk);
   const isTold = about !== null && (about.ruledOut.includes(me.id) || answerOf(about) !== null);
   return {
-    soughtDead: sought !== null && isReadOut(sought.death, state.time),
+    soughtDead: sought !== null && isReadOut(sought, state.time),
     soughtLast: sought && lastPlaceOf(state, me, sought.id) ? 'known' : 'unknown',
     helping: mine ? helpingWith(mine) : 'none',
     missing: mine ? whatBecameOf(state, me, mine.target) : 'none',

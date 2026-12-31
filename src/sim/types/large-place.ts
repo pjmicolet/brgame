@@ -30,9 +30,11 @@ export interface LargePlace {
     rooms: readonly LargeRoomKind[];
     /** Those of them that are open if someone took anything before the run. */
     openedByLooters: readonly LargeRoomKind[];
-    /** Like locked rooms, these never have the keys. */
+    /** Like locked rooms, these never have the keys or the tool for the collars. */
     darkRooms: readonly LargeRoomKind[];
   };
+  /** Whether the tool for the collars is here, whatever others took. Exactly one place has it. */
+  hasCollarTool?: true;
   loot: LargePlaceLoot;
   texts: LargePlaceTexts;
 }

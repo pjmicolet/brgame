@@ -73,7 +73,7 @@ describe.each(largeKinds())('the %s', (kind) => {
   it('holds all of its loot, and some of it unless it is stripped', () => {
     for (const seed of SEEDS) {
       const { state, site, place } = placeOn(seed);
-      const found = hoardsIn(state, place).filter(({ item }) => item.type !== 'keys');
+      const found = hoardsIn(state, place).filter(({ item }) => item.type !== 'keys' && item.type !== 'collar-tool');
       expect(found).toHaveLength(site.items.length);
       if (site.loot !== 'stripped') expect(site.items.length, `seed ${seed}`).toBeGreaterThan(0);
     }

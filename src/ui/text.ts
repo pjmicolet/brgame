@@ -69,6 +69,7 @@ const ITEMS: Readonly<Record<string, readonly [label: string, phrase: string]>> 
   rope: ['Rope', 'a length of rope'],
   whistle: ['Whistle', 'a whistle'],
   radar: ['Radar', 'a radar'],
+  'collar-tool': ['Narrow steel key', 'a narrow steel key'],
   ammunition: ['Ammunition', 'some ammunition'],
   bandages: ['Bandages', 'some bandages'],
   'medicine-kit': ['Medicine kit', 'a medicine kit'],

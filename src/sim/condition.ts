@@ -10,6 +10,12 @@ export function isAlive(contestant: Contestant): boolean {
   return contestant.health > 0;
 }
 
+/** Whether the organisers took them for dead in this time, from `since` until just before `until`. An open collar tells them so. */
+export function isCountedDead({ death, collarOpenedAt }: Contestant, since: Ticks, until: Ticks): boolean {
+  const at = collarOpenedAt ?? death?.time;
+  return at !== undefined && at >= since && at < until;
+}
+
 /** Out of the base, and so able to act and be met. */
 export function hasDeparted({ departsAt }: Contestant, time: Ticks): boolean {
   return departsAt <= time;

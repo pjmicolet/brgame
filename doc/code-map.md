@@ -22,7 +22,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `replay.ts`: recording and playing back. For any new input of the player.
 - `scenarios.ts`: joins the debug scenarios in the order of the menu, and starts a run in one. The scenarios are in `scenarios/`:
   - `meetings`: face to face with a stranger, or seeing them first. `fights`: being attacked, killers included. `talks`: talking, those who look for someone, and a companion.
-  - `places`: rooms, large places, things found and graves. `hospital-encounters`: other people in the hospital. `revenge`: being hunted, asked and warned. `threats`: threatening someone. `nights`: companions asleep, one who plans to kill, and the dark.
+  - `places`: rooms, large places, things found and graves. `collars`: the tool for the collars and what is known of the code. `hospital-encounters`: other people in the hospital. `revenge`: being hunted, asked and warned. `threats`: threatening someone. `nights`: companions asleep, one who plans to kill, and the dark.
   - `scenario`: what a scenario consists of, and making one of a meeting. `characters`: people for more than one theme. `dispositions`: whether a stranger would attack, talk or join. `player-turns`: what the player has said by then.
 - `staging/`: tools to set up scenarios.
   - `basics`: letting the first hours pass, drawing people, and changing, moving and equipping someone. `places`: putting the player outdoors, in a room, in a large place or by an item, and free tiles around them.
@@ -36,8 +36,9 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `large-places.ts`: the list of large places (`LARGE_PLACES`), and what each looks like (`lookOf`). What an entry consists of is in `types/large-place.ts`. `large-building.ts`: rooms, doors and things of a large place, taken from its plan. `large-loot.ts`: how much is left there, and the signs of it. `large-sites.ts`: where on the island they stand. `building.ts`: a building on tiles.
 - `hospital.ts`: the entry of the hospital. `hospital-plan.ts`: its plan, drawn by hand. `hospital-texts.ts`: what can be read there.
 - `mine.ts`, `power-station.ts`, `lighthouse.ts`: the same for these, each with its `-plan.ts` and `-texts.ts`. Their loot and texts per run are in `config/large-places.ts`. `plan-parts.ts`: what the plans of all large places are written with.
-- `locks.ts`: which rooms are locked, and where the keys are. `break-in.ts`: opening a locked door, and the odds. `locked-door-view.ts`: the door in front of the player (`lockedDoorView`). `noises.ts`: who hears a break-in, and what they decide.
+- `locks.ts`: which rooms are locked, and where the keys and the tool for the collars are. `break-in.ts`: opening a locked door, and the odds. `locked-door-view.ts`: the door in front of the player (`lockedDoorView`). `noises.ts`: who hears a break-in, and what they decide.
 - `readings.ts`: where the things to read in large places are, reading them, and what the player has read (`readingsView`) and learned from it: parts of the code, and leads to other places (`trailView`). `collar-code.ts`: the code of a run, and which place keeps which digit.
+- `open-collar.ts`: whose collar the player can open, and what the screen shows of it (`collarView`). `collar-tries.ts`: what a try does: opening, a warning, or the death of the wearer.
 - `walking.ts`: the player on the tiles of a large place, and what they see of it (`walkView`). `ways.ts`: the turns and steps to a room, a thing or out, for scenarios and tests. `directions.ts`: north, east, south and west.
 - `doors.ts`: from room to room in a large place: the way out, or further in.
 - `search.ts`: scanning and inspecting. `search-around.ts`: the player searches a whole spot outdoors in one action (`searchAroundView`). `items.ts`: making and drawing items, and which of them shoot. `ammunition.ts`: rounds, loading guns, and what the UI shows of it (`ammunitionView`). `knowledge.ts`: which sites someone knows about, and learning of large places.
@@ -83,7 +84,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `contacts.ts`: who is near and noticed. `looks.ts`: when people in a large place look up and may notice the player. `noticing.ts`: who can see whom. `sightings.ts`: when someone was last seen.
 - `alarm.ts`: how someone reacts who is spoken to while unaware. `sneaking.ts`: whether and where to the player can sneak past.
 - `getaway.ts`: getting away, and things that take time. `chase.ts`: running from room to room.
-- `companions.ts`: companions as the player knows them.
+- `companions.ts`: companions as the player knows them. `companion-reach.ts`: whether one is near enough to talk to or attack.
 
 **Fights**
 - `fight.ts`: fights of two. `melee.ts`: fights with companions. `sides.ts`: who is on which side, and whose turn it is.

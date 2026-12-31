@@ -130,6 +130,14 @@ export function describeEvent(
       const gun = event.gun;
       return `You load ${countOf(event.rounds, 'round')} into the ${gun}. It holds ${countOf(event.shots, 'shot')} now.`;
     }
+    case 'collar-opened':
+      return 'The code is right. The collar opens.';
+    case 'collar-warned':
+      return `Wrong code. The collar beeps. You have ${countOf(event.triesLeft, 'more chance')}.`;
+    case 'collar-detonated':
+      return event.wearer === event.contestantId ? '' : 'Wrong code. The collar goes off.';
+    case 'collar-unreached':
+      return 'They are too far away now to try the code.';
     case 'collapsed':
       return 'You collapse from exhaustion.';
     case 'slept':
@@ -254,6 +262,7 @@ const DEATHS: Readonly<Record<DeathCause, string>> = {
   'kill-zone': 'Your collar goes off. You are dead.',
   detonation: 'Time is up. Every collar goes off. You are dead.',
   hunger: 'You have starved to death.',
+  tampering: 'Wrong code. Your collar goes off. You are dead.',
   killed: 'You are dead.',
 };
 
@@ -324,6 +333,10 @@ export function describeRejection(reason: RejectionReason): string {
       return 'Your gun is full already.';
     case 'no-ammunition':
       return 'You have no ammunition.';
+    case 'no-collar-tool':
+      return 'You have nothing to open a collar with.';
+    case 'collar-open':
+      return 'That collar is open already.';
     case 'inside':
       return 'You are still inside. Wait for your turn to leave.';
     case 'dead':

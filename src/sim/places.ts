@@ -14,8 +14,8 @@ import { toPosition } from './grid.ts';
 import { createItem } from './items.ts';
 import { isPickedClean, isVisibleTo } from './knowledge.ts';
 import { drawLootSpots, layOutLargePlace } from './large-building.ts';
-import { isLarge, LARGE_PLACES } from './large-places.ts';
-import { createKeys, drawKeySpot, lockedRooms } from './locks.ts';
+import { isLarge, LARGE_PLACES, largeRng } from './large-places.ts';
+import { createKeys, drawOpenSpot, lockedRooms } from './locks.ts';
 import { siteAt, terrainAt } from './map.ts';
 import { between, deriveRng, nextInt, RNG_STREAM, shuffle, type Rng } from './rng.ts';
 import { spotsOn, takeSpots } from './spots.ts';
@@ -28,6 +28,7 @@ import type {
   GameState,
   GridSpot,
   Item,
+  LargeKind,
   PlaceId,
   PlaceKind,
   RoomKind,
@@ -239,8 +240,7 @@ function hoardsAtSite(state: GameState, { id, things }: Place, site: Site): Hoar
   if (isLarge(site.kind)) {
     const spots = drawLootSpots(rng, site.kind, site.items, things);
     const loot = site.items.map((item, i) => hide(item, spots[i] as number));
-    if (LARGE_PLACES[site.kind].locks.rooms.length === 0) return loot;
-    return [...loot, { item: createKeys(id), thing: drawKeySpot(state.seed, site.kind, things, spots), isWellHidden: false }];
+    return [...loot, ...fixturesOf(state.seed, site.kind, id, things, spots)];
   }
   const free = things.flatMap(({ kind }, id) => (THINGS[kind].suits.length > 0 ? [id] : []));
   shuffle(rng, free);
@@ -251,6 +251,21 @@ function hoardsAtSite(state: GameState, { id, things }: Place, site: Site): Hoar
     if (free.length > 1) free.splice(index, 1);
     return hide(item, thing);
   });
+}
+
+/** What a large place has in every run, whatever others took: its keys, and the tool for the collars. */
+function fixturesOf(seed: number, kind: LargeKind, place: PlaceId, things: readonly Thing[], taken: readonly number[]): Hoard[] {
+  const { locks, hasCollarTool } = LARGE_PLACES[kind];
+  const spots = [...taken];
+  const put = (item: Item, stream: number): Hoard => {
+    const thing = drawOpenSpot(largeRng(seed, stream, kind), kind, things, spots);
+    spots.push(thing);
+    return { item, thing, isWellHidden: false };
+  };
+  return [
+    ...(locks.rooms.length > 0 ? [put(createKeys(place), RNG_STREAM.largeKeys)] : []),
+    ...(hasCollarTool ? [put(createItem('collar-tool'), RNG_STREAM.collarTool)] : []),
+  ];
 }
 
 /** Open ground has food in at most one thing, and this differs each time it has grown back. */

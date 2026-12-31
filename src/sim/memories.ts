@@ -34,6 +34,7 @@ const isFelt = (kind: ExperienceKind): kind is MemoryKind => 'halfLifeHours' in 
 /** Memories after one more experience. If there are too many, the one that has faded most is lost. */
 function takeIn(memories: readonly Memory[], { kind, who, time }: Experience): readonly Memory[] {
   if (kind === 'fired-after-all') return memories.filter((memory) => memory.kind !== 'saw-empty' || memory.who !== who);
+  if (kind === 'knows-alive') return memories.filter((memory) => memory.kind !== 'death' || memory.who !== who);
   if (!isFelt(kind)) return memories;
   const isSame = (memory: Memory) => memory.kind === kind && memory.who === who;
   const count = Math.min(RULES.mostTimes, (memories.find(isSame)?.count ?? 0) + 1);

@@ -1,13 +1,13 @@
 import { appearanceOf, conditionOf } from './appearance.ts';
 import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
+import { canAttackCompanion, canTalkTo } from './companion-reach.ts';
 import { newTalk } from './conversation.ts';
 import { HAPPENINGS } from './dialogue/remarks.ts';
 import { ADMISSIONS, TAKES_ASIDE, WARNINGS } from './dialogue/warnings.ts';
 import { compassTo, doingOf } from './encounter-view.ts';
-import { isAsleep } from './factors.ts';
 import { word } from './facts.ts';
-import { areCompanions, companionsOf } from './groups.ts';
+import { companionsOf } from './groups.ts';
 import { distance } from './map.ts';
 import { isInOtherRoom } from './places.ts';
 import type { CompanionView, Contestant, ContestantId, DraftState, GameEvent, GameState } from './types.ts';
@@ -36,20 +36,6 @@ export function companionsView(state: GameState): CompanionView[] {
       canAttack: canAttackCompanion(state, id),
     };
   });
-}
-
-/** Whether a companion is awake and near enough to call over. */
-export const canTalkTo = (state: GameState, id: ContestantId): boolean =>
-  canAttackCompanion(state, id) && !isAsleep(state.contestants[id] as Contestant);
-
-/** Whether a companion is alive and close by, with no walls of a large place in between, and the player is free to turn to them. */
-export function canAttackCompanion(state: GameState, id: ContestantId): boolean {
-  const { playerId, contestants } = state;
-  const other = contestants[id];
-  if (!other || !areCompanions(state, id, playerId) || state.encounter) return false;
-  const me = contestants[playerId] as Contestant;
-  if (!isAlive(other) || isInOtherRoom(state, me, other)) return false;
-  return distance(me.position, other.position) <= CONFIG.npc.nearPlayerSteps;
 }
 
 /** Tell the player what they have noticed about their companions since their last turn. */

@@ -8,7 +8,6 @@ import { distance } from './map.ts';
 import type {
   Contestant,
   ContestantId,
-  Death,
   GameState,
   GoalClue,
   GoalNews,
@@ -29,9 +28,9 @@ export const personIn = ({ contestants }: GameState, id: ContestantId): Contesta
 export const isNamed = ({ acquaintances, contestants }: GameState, id: ContestantId): boolean =>
   contestants[id]?.isKiller === true || acquaintances.some((one) => one.id === id && one.isNamed);
 
-/** Everyone hears the names at dawn. */
-export const isReadOut = (death: Death | null, now: Ticks): boolean =>
-  death !== null && death.time < startOfDay(clockAt(now).day);
+/** Whether the player heard at dawn that they died. They know better about a collar that they opened themselves. */
+export const isReadOut = ({ death, collarOpenedAt }: Contestant, now: Ticks): boolean =>
+  death !== null && collarOpenedAt === undefined && death.time < startOfDay(clockAt(now).day);
 
 const talkedAbout = ({ goals }: GameState, talk: Talk | null): PlayerGoal | null =>
   talk?.goal === undefined ? null : (goals[talk.goal] ?? null);

@@ -23,8 +23,8 @@ const isAwareOf = ({ meetings }: GameState, id: ContestantId, of: ContestantId):
 export const isWatching = (state: GameState, one: Contestant, victim: Contestant): boolean =>
   canWatch(state, one, victim) && isAwareOf(state, one.id, victim.id);
 
-/** Without those who take part. */
-function watchersOf(
+/** Who sees what one person does to another, without those who take part. */
+export function watchersOf(
   state: GameState,
   victimId: ContestantId,
   by: ContestantId,

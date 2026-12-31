@@ -1,9 +1,9 @@
 import { required } from './assert.ts';
 import { roomKindsOf } from './building.ts';
 import { THINGS } from './furniture.ts';
-import { LARGE_PLACES, largePlaceOf, largeRng } from './large-places.ts';
+import { LARGE_PLACES, largePlaceOf } from './large-places.ts';
 import type { Thing } from './places.ts';
-import { nextInt, RNG_STREAM } from './rng.ts';
+import { nextInt, type Rng } from './rng.ts';
 import type { DraftState, GameState, Item, LargeKind, PlaceId, Site } from './types.ts';
 
 /** Which rooms of a large place are locked, and where its keys are. */
@@ -31,15 +31,14 @@ export function unlockFor(draft: DraftState, site: Site, room: number): void {
 /** For every locked room of one place. */
 export const createKeys = (place: PlaceId): Item => ({ kind: 'tool', type: 'keys', place, owner: null });
 
-/** Id of the thing that the keys are in, which is never one of `taken`. */
-export function drawKeySpot(seed: number, kind: LargeKind, things: readonly Thing[], taken: readonly number[]): number {
+/** Id of a thing that can be reached without keys or light, and is not one of `taken`. */
+export function drawOpenSpot(rng: Rng, kind: LargeKind, things: readonly Thing[], taken: readonly number[]): number {
   const { plan, locks } = LARGE_PLACES[kind];
   const rooms = roomKindsOf(plan);
-  const withoutKeys = [...locks.rooms, ...locks.darkRooms];
+  const shut = [...locks.rooms, ...locks.darkRooms];
   const free = things.flatMap((thing, id) => {
     const room = required(rooms[thing.room], `The ${kind} has no room ${thing.room}`);
-    return THINGS[thing.kind].suits.length > 0 && !withoutKeys.includes(room) && !taken.includes(id) ? [id] : [];
+    return THINGS[thing.kind].suits.length > 0 && !shut.includes(room) && !taken.includes(id) ? [id] : [];
   });
-  const rng = largeRng(seed, RNG_STREAM.largeKeys, kind);
-  return required(free[nextInt(rng, free.length)], `There is nowhere to put the keys of the ${kind}`);
+  return required(free[nextInt(rng, free.length)], `There is nowhere left to put anything in the ${kind}`);
 }

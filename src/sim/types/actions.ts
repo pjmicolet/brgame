@@ -44,6 +44,8 @@ export type Action =
    * `weapon` is one of `weaponChoices`, and their best weapon if it is left out.
    */
   | { type: 'attack-companion'; companion: ContestantId; weapon?: ItemType | null }
+  /** Try a code of four digits on the player's own collar, or on that of a companion as near as for `talk-to`. See `collarView`. */
+  | { type: 'open-collar'; wearer: ContestantId; code: string }
   /** Stop pursuing one of the player's goals, by its id in `goalsView`. Takes no time. */
   | { type: 'drop-goal'; goalId: number }
   | EncounterAction

@@ -524,13 +524,21 @@ Two halves, each solvable by exploring, by skill, or by recruiting the right per
   - A part is one digit from 0 to 9, and digits may repeat. One missing part then gives three chances in ten, two missing parts three in a hundred.
   - Which of the four positions a place keeps is drawn for each run too. The text with the part says both.
   - Every run has exactly one text with the part in each place. It is never in a room that can be locked or is dark, so it takes no key, tool or torch.
-  - Proposed: a collar dies with its wearer and takes no more codes. Otherwise the code could be guessed safely on the dead.
-  - Open: whether other people can know a part, and what happens when the player guesses on somebody else's collar.
+  - A collar dies with its wearer and takes no more codes. Otherwise the code could be guessed safely on the dead.
+  - The tool is a narrow steel key. Exactly one lies in the power station in every run, never in a room that can be locked or is dark. Others leave
+    it where it is, so every run stays solvable. It is not used up, and is no weapon.
+  - A try takes 10 minutes (tune). Wrong tries count for each collar on its own.
+  - The player can try their own collar, and those of companions who are awake and near. A companion always lets them.
+  - If the third wrong try kills a companion, those who are there take it as a death they saw. It is not a murder: nobody takes revenge for it.
+  - Open: whether other people can know a part.
 - **Disarming raises an alert** (alpha 2, not in the alpha). The collar goes silent, so guards are sent to collect the body. If there is none, they know,
   and hunt whoever did it. That leaves a short head start. These are not the soldiers of the harbour. How they find people,
   and how to shake them off, is still to be designed.
-- The organisers never admit it: the name is read out among the dead all the same.
+- The organisers never admit it: the name is read out among the dead all the same, at the next dawn and only once. If that person really dies later,
+  they are not read out again.
 - **Disarmed collar**: kill zones no longer affect you, and the system records you as dead. Your name is read out at dawn, and people who knew you react.
+  Your companions and those who saw the collar opened know better. Whoever took you for dead and then notices you alive no longer does.
+  Being the last one alive still wins, whoever has an open collar.
 - **Boat**: at the guarded harbour. Needs fuel and a battery. A repair as well may come after the alpha.
 - Leaving with a live collar is fatal. The boat has 3 seats (tune), so a larger group must choose.
 - Since all four places must be visited, their areas stay open on days 1 to 5. See "Kill zones".

@@ -444,7 +444,7 @@ function follow(draft: DraftState, id: number, events: readonly GameEvent[]): Ga
         ? 'killed'
         : isSure && seenToDie.includes(target)
           ? 'seen'
-          : isReadOut(personIn(draft, target).death, time)
+          : isReadOut(personIn(draft, target), time)
             ? 'announced'
             : null;
     if (how) {
@@ -452,7 +452,7 @@ function follow(draft: DraftState, id: number, events: readonly GameEvent[]): Ga
       happened.push(tellClue(draft, id));
     }
   }
-  if (killed.includes(asker) || seenToDie.includes(asker) || isReadOut(personIn(draft, asker).death, time)) {
+  if (killed.includes(asker) || seenToDie.includes(asker) || isReadOut(personIn(draft, asker), time)) {
     return [...happened, finish(draft, id, 'asker-died')];
   }
   return [...happened, ...reunite(draft, id)];

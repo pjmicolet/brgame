@@ -47,12 +47,14 @@ export type ItemType =
   | 'rope'
   | 'whistle'
   | 'radar'
+  /** Opens the casing of a collar. Only the player ever takes it. */
+  | 'collar-tool'
   /** One bunch, for every locked room of one large place. */
   | 'keys'
   | 'ammunition'
   | MedicineType;
 
-/** All food is worth the same. Weapons matter in a fight. Of the tools, only the radar and ammunition have an effect yet. */
+/** All food is worth the same. Weapons matter in a fight. Binoculars, torches, ropes and whistles have no effect yet. */
 export interface Item {
   kind: ItemKind;
   type: ItemType;
