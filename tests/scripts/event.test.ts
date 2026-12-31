@@ -41,6 +41,12 @@ describe('an event', () => {
     expect(tellEvent(run)).toContain('1 attack: struck');
   });
 
+  it('searches what the player faces, and tells what they read there', () => {
+    const run = playEvent(setUp(BUILD, 1, { scenario: 'code-mine', contestants: 12 }), readActions('inspect'));
+    expect(() => expectEvents(run, ['inspected'])).not.toThrow();
+    expect(tellEvent(run)).toMatch(/Read in the mine, .*\nCode: number \d is \d \(mine\)\. Missing: hospital, power-station, lighthouse\./);
+  });
+
   it('fails if what was expected never happened', () => {
     const run = ambush('attack');
     expect(() => expectEvents(run, ['struck'])).not.toThrow();

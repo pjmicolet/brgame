@@ -1,6 +1,8 @@
 import { required } from '../assert.ts';
+import { beside } from '../building.ts';
 import { isAlive } from '../condition.ts';
 import { CONFIG } from '../config.ts';
+import { DIRECTIONS, turned } from '../directions.ts';
 import { tilesWhere, toPosition } from '../grid.ts';
 import { HOSPITAL_ROOMS } from '../hospital.ts';
 import { canHoldRadar, stock } from '../island.ts';
@@ -10,7 +12,9 @@ import { unlockFor } from '../locks.ts';
 import { distance, isWalkable, siteAt, terrainAt } from '../map.ts';
 import { explore } from '../paths.ts';
 import { describePlace, hoardsIn, placeOfSite, traceOf } from '../places.ts';
+import { placeTexts, readText } from '../readings.ts';
 import { nextInt, type Rng } from '../rng.ts';
+import { inspect } from '../search.ts';
 import type {
   BuildingRoomKind,
   Contestant,
@@ -26,7 +30,7 @@ import type {
   Site,
 } from '../types.ts';
 import { isAtBase } from '../violence.ts';
-import { lockedDoorAhead, playerInRoom } from '../walking.ts';
+import { lockedDoorAhead, playerInRoom, thingAhead } from '../walking.ts';
 import { isInAnnouncedZone } from '../zones.ts';
 import { bring, change, playerIn } from './basics.ts';
 
@@ -98,6 +102,34 @@ export function standAtLargePlace(draft: DraftState, rng: Rng, large: LargeKind,
   unlockFor(draft, site, room);
   standAlone(draft, rng, site.position, kind && playerInRoom(draft, describePlace(draft, place), room));
   learnOf(draft, draft.playerId, site);
+}
+
+function codePartIn(draft: DraftState, large: LargeKind) {
+  const site = required(draft.sites.find(({ kind }) => kind === large), `There is no ${large}`);
+  const place = describePlace(draft, placeOfSite(site));
+  const [thing] = required([...placeTexts(draft.seed, large, place.things)].find(([, { tells }]) => tells === 'code-part'), `No part in the ${large}`);
+  return { site, place, thing };
+}
+
+/** Put the player right in front of the thing with the part of the code. */
+export function standAtCodePart(draft: DraftState, rng: Rng, large: LargeKind): void {
+  const { place, thing } = codePartIn(draft, large);
+  const { room, at } = required(place.things[thing], `There is no thing ${thing}`);
+  const spot = required(at, `Thing ${thing} is on no tile`);
+  standAtLargePlace(draft, rng, large, place.rooms[room]?.kind as LargeRoomKind);
+  const stances = DIRECTIONS.map((facing) => ({ ...beside(spot, turned(facing, 2)), facing }));
+  const stance = required(stances.find((one) => !place.building?.furnitureAt(one) && thingAhead(place, one) === thing), `Thing ${thing} is out of reach`);
+  const location = required(playerIn(draft).location, `The player is not in the ${large}`);
+  change(draft, draft.playerId, { location: { ...location, stance } });
+}
+
+/** The player has been there, and has read the part of the code. */
+export function readCodePart(draft: DraftState, large: LargeKind): void {
+  const { site, place, thing } = codePartIn(draft, large);
+  learnOf(draft, draft.playerId, site);
+  const { found } = inspect(draft, playerIn(draft), place.id, thing);
+  change(draft, draft.playerId, { items: [...playerIn(draft).items, ...found] });
+  readText(draft, place.id, thing);
 }
 
 /** Put the player right in front of the locked door of the pharmacy. */
