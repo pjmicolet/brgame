@@ -1,6 +1,7 @@
 import {
   actionCost,
   ammunitionView,
+  collarView,
   CONFIG,
   type Action,
   type Contestant,
@@ -9,14 +10,21 @@ import {
 } from '../sim/index.ts';
 import { formatDuration, itemLabel } from './text.ts';
 
-/** What the bag offers to do: using medicine and loading a gun. */
+/** What the bag offers to do: using medicine, loading a gun and opening a collar. */
 
 /** The kinds of medicine carried, in the order the bag lists them. */
 export const medicinesIn = ({ items }: Contestant): MedicineType[] =>
   (Object.keys(CONFIG.medicine) as MedicineType[]).filter((medicine) => items.some(({ type }) => type === medicine));
 
+export const KEY_LABEL = 'Narrow steel key: open a collar';
+
+/** What is carried and only listed, as nothing is done with it from here. */
+export const plainItems = ({ items }: Contestant) =>
+  items.filter(({ type }) => type !== 'collar-tool' && !Object.hasOwn(CONFIG.medicine, type));
+
 export interface BagEntry {
-  action: Extract<Action, { type: 'use-medicine' | 'load-gun' }>;
+  /** Null opens the screen for the collars, which has its own action. */
+  action: Extract<Action, { type: 'use-medicine' | 'load-gun' }> | null;
   label: string;
   /** Medicine is only any good to someone who is hurt. */
   isUsable: boolean;
@@ -38,5 +46,7 @@ export function bagEntries(state: GameState): BagEntry[] {
     const action = { type: 'load-gun', gun } as const;
     return { action, label: `Load ${itemLabel(gun).toLowerCase()} (${shots} of ${capacity}): ${takes(action)}`, isUsable: true };
   });
-  return isHurt ? [...medicines, ...guns] : [...guns, ...medicines];
+  const { hasTool, collars } = collarView(state);
+  const key: BagEntry[] = hasTool ? [{ action: null, label: KEY_LABEL, isUsable: collars.some(({ canTry }) => canTry) }] : [];
+  return isHurt ? [...medicines, ...guns, ...key] : [...guns, ...key, ...medicines];
 }

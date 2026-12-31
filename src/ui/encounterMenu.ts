@@ -26,7 +26,7 @@ import { orderOf } from './crowdLayout.ts';
 import { describeEncounterEvent, describeGuess, describeOutcome, describeScene, describeSpeaker, describeStartled, describeTestimony, lookAt, nameSpoil, personOf, nameWeapon, shotsLeft, countShots, viewWith, type Said, type Telling, type Tone } from './encounterText.ts';
 import { describeFightEvent, describeOwnMove, fightersIn, FightTracker, foesIn, gatherFighters, isOut, nameAll, type Fighters, type Told } from './fightText.ts';
 import { textWidth, wrapText } from './glyphs.ts';
-import { describeEvent, describeNeeds, DOOR_CUT_SHORT, LOADING_CUT_SHORT, playerEvents, TREATMENT_CUT_SHORT } from './messages.ts';
+import { describeEvent, describeNeeds, DOOR_CUT_SHORT, LOADING_CUT_SHORT, playerEvents, TREATMENT_CUT_SHORT, COLLAR_GOES_OFF } from './messages.ts';
 import { describeReading, describeReply, threatOn } from './threatText.ts';
 import { describeSighting } from './sighting.ts';
 import { describeCutShort } from './sleepText.ts';
@@ -871,7 +871,10 @@ export function writeStep(
       writer.add(event, describeOutcome(event.outcome, event.otherId, telling));
     } else if (event.type === 'companion') {
       if (event.what === 'died' && fallen.has(event.otherId)) continue;
-      const text = event.what === 'warned' ? `${event.text} ${READ_AGAIN}` : event.text;
+      const said = event.what === 'warned' ? `${event.text} ${READ_AGAIN}` : event.text;
+      // What killed them comes before the news that they are dead.
+      const isCollar = own.some((one) => one.type === 'collar-detonated' && one.wearer === event.otherId);
+      const text = isCollar ? `${COLLAR_GOES_OFF} ${said}` : said;
       // A hint or a killing may be the only warning there is, so it looks like one.
       const title = ALARMS[event.what];
       if (hasEncounter) writer.addNews(text);

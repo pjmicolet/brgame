@@ -141,7 +141,7 @@ describe('guns', () => {
         : one);
     const [entry] = bagEntries({ ...state, contestants });
     expect(entry?.label).toMatch(/^Load pistol \(0 of \d+\): /);
-    const { after, events } = take({ ...state, contestants }, entry!.action);
+    const { after, events } = take({ ...state, contestants }, entry!.action!);
     expect(events.some((event) => event.type === 'loaded-gun')).toBe(true);
     expect(bagEntries(after)).toEqual([]);
   });

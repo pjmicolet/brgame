@@ -79,6 +79,8 @@ function describeTiredness(was: Contestant, is: Contestant): string {
   return warning ? TIREDNESS_WARNINGS[warning] : '';
 }
 
+export const COLLAR_GOES_OFF = 'Wrong code. The collar goes off.';
+
 /** Encounters have words of their own, in `encounterText.ts`. News about companions gets a notice of its own. */
 export function describeEvent(
   event: ContestantEvent,
@@ -134,8 +136,6 @@ export function describeEvent(
       return 'The code is right. The collar opens.';
     case 'collar-warned':
       return `Wrong code. The collar beeps. You have ${countOf(event.triesLeft, 'more chance')}.`;
-    case 'collar-detonated':
-      return event.wearer === event.contestantId ? '' : 'Wrong code. The collar goes off.';
     case 'collar-unreached':
       return 'They are too far away now to try the code.';
     case 'collapsed':

@@ -43,6 +43,7 @@ import { paintGround } from './ground.ts';
 import { wrapText } from './glyphs.ts';
 import { LONGEST_COMMENT } from './flagBox.ts';
 import { bagEntries } from './bag.ts';
+import { collarAgain, collarClick, collarKey, startCollar, type CollarStep } from './collar.ts';
 import { answerAttack, attackQuestion, companyEntries, type AttackAnswer } from './betrayal.ts';
 import { drawHud, linesShown, MESSAGE_WIDTH, type AttackMenu, type MapMenu, type Menu, type QuestionMenu } from './hud.ts';
 import { tileAt } from './islandMap.ts';
@@ -160,6 +161,7 @@ const MENU_KEYS: Readonly<Record<Menu['type'], string | null>> = {
   map: 'M',
   bag: 'B',
   'locked-door': null,
+  collar: 'B',
   danger: null,
   waste: null,
   sighting: null,
@@ -1157,6 +1159,8 @@ export class MapScene extends Phaser.Scene implements Witness {
       this.onKeyPress(pressOf('Enter'));
     } else if (menu?.type === 'goal-list') {
       this.openMenu({ ...menu, choice: click.choice, page: 0 });
+    } else if (menu?.type === 'collar') {
+      this.settleCollar(collarClick(this.state, menu, click.choice));
     } else if (menu?.type === 'company' || menu?.type === 'bag' || menu?.type === 'locked-door') {
       this.menu = { ...menu, choice: click.choice };
       this.onKeyPress(pressOf('Enter'));
@@ -1281,6 +1285,10 @@ export class MapScene extends Phaser.Scene implements Witness {
       this.onQuestionKey(menu, event);
       return;
     }
+    if (menu.type === 'collar') {
+      this.settleCollar(collarKey(this.state, menu, event, this.newScreenFor));
+      return;
+    }
     if (menu.type === 'attack') {
       const count = attackQuestion(this.state, menu.companion)?.options.length ?? 1;
       this.settleAttack(menu, answerAttack(menu.choice, count, event, this.newScreenFor));
@@ -1324,8 +1332,8 @@ export class MapScene extends Phaser.Scene implements Witness {
         const by = direction === 'north' || direction === 'west' ? entries.length - 1 : 1;
         this.openMenu({ type: 'bag', choice: (menu.choice + by) % entries.length });
       } else if (entry.isUsable) {
-        this.openMenu(null);
-        this.attempt(entry.action);
+        this.openMenu(entry.action ? null : startCollar(this.state));
+        if (entry.action) this.attempt(entry.action);
       }
     } else if (menu.type === 'locked-door' && (direction || isConfirm)) {
       this.onLockedDoorKey(menu.choice, direction);
@@ -1357,6 +1365,16 @@ export class MapScene extends Phaser.Scene implements Witness {
       if (this.newScreenFor === 0 && (isConfirm || code === 'Escape')) this.openMenu(null);
     } else if (code === 'Escape' || key === MENU_KEYS[menu.type]) {
       this.openMenu(null);
+    }
+  }
+
+  private settleCollar(step: CollarStep): void {
+    if (!step) return;
+    if (step.type === 'show') this.openMenu(step.menu);
+    else if (step.type === 'bag') this.openMenu({ type: 'bag', choice: bagEntries(this.state).findIndex(({ action }) => !action) });
+    else {
+      this.openMenu(null);
+      if (step.type === 'try') this.attempt(step.action);
     }
   }
 
@@ -1552,6 +1570,8 @@ export class MapScene extends Phaser.Scene implements Witness {
     if (menu?.type !== last?.type) this.newScreenFor = NEW_SCREEN_MS;
     const isSamePage = menu?.type === 'encounter' && last?.type === 'encounter' && menu.pages === last.pages && menu.page === last.page;
     if (menu?.type === 'encounter' && !isSamePage && needsPause(menu, this.state)) this.newScreenFor = QUESTION_MS;
+    // It comes back by itself, maybe while they are still pressing Enter.
+    if (menu?.type === 'collar' && !last) this.newScreenFor = QUESTION_MS;
     this.menu = menu;
     if (menu) this.ahead = null;
     this.letGo();
@@ -1669,6 +1689,8 @@ export class MapScene extends Phaser.Scene implements Witness {
     if (message || left !== null) this.say(message);
     this.isHeardBreakIn = playerEvents(state, events).some(({ type }) => type === 'heard-break-in');
     this.queueScreens(state, screens, events);
+    const again = collarAgain(state, action, events);
+    if (again) this.queue.push(again);
   }
 
   /** Line up what follows an action, in the order it happened, and then the end. */
