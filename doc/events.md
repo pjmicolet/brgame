@@ -14,7 +14,8 @@ npm run event -- ambushed --do "attack" --screen "Enter shot:hit"   pictures, ri
 - **Actions** are types from `src/sim/types/actions.ts`, with their one detail after a colon: `move:north`, `say:ask-now`, `use-weapon:null` for
   bare hands. `rest*3` is three times. Anything longer is JSON without spaces. The output ends with what is possible next.
 - **Events** for `--expect` are types from `src/sim/types/events.ts`. The setup itself is not among them, only what follows from the actions.
-- **Steps on the screen** are keys (`Enter`, `ArrowDown`, `m`, `1`), `click:x,y`, `move:x,y`, `wait:ms` and `shot:name`. Places are in pixels of
+- **Steps on the screen** are keys (`Enter`, `ArrowDown`, `m`, `1`), `click:x,y`, `move:x,y`, `wait:ms`, `shot:name` and
+  `snap:name`. A shot waits until the picture is still; a snap is taken at once, for something that moves. Places are in pixels of
   the game (256 × 224). There is always a picture before the first step and after the last, in `.scratch/event/`. The browser is muted, and an
   error in the page makes the command fail.
 - **Seeds:** in a few, the island has no room for the event, and they are skipped. If one seed is skipped, take the next.
