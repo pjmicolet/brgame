@@ -407,6 +407,8 @@ never told it as a whole, only finds pieces of it.
 **Things to read** (the user's wish: outside the pharmacy there is often nothing to find in the hospital). Logs, diaries and notes in most rooms.
 - Three voices: islanders (sad, ordinary), staff (cold, then doubting), the one who got out (hurried, practical).
 - About a third are useful (tune): a part of the code, how the collar works, or where another large place is. The rest is there for its own sake.
+- What the player has read of the code and of other places is kept for the list of goals. A text only counts as a lead to a place that is on the
+  island. Two texts mention the harbour, and count as nothing useful until it is built.
 - Each place points to one or two others. Still nothing points to the hospital from outside.
 - Everything is true for that run, and nothing says that escape is possible.
 
@@ -519,7 +521,9 @@ Two halves, each solvable by exploring, by skill, or by recruiting the right per
   - One part each in the hospital, the mine, the power station and the lighthouse. The player is meant to visit all four.
   - The code is different every run, and the same for every collar, so the player can free others too.
   - A missing part can be guessed. A collar takes three wrong tries: the first two give a warning, the third detonates it.
-  - Proposed: a part is one digit, so one missing part gives three chances in ten, and two missing parts three in a hundred.
+  - A part is one digit from 0 to 9, and digits may repeat. One missing part then gives three chances in ten, two missing parts three in a hundred.
+  - Which of the four positions a place keeps is drawn for each run too. The text with the part says both.
+  - Every run has exactly one text with the part in each place. It is never in a room that can be locked or is dark, so it takes no key, tool or torch.
   - Proposed: a collar dies with its wearer and takes no more codes. Otherwise the code could be guessed safely on the dead.
   - Open: whether other people can know a part, and what happens when the player guesses on somebody else's collar.
 - **Disarming raises an alert** (alpha 2, not in the alpha). The collar goes silent, so guards are sent to collect the body. If there is none, they know,

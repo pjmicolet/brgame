@@ -62,6 +62,25 @@ export interface ReadingView {
   room: LargeRoomKind;
 }
 
+/** One digit of the code that opens the collars. */
+export interface CodePart {
+  /** Where it is kept. */
+  place: LargeKind;
+  /** From 1 to 4. */
+  position: number;
+  digit: number;
+}
+
+/** What the player has learned from what they read. */
+export interface TrailView {
+  /** In the order they were read. */
+  parts: readonly CodePart[];
+  /** Places whose part has not been read. */
+  missing: readonly LargeKind[];
+  /** Places that something they read points to. */
+  leads: readonly LargeKind[];
+}
+
 /** A tile where people died, with what the stone says. Who killed them is left out, as the player must not learn it here. */
 export interface Grave {
   position: Position;

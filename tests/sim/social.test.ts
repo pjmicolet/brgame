@@ -744,6 +744,7 @@ describe('what the UI can see', () => {
       targetZoneCount: sim.targetZoneCount(state.map, 2),
       terrainAt: sim.terrainAt(state.map, position),
       tiredness: sim.tiredness(someone),
+      trailView: sim.trailView({ ...state, readings: [{ text: 'hospital-part-card', room: 'ward' }] }),
       visibleScene: state.contestants.map(({ id }) => sim.visibleScene(state, id)),
       visibleSites: sim.visibleSites(state, 7),
       walkView: sim.walkView(chased),

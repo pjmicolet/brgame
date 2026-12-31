@@ -8,7 +8,7 @@ import { largePlaceOf } from '../large-places.ts';
 import { createKeys } from '../locks.ts';
 import { arm, change, playerIn } from '../staging/basics.ts';
 import { standAmongGraves } from '../staging/graves.ts';
-import { buildUntilThereIs, restockHospital, standAtLargePlace, standAtPharmacy, standByItem, standInRoom, standOutside } from '../staging/places.ts';
+import { buildUntilThereIs, readCodePart, restockHospital, standAtCodePart, standAtLargePlace, standAtPharmacy, standByItem, standInRoom, standOutside } from '../staging/places.ts';
 import type { BuildingRoomKind, DraftState, HospitalRoomKind, Item, LargeKind, LargeRoomKind, LootState, PlaceId } from '../types.ts';
 import type { Scenario } from './scenario.ts';
 
@@ -82,6 +82,17 @@ const hospitalScenarios = {
   'pharmacy-keys': atPharmacyWith('keys', createKeys),
 };
 
+/** In front of the thing with one part of the code, having read those of other places. */
+const atCodePart = (label: string, large: LargeKind, read: readonly LargeKind[] = []): Scenario => ({
+  label,
+  hours: RULES.dayHours,
+  set: (draft, rng) => {
+    for (const other of read) readCodePart(draft, other);
+    standAtCodePart(draft, rng, large);
+    return draft;
+  },
+});
+
 /** Hurt the player, and give them one of each kind of medicine. */
 function hurtWithMedicine(draft: DraftState): void {
   const { maxHealth, items } = playerIn(draft);
@@ -97,6 +108,11 @@ export const PLACES = {
   mine: inFirstRoom('Mine', 'mine'),
   'power-station': inFirstRoom('Power station', 'power-station'),
   lighthouse: inFirstRoom('Lighthouse', 'lighthouse'),
+  'code-hospital': atCodePart('Code: hospital', 'hospital'),
+  'code-mine': atCodePart('Code: mine', 'mine'),
+  'code-power-station': atCodePart('Code: power station', 'power-station'),
+  'code-lighthouse': atCodePart('Code: lighthouse', 'lighthouse'),
+  'code-all-but-one': atCodePart('Code: the last part', 'lighthouse', ['hospital', 'mine', 'power-station']),
   medicine: {
     label: 'Hurt, with medicine',
     hours: RULES.dayHours,

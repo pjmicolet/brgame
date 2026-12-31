@@ -2,6 +2,9 @@ import {
   conversationView,
   encounterChoices,
   playReplay,
+  readingsView,
+  trailView,
+  walkView,
   type Action,
   type Build,
   type GameOptions,
@@ -26,12 +29,19 @@ export interface EventRun {
 /** Not every island has room for every event. Throws the reason if this one does not. */
 export const setUp = (build: Build, seed: number, options: GameOptions): Run => new Run(build, seed, options);
 
+/** An `inspect` that names no thing is for the one right in front of the player. */
+function aim(action: Action, state: GameState): Action {
+  const thing = walkView(state)?.facedThing ?? null;
+  return action.type === 'inspect' && !('thing' in action) && thing !== null ? { type: 'inspect', thing } : action;
+}
+
 /** Throws if an action is not possible at its turn. */
 export function playEvent(run: Run, actions: readonly Action[]): EventRun {
   const start = run.state;
   const steps: PlayedStep[] = [];
-  for (const [i, action] of actions.entries()) {
+  for (const [i, written] of actions.entries()) {
     const before = run.state;
+    const action = aim(written, before);
     const result = run.act(action);
     if (!result.ok) throw new Error(`Action ${i + 1}, ${writeAction(action)}, was rejected: ${result.reason}. ${possible(before)}`);
     steps.push({ action, before, after: result.state, events: result.events });
@@ -51,11 +61,22 @@ export function tellEvent(run: EventRun): string {
   const summary = describe(replay, replay.actions.length, playReplay(replay), []);
   const types = steps.map(({ action, events }, i) => `${i + 1} ${writeAction(action)}: ${events.map(({ type }) => type).join(', ') || 'no events'}`);
   const story = steps.length > 0 ? tellStory(replay, steps, 0) : [];
-  return [toText(summary), ...story, ...types, possible(state)].join('\n');
+  return [toText(summary), ...story, ...types, ...tellReadings(state), possible(state)].join('\n');
+}
+
+function tellReadings(state: GameState): string[] {
+  const readings = readingsView(state);
+  if (readings.length === 0) return [];
+  const { parts, missing, leads } = trailView(state);
+  return [
+    ...readings.map(({ placeKind, room, source, text }) => `Read in the ${placeKind}, ${room}, ${source}: ${text}`),
+    `Code: ${parts.map(({ place, position, digit }) => `number ${position} is ${digit} (${place})`).join(', ') || 'no parts'}. Missing: ${missing.join(', ') || 'none'}. Leads: ${leads.join(', ') || 'none'}`,
+  ];
 }
 
 function possible(state: GameState): string {
   const lines = conversationView(state)?.lines.map(({ id }) => `say:${id}`) ?? [];
-  const choices = [...encounterChoices(state).map(writeAction), ...lines];
+  const thing = state.encounter ? null : (walkView(state)?.facedThing ?? null);
+  const choices = [...encounterChoices(state).map(writeAction), ...lines, ...(thing === null ? [] : [`inspect:${thing}`])];
   return choices.length > 0 ? `Possible now: ${choices.join(' ')}` : 'Nobody is facing the player.';
 }

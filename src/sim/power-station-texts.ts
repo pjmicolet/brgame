@@ -24,6 +24,7 @@ export const POWER_STATION_TEXTS: readonly LargePlaceText[] = [
     source: 'orders for the night shift',
     text: 'Two lines stay on, whatever else fails: the lighthouse, and the lift in the mine. The houses can stay dark.',
     tells: 'other-place',
+    leadsTo: ['lighthouse', 'mine'],
     rooms: ['control-room', 'gatehouse'],
   },
   {
@@ -32,6 +33,7 @@ export const POWER_STATION_TEXTS: readonly LargePlaceText[] = [
     source: 'writing on a fuse box lid',
     text: 'The biggest switch is marked LIGHTHOUSE. They let a whole village go dark and kept that one on. Somebody up there needs to see.',
     tells: 'other-place',
+    leadsTo: ['lighthouse'],
     rooms: ['turbine-hall', 'boiler-room', 'tool-store'],
   },
   {
@@ -96,6 +98,7 @@ export const POWER_STATION_TEXTS: readonly LargePlaceText[] = [
     source: 'a book of repairs',
     text: 'Mended the cable to the mine again. Rats. If the lift stops down there, somebody is standing in it. So that one comes before my supper.',
     tells: 'other-place',
+    leadsTo: ['mine'],
     rooms: ['tool-store', 'turbine-hall', 'control-room'],
   },
   {
@@ -146,5 +149,29 @@ export const POWER_STATION_TEXTS: readonly LargePlaceText[] = [
     tells: 'nothing-useful',
     rooms: ['tool-store'],
     things: ['shelf'],
+  },
+  {
+    id: 'power-part-clipboard',
+    voice: 'staff',
+    source: 'a sheet on a clipboard',
+    text: 'The power station keeps the <position> number of the four. It is <digit>. None of us knows the other three. I sleep badly enough with ours.',
+    tells: 'code-part',
+    rooms: ['gatehouse', 'control-room', 'testing-room'],
+  },
+  {
+    id: 'power-part-calendar',
+    voice: 'escapee',
+    source: 'the back of a calendar page',
+    text: 'It was written behind the calendar. The number is <digit>, and it goes <position> of the four. People who are afraid of forgetting write things down.',
+    tells: 'code-part',
+    rooms: ['control-room', 'turbine-hall', 'boiler-room'],
+  },
+  {
+    id: 'power-part-guard',
+    voice: 'staff',
+    source: 'a page torn from a logbook',
+    text: 'Since they took the guard away, each post has only one number. Ours is the <position> of the four. It is <digit>. I wish we had none.',
+    tells: 'code-part',
+    rooms: ['gatehouse', 'turbine-hall', 'boiler-room', 'testing-room'],
   },
 ];
