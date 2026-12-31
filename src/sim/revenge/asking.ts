@@ -1,14 +1,12 @@
 import { hoursToTicks } from '../clock.ts';
-import { isAlive } from '../condition.ts';
 import { CONFIG } from '../config.ts';
 import { areKin, isAsleep, type Npc, npcOf, someone } from '../factors.ts';
 import { isFondOf } from '../feelings.ts';
 import { areCompanions, companionsInSight, record } from '../groups.ts';
 import { because } from '../judge.ts';
-import { rethinkGoal, undergo } from '../lives.ts';
+import { undergo } from '../lives.ts';
 import { distance } from '../map.ts';
 import { isBelievedAlive } from '../memories.ts';
-import { isWalledOff } from '../noticing.ts';
 import { lastSighting } from '../sightings.ts';
 import { beSpokenTo } from '../social/impressions.ts';
 import { weighAnswering } from '../talking.ts';
@@ -119,36 +117,5 @@ function learnWhoDidIt(draft: DraftState, id: ContestantId, otherId: ContestantI
   }
 }
 
-const caredFor = (state: GameState, me: Npc, id: ContestantId): boolean =>
+export const caredFor = (state: GameState, me: Npc, id: ContestantId): boolean =>
   areKin(me, id) || me.ties.some((tie) => tie.with === id && tie.kind === 'friend') || isFondOf(me.mind, id, state.time);
-
-/**
- * Someone is about to be killed. Whoever sees it knows who did it from here on: `companions` are those
- * who were with them, and have been told of it already.
- */
-export function witnessKilling(draft: DraftState, victimId: ContestantId, by: ContestantId, companions: readonly ContestantId[]): void {
-  if (!RULES.isOn) return companions.forEach((id) => rethinkGoal(draft, id, 'killed-companion', by));
-  const victim = someone(draft, victimId);
-  const bystanders = draft.contestants.filter(
-    (one) =>
-      one.id !== victimId &&
-      one.id !== by &&
-      !companions.includes(one.id) &&
-      isAlive(one) &&
-      !isAsleep(one) &&
-      distance(one.position, victim.position) <= CONFIG.social.sight &&
-      !isWalledOff(draft, one, victim) &&
-      draft.meetings.some(({ between, aware }) => between.includes(one.id) && between.includes(victimId) && aware.includes(one.id)),
-  ).map(({ id }) => id);
-  const knownTo = [by, ...companions, ...bystanders];
-  draft.killings = [...draft.killings, { victim: victimId, by, time: draft.time, position: victim.position, knownTo }];
-  for (const id of companions) considerAvenging(draft, id, victimId, by, null);
-  for (const id of bystanders) {
-    const me = npcOf(draft, id);
-    if (!me) continue;
-    undergo(draft, id, 'death', victimId, { how: 'saw' });
-    if (!caredFor(draft, me, victimId)) continue;
-    undergo(draft, id, 'killed-dear', by, { to: victimId, how: 'saw' });
-    considerAvenging(draft, id, victimId, by, null);
-  }
-}
