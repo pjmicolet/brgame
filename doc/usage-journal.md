@@ -43,6 +43,9 @@ said LOW from 18:20, and the two lost reviews started at 18:33.
 **Changed:** one pull request per main session, then clear (estimate: up to 1 or 2 M a day). And we agree on the end state of a new system before
 building it: hardening took six coder agents and about 3 M, partly because its shape changed after the first version.
 
+**Changed:** the `batch` skill, an orchestrator for settled issues. The one of the 30th opened six pull requests in under 40 minutes for 6.4 M: about 2.3 M per
+1,000 lines, as much as the locked rooms and less than the threats (3.0). Its fault was the timing: it began with less than an hour of the limit left.
+
 **Looked at and left alone:** terser agents. All prose together, briefs and reports included, was about 1 M, so halving it saves 1%. Output that the
 transcripts don't show, probably mostly thinking, was about 6.5 M. Less effort for small fixes may be worth a trial.
 

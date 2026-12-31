@@ -88,12 +88,13 @@ command yourself. Every brief has:
 - Run the full test suite once per commit that changes code. In between, only the test files that matter, with short output.
 - No tests, typecheck or build when only documents changed: markdown, `doc/`, `.claude/` (skills, agents) or issue templates. Say that they were skipped.
 - One pull request per main session. Once it is open, or a batch is finished, update the issues and suggest that the user clears the session. If they bring
-  up something new there, suggest a fresh session for it, unless it belongs to that pull request.
+  up something new there, suggest a fresh session for it, unless it belongs to that pull request. The exception is the `batch` skill: an orchestrator that hands
+  out up to four settled issues, each with its own pull request, and then ends.
 
 **Subagents** follow their own file in `.claude/agents/`. They report to the Game Designer and return
 design questions rather than deciding them.
 
-**Worktrees.** Two lines of work can run at once (rules, and screens or art), each in its own worktree unless their files don't touch.
+**Worktrees.** Two lines of work can run at once (rules, and screens or art), three in a batch, each in its own worktree unless their files don't touch.
 - Link `node_modules` into it, and never add that link to git. Use `vite build` with `vite preview` there: the dev server would share its cache.
 - Only the Game Designer runs the full suite, one at a time: two at once make tests time out.
 - After each batch, give the user two or three things to try, with the scenario to start from. Ask what they thought one question at a time.
