@@ -1,7 +1,9 @@
 import {
   actionCost,
   beside,
+  goalsView,
   isSameSpot,
+  readingsView,
   spotKey,
   type Contestant,
   type GameState,
@@ -9,6 +11,7 @@ import {
   type WalkView,
 } from '../sim/index.ts';
 import type { Clicks } from './clicks.ts';
+import { walkHints } from './controls.ts';
 import { artFor, buildingFor, nameOfRoom } from './crawl/art.ts';
 import { drawFloorMap, planSize } from './crawl/floorMap.ts';
 import { drawText } from './font.ts';
@@ -82,7 +85,9 @@ export function drawWalkScreen(
 
   drawLines(context, message.map((text) => ({ text, colour: run?.isHeard || isHeard ? UI.amber : UI.white })));
   drawGroup(context, clicks, state, { contestant: { ...player, health: healthBefore ?? player.health }, canTalk: isFree }, blink);
-  if (isFree) drawHints(context, clicks, `Enter: ${isLockedAhead ? 'get in' : 'search'}   Tab: plan   B: bag   H: help`, LEFT, HINT_Y, UI.grey);
+  if (!isFree) return;
+  const hasOpenGoals = goalsView(state).some(({ status }) => status === 'open');
+  drawHints(context, clicks, walkHints(isLockedAhead, readingsView(state).length > 0, hasOpenGoals), LEFT, HINT_Y, UI.grey);
 }
 
 /** What is right in front of the player, and what it takes to do something with it. Null for nothing worth a word. */

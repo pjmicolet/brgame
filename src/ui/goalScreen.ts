@@ -28,7 +28,7 @@ export function drawGoals(context: CanvasRenderingContext2D, clicks: Clicks, sta
   const right = (text: string, y: number, colour: string) => drawText(context, text, RIGHT - textWidth(text), y, colour);
   drawFrame(context, { panel: PAGE });
   drawTime(context, state.time);
-  const name = entry.type === 'reading' ? 'Read' : 'Goals';
+  const name = entry.type === 'reading' || entry.type === 'trail' ? 'Read' : 'Goals';
   right(entries.length >= GOAL_ROWS ? `${name} ${choice + 1}/${entries.length}` : name, PAGE.top + 3, UI.amber);
   context.fillStyle = UI.amber;
   context.fillRect(LEFT, RULE_Y, TEXT_WIDTH, 1);
