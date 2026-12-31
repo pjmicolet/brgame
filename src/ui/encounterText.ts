@@ -28,6 +28,7 @@ import { UI } from './style.ts';
 import { describeHit, describeMiss, healthAfter, isShot, pick, variantSeed } from './shots.ts';
 import { describeThreatening, describeWords, threatLooks, threatOn } from './threatText.ts';
 import { countOf, formatTime, itemLabel, itemName, quadrantName } from './text.ts';
+import { LARGE_WORDS, perLargeKind } from './largeWords.ts';
 
 /**
  * Words for encounters and fights. Everything about the other person comes from `EncounterView` or
@@ -624,7 +625,7 @@ const HIDDEN: Readonly<Record<SiteKind, string>> = {
   food: 'a food supply',
   lot: 'a building',
   base: 'the base',
-  hospital: 'the hospital',
+  ...perLargeKind((kind) => LARGE_WORDS[kind].the),
 };
 
 /** What they say, and what comes of it. */

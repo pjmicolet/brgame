@@ -18,6 +18,7 @@ import {
   type ScenarioId,
   type SocialKind,
 } from '../../src/sim/index.ts';
+import { memoriesOf as memoriesIn } from '../../src/sim/memories.ts';
 import { shareSpoils } from '../../src/sim/aftermath.ts';
 import { fightBetween } from '../../src/sim/encounters.ts';
 import { carryOn, concludeFight, fightItOut, startFight, takeFightTurn } from '../../src/sim/fight.ts';
@@ -28,7 +29,7 @@ import { fighterIn, patchFighter } from '../../src/sim/sides.ts';
 import { chooseSide, weighApproval } from '../../src/sim/siding.ts';
 import { copyState } from '../../src/sim/step.ts';
 import { weighAttacking } from '../../src/sim/violence.ts';
-import { accept, deepFreeze, FOOD, playerOf, roundTrip } from './helpers.ts';
+import { accept, deepFreeze, FOOD, lived, playerOf, roundTrip } from './helpers.ts';
 import { ASLEEP, HERE, HOUR, person, scene, STILL, typesOf, until, type Changes, type Npc } from './people.ts';
 
 const range = (count: number) => Array.from({ length: count }, (_, i) => i);
@@ -68,7 +69,7 @@ function melee(...sides: Parameters<typeof groups>): { draft: DraftState; fight:
 }
 const peopleIn = (fight: Fight) => (fight.melee as Melee).people;
 const fighter = (fight: Fight, id: ContestantId) => fighterIn(fight, id) as Fighter;
-const memoriesOf = (state: GameState, id: ContestantId) => state.contestants[id]?.mind?.memories.map(({ kind, who }) => `${kind} ${who}`) ?? [];
+const memoriesOf = (state: GameState, id: ContestantId) => memoriesIn((state.contestants[id] as Npc).mind).map(({ kind, who }) => `${kind} ${who}`);
 const historyOf = ({ history }: GameState, id: ContestantId) => history.filter(({ who }) => who === id).map(({ type }) => type);
 const afterFirstBlood = (fight: Fight): Fight => ({ ...fight, melee: { ...(fight.melee as Melee), hasStruck: [true, false] } });
 
@@ -186,7 +187,7 @@ describe('a companion who attacks someone', () => {
     const { draft, fight } = melee([person(1, KILLER), person(3, who)], [person(2, victim)]);
     return { draft, fight, isAgainst: fighter(fight, 3).isAgainst, memories: memoriesOf(draft, 3) };
   };
-  const remembers = (kind: SocialKind): Changes => ({ mind: { value: 'fairness', goal: TRUTH, memories: [{ kind, who: 2, time: HOUR, count: 1 }] } });
+  const remembers = (kind: SocialKind): Changes => ({ mind: { value: 'fairness', goal: TRUTH, experiences: [lived(kind, HOUR, 2)] } });
 
   it('needs a reason that the others accept, or loses trust', () => {
     const needless = judged(LOYAL);
@@ -203,7 +204,7 @@ describe('a companion who attacks someone', () => {
     const dear = judged({ ...KILLER, ties: [{ kind: 'friend', with: 2 }] });
     expect(dear.memories).toContain('attacked-dear 1');
     expect(chooseSide(dear.draft, dear.fight, 3).does).not.toBe('strike');
-    const { kinds } = CONFIG.memories;
+    const { kinds } = CONFIG.experiences;
     expect(kinds['attacked-dear'].trust).toBeLessThan(kinds['needless-attack'].trust);
   });
 

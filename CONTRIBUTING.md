@@ -48,6 +48,7 @@ There is no licence yet. If you plan a larger contribution, ask in the issue how
 ## Try things quickly
 
 - `?debug` in the address lists scenarios that start right at a situation, such as `?scenario=graves`.
+- `npm run event -- graves` starts at such a scenario without the screen, or takes pictures of it: [doc/events.md](doc/events.md).
 - `npm run replay -- <file>` shows what happened in a recording.
 - `npm run simulate -- --runs 20` plays runs without a player and prints figures.
 

@@ -178,7 +178,7 @@ export const npc = {
   nearBaseTiles: 28,
 } as const;
 
-/** Placeholder: visits to the hospital. Points as in `social`: zero or more means that they go. */
+/** Placeholder: visits to large places. Points as in `social`: zero or more means that they go. */
 export const visits = {
   /** The furthest they will go for it. */
   steps: 90,
@@ -189,7 +189,7 @@ export const visits = {
   hours: { medicine: 8, ambush: 12, 'look-around': 4 },
   /** Hours before anyone goes there again. */
   againAfterHours: 12,
-  /** How likely passages seem to lead somewhere, on the scale of `hospital.medicineWeights`. */
+  /** How likely passages seem to lead somewhere, on the scale of `LargePlaceLoot.weights`. */
   passageAppeal: 4,
   medicine: {
     /** Nobody goes for less than this share of their health, and with what they have they want to get back to so much. */

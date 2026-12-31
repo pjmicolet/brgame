@@ -1,4 +1,4 @@
-import type { BuildingPlan, PlanLink } from '../../sim/index.ts';
+import type { PlanLink, WalkView } from '../../sim/index.ts';
 import { createRoomPalette } from '../palette.ts';
 import { artFor } from './art.ts';
 import { drawCrawl, type Tile } from './crawlView.ts';
@@ -14,8 +14,8 @@ export class Corridor {
   private drawn = '';
 
   /** Draw it if anything changed since the last time. Returns whether it did. */
-  draw(target: Uint32Array, plan: BuildingPlan, walker: Walker, night: number, locked: readonly PlanLink[]): boolean {
-    const { look, furniture } = artFor(plan);
+  draw(target: Uint32Array, { floorPlan, look: placeLook }: Pick<WalkView, 'floorPlan' | 'look'>, walker: Walker, night: number, locked: readonly PlanLink[]): boolean {
+    const { look, furniture } = artFor(floorPlan, placeLook);
     const pose: Pose = walker.pose();
     const open = look.doors.map(({ link }) => walker.opennessOf(link));
     const shut = look.doors.map(({ link }) => (locked.includes(link) ? 1 : 0));

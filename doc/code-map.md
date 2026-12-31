@@ -10,7 +10,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 
 **Shared**
 - `types/`: `world`, `actions`, `people`, `memories`, `history`, `revenge`, `mind`, `encounters`, `talk`, `goals`, `fights`, `views`, `state`, `events`. `types.ts` says what is in each.
-- `config/`: `world`, `body`, `people`, `encounters`, `violence`, `betrayal`, `revenge`, `killers`, `threats`, `npc`, `tools`, `locks`. `config.ts` says which has each section of `CONFIG`.
+- `config/`: `world`, `body`, `people`, `experiences`, `encounters`, `violence`, `betrayal`, `revenge`, `killers`, `threats`, `npc`, `tools`, `locks`. `config.ts` says which has each section of `CONFIG`.
 - `rng.ts`: the seeded generator and its streams. `judge.ts`: adding up points and reasons in decisions of NPCs.
 - `clock.ts`: hours, days and ticks. `fingerprint.ts`: a short code for equal data.
 - `assert.ts`: `assert` for what must never happen, and `required` for a value that can never be missing.
@@ -33,9 +33,10 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 **Island and places**
 - `island.ts`: generating the island, radars and ammunition included. `map.ts`: terrain, quadrants and distance. `grid.ts`: tiles as flat indexes. `paths.ts`: walking routes.
 - `places.ts`: rooms, doors and things of a place. `furniture.ts`: which kinds there are. `spots.ts`: where in a room things stand.
-- `hospital.ts`: rooms, doors and things of the hospital, taken from its plan. `hospital-plan.ts`: the plan itself, drawn by hand. `building.ts`: a building on tiles. `hospital-loot.ts`: how much medicine is left there, and the signs of it.
+- `large-places.ts`: the list of large places (`LARGE_PLACES`), and what each looks like (`lookOf`). What an entry consists of is in `types/large-place.ts`. `large-building.ts`: rooms, doors and things of a large place, taken from its plan. `large-loot.ts`: how much is left there, and the signs of it. `building.ts`: a building on tiles.
+- `hospital.ts`: the entry of the hospital. `hospital-plan.ts`: its plan, drawn by hand. `hospital-texts.ts`: what can be read there.
 - `locks.ts`: which rooms are locked, and where the keys are. `break-in.ts`: opening a locked door, and the odds. `locked-door-view.ts`: the door in front of the player (`lockedDoorView`). `noises.ts`: who hears a break-in, and what they decide.
-- `readings.ts`: where the things to read in the hospital are, reading them, and what the player has read (`readingsView`). `hospital-texts.ts`: their words.
+- `readings.ts`: where the things to read in large places are, reading them, and what the player has read (`readingsView`).
 - `walking.ts`: the player on the tiles of a large place, and what they see of it (`walkView`). `ways.ts`: the turns and steps to a room, a thing or out, for scenarios and tests. `directions.ts`: north, east, south and west.
 - `doors.ts`: from room to room in a large place: the way out, or further in.
 - `search.ts`: scanning and inspecting. `search-around.ts`: the player searches a whole spot outdoors in one action (`searchAroundView`). `items.ts`: making and drawing items, and which of them shoot. `ammunition.ts`: rounds, loading guns, and what the UI shows of it (`ammunitionView`). `knowledge.ts`: which sites someone knows about, and learning of large places.
@@ -44,16 +45,17 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 **People**
 - `cast.ts`: names, ages, ties and stats. `names.ts`: the lists of names. `character.ts`: traits, goals and first impressions.
 - `pasts.ts`: giving everyone a past. `past-texts.ts`: its words.
-- `feelings.ts`: feelings from memories, and what those say of deaths and suspicion. `lives.ts`: what people go through, changing goals and losing hope. `hardening.ts`: how that makes them readier to attack.
+- `experiences.ts`: adding to someone's history. `memories.ts`: what they still remember of it, how strongly, and the questions that decisions ask about it (when someone last did something, who is dead, who wronged them). `hardening.ts`: how it makes them readier to attack. What each kind of experience does is in `config/experiences.ts`.
+- `feelings.ts`: feelings from memories, and what those say of deaths and suspicion. `lives.ts`: what people go through, changing goals and losing hope.
 
 **NPC decisions**
 - `npc.ts`: only the order of the steps. The steps are in `npc/`:
   - `context`: what all steps of one decision share. Read it before changing a step. `view`: what they can see. `mind`: a new mind, and what they learn.
   - `needs`: eating, sleeping, recovering, leaving closing areas. `searching`: food, in rooms and outdoors.
-  - `company`: following, waiting for and finding companions. `hiding`: avoiding people. `hunting`: searching for someone, for revenge or as a killer. `hospital`: why they go to the hospital, and what they do there.
+  - `company`: following, waiting for and finding companions. `hiding`: avoiding people. `hunting`: searching for someone, for revenge or as a killer. `visiting`: why they go to large places, and what they do there.
   - `break-in`: getting through a locked door. `noises`: acting on a break-in they heard.
   - `errands`: scattering, warning the player, looking for someone, passing the time. `travel`, `tiles`: walking and positions.
-- `visits.ts`: notes in the history why they went to the hospital and left.
+- `visits.ts`: notes in the history why they went to a large place and left.
 - `factors.ts`: what weighs in more than one kind of decision, and finding an NPC or their kin.
 - `social/`: how NPCs deal with each other.
   - `considering`: only the order of what a free NPC does about others, and what companions pass on. `meeting`: two NPCs come across each other: attacking, speaking up, being startled, asking everyone.
@@ -92,11 +94,18 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `warnings.ts`: being told that someone is asking about the player.
 - `dialogue/`: the words. `stranger`, `companion` and `hunter` are trees, `goals` is shared by trees, `plotter` has what a companion with a plan to kill says, and `remarks`, `warnings`, `threats` and `demands` are outside them. `types.ts` is the format, and `check.ts` finds mistakes. Read `doc/dialogue.md` first.
 
+# Scripts for trying out an event
+
+`npm run event`, described in `doc/events.md`.
+- `event.ts`: the command. `event-actions.ts`: how actions are written. `event-run.ts`: playing an event and telling what happened.
+- `event-plug.ts`: puts an event from a file into the game. `src/sim/scenarios/plugged.ts` is where it goes.
+- `event-screen.ts`: showing it in the browser, and the steps. `browser.ts`: a muted browser without a window.
+
 # Scripts for playtesting
 
 Tools in `scripts/`, described in `doc/playtesting.md`.
 - `playtest.ts`: the command: arguments, uncommitted changes, saving. `playtest-report.ts`: the summary it prints. `test-run.ts`: plays and records one run, and catches crashes.
 - `run-flags.ts`: which moments are flagged, with all limits in `LIMITS`. `happenings.ts`: what counts as something happening to the player, and what others said to them.
 - `player.ts`: the scripted players.
-- `replay.ts`: the command for one replay. `replay-report.ts`: one moment of it. `story.ts`: a stretch of it in order. `told-words.ts`: the words on the player's screens.
+- `replay.ts`: the command for one replay. `replay-report.ts`: one moment of it. `explain.ts`: what made someone as they are, in numbers. `explain-text.ts`: the same, laid out. `story.ts`: a stretch of it in order. `told-words.ts`: the words on the player's screens.
 - `git.ts`: the commit, and whether tracked files are changed.

@@ -1,9 +1,10 @@
 import { CONFIG } from '../config.ts';
 import { feelingToward, firstFeeling, scariestMemory, worstMemory } from '../feelings.ts';
 import { because } from '../judge.ts';
+import { isLarge } from '../large-places.ts';
 import { distance, siteAt, terrainAt } from '../map.ts';
 import { nearest } from '../paths.ts';
-import type { Position, Reason } from '../types.ts';
+import type { Position, Reason, VisibleSite } from '../types.ts';
 import { act, isClosing, REST, type Context, type Decision } from './context.ts';
 import { lookAround, randomIndex, walkTo } from './travel.ts';
 import type { Sighting } from './view.ts';
@@ -79,7 +80,8 @@ function whyAvoid({ view, mind }: Context, { id, isDangerous }: Sighting): Reaso
 export function hide(ctx: Context): Decision {
   const { me, map, sites, scene } = ctx.view;
   const lot = (tile: Position) => siteAt(sites, tile)?.kind === 'lot';
-  const forest = (tile: Position) => terrainAt(map, tile) === 'forest' && siteAt(sites, tile)?.kind !== 'hospital';
+  const isLargeSite = (site: VisibleSite | null) => site !== null && isLarge(site.kind);
+  const forest = (tile: Position) => terrainAt(map, tile) === 'forest' && !isLargeSite(siteAt(sites, tile));
   if (scene && (lot(me.position) || forest(me.position))) {
     ctx.mind.deed = { type: 'holed-up' };
     return act(ctx, REST);

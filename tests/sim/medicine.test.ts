@@ -22,7 +22,7 @@ import {
 import { shareSpoils } from '../../src/sim/aftermath.ts';
 import { setUpGame } from '../../src/sim/game.ts';
 import { HOSPITAL_ROOMS } from '../../src/sim/hospital.ts';
-import { signsFor } from '../../src/sim/hospital-loot.ts';
+import { signsFor } from '../../src/sim/large-loot.ts';
 import { createItem } from '../../src/sim/items.ts';
 import { decide, viewOf } from '../../src/sim/npc.ts';
 import { describePlace, hoardsIn, placeOfSite } from '../../src/sim/places.ts';

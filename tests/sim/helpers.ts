@@ -3,14 +3,15 @@ import {
   step,
   type Action,
   type Contestant,
+  type Experience,
   type GameEvent,
   type GameState,
   type Item,
   type Past,
   type StepResult,
 } from '../../src/sim/index.ts';
-import { CONFIG } from '../../src/sim/config.ts';
-import { HOSPITAL_ROOMS } from '../../src/sim/hospital.ts';
+import { isLarge } from '../../src/sim/large-places.ts';
+import { lockedRooms } from '../../src/sim/locks.ts';
 import { isRoomAction, walkFor } from '../../src/sim/ways.ts';
 
 /** Freeze a state all the way down, so any attempt to mutate it throws. */
@@ -29,10 +30,12 @@ export function roundTrip<T>(value: T): T {
 /** A game with nobody but the player, who can act from the start. */
 export const soloGame = (seed: number): GameState => createGame(seed, { contestants: 1 });
 
-/** With every room of the hospital open, for tests that have nothing to do with locks. */
+/** With every room of the large places open, for tests that have nothing to do with locks. */
 export const unlocked = <State extends GameState>(state: State): State => ({
   ...state,
-  openedDoors: CONFIG.locks.rooms.map((kind) => HOSPITAL_ROOMS.indexOf(kind)),
+  openedDoors: state.sites
+    .filter(({ kind }) => isLarge(kind))
+    .flatMap((site) => lockedRooms({}, site).map((room) => ({ site: site.id, room }))),
 });
 
 /** Copy a state with one contestant changed. */
@@ -67,6 +70,10 @@ export function playerOf(state: GameState): Contestant {
 
 /** For minds in tests where it makes no difference. */
 export const NO_PAST: Past = { job: 'baker', home: 'lives here', reason: 'wants to', belief: 'does' };
+
+/** Something that someone went through, or that `who` did to them. */
+export const lived = (kind: Experience['kind'], time: number, who: Experience['who'] = null, hardening = 0): Experience =>
+  ({ kind, who, to: null, time, how: 'suffered', hardening });
 
 /**
  * Do something as the player, on foot where they are in a large place: going to a room, leaving and

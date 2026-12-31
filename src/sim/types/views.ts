@@ -2,10 +2,11 @@ import type { OpenDoorAction } from './actions.ts';
 import type { BuildingPlan, GridSpot, GridStance, PlanLink } from './building.ts';
 import type { Demand, DemeanourReading, Encounter, EncounterStage, Impression } from './encounters.ts';
 import type { DeathCause, Name, Sex } from './people.ts';
-import type { ContestantId, GunType, HospitalRoomKind, Item, ItemType, LootState, Position, RoomKind, ThingKind, Ticks, Voice } from './world.ts';
+import type { ContestantId, GunType, Item, ItemType, LargeKind, LargeLook, LargeRoomKind, LootState, Position, RoomKind, ThingKind, Ticks, Voice } from './world.ts';
 
 /** What the player knows of a large place while they are in it. The plan is the same object on every call. */
 export interface WalkView {
+  look: LargeLook;
   floorPlan: BuildingPlan;
   stance: GridStance;
   /** Id of the thing right in front of the player, for the `inspect` action. */
@@ -17,7 +18,7 @@ export interface WalkView {
   exits: readonly PlanLink[];
   /** Everything to search in the room they are in. */
   things: readonly { id: number; kind: ThingKind; at: GridSpot; isOpened: boolean }[];
-  /** What wrappers, dust and the like say about the medicine left in the whole building. Always true, and seen from the entrance on. */
+  /** What wrappers, dust and the like say about the loot left in the whole building. Always true, and seen from the entrance on. */
   signs: LootState;
 }
 
@@ -56,7 +57,9 @@ export interface ReadingView {
   /** What it is, such as "a nurse's notebook". */
   source: string;
   text: string;
-  room: HospitalRoomKind;
+  /** Where it was found. */
+  placeKind: LargeKind;
+  room: LargeRoomKind;
 }
 
 /** A tile where people died, with what the stone says. Who killed them is left out, as the player must not learn it here. */

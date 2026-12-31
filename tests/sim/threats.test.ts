@@ -15,6 +15,7 @@ import {
   type GameEvent,
   type GameState,
 } from '../../src/sim/index.ts';
+import { memoriesOf as memoriesIn } from '../../src/sim/memories.ts';
 import { strike } from '../../src/sim/blows.ts';
 import { unite } from '../../src/sim/groups.ts';
 import { asSeenBy } from '../../src/sim/gun-looks.ts';
@@ -46,7 +47,7 @@ function facing(people: Npc[], player: Partial<Contestant> = {}, setUp: (draft: 
 }
 const withMates = (...ids: ContestantId[]) => (draft: DraftState) => unite(draft, [0, ...ids]);
 const answersOf = (events: readonly GameEvent[]) => events.flatMap((event) => (event.type === 'threat-answered' ? [event.answer] : []));
-const memoriesOf = (state: GameState, id: ContestantId): MemoryKind[] => (state.contestants[id] as Npc).mind.memories.map(({ kind }) => kind);
+const memoriesOf = (state: GameState, id: ContestantId): MemoryKind[] => memoriesIn((state.contestants[id] as Npc).mind).map(({ kind }) => kind);
 const typesOn = (state: GameState, id: ContestantId) => state.contestants[id]?.items.map(({ type }) => type);
 const answered = (start: GameState, demand: typeof FOOD | typeof WEAPON, how: string) =>
   until(start, demand, (_, events) => answersOf(events)[0] === how);

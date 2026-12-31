@@ -6,6 +6,7 @@ import {
   type Action,
   type Contestant,
   type ContestantEvent,
+  type ContestantId,
   type GameEvent,
   type GameState,
   type Grave,
@@ -16,6 +17,7 @@ import {
   type Ticks,
   type VisibleSite,
 } from '../sim/index.ts';
+import { ambusherAfter, ambusherAtStart } from './ambush.ts';
 import { cameFrom } from './doors.ts';
 import { NO_GRAVES, readGrave, rememberGraves } from './graves.ts';
 import { playerEvents } from './messages.ts';
@@ -23,6 +25,7 @@ import { NO_NOTES, noteAt, putNote, removeNote, type MapNotes, type SeenNote } f
 import { followRun, type OnTheRun } from './onTheRun.ts';
 import { lookAround } from './seen.ts';
 import { isAllSearched, NO_VISITS, rememberScene, visitTo, type Visits } from './visits.ts';
+import { perLargeKind } from './largeWords.ts';
 
 /** What the player remembers, for the map and for finding their way around inside. */
 export interface Memory {
@@ -35,8 +38,10 @@ export interface Memory {
   graves: readonly Grave[];
   /** Set while something more urgent keeps them from reading the stone they stand on. */
   isGraveUnread: boolean;
+  /** The killer who ambushed them, in the encounter that the latest action was part of. */
+  ambusher: ContestantId | null;
 }
-export const NO_MEMORY: Memory = { notes: NO_NOTES, visits: NO_VISITS, run: null, seen: new Set(), graves: NO_GRAVES, isGraveUnread: false };
+export const NO_MEMORY: Memory = { notes: NO_NOTES, visits: NO_VISITS, run: null, seen: new Set(), graves: NO_GRAVES, isGraveUnread: false, ambusher: null };
 
 /** Where the player was when something happened, and what they can see afterwards. */
 export interface Moment {
@@ -88,7 +93,8 @@ export function rememberAction(
   const run = followRun(memory.run, action, before, state, own);
   const graves = rememberGraves(memory.graves, state);
   const { isUnread: isGraveUnread } = readGrave(before, state, memory.isGraveUnread);
-  return remember({ ...memory, run, seen: lookAround(memory.seen, state), graves, isGraveUnread }, own, {
+  const ambusher = ambusherAfter(memory.ambusher, before, state, own);
+  return remember({ ...memory, run, seen: lookAround(memory.seen, state), graves, isGraveUnread, ambusher }, own, {
     place: player.position,
     // Anything after the action itself, such as a collapse, comes later than what was seen.
     time: before.time + timeSpent(player, action, own),
@@ -111,14 +117,15 @@ export function rememberStart(state: GameState): Memory {
   const { playerId, time } = state;
   const scene = visibleScene(state, playerId);
   const graves = rememberGraves(NO_GRAVES, state);
-  if (!scene) return { ...NO_MEMORY, graves };
+  const ambusher = ambusherAtStart(state);
+  if (!scene) return { ...NO_MEMORY, graves, ambusher };
   const { position: place } = state.contestants[playerId] as Contestant;
   const from = cameFrom(state);
   const past = from === null ? null : sceneIn(state, from);
   const visits = rememberScene(past ? rememberScene(NO_VISITS, past, []) : NO_VISITS, scene, []);
   const run = past && encounterView(state) === null ? { hasReached: true, isHeard: false, from: [] } : null;
   const notes = noteVisit(NO_NOTES, visits, { place, time, sites: [], scene });
-  return { ...NO_MEMORY, visits, notes, run, seen: lookAround(NO_MEMORY.seen, state), graves };
+  return { ...NO_MEMORY, visits, notes, run, seen: lookAround(NO_MEMORY.seen, state), graves, ambusher };
 }
 
 /** What the player saw in another room of the place they are in. */
@@ -135,7 +142,7 @@ const SITES: Readonly<Partial<Record<PlaceKind, SiteKind>>> = {
   clinic: 'lot',
   workshop: 'lot',
   farmhouse: 'lot',
-  hospital: 'hospital',
+  ...perLargeKind((kind) => kind),
   cache: 'cache',
   'food-source': 'food',
 };

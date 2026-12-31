@@ -1,6 +1,6 @@
 import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
-import { remember } from './feelings.ts';
+import { addExperience } from './experiences.ts';
 import { distance } from './map.ts';
 import type {
   CompanionHappening,
@@ -50,7 +50,7 @@ export function updateMind(draft: DraftState, id: ContestantId, change: (mind: M
 }
 
 /** The parts of an entry that only some kinds have. */
-export type Details = Pick<HistoryEntry, 'goal' | 'outlook' | 'item' | 'news' | 'wrong' | 'visit'>;
+export type Details = Pick<HistoryEntry, 'goal' | 'outlook' | 'item' | 'news' | 'wrong' | 'visit' | 'site'>;
 
 export function record(
   draft: DraftState,
@@ -153,7 +153,7 @@ export function loseToDeath(draft: DraftState, id: ContestantId): void {
   if (others.length === 0) return;
   for (const { id: witness, mind } of companionsInSight(draft, id)) {
     if (mind?.missed.some(({ victim }) => victim === id)) continue;
-    updateMind(draft, witness, (mind) => remember(mind, 'death', id, draft.time));
+    updateMind(draft, witness, (mind) => addExperience(mind, { kind: 'death', who: id, how: 'saw', time: draft.time }));
   }
   tellPlayer(draft, id, 'died', others);
   separate(draft, id);

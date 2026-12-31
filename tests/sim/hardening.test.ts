@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CONFIG, createGame, encounterChoices, parseReplay, playReplay, recordAction, startReplay, step,
-  type Contestant, type DraftState, type MemoryKind, type Ticks, type Tie, type Traits,
+  type Contestant, type DraftState, type ExperienceKind, type Ticks, type Tie, type Traits,
 } from '../../src/sim/index.ts';
 import { appearanceOf } from '../../src/sim/appearance.ts';
 import { createItem, type PlainItemType } from '../../src/sim/items.ts';
@@ -10,15 +10,18 @@ import { record, unite } from '../../src/sim/groups.ts';
 import { fromHardening } from '../../src/sim/hardening.ts';
 import { makeKiller } from '../../src/sim/killers.ts';
 import { undergo } from '../../src/sim/lives.ts';
+import { memoriesOf } from '../../src/sim/memories.ts';
 import { createRng } from '../../src/sim/rng.ts';
 import { patchFighter } from '../../src/sim/sides.ts';
 import { weighAttacking } from '../../src/sim/violence.ts';
 import { wantsToWarn } from '../../src/sim/warnings.ts';
-import { accept, playerOf } from './helpers.ts';
+import { accept, lived, playerOf } from './helpers.ts';
 import { arrive, ASLEEP, HERE, HOUR, noticed, person, scene, stageOf, STILL, type Changes, type Npc } from './people.ts';
 
 const DAY = 24 * HOUR;
-const { points, sinksInHours } = CONFIG.lives.hardening;
+const { kinds, hardening: { sinksInHours } } = CONFIG.experiences;
+const weights = Object.entries(kinds).flatMap(([kind, { hardening }]) => (hardening ? [[kind as ExperienceKind, hardening] as const] : []));
+const weightOf = (kind: ExperienceKind): number => kinds[kind].hardening ?? 0;
 const SINKS_IN = sinksInHours * HOUR;
 const carrying = (...types: PlainItemType[]) => ({ items: types.map((type) => createItem(type)) });
 const DESPERATE: Changes = {
@@ -26,12 +29,13 @@ const DESPERATE: Changes = {
   traits: { bold: 95, calm: 50, generous: 10, trusting: 30, honest: 0 },
   mind: { value: 'own-life', goal: { kind: 'survive', target: null } },
 };
-const ATTACK = { points: points.attacked, at: 0 };
-const ATTACKED_TWICE = person(1, { ...DESPERATE, mind: { ...DESPERATE.mind, hardening: [ATTACK, ATTACK] } });
+const ATTACK = lived('attacked', 0, 3, weightOf('attacked'));
+const ATTACKED_TWICE = person(1, { ...DESPERATE, mind: { ...DESPERATE.mind, experiences: [ATTACK, ATTACK] } });
 const GENTLE: Partial<Traits> = { generous: 90, trusting: 90, calm: 90 };
 
 const npcIn = (draft: DraftState, id = 1) => draft.contestants[id] as Npc;
-const suffer = (draft: DraftState, ...kinds: MemoryKind[]) => kinds.forEach((kind) => undergo(draft, 1, kind, 2));
+const ordealsOf = (draft: DraftState) => npcIn(draft).mind.experiences.filter(({ hardening }) => hardening > 0);
+const suffer = (draft: DraftState, ...what: ExperienceKind[]) => what.forEach((kind) => undergo(draft, 1, kind, 2));
 
 const after = (time: Ticks) => (draft: DraftState) => { draft.time = time; };
 
@@ -71,7 +75,7 @@ describe('someone desperate who meets the player', () => {
   });
 
   it('never attacks if they refuse to kill, however hardened', () => {
-    const hardened = person(1, { ...DESPERATE, mind: { value: 'no-killing', hardening: [{ points: 10_000, at: -SINKS_IN }] } });
+    const hardened = person(1, { ...DESPERATE, mind: { value: 'no-killing', experiences: [lived('violent-past', -SINKS_IN, null, 10_000)] } });
     expect(meeting(hardened)).toBe('threatened');
   });
 });
@@ -161,7 +165,7 @@ describe('readiness to attack', () => {
 });
 
 describe('what someone suffered', () => {
-  const hardnessAfter = (hours: number, { mind } = person(1, { mind: { hardening: [{ points: 70, at: 0 }] } })) =>
+  const hardnessAfter = (hours: number, { mind } = person(1, { mind: { experiences: [lived('threatened', 0, 2, 70)] } })) =>
     fromHardening(mind, hours * HOUR).points;
 
   it('sinks in evenly, up to a limit', () => {
@@ -170,7 +174,7 @@ describe('what someone suffered', () => {
   });
 
   it('counts by how long ago each thing happened', () => {
-    const both = person(1, { mind: { hardening: [{ points: 70, at: 0 }, { points: 40, at: SINKS_IN }] } });
+    const both = person(1, { mind: { experiences: [lived('threatened', 0, 2, 70), lived('threatened', SINKS_IN, 2, 40)] } });
     expect(hardnessAfter(sinksInHours, both)).toBe(70);
     expect(hardnessAfter(1.5 * sinksInHours, both)).toBe(90);
     expect(hardnessAfter(2 * sinksInHours, both)).toBe(110);
@@ -182,28 +186,45 @@ describe('what someone suffered', () => {
 });
 
 describe('what hardens someone', () => {
-  const pointsOf = (traits: Partial<Traits>, ...kinds: MemoryKind[]) => {
+  const pointsOf = (traits: Partial<Traits>, ...what: ExperienceKind[]) => {
     const draft = scene([person(1, { traits }), person(2)]);
-    suffer(draft, ...kinds);
-    return npcIn(draft).mind.hardening.map((ordeal) => ordeal.points);
+    suffer(draft, ...what);
+    return ordealsOf(draft).map(({ hardening }) => hardening);
   };
 
-  it.each(Object.entries(points) as [MemoryKind, number][])('is %s, by its own weight for an ordinary person', (kind, weight) => {
+  it.each(weights)('is %s, by its own weight for an ordinary person', (kind, weight) => {
     expect(pointsOf({}, kind)).toEqual([weight]);
   });
 
   it('is each time that it happens', () => {
-    expect(pointsOf({}, 'threatened', 'threatened')).toEqual([points.threatened, points.threatened]);
+    expect(pointsOf({}, 'threatened', 'threatened')).toEqual([weightOf('threatened'), weightOf('threatened')]);
   });
 
   it('is nothing else', () => {
     expect(pointsOf({}, 'helped')).toEqual([]);
   });
 
+  it('depends on who they were at the time, not on who they become', () => {
+    const draft = scene([person(1), person(2)]);
+    suffer(draft, 'stole-food', 'stole-food');
+    const [first, second] = ordealsOf(draft).map(({ hardening }) => hardening);
+    expect(first).toBe(weightOf('stole-food'));
+    expect(second).toBeGreaterThan(weightOf('stole-food'));
+  });
+
+  it('still counts once the memory of it is lost', () => {
+    const draft = scene([person(1), person(2)]);
+    suffer(draft, 'threatened');
+    draft.time += SINKS_IN;
+    for (let who = 3; who < 3 + CONFIG.experiences.most; who++) undergo(draft, 1, 'let-down', who);
+    expect(memoriesOf(npcIn(draft).mind).some(({ kind }) => kind === 'threatened')).toBe(false);
+    expect(fromHardening(npcIn(draft).mind, draft.time).points).toBe(weightOf('threatened'));
+  });
+
   it('is less for gentle people, though never nothing', () => {
     const [gentle] = pointsOf(GENTLE, 'attacked');
     expect(gentle).toBeGreaterThan(0);
-    expect(gentle).toBeLessThan(points.attacked);
+    expect(gentle).toBeLessThan(weightOf('attacked'));
   });
 
   it('is an attack once for each fight, however many blows', () => {
@@ -216,7 +237,7 @@ describe('what hardens someone', () => {
     undergo(draft, 1, 'attacked', 3);
     draft.time += HOUR;
     undergo(draft, 1, 'attacked', 2);
-    expect(npcIn(draft).mind.hardening.map(({ at }) => at)).toEqual([2 * HOUR, 2 * HOUR, 3 * HOUR]);
+    expect(ordealsOf(draft).map(({ time }) => time)).toEqual([2 * HOUR, 2 * HOUR, 3 * HOUR]);
   });
 
   it('is one attack for a companion who is struck several times in a fight they joined', () => {
@@ -228,8 +249,8 @@ describe('what hardens someone', () => {
       fight = takeFightTurn(draft, fight, 2, { type: 'attack', target: 1 }, []).fight;
       fight = patchFighter(fight, 2, { about: null });
     }
-    expect(npcIn(draft).mind.memories.find(({ kind }) => kind === 'attacked')?.count).toBeGreaterThan(1);
-    expect(npcIn(draft).mind.hardening).toHaveLength(1);
+    expect(memoriesOf(npcIn(draft).mind).find(({ kind }) => kind === 'attacked')?.count).toBeGreaterThan(1);
+    expect(ordealsOf(draft)).toHaveLength(1);
   });
 });
 
@@ -242,7 +263,7 @@ it('plays back the same from a replay, with what people went through', () => {
     state = accept(step(state, action));
     replay = recordAction(replay, action, state);
   }
-  expect(state.contestants.some(({ mind }) => mind && mind.hardening.length > 0)).toBe(true);
+  expect(state.contestants.some(({ mind }) => mind?.experiences.some(({ hardening }) => hardening > 0))).toBe(true);
   const parsed = parseReplay(JSON.stringify(replay));
   if (!parsed.ok) throw new Error(parsed.error);
   expect(playReplay(parsed.replay)).toMatchObject({ state });

@@ -6,16 +6,16 @@ import { feelingToward } from '../../src/sim/feelings.ts';
 import { takeOn } from '../../src/sim/goals.ts';
 import { separate, unite } from '../../src/sim/groups.ts';
 import { copyState } from '../../src/sim/step.ts';
-import { accept, FOOD, playerOf, roundTrip } from './helpers.ts';
+import { accept, FOOD, lived, playerOf, roundTrip } from './helpers.ts';
 import { HOUR, outcomeOf, person, replyOf, say, talking, type Changes, type Npc, type Said } from './people.ts';
 
 /** One of each manner. None of them wants to come along. */
 const NOT_KEEN = { goal: { kind: 'survive', target: null } } as const;
-const LOSS = { kind: 'death', who: 2, time: HOUR, count: 1 } as const;
+const LOSS = lived('death', HOUR, 2);
 const HARD: Changes = { traits: { trusting: 30, bold: 90, generous: 20 }, items: [FOOD], mind: { ...NOT_KEEN, value: 'own-life' } };
 const FRIGHTENED: Changes = { traits: { trusting: 40, bold: 15, calm: 20 }, items: [FOOD], mind: NOT_KEEN };
 const FRIENDLY: Changes = { traits: { trusting: 58, bold: 50, calm: 60 }, items: [FOOD], mind: NOT_KEEN };
-const GRIEVING: Changes = { traits: { trusting: 40 }, items: [FOOD], mind: { ...NOT_KEEN, memories: [LOSS], feelings: [{ toward: 2, affection: 80, trust: 60, fear: 0 }] } };
+const GRIEVING: Changes = { traits: { trusting: 40 }, items: [FOOD], mind: { ...NOT_KEEN, experiences: [LOSS], feelings: [{ toward: 2, affection: 80, trust: 60, fear: 0 }] } };
 const MANNERS = { hard: HARD, frightened: FRIGHTENED, friendly: FRIENDLY, grieving: GRIEVING };
 
 const friendOf = (who: Changes): Npc[] => [

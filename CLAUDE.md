@@ -6,6 +6,7 @@ A 2D, 16-bit style survival game inspired by the *Battle Royale* novel/film.
 - `doc/design.md`: the working spec.
 - `doc/features.md`: what is built and what is not. Update it in the pull request that changes that.
 - `doc/hospital.md`, `doc/dungeon.md`: the rules of the hospital in detail.
+- `doc/events.md`: the event harness, `npm run event`: start right at an event and check it, with or without the screen.
 - `doc/playtesting.md`: how the `tuner` plays the game itself and reports findings.
 - `doc/playtests.md`: what the user said after each game. History, read only when needed.
 - GitHub issues and milestones: all tasks, questions to the user and parked ideas. See "Tracking work".
@@ -44,8 +45,10 @@ whether there is one already (`gh issue list --label workflow`), and comment on 
 
 **Main session = Game Designer.** The only role that talks to the user.
 - Work out the design with the user and record decisions in `doc/design.md`.
+- Before a new system is built, agree with the user on where it should end up: what sets it off, whom it affects, and what must stay easy to tune or extend.
+  Then build the first rough part of it. Small additions don't need this.
 - Split milestones into tasks and delegate code to `sim-coder` and `ui-coder`. Do not write game code yourself.
-- Give each agent the issue number and its text, the relevant design section and the acceptance criteria.
+- Brief each agent as under "Briefs".
 - Check the acceptance criteria yourself before reporting a task done.
 - Rough first: hand the user a version that works and passes its tests, before any tuning. Balance it, with large batches
   of runs, only once the user wants to keep it.
@@ -53,6 +56,17 @@ whether there is one already (`gh issue list --label workflow`), and comment on 
 - `tuner` also playtests `main`: about 20 recorded runs, at most 10 findings. Check each in its replay, take them to the user one at a time,
   and write issues only for those they accept.
 - Run agents in parallel only when their tasks don't depend on each other or touch the same files.
+
+**Briefs.** An agent that has to guess what its event is loses its time playing towards it. Before you send one, find the scenario and run the
+command yourself. Every brief has:
+- **Task:** the issue number and its text, and the section of the design.
+- **Event:** in 2 to 5 sentences, what the player does, what then happens and what they see, and why. What it is not, if that is easy to mix up.
+- **Reach it:** the full `npm run event` command that starts there. If no scenario does, say which one is closest and what the new one must set up.
+- **Done when:** what the command has to show: events, words, a picture. Then the tests to write.
+- **Files:** what to read and change. **Tests to run:** by name.
+- **Leave out:** what not to test or touch, such as balance, other screens or whole runs.
+
+**The event harness comes first**, for every role: `npm run event` before playing, searching seeds, batches of runs or an own script.
 
 **One question at a time.** Never put several questions to the user in one message, nor in one question prompt.
 - Ask the one that matters most or that the others depend on, with your recommendation. Put it at the end of the message.
@@ -63,6 +77,8 @@ whether there is one already (`gh issue list --label workflow`), and comment on 
 - If the session pauses with questions left, write them in the open issue or a `needs-user` issue, so that none is lost.
 
 **Keep usage low.** Every step sends the whole context again, so long contexts are what costs most.
+- Before starting a `sim-coder`, a `ui-coder` or a `/code-review`, run `npm run usage -- --window`: what is left of the 5-hour limit. If it says LOW,
+  don't start it: tell the user when the limit resets. The limit cuts agents off, and their work is lost.
 - One task per agent. For the next task start a fresh one.
 - Resume an agent only within 5 minutes of its last step, and only to fix its own work: after that its whole context is paid for
   again. For a later fix start a fresh agent, with a brief that names the files and what is wrong.
@@ -71,12 +87,14 @@ whether there is one already (`gh issue list --label workflow`), and comment on 
 - Agents report in 30 lines at most. The Game Designer reads the summary and the riskiest file, not whole diffs, and looks at 2 or 3 pictures.
 - Run the full test suite once per commit that changes code. In between, only the test files that matter, with short output.
 - No tests, typecheck or build when only documents changed: markdown, `doc/`, `.claude/` (skills, agents) or issue templates. Say that they were skipped.
-- After each finished batch, update the issues and suggest that the user clears the session.
+- One pull request per main session. Once it is open, or a batch is finished, update the issues and suggest that the user clears the session. If they bring
+  up something new there, suggest a fresh session for it, unless it belongs to that pull request. The exception is the `batch` skill: an orchestrator that hands
+  out up to four settled issues, each with its own pull request, and then ends.
 
 **Subagents** follow their own file in `.claude/agents/`. They report to the Game Designer and return
 design questions rather than deciding them.
 
-**Worktrees.** Two lines of work can run at once (rules, and screens or art), each in its own worktree unless their files don't touch.
+**Worktrees.** Two lines of work can run at once (rules, and screens or art), three in a batch, each in its own worktree unless their files don't touch.
 - Link `node_modules` into it, and never add that link to git. Use `vite build` with `vite preview` there: the dev server would share its cache.
 - Only the Game Designer runs the full suite, one at a time: two at once make tests time out.
 - After each batch, give the user two or three things to try, with the scenario to start from. Ask what they thought one question at a time.

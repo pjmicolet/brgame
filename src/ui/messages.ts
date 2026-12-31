@@ -13,7 +13,7 @@ import {
   type DeathCause,
   type GameEvent,
   type GameState,
-  type LootState,
+ 
   type Position,
   type RejectionReason,
   type VisibleSite,
@@ -26,6 +26,7 @@ import { countOf, formatTime, foundName, isSamePlace, itemName, listed, quadrant
 import { describeSlept } from './sleepText.ts';
 import { hasFood, isFull, isRested } from './waste.ts';
 import { tracesIn, visitTo, type Traces, type Visits } from './visits.ts';
+import { LARGE_WORDS, largeWords, perLargeKind } from './largeWords.ts';
 
 /** The events in a list that happened to the player. */
 export function playerEvents(state: GameState, events: readonly GameEvent[]): ContestantEvent[] {
@@ -194,17 +195,11 @@ const CUT_SHORT: Readonly<Partial<Record<Action['type'], string>>> = {
   'open-door': DOOR_CUT_SHORT,
 };
 
-/** What the entrance of a place shows of what is left in it. Something seen, so never a label. */
-const SIGNS: Readonly<Record<LootState, string>> = {
-  full: 'Thick dust lies on everything. The cupboards are all closed.',
-  'partly-emptied': 'Some torn wrappers lie on the floor. Someone has been at the shelves.',
-  stripped: 'Cupboards hang open and empty. Torn wrappers are everywhere.',
-};
-
 /** Empty anywhere but in a place that shows such signs. */
 export function describeSigns(state: GameState): string {
   const signs = walkView(state)?.signs;
-  return signs ? SIGNS[signs] : '';
+  const kind = signs && visibleScene(state, state.playerId)?.placeKind;
+  return (kind && largeWords(kind)?.signs[signs]) || '';
 }
 
 const TRACES: Readonly<Record<Traces, string>> = {
@@ -268,7 +263,7 @@ const DISCOVERIES: Readonly<Record<VisibleSite['kind'], string>> = {
   food: 'a food supply',
   lot: 'a building',
   base: 'the base',
-  hospital: 'the hospital',
+  ...perLargeKind((kind) => LARGE_WORDS[kind].the),
 };
 
 function describeDiscoveries(ids: readonly number[], state: GameState): string {

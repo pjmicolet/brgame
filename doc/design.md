@@ -283,6 +283,8 @@ Asked for by the user on 29 December 2026.
       Proposed: it never counts towards family, a partner or whoever they mean to protect. Friends are not spared.
     - **It sinks in**: the longer they survive after it, the more it counts, so what happened on day 1 shows little that day and fully some days later.
       It goes by the time since it happened, never by the date. That is what makes the killing rise towards the end ("Pace").
+    - **Seeing violence hardens people too** (agreed on 30 December 2026), less than suffering it: watching someone be attacked or killed, or finding
+      a body. Proposed: about a third as much. Not built yet.
     - Proposed: it doesn't wear off, and gentle people harden more slowly.
     - Killers, and people out for revenge, attack as before. Those who refuse to kill still do.
   - The player should meet it once or twice in a full game. That is a target for tuning, not a quota: it depends on their weapon and company.
@@ -659,7 +661,11 @@ Every contestant is a person with their own reasons, in the spirit of Dwarf Fort
 - **Hospital** (`hospital_intro.wav`, 4 bars, then `hospital_main.wav`, 16 bars, both 90 BPM): replaces the world theme from the moment the
   player walks in until they leave. The intro plays once on each entry, and the main part follows without a gap and loops.
   The world theme goes on from where it stopped once the player is outside.
-- Encounters and fights silence the music until they have some of their own. It then resumes where it stopped.
+- **Ambush** (`encounter_killer.wav`, 130 BPM, 16 bars): a killer attacks first, and the encounter begins with that attack. It starts at full
+  volume with the page that shows it, loops through the fight and any chase, and fades out once the encounter is over. Each ambush starts
+  it from the beginning. A killer whom the player sees first or attacks brings no music, and nothing is heard before the attack.
+- Other encounters and fights silence the music until they have some of their own. After any encounter it resumes where it stopped,
+  a large place's without a new intro.
 - One key mutes everything, and the choice is remembered.
 - The world theme uses a Final Fantasy VI soundfont for now. The game is for fun, so that is fine. The user replaces
   those samples eventually, and in any case before selling it.

@@ -15,6 +15,7 @@ import {
   type Goal,
   type Value,
 } from '../../src/sim/index.ts';
+import { memoriesOf as memoriesIn } from '../../src/sim/memories.ts';
 import { updateContacts } from '../../src/sim/contacts.ts';
 import { chooseMove, concludeFight, fightItOut, startFight, takeFightTurn } from '../../src/sim/fight.ts';
 import { unite } from '../../src/sim/groups.ts';
@@ -23,7 +24,7 @@ import { createRng } from '../../src/sim/rng.ts';
 import { meet } from '../../src/sim/social/meeting.ts';
 import { reflect } from '../../src/sim/lives.ts';
 import { bestWeapon, weighAttacking, weighSparing, weighStopping, weighTruce } from '../../src/sim/violence.ts';
-import { accept, deepFreeze, FOOD, patchContestant, playerOf, roundTrip } from './helpers.ts';
+import { accept, deepFreeze, FOOD, lived, patchContestant, playerOf, roundTrip } from './helpers.ts';
 import {
   arrive, ASLEEP, HERE, HOUR, noticed, person, scene, stageOf, STILL, typesOf, until, type Changes, type Npc,
 } from './people.ts';
@@ -42,7 +43,7 @@ const FAR = { position: { x: 100, y: 100 } };
 const dice = (i: number) => createRng(i, 0);
 const historyOf = ({ history }: GameState) => history.map(({ who, type }) => `${who} ${type}`);
 const memoriesOf = (state: GameState, id: ContestantId) =>
-  state.contestants[id]?.mind?.memories.map(({ kind, who }) => `${kind} ${who}`);
+  memoriesIn((state.contestants[id] as Npc).mind).map(({ kind, who }) => `${kind} ${who}`);
 const healthOf = (state: GameState, id: ContestantId) => state.contestants[id]?.health as number;
 
 describe('whether someone attacks', () => {
@@ -70,7 +71,7 @@ describe('whether someone attacks', () => {
     const fed = { items: [FOOD] };
     expect(score({ nourishedUntil: 0 })).toBeGreaterThan(score({}));
     expect(score({})).toBeGreaterThan(score(fed));
-    expect(score({ mind: { value: 'fairness', hardening: [{ points: 200, at: -7 * DAY }] } })).toBeGreaterThan(0);
+    expect(score({ mind: { value: 'fairness', experiences: [lived('violent-past', -7 * DAY, null, 200)] } })).toBeGreaterThan(0);
     expect(score(carrying('axe'))).toBeGreaterThan(score({}));
     expect(score({}, carrying('pistol'))).toBeLessThan(score({}));
     expect(score({}, { health: 30 })).toBeGreaterThan(score({}));
@@ -259,10 +260,11 @@ describe('fights between others', () => {
   });
 
   it('start with the attacker only if it is a surprise', () => {
-    // Someone with no fight left in them runs at once if they get the chance.
+    // Someone with no fight left in them runs at once if there is no talking to the attacker.
+    const killer = { ...KILLER, isKiller: true } as const;
     const timid = { health: 30, traits: { bold: 5 }, stats: { conversation: 1, fighting: 5, survival: 5 } };
-    const shortest = (isSurprise: boolean) => Math.min(...run(KILLER, timid, isSurprise).outcomes.map(({ record }) => record?.turns ?? 0));
-    const untouched = (isSurprise: boolean) => run(KILLER, timid, isSurprise).outcomes.filter(({ draft, record }) => record?.turns === 1 && healthOf(draft, 2) === 30);
+    const shortest = (isSurprise: boolean) => Math.min(...run(killer, timid, isSurprise).outcomes.map(({ record }) => record?.turns ?? 0));
+    const untouched = (isSurprise: boolean) => run(killer, timid, isSurprise).outcomes.filter(({ draft, record }) => record?.turns === 1 && healthOf(draft, 2) === 30);
     expect(shortest(false)).toBe(1);
     expect(untouched(false).length).toBeGreaterThan(0);
     expect(untouched(true)).toEqual([]);
@@ -465,8 +467,8 @@ describe('news of a killing', () => {
 
   it('is told by those who were attacked, if asked', () => {
     const draft = scene([person(1, { traits: { trusting: 95 } }), person(2, { age: 61, sex: 'male' })]);
-    const memories = [{ kind: 'killed-companion', who: 2, time: HOUR, count: 1 }] as const;
-    draft.contestants[1] = person(1, { traits: { trusting: 95 }, mind: { memories } });
+    const experiences = [lived('killed-companion', HOUR, 2)];
+    draft.contestants[1] = person(1, { traits: { trusting: 95 }, mind: { experiences } });
     draft.encounter = { other: 1, stage: 'talk', isWatched: false, cameToTalk: false, asked: [], fight: null };
     const result = step(draft, { type: 'ask-seen' });
     expect(result.ok && result.events[0]).toMatchObject({

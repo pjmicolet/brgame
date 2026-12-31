@@ -25,6 +25,9 @@ moments and says what is wrong. When it misses something or gets it wrong, impro
 **`npm run replay -- <file> --story [--from <moment>] [--to <moment>]`** tells a stretch of a run in order, a short line or two per
 action: the time, what the player did, what came of it, and the words that were said. Repeated uneventful actions are folded into one line.
 
+**`npm run replay -- <file> [--at <moment>] --explain <name or id>`** says why a person behaves as they do, from what they lived through.
+All numbers are those that the game uses, and the parts add up to the totals.
+
 **Kinds of flags**, with limits in one place in the script:
 
 | Flag | Meaning |

@@ -4,6 +4,7 @@ import { clockAt, hoursToTicks, startOfDay } from './clock.ts';
 import { isExhausted } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { neighbours, SIZE, tilesWhere, toPosition } from './grid.ts';
+import { isLarge } from './large-places.ts';
 import { isWalkable, quadrantAt, terrainAt } from './map.ts';
 import { shuffle, type Rng } from './rng.ts';
 import type { Action, Contestant, GameState, IslandMap, Position, Site } from './types.ts';
@@ -108,10 +109,10 @@ export function permanentZones(sites: readonly Site[]): Position[] {
   return sites.filter(({ kind }) => kind === 'base').map(({ position }) => quadrantAt(position));
 }
 
-/** Quadrants that may not close on a day: the one with the hospital, during the first days. */
+/** Quadrants that may not close on a day: those with a large place, during the first days. */
 export function sparedZones(sites: readonly Site[], day: number): Position[] {
-  if (day > CONFIG.zones.hospitalOpenDays) return [];
-  return sites.filter(({ kind }) => kind === 'hospital').map(({ position }) => quadrantAt(position));
+  if (day > CONFIG.zones.largePlaceOpenDays) return [];
+  return sites.filter(({ kind }) => isLarge(kind)).map(({ position }) => quadrantAt(position));
 }
 
 /**

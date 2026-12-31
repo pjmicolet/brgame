@@ -82,17 +82,59 @@ function parseEntry(line: string): Entry[] {
 
 function addUsage(row: Row, usage: Usage): void {
   const { input_tokens: input = 0, output_tokens: written = 0, cache_read_input_tokens: resent = 0, cache_creation_input_tokens: cached = 0 } = usage;
-  const forAnHour = usage.cache_creation?.ephemeral_1h_input_tokens ?? 0;
   row.peak = Math.max(row.peak, input + resent + cached);
   row.resent += resent;
   row.fresh += input + cached;
   row.written += written;
-  row.cost +=
+  row.cost += costOf(usage);
+}
+
+function costOf(usage: Usage): number {
+  const { input_tokens: input = 0, output_tokens: written = 0, cache_read_input_tokens: resent = 0, cache_creation_input_tokens: cached = 0 } = usage;
+  const forAnHour = usage.cache_creation?.ephemeral_1h_input_tokens ?? 0;
+  return (
     input +
     resent * WEIGHTS.resent +
     (cached - forAnHour) * WEIGHTS.cachedFor5Minutes +
     forAnHour * WEIGHTS.cachedForAnHour +
-    written * WEIGHTS.written;
+    written * WEIGHTS.written
+  );
+}
+
+/** One request to the model. */
+export interface Step {
+  id: string;
+  time: number;
+  cost: number;
+}
+
+export function stepsOf(transcript: string): Step[] {
+  const steps = new Map<string, Step>();
+  for (const { message, timestamp } of transcript.split('\n').flatMap(parseEntry)) {
+    if (!message?.id || !message.usage || message.model === '<synthetic>' || !timestamp) continue;
+    const time = steps.get(message.id)?.time ?? Date.parse(timestamp);
+    steps.set(message.id, { id: message.id, time, cost: costOf(message.usage) });
+  }
+  return [...steps.values()];
+}
+
+const WINDOW = 5 * 60 * 60_000;
+
+/** The 5-hour window that is open at `now`: it starts with the first request after the one before has ended. Null if none is open. */
+export function windowAt(now: number, steps: readonly Step[]): { end: number; used: number } | null {
+  // A resumed session repeats the messages of the old one.
+  const unique = new Map(steps.map((step) => [step.id, step]));
+  let end = -Infinity;
+  let used = 0;
+  for (const { time, cost } of [...unique.values()].sort((a, b) => a.time - b.time)) {
+    if (time > now) break;
+    if (time >= end) {
+      end = time + WINDOW;
+      used = 0;
+    }
+    used += cost;
+  }
+  return now < end ? { end, used } : null;
 }
 
 function filesReadIn(entries: readonly Entry[]): number {

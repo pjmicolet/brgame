@@ -93,6 +93,34 @@ export type SocialKind =
 
 export type MemoryKind = SocialKind | SoloKind;
 
+/** What leaves no memory that feelings or hope follow from. */
+export type UnfeltKind =
+  /** Found the body of a companion who was killed while they slept. */
+  | 'found-companion-killed'
+  /** Only in scenarios: things they no longer remember. */
+  | 'violent-past'
+  /** `who` fired the gun that they had taken to be empty. */
+  | 'fired-after-all';
+
+export type ExperienceKind = MemoryKind | UnfeltKind;
+
+/** How someone knows of something. `suffered` is also for what they did or went through by themselves. */
+export type Knowledge = 'suffered' | 'saw' | 'told';
+
+/** One thing in someone's life during the run. */
+export interface Experience {
+  kind: ExperienceKind;
+  /** Whom it is about: see each kind. Null for what they went through by themselves. */
+  who: ContestantId | null;
+  /** Whom `who` did it to, if that was someone else and they know. */
+  to: ContestantId | null;
+  time: Ticks;
+  how: Knowledge;
+  /** Points towards attacking anyone, once it has sunk in. They depend on who they were at the time. */
+  hardening: number;
+}
+
+/** What is left in someone's mind of all the times that one thing happened. See `memoriesOf`. */
 export interface Memory {
   kind: MemoryKind;
   /** Null for what they went through by themselves. */
