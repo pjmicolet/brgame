@@ -732,6 +732,7 @@ describe('what the UI can see', () => {
       isValidSeed: sim.isValidSeed(1),
       isWalkable: sim.isWalkable('field'),
       landQuadrants: sim.landQuadrants(state.map),
+      newTirednessWarning: sim.newTirednessWarning(someone, someone),
       nextActor: sim.nextActor(state),
       perception: sim.perception(someone, 0),
       previewRest: sim.previewRest(someone, 0),

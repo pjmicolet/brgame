@@ -22,6 +22,14 @@ export function tiredness({ fatigue }: Contestant): number {
   return toShare((fatigue - start) / (hoursToTicks(exhaustedAfterHours) - start));
 }
 
+type TirednessWarning = (typeof CONFIG.sleep.warnings)[number]['level'];
+
+/** The most urgent level of tiredness that they got to between `was` and `is`, or null if they passed none. */
+export function newTirednessWarning(was: Contestant, is: Contestant): TirednessWarning | null {
+  const reached = CONFIG.sleep.warnings.find(({ from }) => tiredness(is) >= from);
+  return reached && tiredness(was) < reached.from ? reached.level : null;
+}
+
 /** Tired enough to collapse. This happens as soon as they finish what they are doing. */
 export function isExhausted({ fatigue }: Contestant): boolean {
   return fatigue >= hoursToTicks(CONFIG.sleep.exhaustedAfterHours);

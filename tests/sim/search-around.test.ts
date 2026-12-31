@@ -20,6 +20,7 @@ import {
   type Position,
   type Site,
 } from '../../src/sim/index.ts';
+import { searchAround } from '../../src/sim/search-around.ts';
 import { tilesWhere, toPosition } from '../../src/sim/grid.ts';
 import { distance } from '../../src/sim/map.ts';
 import { accept, deepFreeze, patchContestant, playerOf, soloGame, WELL_FED } from './helpers.ts';
@@ -136,6 +137,48 @@ describe('searching around', () => {
     const parsed = parseReplay(JSON.stringify(replay));
     if (!parsed.ok) throw new Error('Not a replay');
     expect(playReplay(parsed.replay)).toMatchObject({ divergence: null, state });
+  });
+});
+
+describe('searching around while hungry, tired or hurt', () => {
+  const { before, searched } = barren;
+  const { sleep } = CONFIG;
+  const player = playerOf(before);
+  const fatigueAt = (share: number) => (sleep.tiredAfterHours + share * (sleep.exhaustedAfterHours - sleep.tiredAfterHours)) * HOUR;
+  const but = (changes: Partial<Contestant>) => patchContestant(before, 0, changes);
+
+  it('stops when the player begins to starve, before it costs health', () => {
+    const { state, searched: inTime } = search(but({ nourishedUntil: before.time + 2 * EACH }));
+    expect(inTime).toEqual(searched.slice(0, 2));
+    expect(playerOf(state).health).toBe(player.health);
+  });
+
+  it('does one thing at a time for someone starving, and says so', () => {
+    const starving = but({ nourishedUntil: before.time });
+    expect(searchAroundView(starving)).toEqual({ things: searched, longest: EACH });
+    const once = search(starving);
+    expect(once.searched).toEqual(searched.slice(0, 1));
+    expect(search(once.state).searched).toEqual(searched.slice(1, 2));
+  });
+
+  it('stops when the player loses health, whatever the reason', () => {
+    const result = searchAround(before, (state, action) => {
+      const next = takeTurn(state, 0, action);
+      if (!next.ok || action.thing !== searched[1]) return next;
+      return { ...next, state: patchContestant(next.state, 0, { health: player.health - 1 }) };
+    });
+    expect(result.ok && searchedIn(result.events)).toEqual(searched.slice(0, 2));
+  });
+
+  it.each(sleep.warnings)('stops when the player is tired enough for the warning $level', ({ from }) => {
+    expect(search(but({ fatigue: fatigueAt(from) - 1 })).searched).toEqual(searched.slice(0, 1));
+  });
+
+  it('goes through everything for someone hungry or tired who gets no worse', () => {
+    const hungry = but({ nourishedUntil: before.time + searched.length * EACH + 1 });
+    expect(search(hungry).searched).toEqual(searched);
+    const warnedBefore = but({ fatigue: fatigueAt(sleep.warnings[1].from) });
+    expect(search(warnedBefore).searched).toEqual(searched);
   });
 });
 

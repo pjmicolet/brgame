@@ -2,7 +2,7 @@ export { ammunitionView } from './ammunition.ts';
 export { actionCost, previewRest, previewSleep } from './actions.ts';
 export { beside, Building, isSameSpot, spotKey } from './building.ts';
 export { clockAt, type ClockTime } from './clock.ts';
-export { hasDeparted, hunger, isAlive, isExhausted, isStarving, perception, tiredness } from './condition.ts';
+export { hasDeparted, hunger, isAlive, isExhausted, isStarving, newTirednessWarning, perception, tiredness } from './condition.ts';
 export { companionsView } from './companions.ts';
 export { CONFIG } from './config.ts';
 export { conversationView } from './conversation.ts';

@@ -2,9 +2,9 @@ import {
   isAlive,
   isStarving,
   lockedDoorView,
+  newTirednessWarning,
   type Action,
   quadrantAt,
-  tiredness,
   visibleScene,
   visibleSites,
   walkView,
@@ -68,16 +68,15 @@ export function describeNeeds(before: GameState, after: GameState, events: reado
   return sentences.filter((sentence) => sentence !== '').join(' ');
 }
 
-/** Shares of the way to collapsing at which the player is warned, the most urgent first. */
-const TIREDNESS_WARNINGS = [
-  { from: 0.9, text: 'You can barely stand. Sleep now, or you will drop where you are.' },
-  { from: 0.7, text: 'Your eyes keep closing. You need to sleep soon.' },
-] as const;
+const TIREDNESS_WARNINGS = {
+  'barely-standing': 'You can barely stand. Sleep now, or you will drop where you are.',
+  'eyes-closing': 'Your eyes keep closing. You need to sleep soon.',
+} as const;
 
 /** Said once each time the player gets tired enough for it. */
 function describeTiredness(was: Contestant, is: Contestant): string {
-  const reached = TIREDNESS_WARNINGS.find(({ from }) => tiredness(is) >= from);
-  return reached && tiredness(was) < reached.from ? reached.text : '';
+  const warning = newTirednessWarning(was, is);
+  return warning ? TIREDNESS_WARNINGS[warning] : '';
 }
 
 /** Encounters have words of their own, in `encounterText.ts`. News about companions gets a notice of its own. */
