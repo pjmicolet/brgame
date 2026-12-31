@@ -4,7 +4,7 @@ import { concludeFight, startFight } from '../fight.ts';
 import { companionsInSight, partyOf, record, tellPlayer } from '../groups.ts';
 import { tellWitnesses } from '../melee.ts';
 import { forgetPlot, isReadyToKill } from '../plotting.ts';
-import { witnessKilling } from '../revenge/asking.ts';
+import { witnessKilling } from '../revenge/witnessing.ts';
 import { leave } from '../social/leaving.ts';
 import { kill } from '../run.ts';
 import { addHarm, matesNearby, takeInHand } from '../sides.ts';

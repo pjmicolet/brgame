@@ -49,7 +49,7 @@ describe('what someone lived through', () => {
     const draft = scene([person(1, ASLEEP), person(2), person(3), person(4)]);
     unite(draft, [1, 2, 4]);
     sleepThrough(draft, 2);
-    draft.killings = [{ victim: 2, by: 3, time: draft.time, position: { x: 40, y: 40 }, knownTo: [3, 4] }];
+    draft.killings = [{ victim: 2, by: 3, time: draft.time, position: { x: 40, y: 40 }, companions: [1, 4], knownTo: [3, 4], seenBy: [3, 4] }];
     noticeLosses(draft, 1);
     expect(mindIn(draft).experiences).toContainEqual(expect.objectContaining({ kind: 'killed-companion', who: 3, to: 2, how: 'told' }));
   });

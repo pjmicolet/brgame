@@ -205,6 +205,10 @@ export interface Killing {
   by: ContestantId;
   time: Ticks;
   position: Position;
+  /** Who travelled with the victim at that moment, without the killer. */
+  companions: readonly ContestantId[];
   /** The killer, those who saw it, and those who were told since. */
   knownTo: readonly ContestantId[];
+  /** Everyone for whom the body is nothing new: they were there, have lost a companion, or found it since. */
+  seenBy: readonly ContestantId[];
 }

@@ -1,3 +1,4 @@
+import { markSeen } from './bystanders.ts';
 import { CONFIG } from './config.ts';
 import { isAsleep, npcOf, type Npc } from './factors.ts';
 import { areCompanions, companionsInSight, record, tellPlayer, updateMind } from './groups.ts';
@@ -38,7 +39,10 @@ function findBody(draft: DraftState, id: ContestantId, victim: ContestantId): bo
   const me = draft.contestants[id] as Contestant;
   const body = draft.contestants[victim] as Contestant;
   const isNear = distance(me.position, body.position) <= RULES.bodyNearSteps && !isInOtherRoom(draft, me, body);
-  if (isNear) undergo(draft, id, 'death', victim, { how: 'saw' });
+  if (isNear) {
+    markSeen(draft, id, victim);
+    undergo(draft, id, 'death', victim, { how: 'saw' });
+  }
   record(draft, id, isNear ? 'found-body' : 'missed-someone', [victim]);
   return isNear;
 }
@@ -51,6 +55,7 @@ function hearFromWitness(draft: DraftState, id: ContestantId, victim: Contestant
   const witness = companionsInSight(draft, id).find((one) => one.mind && !isAsleep(one) && one.id !== by && knownTo.includes(one.id));
   if (!witness) return false;
   draft.killings = draft.killings.map((one): Killing => (one === killing ? { ...one, knownTo: [...knownTo, id] } : one));
+  markSeen(draft, id, victim);
   undergo(draft, id, 'death', victim, { how: 'told' });
   undergo(draft, id, 'killed-companion', by, { to: victim, how: 'told' });
   record(draft, id, 'learned-who', [witness.id, by, victim], [because('told-by', witness.id)]);

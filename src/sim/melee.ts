@@ -5,7 +5,7 @@ import { getAway } from './getaway.ts';
 import { companionsInSight, record } from './groups.ts';
 import { undergo } from './lives.ts';
 import { moveAgainst, rearm, type Decision, type Move, type Turn } from './moves.ts';
-import { witnessKilling } from './revenge/asking.ts';
+import { witnessKilling } from './revenge/witnessing.ts';
 import { nextInt } from './rng.ts';
 import { kill } from './run.ts';
 import { addFailedRun, addHarm, fighterIn, foesOf, frontOf, isActive, isIn, isPrincipal, matesOf, muster, patchFighter, sideOf } from './sides.ts';
@@ -174,7 +174,7 @@ export function takeMeleeTurn(draft: DraftState, before: Fight, by: ContestantId
         draft.contestants[foe] = { ...victim, health: victim.health - damage };
         return after({ ...fight, ...addHarm(fight, by, foe, damage) }, by);
       }
-      witnessKilling(draft, foe, by, tellWitnesses(draft, foe, by, 'killed-companion'));
+      witnessKilling(draft, foe, by, tellWitnesses(draft, foe, by, 'killed-companion'), melee.people.map(({ id }) => id));
       events.push(...kill(draft, foe, 'killed', { by, weapon: blow.weapon }));
       undergo(draft, by, 'death', foe);
       record(draft, by, 'killed', [foe], [], blow.weapon ? { item: blow.weapon } : {});

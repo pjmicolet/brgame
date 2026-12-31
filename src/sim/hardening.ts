@@ -12,15 +12,26 @@ type Event = Omit<Experience, 'hardening'>;
 /** The `hardening` of one more experience, before it is added to the others. */
 export function hardeningBy({ experiences, traits }: Mind, event: Event): number {
   const { hardening = 0 } = kinds[event.kind];
-  if (event.kind === 'attacked' && isInSameFight(experiences, event)) return 0;
+  if (hasCounted(experiences, event)) return 0;
   const gentleness = RULES.gentle.reduce((sum, trait: Trait) => sum + traits[trait] - 50, 0);
-  const weight = (hardening * RULES.percent[event.how]) / 100;
-  return Math.round((weight * (100 - (gentleness * RULES.gentlePercent) / 100)) / 100);
+  return Math.round((hardening * (100 - (gentleness * RULES.gentlePercent) / 100)) / 100);
 }
 
-/** The clock stands still during a fight. */
-const isInSameFight = (experiences: readonly Experience[], { who: attacker, time: now }: Event): boolean =>
-  experiences.some(({ kind, who, time }) => kind === 'attacked' && who === attacker && time === now);
+const isWatched = ({ kind }: Event): boolean => kind === 'watched-attack' || kind === 'watched-killing';
+const isLoss = ({ kind }: Event): boolean => kind === 'killed-companion';
+
+/** Whether the same fight has hardened them already. The clock stands still during a fight. */
+function hasCounted(experiences: readonly Experience[], event: Event): boolean {
+  const before = experiences.filter(({ time }) => time === event.time);
+  if (event.kind === 'attacked') return before.some(({ kind, who }) => kind === 'attacked' && who === event.who);
+  return isWatched(event) && before.some((one) => isWatched(one) || isLoss(one));
+}
+
+/** Whoever loses a companion in a fight that they watched is hardened by the loss alone. */
+export function withoutWatching(experiences: readonly Experience[], event: Event): readonly Experience[] {
+  if (!isLoss(event)) return experiences;
+  return experiences.map((one) => (isWatched(one) && one.time === event.time ? { ...one, hardening: 0 } : one));
+}
 
 export const fromHardening = ({ experiences }: Mind, now: Ticks): Factor => ({
   points: experiences.reduce((sum, experience) => sum + hardeningFrom(experience, now), 0),

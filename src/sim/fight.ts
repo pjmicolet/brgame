@@ -1,6 +1,7 @@
 import { interrupt } from './actions.ts';
 import { concludeMelee } from './aftermath.ts';
 import { escapeOdds, firstBlowOf, handOver, someone, strike } from './blows.ts';
+import { watchAttack } from './bystanders.ts';
 import { CONFIG } from './config.ts';
 import { compassTo } from './encounter-view.ts';
 import { isAsleep, npcOf, type Npc } from './factors.ts';
@@ -11,7 +12,7 @@ import { undergo } from './lives.ts';
 import { distance } from './map.ts';
 import { gather, judgeAttack, takeMeleeTurn, takeNpcMeleeTurn, tellWitnesses } from './melee.ts';
 import { moveAgainst, type Decision, type Ending, type Move, type Turn } from './moves.ts';
-import { witnessKilling } from './revenge/asking.ts';
+import { witnessKilling } from './revenge/witnessing.ts';
 import { takeStock } from './revenge/taking-up.ts';
 import { nextInt } from './rng.ts';
 import { kill } from './run.ts';
@@ -40,11 +41,13 @@ function replaceAt<T>(pair: readonly [T, T], side: Side, value: T): readonly [T,
  */
 export function startFight(draft: DraftState, attackerId: ContestantId, victimId: ContestantId, isSurprise: boolean, isRunDown = false): Fight {
   const melee = gather(draft, attackerId, victimId);
-  for (const id of melee?.people.map((one) => one.id) ?? [attackerId, victimId]) {
+  const fighting = melee?.people.map(({ id }) => id) ?? [attackerId, victimId];
+  for (const id of fighting) {
     draft.contestants[id] = interrupt(someone(draft, id), draft.time).contestant;
   }
   undergo(draft, victimId, 'attacked', attackerId);
   tellWitnesses(draft, victimId, attackerId, 'attacked-companion');
+  watchAttack(draft, victimId, attackerId, fighting);
   const fight: Fight = {
     between: [attackerId, victimId],
     isSurprise,
