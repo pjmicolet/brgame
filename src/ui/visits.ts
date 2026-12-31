@@ -31,15 +31,15 @@ export const isWayOut = (kind: ThingKind): boolean => WAYS_OUT.has(kind);
 
 export const visitTo = (visits: Visits, place: PlaceId): Visit => visits[place] ?? NEVER;
 
-/** Remember a room as it looks now, and the thing the player just went through, if any. */
-export function rememberScene(visits: Visits, scene: Scene, searched: number | null): Visits {
+/** Remember a room as it looks now, and the things the player just went through. */
+export function rememberScene(visits: Visits, scene: Scene, searched: readonly number[]): Visits {
   const before = visitTo(visits, scene.place);
   const here = scene.things.map(({ id }) => id);
   const opened = scene.things.filter(({ isOpened }) => isOpened).map(({ id }) => id);
   const elsewhere = (id: number) => !here.includes(id);
   // Open ground grows back, and then it is as if nobody had been there.
   const own = before.searched.filter((id) => elsewhere(id) || opened.includes(id));
-  if (searched !== null && !own.includes(searched)) own.push(searched);
+  own.push(...searched.filter((id) => !own.includes(id)));
   const visit: Visit = {
     searched: own,
     disturbed: [

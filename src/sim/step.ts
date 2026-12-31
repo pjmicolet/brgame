@@ -1,5 +1,6 @@
 import { actionCost, checkAction, collapse, completeAction, isEncounterAction } from './actions.ts';
 import { arrive, closeIn, isAfterSomeone, keepUp } from './chase.ts';
+import { assert } from './assert.ts';
 import { clockAt, startOfDay } from './clock.ts';
 import { hasDeparted, isAlive, isExhausted, nextHungerLoss } from './condition.ts';
 import { updateContacts } from './contacts.ts';
@@ -14,6 +15,7 @@ import { recordHiding } from './lives.ts';
 import { recordVisit } from './visits.ts';
 import { considerPlot } from './plotting.ts';
 import { breakDawn, endIfDecided, killIfInZone, starve, wakeEndangered } from './run.ts';
+import { searchAround } from './search-around.ts';
 import { nextLook, planLooks, takeLooks } from './looks.ts';
 import { soundBreakIn } from './noises.ts';
 import { showing } from './noticing.ts';
@@ -48,6 +50,12 @@ export function nextActor(state: GameState): ContestantId | null {
  * those the player is part of, along with dawns and the end of the run.
  */
 export function step(state: GameState, action: Action): StepResult {
+  if (action?.type !== 'search-around') return stepOnce(state, action);
+  const reason = checkTurn(state, state.contestants[state.playerId], action);
+  return reason === null ? searchAround(state, stepOnce) : { ok: false, state, reason };
+}
+
+function stepOnce(state: GameState, action: Action): StepResult {
   const result = takeTurn(state, state.playerId, action);
   if (!result.ok) return result;
   const rest = playNpcs(result.state);
@@ -123,6 +131,7 @@ function act(
   const actor = draft.contestants[id];
   const reason = checkTurn(draft, actor, action);
   if (reason !== null || actor === undefined) return reason ?? 'unknown-contestant';
+  assert(action.type !== 'search-around', 'Only `step` can search around');
   const happened = actAtOnce(draft, action);
   if (happened) {
     events.push(...happened, ...endIfDecided(draft, happened));

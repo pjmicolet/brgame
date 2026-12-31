@@ -12,6 +12,11 @@ export type Action =
   | { type: 'enter' }
   /** Look through one thing in this room. See `visibleScene`. */
   | { type: 'inspect'; thing: number }
+  /**
+   * For the player outdoors: `inspect` all that nobody has opened, one thing after another, until something
+   * happens. `actionCost` is that of each thing. See `searchAroundView`.
+   */
+  | { type: 'search-around' }
   /** Go through a door to another room. Not for the player in a large place, who takes steps. */
   | { type: 'go'; room: number }
   | OpenDoorAction

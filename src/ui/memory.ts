@@ -64,8 +64,7 @@ export function remember(
   moment: Moment,
 ): Memory {
   const { scene, sites, time } = moment;
-  const search = events.find((event) => event.type === 'inspected');
-  if (scene) visits = rememberScene(visits, scene, search?.thing ?? null);
+  if (scene) visits = rememberScene(visits, scene, events.flatMap((event) => (event.type === 'inspected' ? [event.thing] : [])));
   for (const event of events) {
     if (event.type === 'entered' || event.type === 'changed-room') notes = noteVisit(notes, visits, moment);
     if (event.type === 'told-seen' && event.seen.kind === 'hidden-place') {
@@ -98,10 +97,16 @@ export function rememberAction(
   return remember({ ...memory, run, seen: lookAround(memory.seen, state), graves, isGraveUnread, ambusher }, own, {
     place: player.position,
     // Anything after the action itself, such as a collapse, comes later than what was seen.
-    time: before.time + actionCost(player, action),
+    time: before.time + timeSpent(player, action, own),
     sites: visibleSites(state, playerId),
     scene: visibleScene(state, playerId),
   });
+}
+
+/** A search of a whole spot takes as long as each thing that was got through. */
+function timeSpent(player: Contestant, action: Action, own: readonly ContestantEvent[]): Ticks {
+  const things = action.type === 'search-around' ? own.filter(({ type }) => type === 'inspected').length : 1;
+  return things * actionCost(player, action);
 }
 
 /**
@@ -117,7 +122,7 @@ export function rememberStart(state: GameState): Memory {
   const { position: place } = state.contestants[playerId] as Contestant;
   const from = cameFrom(state);
   const past = from === null ? null : sceneIn(state, from);
-  const visits = rememberScene(past ? rememberScene(NO_VISITS, past, null) : NO_VISITS, scene, null);
+  const visits = rememberScene(past ? rememberScene(NO_VISITS, past, []) : NO_VISITS, scene, []);
   const run = past && encounterView(state) === null ? { hasReached: true, isHeard: false, from: [] } : null;
   const notes = noteVisit(NO_NOTES, visits, { place, time, sites: [], scene });
   return { ...NO_MEMORY, visits, notes, run, seen: lookAround(NO_MEMORY.seen, state), graves, ambusher };

@@ -55,7 +55,7 @@ import { draftFor, editDraft, saveDraft, typeKey } from './noteEditor.ts';
 import type { Loudness, Music, Theme } from './music.ts';
 import { putNote, removeNote, type MapNotes } from './notes.ts';
 import { createPalette, CYCLE_FRAMES, type Palette } from './palette.ts';
-import { PlaceMode, type Choice } from './placeMode.ts';
+import { AROUND_KEY, PlaceMode, type Choice } from './placeMode.ts';
 import { drawPointer, POINTER_SIZE } from './placeScreen.ts';
 import { describeArrival } from './placeText.ts';
 import { addProblem, isCrash, NO_VIEW, type Problem } from './problems.ts';
@@ -537,7 +537,7 @@ export class MapScene extends Phaser.Scene implements Witness {
         player,
         message: message.slice(0, this.linesShown()),
         menu,
-        place: this.place.scene && { scene: this.place.scene, choice: this.choice(), back: this.place.backMark() },
+        place: this.place.scene && { scene: this.place.scene, choice: this.choice(), back: this.place.backMark(), around: this.place.around },
         walk: this.walked && { view: this.walked, seen: this.memory.seen, showsPlan: this.showsPlan, run, isHeard: this.isHeardBreakIn, healthBefore: healthBefore(this.ahead ?? (this.walked ? encounterPage(this.queue[0] ?? null) : null)) },
         ground,
         notes,
@@ -939,6 +939,10 @@ export class MapScene extends Phaser.Scene implements Witness {
     const { code } = event;
     if (code === 'Tab') {
       if (this.isPointing() && this.place.jump(event.shiftKey ? -1 : 1)) this.hudIsStale = true;
+      return true;
+    }
+    if (letterOf(event) === AROUND_KEY) {
+      if (!event.repeat && this.isPointing() && this.place.around) this.attempt({ type: 'search-around' });
       return true;
     }
     const isUse = isConfirmKey(code);
@@ -1598,7 +1602,7 @@ export class MapScene extends Phaser.Scene implements Witness {
       if (action.type === 'open-door') this.isAboutAhead = this.message.length <= this.linesShown();
     };
     const finish = () => this.setBusy(false);
-    if (action.type === 'inspect') {
+    if (action.type === 'inspect' || action.type === 'search-around') {
       this.time.delayedCall(INSPECT_MS, () => {
         show();
         finish();

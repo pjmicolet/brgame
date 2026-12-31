@@ -126,7 +126,7 @@ describe('pointing', () => {
     };
     expect(sceneOf(state).room).toBe(room);
     expect(doorLabel()).toMatch(/^((Left|Middle|Right|First|Second|Third|Fourth|Fifth) door|Door)$/);
-    expect(doorLabel(rememberScene(NO_VISITS, sceneOf(next), null))).toBe(sceneName(sceneOf(next)));
+    expect(doorLabel(rememberScene(NO_VISITS, sceneOf(next), []))).toBe(sceneName(sceneOf(next)));
   });
 
   it('moves with the keys, faster when held, and stays in the window', () => {

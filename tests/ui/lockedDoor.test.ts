@@ -76,7 +76,7 @@ describe('what is told of doors', () => {
     const scene = visibleScene(state, state.playerId)!;
     expect(describeBreakIn(heard, state, {})).toBe('You hear someone smashing at a door close by, from beyond one of the doors. It holds.');
     expect(describeBreakIn({ ...heard, through: scene.room, gaveWay: true }, state, {})).toContain('right here. It gives way!');
-    const beyond = rememberScene({}, { ...scene, room: 1, roomKind: 'front-corridor' }, null);
+    const beyond = rememberScene({}, { ...scene, room: 1, roomKind: 'front-corridor' }, []);
     expect(describeBreakIn({ ...heard, isNear: false, way: 'pry' }, state, beyond)).toBe(
       'You hear someone prying at a door some way off, from the corridor. It holds.',
     );

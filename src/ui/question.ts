@@ -55,6 +55,7 @@ export function dangerLabels(action: Action, risk: Risk): Labels {
     case 'sleep':
       return ['Do not sleep', 'Sleep and die'];
     case 'inspect':
+    case 'search-around':
       return ['Do not search', 'Search and die'];
     case 'scan':
       return ['Do not look around', 'Look around and die'];

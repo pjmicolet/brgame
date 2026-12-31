@@ -3,6 +3,7 @@ import {
   actionCost,
   createGame,
   step,
+  terrainAt,
   visibleScene,
   visibleSites,
   type Action,
@@ -14,11 +15,11 @@ import {
   type Scene,
   type Site,
 } from '../../src/sim/index.ts';
-import { NO_MEMORY, remember, type Memory } from '../../src/ui/memory.ts';
+import { NO_MEMORY, remember, rememberAction, type Memory } from '../../src/ui/memory.ts';
 import { playerEvents } from '../../src/ui/messages.ts';
 import { noteAt } from '../../src/ui/notes.ts';
 import { describeSeen } from '../../src/ui/text.ts';
-import { tracesIn } from '../../src/ui/visits.ts';
+import { tracesIn, visitTo } from '../../src/ui/visits.ts';
 
 const TIN: Item = { kind: 'food', type: 'tinned-food', owner: null };
 const AXE: Item = { kind: 'weapon', type: 'axe', owner: null };
@@ -215,6 +216,39 @@ describe('automatic notes', () => {
     const moment = { place: at(state, 0), time: 5, sites: state.sites, scene: null };
     const { notes } = remember(NO_MEMORY, [told], moment);
     expect(noteAt(notes, position, 'automatic')).toMatchObject({ kind: 'cache', searched: 'nothing', seenAt: 5 });
+  });
+});
+
+/** A lone player who has gone into a stretch of forest. */
+function inForest(): GameState {
+  const { map } = BASE;
+  const row = Array.from({ length: map.height }, (_, y) => y).find((y) => terrainAt(map, { x: map.width >> 1, y }) === 'forest') as number;
+  const position = { x: map.width >> 1, y: row };
+  const contestants = BASE.contestants.map((one) => ({ ...one, position }));
+  const result = step({ ...BASE, sites: [], contestants }, { type: 'enter' });
+  if (!result.ok) throw new Error(result.reason);
+  return result.state;
+}
+
+describe('searching a whole spot', () => {
+  it('remembers everything that was gone through', () => {
+    const before = inForest();
+    const result = step(before, { type: 'search-around' });
+    if (!result.ok) throw new Error(result.reason);
+    const searched = playerEvents(result.state, result.events).flatMap((event) => (event.type === 'inspected' ? [event.thing] : []));
+    expect(searched.length).toBeGreaterThan(1);
+    const memory = rememberAction(NO_MEMORY, before, { type: 'search-around' }, result);
+    const { place } = sceneOf(result.state);
+    expect(visitTo(memory.visits, place).searched).toEqual(searched);
+    expect(tracesIn(memory.visits, sceneOf(result.state))).toBe('none');
+  });
+
+  it('dates the note after the last thing', () => {
+    const state = inForest();
+    const events = [inspected({ thing: 0 }), inspected({ thing: 1 }), inspected({ thing: 2, pickedClean: true })];
+    const { notes } = rememberAction(NO_MEMORY, state, { type: 'search-around' }, { state, events });
+    const each = actionCost(playerOf(state), { type: 'search-around' });
+    expect(noteAt(notes, playerOf(state).position, 'automatic')).toMatchObject({ searched: 'picked-clean', seenAt: state.time + 3 * each });
   });
 });
 
