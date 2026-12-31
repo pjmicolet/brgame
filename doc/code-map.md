@@ -17,7 +17,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 
 **Running a game**
 - `actions.ts`: which actions are allowed, what they cost and what they do when they end. For a new or changed action.
-- `run.ts`: dawn, hunger, kill zones, death and the end of the run. `zones.ts`: which quadrants close, and when.
+- `run.ts`: dawn, hunger, kill zones, death and the end of the run. `zones.ts`: which quadrants close, and when. `in-zone.ts`: whether a tile is in one.
 - `condition.ts`: effects of being hurt, tired or hungry.
 - `replay.ts`: recording and playing back. For any new input of the player.
 - `scenarios.ts`: joins the debug scenarios in the order of the menu, and starts a run in one. The scenarios are in `scenarios/`:
@@ -80,7 +80,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
   - `course`: meeting someone, being attacked, the fight going on, spoils and the end. These lead to one another, so they are together.
   - `facing`: watching, hiding, getting away, sneaking past. `startling`: speaking to someone unaware. `fighting`: the player attacks or takes a turn. `pursuit`: chases in large places. `night-killing`: an NPC carries out such a plan. `betrayal`: turning on a companion, awake or asleep, and striking first out of suspicion. `threatening`: the player demands food or a weapon, and their bluff is called. `threat-opening`: someone threatens the player, and how they speak. `threatened`: the player's answers to that, and what they do about it.
   - `talk`: how a conversation starts and ends. `lines`: what a line does and where it leads. `answers`: names and what they have seen. `sharing`: food and weapons.
-- `appearance.ts`: how old, and how hurt, someone looks. `encounter-view.ts`: what the player sees of an encounter and can choose. `threat-view.ts`: the same of someone who threatens them.
+- `appearance.ts`: how old, and how hurt, someone looks. `encounter-view.ts`: what the player sees of an encounter and can choose. `threat-view.ts`: the same of someone who threatens them. `mood.ts`: how the person in front of the player feels, for the music.
 - `contacts.ts`: who is near and noticed. `looks.ts`: when people in a large place look up and may notice the player. `noticing.ts`: who can see whom. `sightings.ts`: when someone was last seen.
 - `alarm.ts`: how someone reacts who is spoken to while unaware. `sneaking.ts`: whether and where to the player can sneak past.
 - `getaway.ts`: getting away, and things that take time. `chase.ts`: running from room to room.
@@ -95,6 +95,11 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `goals.ts`: goals taken on for others, and how they move on. `player-goals.ts`: questions about them.
 - `warnings.ts`: being told that someone is asking about the player.
 - `dialogue/`: the words. `stranger`, `companion`, `hunter` and `hunter-again` (their second talk) are trees, `goals` is shared by trees, `plotter` has what a companion with a plan to kill says, and `remarks`, `warnings`, `threats` and `demands` are outside them. `types.ts` is the format, and `check.ts` finds mistakes. Read `doc/dialogue.md` first.
+
+# Music, in `src/ui`
+
+- `music.ts`: which track plays and how loud. `musicTrack.ts`: one track on the browser's sound, its fades and its layers. `openMusic.ts`: the files.
+- `ambush.ts`: when a killer's ambush is on. `encounterMusic.ts`: whom any other encounter's music is for, and in which arrangement.
 
 # Scripts for trying out an event
 

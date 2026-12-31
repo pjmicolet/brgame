@@ -14,7 +14,8 @@ import type {
   ItemType,
   Outcome,
 } from './types.ts';
-import { drawZones, isInActiveZone, isInAnnouncedZone, permanentZones, sparedZones } from './zones.ts';
+import { isInActiveZone, isInAnnouncedZone } from './in-zone.ts';
+import { drawZones, permanentZones, sparedZones } from './zones.ts';
 
 const hasLiveCollar = (contestant: Contestant): boolean =>
   isAlive(contestant) && contestant.collar === 'live';

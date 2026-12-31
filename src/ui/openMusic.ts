@@ -1,4 +1,4 @@
-import type { LargeLook } from '../sim/index.ts';
+import type { EncounterMood, LargeLook } from '../sim/index.ts';
 import { Music, type MusicSource } from './music.ts';
 
 /** The addresses of a large place's music. */
@@ -17,7 +17,7 @@ async function fetchFile(url: string): Promise<ArrayBuffer> {
 }
 
 /** Music from the files at these addresses, that starts by itself on the first key or click and pauses in a hidden tab. */
-export function openMusic(world: string, places: Readonly<Partial<Record<LargeLook, PlaceMusic>>>, opening: string, ambush: string): Music {
+export function openMusic(world: string, places: Readonly<Partial<Record<LargeLook, PlaceMusic>>>, opening: string, ambush: string, encounter: Readonly<Record<EncounterMood, string>>): Music {
   const music = new Music({
     load: () => fetchFile(world),
     places: Object.fromEntries(
@@ -25,6 +25,10 @@ export function openMusic(world: string, places: Readonly<Partial<Record<LargeLo
     ) as Required<MusicSource>['places'],
     loadOpening: () => fetchFile(opening),
     loadAmbush: () => fetchFile(ambush),
+    loadEncounter: async () =>
+      Object.fromEntries(
+        await Promise.all(Object.entries(encounter).map(async ([mood, url]) => [mood, await fetchFile(url)])),
+      ) as Record<EncounterMood, ArrayBuffer>,
     createContext: () => new AudioContext({ sampleRate: RATE }),
     storage: openStorage(),
   });

@@ -24,7 +24,7 @@ What `main` can do as of 30 December 2026, and what it can't do yet. `doc/design
   A cache is a single crate, and opening it gives everything inside at once.
 - Tombstones where people died, with name, time and cause.
 - Weapons from a fork to an automatic, bandages and medicine kits, ammunition, and radars that show where the large places are.
-- Music for the opening pages, the island, the hospital and a killer's ambush. One key mutes it, and it pauses while the tab is in the background (#28).
+- Music for the opening pages, the island, the hospital, a killer's ambush and other encounters, which sound by the other person's mood. One key mutes it, and it pauses while the tab is in the background (#28).
 
 ## The hospital
 
@@ -42,7 +42,7 @@ Rough versions, one of each on each island. They are found and walked through li
 
 - Six rooms each, with a plan of its own. Food, a torch or an axe in the mine, tools in the power station, binoculars and food in the lighthouse.
 - Things to read in most rooms: 6 to 10 of 19 to 23 texts in each run.
-- One text in each of the four large places gives a digit of the code of the collars and its position, different every run (#60).
+- One text in each of the four large places gives a digit of the code of the collars and its position, different every run (#60). The list under J sums up the digits found in their positions, and the places read of (#13).
 - The tool for the collars lies in the power station. With it, chosen in the bag, the player enters four digits on their own collar or a companion's: the digits they have read are filled in, a missing one can be guessed, two wrong tries warn and the third detonates.
 - Others come to lie in wait or to look around, but only the hospital draws those who are hurt.
 - The areas of all four large places stay open on days 1 to 5.
@@ -63,7 +63,7 @@ Rough versions, one of each on each island. They are found and walked through li
   So does, less, whoever watched someone be attacked or killed or found the body (#88).
 - **Betrayal:** you can turn on a companion, awake or asleep, and the others may work out who it was. Companions can plan the same against you.
   They hint at it first, and you get one chance to change their mind (#56).
-- **Killers:** one to three people whom everyone knows, and who hunt all the others.
+- **Killers:** one to three people whom everyone knows, and who hunt all the others. They sleep half as long as others and recover twice as fast.
 - **Revenge:** those you hurt, or whose companion you killed, may come looking for you. Others warn you, and you can try to talk the hunter down. If they leave without an answer, they come back once more and settle it.
 
 ## Tools for development

@@ -316,7 +316,7 @@ describe('what the player can make out', () => {
     unite(draft, [1, 2, 3]);
     draft.encounter = { other: 1, stage: 'face-off', isWatched: false, cameToTalk: false, asked: [], fight: null };
     expect(encounterView(draft)).toEqual({
-      stage: 'face-off', otherId: 1, sex: 'male', apparentAge: 30, name: null, hasMet: false, condition: 'badly-hurt',
+      stage: 'face-off', otherId: 1, mood: 'normal', sex: 'male', apparentAge: 30, name: null, hasMet: false, condition: 'badly-hurt',
       weapon: 'bat', doing: 'facing-you', attention: null, hasAccused: false, accusation: null, warnedOf: [], companions: [{ sex: 'female', apparentAge: 70 }], direction: 'east', distance: 1, impression: 'unimpressed', fight: null, spoils: [],
     });
   });

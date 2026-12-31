@@ -12,7 +12,7 @@ import type { KeyPress } from './clicks.ts';
 import { directionOf } from './controls.ts';
 import { wrapText } from './glyphs.ts';
 import { describeHunter, listHunters, type Hunter, type HunterLine } from './hunters.ts';
-import { readingRow } from './reading.ts';
+import { describeTrail, readingRow, trailOf, trailRow, type Trail } from './reading.ts';
 import { TEXT_WIDTH, UI } from './style.ts';
 import { formatDayAndTime } from './text.ts';
 
@@ -42,20 +42,25 @@ export type GoalEntry =
   | { type: 'goal'; goal: GoalView }
   | { type: 'hunter'; hunter: Hunter }
   | { type: 'killer'; killer: KnownKiller }
+  | { type: 'trail'; trail: Trail }
   | { type: 'reading'; reading: ReadingView };
 
-/** Everything there is to choose from: the goals, those who are looking for the player, the killers, and what they have read. */
-export const listEntries = (state: GameState): GoalEntry[] => [
-  ...listGoals(state).map((goal) => ({ type: 'goal', goal }) as const),
-  ...listHunters(state).map((hunter) => ({ type: 'hunter', hunter }) as const),
-  ...knownKillers(state).map((killer) => ({ type: 'killer', killer }) as const),
-  ...readingsView(state).map((reading) => ({ type: 'reading', reading }) as const),
-];
+/** Everything there is to choose from: the goals, those who are looking for the player, the killers, what they have read adds up to, and the texts. */
+export function listEntries(state: GameState): GoalEntry[] {
+  const trail = trailOf(state);
+  return [
+    ...listGoals(state).map((goal) => ({ type: 'goal', goal }) as const),
+    ...listHunters(state).map((hunter) => ({ type: 'hunter', hunter }) as const),
+    ...knownKillers(state).map((killer) => ({ type: 'killer', killer }) as const),
+    ...(trail ? [{ type: 'trail', trail } as const] : []),
+    ...readingsView(state).map((reading) => ({ type: 'reading', reading }) as const),
+  ];
+}
 
 export const HUNTERS_HEADING = 'Looking for you';
 export const KILLERS_HEADING = 'The killers';
 export const READINGS_HEADING = 'Things you have read';
-const HEADINGS = { hunter: HUNTERS_HEADING, killer: KILLERS_HEADING, reading: READINGS_HEADING } as const;
+const HEADINGS = { goal: null, hunter: HUNTERS_HEADING, killer: KILLERS_HEADING, trail: READINGS_HEADING, reading: READINGS_HEADING } as const;
 
 export interface GoalRow {
   entry: GoalEntry | null;
@@ -67,8 +72,9 @@ export interface GoalRow {
 /** The part of the list to show. */
 export function rowsInView(entries: readonly GoalEntry[], choice: number): GoalRow[] {
   const rows = entries.flatMap((entry, index): GoalRow[] => {
-    const isFirst = entries[index - 1]?.type !== entry.type;
-    const headed = entry.type !== 'goal' && isFirst ? [{ entry: null, index: null, heading: HEADINGS[entry.type] }] : [];
+    const heading = HEADINGS[entry.type];
+    const before = entries[index - 1];
+    const headed = heading && heading !== (before && HEADINGS[before.type]) ? [{ entry: null, index: null, heading }] : [];
     return [...headed, { entry, index }];
   });
   const at = rows.findIndex(({ index }) => index === choice);
@@ -86,6 +92,7 @@ export function describeEntry(entry: GoalEntry): { title: string; status: string
     const { name, isKnownDead } = entry.killer;
     return { title: `${name.given} ${name.family}`, status: isKnownDead ? 'Dead' : '', colour: UI.grey };
   }
+  if (entry.type === 'trail') return { ...trailRow(entry.trail), colour: UI.grey };
   if (entry.type === 'reading') {
     // Room for the mark, and between the two.
     const { title, room } = readingRow(entry.reading, TEXT_WIDTH - 16);
@@ -124,6 +131,8 @@ const paginate = (lines: readonly GoalLine[]): GoalLine[][] =>
 
 const HUNTER_COLOURS: Readonly<Record<HunterLine['kind'], string>> = { end: UI.green, known: UI.amber, told: UI.white, source: UI.blue };
 
+const TRAIL_COLOURS = { code: UI.white, found: UI.grey, lead: UI.blue, other: UI.grey } as const;
+
 /** Everything about an entry, in pages. */
 export function pagesOf(entry: GoalEntry, state: GameState): GoalLine[][] {
   switch (entry.type) {
@@ -131,6 +140,9 @@ export function pagesOf(entry: GoalEntry, state: GameState): GoalLine[][] {
       return describeGoal(entry.goal);
     case 'killer':
       return paginate(describeKiller(entry.killer));
+    case 'trail':
+      // A line with nothing on it is kept, to set the parts apart.
+      return paginate(describeTrail(entry.trail).flatMap(({ text, kind }) => (text ? write(text, TRAIL_COLOURS[kind]) : [{ text, colour: TRAIL_COLOURS[kind] }])));
     case 'reading':
       return paginate(write(entry.reading.text, UI.white));
     case 'hunter':

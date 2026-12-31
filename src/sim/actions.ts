@@ -2,7 +2,7 @@ import { checkLoading, loadGun } from './ammunition.ts';
 import { required } from './assert.ts';
 import { checkDoor, effortOf, tryDoor } from './break-in.ts';
 import { hoursToTicks } from './clock.ts';
-import { hungerLosses, injurySlowdown, isStarving, slowdown } from './condition.ts';
+import { hungerLosses, injurySlowdown, isStarving, recoveryRate, sleepNeeded, slowdown } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { isDirection, nextTile } from './directions.ts';
 import { isOnHiddenCache } from './knowledge.ts';
@@ -348,7 +348,7 @@ export function completeAction(
     }
     case 'sleep': {
       const effect = sleepEffect(contestant, { hours: action.hours, startedAt, endsAt }, endsAt);
-      const fatigue = Math.max(0, contestant.fatigue - sleepRecovery(action.hours));
+      const fatigue = Math.max(0, contestant.fatigue - sleepRecovery(contestant, action.hours));
       update({ fatigue, health: contestant.health + effect.healed });
       return [{ type: 'slept', contestantId, ...effect }];
     }
@@ -406,7 +406,7 @@ function afterStep(state: GameState, player: Contestant, way: StepWay): Location
 function restEffect(contestant: Contestant, endsAt: Ticks): RestEffect {
   const { health, maxHealth } = contestant;
   if (isStarving(contestant, endsAt)) return { healed: 0, blockedBy: 'starving' };
-  const healed = Math.min(CONFIG.rest.healing, maxHealth - health);
+  const healed = Math.min(CONFIG.rest.healing * recoveryRate(contestant), maxHealth - health);
   return { healed, blockedBy: healed > 0 ? null : 'full-health' };
 }
 
@@ -427,7 +427,8 @@ interface Sleep {
  */
 function sleepEffect(contestant: Contestant, { hours, startedAt, endsAt }: Sleep, now: Ticks): SleepEffect {
   const { health, maxHealth, nourishedUntil } = contestant;
-  const { healing, healingHours } = CONFIG.sleep;
+  const { healingHours } = CONFIG.sleep;
+  const healing = CONFIG.sleep.healing * recoveryRate(contestant);
   const fedFor = Math.max(0, Math.min(now, nourishedUntil) - startedAt);
   const gained = Math.floor((healing * hours * fedFor) / (healingHours * (endsAt - startedAt)));
   const missing = maxHealth - (health + hungerLosses(contestant, startedAt, now));
@@ -461,11 +462,12 @@ function learnFrom(
   };
 }
 
-const sleepRecovery = (hours: number): Ticks => hoursToTicks(hours) * CONFIG.sleep.recoveryPerHour;
+const sleepRecovery = (contestant: Contestant, hours: number): Ticks =>
+  hoursToTicks(hours) * CONFIG.sleep.recoveryPerHour * recoveryRate(contestant);
 
 /** The contestant asleep where they stand. From here on it is a sleep like any other. */
 export function collapse(contestant: Contestant, now: Ticks): Contestant {
-  const action: Action = { type: 'sleep', hours: CONFIG.sleep.collapseHours };
+  const action: Action = { type: 'sleep', hours: sleepNeeded(contestant, CONFIG.sleep.collapseHours) };
   const endsAt = now + actionCost(contestant, action);
   return { ...contestant, activity: { action, startedAt: now, endsAt } };
 }
@@ -480,7 +482,7 @@ export function wake(sleeper: Contestant, now: Ticks): { contestant: Contestant;
   if (activity?.action.type !== 'sleep') return { contestant: sleeper, effect: null };
   const { action, startedAt, endsAt } = activity;
   const recovered = Math.floor(
-    (sleepRecovery(action.hours) * (now - startedAt)) / (endsAt - startedAt),
+    (sleepRecovery(sleeper, action.hours) * (now - startedAt)) / (endsAt - startedAt),
   );
   const { exhaustedAfterHours, wokenGraceHours } = CONFIG.sleep;
   const most = hoursToTicks(exhaustedAfterHours - wokenGraceHours);

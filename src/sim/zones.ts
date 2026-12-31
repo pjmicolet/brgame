@@ -4,6 +4,7 @@ import { clockAt, hoursToTicks, startOfDay } from './clock.ts';
 import { isExhausted } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { neighbours, SIZE, tilesWhere, toPosition } from './grid.ts';
+import { isInActiveZone, isInAnnouncedZone } from './in-zone.ts';
 import { isLarge } from './large-places.ts';
 import { isWalkable, quadrantAt, terrainAt } from './map.ts';
 import { shuffle, type Rng } from './rng.ts';
@@ -15,21 +16,6 @@ const quadrantPosition = (id: number): Position => ({
   x: id % CONFIG.map.quadrants,
   y: Math.floor(id / CONFIG.map.quadrants),
 });
-
-/** Whether a tile is in a kill zone that is active now. */
-export function isInActiveZone(state: GameState, position: Position): boolean {
-  return isInside(state.zones.active, position);
-}
-
-/** Whether a tile is in a kill zone that becomes active at the next dawn. */
-export function isInAnnouncedZone(state: GameState, position: Position): boolean {
-  return isInside(state.zones.announced, position);
-}
-
-function isInside(zones: readonly Position[], position: Position): boolean {
-  const id = quadrantId(quadrantAt(position));
-  return zones.some((quadrant) => quadrantId(quadrant) === id);
-}
 
 /**
  * Whether a kill zone would kill this contestant if they started this action now. It covers zones

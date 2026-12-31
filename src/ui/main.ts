@@ -2,6 +2,10 @@ import * as Phaser from 'phaser';
 import { fitToWindow } from './fitToWindow.ts';
 import { MapScene } from './mapScene.ts';
 import ambushTheme from './music/encounter-killer.flac';
+import encounterAggressive from './music/encounter-aggressive.flac';
+import encounterNormal from './music/encounter-normal.flac';
+import encounterScared from './music/encounter-scared.flac';
+import encounterSuspicious from './music/encounter-suspicious.flac';
 import hospitalIntro from './music/hospital-intro.flac';
 import hospitalMain from './music/hospital-main.flac';
 import openingTheme from './music/opening.flac';
@@ -14,7 +18,12 @@ import { Watch } from './watch.ts';
 // First, so that nothing goes wrong unseen.
 const watch = new Watch();
 // The other large places play the hospital's, until they have their own.
-const music = openMusic(worldTheme, { hospital: { intro: hospitalIntro, main: hospitalMain } }, openingTheme, ambushTheme);
+const music = openMusic(worldTheme, { hospital: { intro: hospitalIntro, main: hospitalMain } }, openingTheme, ambushTheme, {
+  normal: encounterNormal,
+  suspicious: encounterSuspicious,
+  aggressive: encounterAggressive,
+  scared: encounterScared,
+});
 const scene = new MapScene(await prepare(), music);
 watch.witness = scene;
 

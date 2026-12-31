@@ -35,6 +35,7 @@ import { directionOf, isConfirmKey, letterOf, WalkKeys } from './controls.ts';
 import { activeQuadrants, riskOf } from './danger.ts';
 import { DIRECTIONS, facingTowards, moveCursor, nextTile, turned } from './directions.ts';
 import { isAmbushOn } from './ambush.ts';
+import { facingAfter, type Facing } from './encounterMusic.ts';
 import { answerEncounter, choose, entriesOf, isDeciding, isOngoing, isUnanswered, needsPause, openScene, reopen, skipAhead, writeStep, type EncounterMenu, type EncounterPage, type StepScreen } from './encounterMenu.ts';
 import { drawFightBackdrop, drawPeople, drawRunner, facingOf, pictureKey, drawLineUp } from './encounterPicture.ts';
 import { drawFirstPerson } from './firstPerson.ts';
@@ -253,6 +254,8 @@ export class MapScene extends Phaser.Scene implements Witness {
   private insideLook: LargeLook | null = null;
   /** A killer's ambush is being told, so its music is on. */
   private isAmbushed = false;
+  /** Whose encounter's music is on, and how it sounds. */
+  private faced: Facing | null = null;
   /** The glide from tile to tile. Null outside such a place. */
   private feet: Feet | null = null;
   private readonly corridor = new Corridor();
@@ -474,6 +477,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     this.insideLook = lookInside(state);
     this.music.newVisit();
     this.isAmbushed = false;
+    this.faced = null;
     this.feet = null;
     this.ahead = null;
     this.place.update(state);
@@ -519,8 +523,8 @@ export class MapScene extends Phaser.Scene implements Witness {
     this.updatePointer(delta);
     this.updateQueue(delta);
     this.updatePalette(time, delta);
-    this.updateAmbush();
-    this.music.setLoudness(this.loudness(), this.musicTheme());
+    this.updateEncounterMusic();
+    this.music.setLoudness(this.loudness(), this.musicTheme(), this.faced);
 
     this.drawView();
 
@@ -650,22 +654,24 @@ export class MapScene extends Phaser.Scene implements Witness {
     return { world: { ...world, scenery }, tile: viewpoint, facing: 'north' };
   }
 
-  private updateAmbush(): void {
+  private updateEncounterMusic(): void {
     const isUnfinished = isOngoing(this.state) || this.queue.some(({ type }) => type === 'encounter');
     const onScreen = { hasPage: encounterPage(this.menu) !== null, isUnfinished };
     this.isAmbushed = isAmbushOn(this.isAmbushed, this.memory.ambusher, onScreen);
+    this.faced = facingAfter(this.faced, encounterPage(this.menu), isUnfinished);
   }
 
   private musicTheme(): Theme {
     if (this.menu?.type === 'opening') return 'opening';
     if (this.isAmbushed) return 'ambush';
+    if (this.faced) return 'encounter';
     return this.insideLook ? LARGE_ART[this.insideLook].music : 'world';
   }
 
-  /** The world theme goes with the island; the opening, each large place and a killer's ambush have their own. Other fights have none yet. */
+  /** The world theme goes with the island; the opening, each large place, a killer's ambush and other encounters have their own. */
   private loudness(): Loudness {
     const { state, menu } = this;
-    if (menu?.type === 'opening' || this.isAmbushed) return 'full';
+    if (menu?.type === 'opening' || this.isAmbushed || this.faced) return 'full';
     if (state.outcome !== null || encounterPage(menu) || isOngoing(state)) return 'silent';
     // A large place's music is its own, not background.
     if (this.insideLook) return 'full';

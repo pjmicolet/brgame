@@ -1,6 +1,6 @@
 import type { OpenDoorAction } from './actions.ts';
 import type { BuildingPlan, GridSpot, GridStance, PlanLink } from './building.ts';
-import type { Demand, DemeanourReading, Encounter, EncounterStage, Impression } from './encounters.ts';
+import type { Demand, DemeanourReading, Encounter, EncounterMood, EncounterStage, Impression } from './encounters.ts';
 import type { DeathCause, Name, Sex } from './people.ts';
 import type { ContestantId, GunType, Item, ItemType, LargeKind, LargeLook, LargeRoomKind, LootState, Position, RoomKind, ThingKind, Ticks, Voice } from './world.ts';
 
@@ -175,6 +175,8 @@ export interface KnownKiller extends Appearance {
 export interface EncounterView extends Appearance {
   stage: EncounterStage;
   otherId: ContestantId;
+  /** Null for the dead and for killers, who have no such music. */
+  mood: EncounterMood | null;
   /** Null until they give it. */
   name: Name | null;
   /** The player has had an encounter with them before. */

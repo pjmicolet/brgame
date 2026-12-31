@@ -11,6 +11,7 @@ import {
   type ContestantEvent,
   type EncounterAction,
   type EncounterEvent,
+  type EncounterMood,
   type EncounterView,
   type GameEvent,
   type GameState,
@@ -22,6 +23,7 @@ import {
 import { describeTurning } from './betrayal.ts';
 import type { KeyPress } from './clicks.ts';
 import { directionOf, isConfirmKey } from './controls.ts';
+import { moodTold } from './encounterMusic.ts';
 import { orderOf } from './crowdLayout.ts';
 import { describeEncounterEvent, describeGuess, describeOutcome, describeScene, describeSpeaker, describeStartled, describeTestimony, lookAt, nameSpoil, personOf, nameWeapon, shotsLeft, countShots, viewWith, type Said, type Telling, type Tone } from './encounterText.ts';
 import { describeFightEvent, describeOwnMove, fightersIn, FightTracker, foesIn, gatherFighters, isOut, nameAll, type Fighters, type Told } from './fightText.ts';
@@ -54,6 +56,15 @@ export interface EncounterPage {
   isNews: boolean;
   /** Says so in large letters. */
   isAttack: boolean;
+  /** How they come across on this page, where `view` may not have it: see `moodTold`. For the music. */
+  tells?: EncounterMood;
+  /** The encounter on it is over, so another one needs a new page. */
+  isOver: boolean;
+  /**
+   * The same on the pages of one encounter that one step writes, and another for any that follows it. For the music,
+   * which goes by `isOver` as well to tell an encounter that goes on from the next one: see `facingAfter`.
+   */
+  meeting: object;
   /** A critical blow lands on it, given or taken. */
   isCritical: boolean;
   /** For the top of the screen, in place of "Critical blow!". */
@@ -417,8 +428,6 @@ const isCriticalBlow = (event: ContestantEvent): boolean => event.type === 'stru
 
 type Draft = { -readonly [K in keyof EncounterPage]: EncounterPage[K] } & {
   lines: { text: string; tone: Tone }[];
-  /** The encounter on it is over, so another one needs a new page. */
-  isOver: boolean;
 };
 
 /** Writes the pages for one step, event by event. */
@@ -430,6 +439,8 @@ class PageWriter {
   /** The player said one of the lines, so the answer is in the reply. */
   private hasSaid = false;
   private isTalkOver = false;
+  /** They have run from a threat. */
+  private hasRouted = false;
   private hasNews = false;
   /** What is told from here on needs a page of its own. */
   private isElsewhere = false;
@@ -456,6 +467,7 @@ class PageWriter {
       isReunion: false,
       isCallOut: false,
       isOver: false,
+      meeting: {},
     };
   }
 
@@ -509,9 +521,17 @@ class PageWriter {
     return page;
   }
 
+  /** Change what the next page starts from. */
+  private change(changes: Partial<PageWriter['scene']>): void {
+    // What they told of goes with the picture it was told about.
+    if ('view' in changes) delete this.scene.tells;
+    const isNext = this.scene.isOver && changes.isOver === false;
+    this.scene = { ...this.scene, ...changes, ...(isNext && { meeting: {} }) };
+  }
+
   /** Change what is in the picture, on this page if nothing is lost by that. */
   private set(changes: Partial<PageWriter['scene']>, isSamePage: boolean): void {
-    this.scene = { ...this.scene, ...changes };
+    this.change(changes);
     if (!this.page) return;
     if (isSamePage) Object.assign(this.page, this.scene);
     else this.startPage();
@@ -520,11 +540,33 @@ class PageWriter {
   /** The player has run into another room, so whatever comes next is somewhere else. */
   runOff(): void {
     this.tracker = null;
-    this.scene = { ...this.scene, screen: 'sight', speech: null, view: null, figure: 'there', fighters: null, isAttack: false, isOver: false };
+    const last = this.pages.at(-1);
+    if (last) last.isOver = true;
+    this.change({ screen: 'sight', speech: null, view: null, figure: 'there', fighters: null, isAttack: false, isOver: false, meeting: {} });
     if (this.page) this.isElsewhere = true;
   }
 
   add(event: ContestantEvent, said: readonly Said[]): void {
+    this.narrate(event, said);
+    if (event.type === 'threat-answered' && event.answer === 'ran') this.hasRouted = true;
+    const mood = moodTold(event, this.hasRouted);
+    // A deed in a fight of several is told by who does it.
+    const whose = event.type === 'deed' ? event.by : ('otherId' in event && event.otherId);
+    if (mood && whose === this.page?.view?.otherId) this.tellMood(mood);
+  }
+
+  private tellMood(mood: EncounterMood): void {
+    const before = encounterView(this.telling.before);
+    // The pages before this one must not give it away, so they stay as things were.
+    for (const earlier of this.pages.slice(0, -1)) {
+      if (before?.mood && earlier.view?.otherId === before.otherId) earlier.tells ??= before.mood;
+    }
+    // It holds for the pages that follow, too.
+    this.scene.tells = mood;
+    if (this.page) this.page.tells = mood;
+  }
+
+  private narrate(event: ContestantEvent, said: readonly Said[]): void {
     this.arrange(event);
     if (this.tracker && this.scene.screen === 'fight') {
       const told = describeFightEvent(event, this.tracker.now, this.telling);
@@ -538,7 +580,9 @@ class PageWriter {
       if (event.type === 'struck' && event.damage && this.page) this.page.damage += event.damage;
       if (event.type === 'encounter-over') {
         this.tracker = null;
-        this.scene = { ...this.scene, isOver: true };
+        this.change({ isOver: true });
+        // Only that, so the page keeps what it has to tell and show.
+        if (this.page) this.page.isOver = true;
       }
       return;
     }
@@ -626,7 +670,7 @@ class PageWriter {
       const view = viewWith(event.otherId, this.telling);
       const isSame = !this.scene.isOver && this.scene.view?.otherId === event.otherId;
       // The pictures of an attack come with the start of the fight.
-      if (event.how === 'they-attacked' || event.how === 'you-caught-up') this.scene = { ...this.scene, view, figure: 'there', isOver: false };
+      if (event.how === 'they-attacked' || event.how === 'you-caught-up') this.change({ view, figure: 'there', isOver: false });
       else this.set({ screen: 'sight', speech: null, view, figure: 'there', fighters: null, isOver: false }, canJoin || isSame);
     } else if (event.type === 'ran-off') {
       // The room, with the door they take, on the page that says which one the player has just come into.
@@ -650,7 +694,7 @@ class PageWriter {
       const isFresh = this.page === undefined || this.page.view === null;
       const fighters = gatherFighters(event, this.telling, this.events);
       this.tracker = fighters && new FightTracker(fighters, this.telling.after, this.events);
-      this.set({ screen: 'fight', speech: null, isAttack, fighters, view: viewWith(event.otherId, this.telling) }, isFresh);
+      this.set({ screen: 'fight', speech: null, isAttack, fighters, view: viewWith(event.otherId, this.telling), isOver: false }, isFresh);
     } else if ((event.type === 'struck' || (event.type === 'deed' && event.deed !== 'objects')) && this.page?.isAttack) {
       this.startPage();
     }
@@ -1018,6 +1062,8 @@ export function reopen(state: GameState, isNext = false): EncounterMenu {
     health: playerIn(state).health,
     damage: 0,
     isCritical: false,
+    isOver: false,
+    meeting: {},
   };
   return menuOf([page], state);
 }

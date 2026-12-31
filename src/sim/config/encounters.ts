@@ -72,6 +72,15 @@ export const encounters = {
     /** Towards talking, afterwards. */
     talk: { 'backs-off': -12, 'raises-weapon': -28 },
   },
+  /** From when on feelings show in `EncounterView.mood`. */
+  mood: {
+    /** Score of `weighAttacking`, face to face. At zero they attack, so those above this hold back only just. */
+    aggressiveFrom: -26,
+    /** Fear of the player. */
+    scaredFrom: 30,
+    /** Trust in the player, at most. */
+    suspiciousUpTo: -16,
+  },
   /** Conversations. What the lines themselves do to feelings is in `dialogue/`. */
   conversation: {
     mostLines: 4,

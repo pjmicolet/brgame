@@ -315,6 +315,9 @@ Asked for by the user on 29 December 2026: too few people die without the player
 
 - One to three of the 50 (1 to 5%) are out to kill everyone, as in the film. They search for people instead of avoiding them, start well armed, and never
   tire of it. They are dangerous but not invincible: they need food and sleep, and can be shot.
+- **They sleep less and recover faster** (agreed on 31 December 2026): an hour of sleep does twice as much for a killer (tune), in making up for being
+  awake and in healing, so a usual night is 4 hours instead of 8. An hour of rest heals twice as much too. They still need food, and starving still
+  stops all healing.
 - They can't be won over, or hardly ever. Nor do they accept a truce. Threats don't impress them.
 - **Everyone knows who they are.** Proposed: they are pointed out at the base before anyone leaves, and have a look of their own, so that the player knows
   them on sight. People talk about them and where they were seen, truthfully.
@@ -697,8 +700,20 @@ Every contestant is a person with their own reasons, in the spirit of Dwarf Fort
 - **Ambush** (`encounter_killer.wav`, 130 BPM, 16 bars): a killer attacks first, and the encounter begins with that attack. It starts at full
   volume with the page that shows it, loops through the fight and any chase, and fades out once the encounter is over. Each ambush starts
   it from the beginning. A killer whom the player sees first or attacks brings no music, and nothing is heard before the attack.
-- Other encounters and fights silence the music until they have some of their own. After any encounter it resumes where it stopped,
-  a large place's without a new intro.
+- **Other encounters** (`encounter_normal.wav`, `_suspicious`, `_aggressive`, `_scared`, each 100 BPM, 12 bars): one piece in four arrangements,
+  by the mood of whoever the player faces. When that changes, one goes over into the other at the same point in the tune, with the page that
+  shows why. It plays through talk, threats, fights and chases, fades out once the encounter is over, and starts from the beginning in the next.
+  - **Aggressive**: they fight or threaten the player, raise their weapon, or are about to turn on them.
+  - **Scared**: they run, back off, ask for the fight to stop, are more afraid of the player than anything else, or come across as
+    frightened by nature. That last one counts only if they don't distrust the player, and not for a
+    companion of the player.
+  - **Suspicious**: they don't trust the player, or hold something against them.
+  - **Normal**: anything else, and anyone who has not noticed the player.
+  - What they do counts before what they feel. It may tell more than their words do, and that is meant: the music is a hint.
+    How they took being startled counts only until they talk: from then on it is how they feel.
+  - In a fight of several, those who have made peace with the player or stay out of it go by what they feel too, and are never aggressive.
+  - A killer has none of these, whoever begins. In a fight it stands in until there is music for fights (#27).
+- After any encounter the music before it resumes where it stopped, a large place's without a new intro.
 - One key mutes everything, and the choice is remembered.
 - The world theme uses a Final Fantasy VI soundfont for now. The game is for fun, so that is fine. The user replaces
   those samples eventually, and in any case before selling it.
