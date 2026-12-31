@@ -44,4 +44,5 @@ export { searchAroundView } from './search-around.ts';
 export { nextActor, step, takeTurn } from './step.ts';
 export type * from './types.ts';
 export { walkView } from './walking.ts';
-export { isInActiveZone, isInAnnouncedZone, landQuadrants, targetZoneCount, wouldDieInZone } from './zones.ts';
+export { isInActiveZone, isInAnnouncedZone } from './in-zone.ts';
+export { landQuadrants, targetZoneCount, wouldDieInZone } from './zones.ts';

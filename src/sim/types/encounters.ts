@@ -108,6 +108,9 @@ export type Demand = 'food' | 'weapon';
 /** How someone looks at the player who might threaten them, by what can be seen. */
 export type Impression = 'unimpressed' | 'uneasy' | 'frightened';
 
+/** How the person in front of the player feels towards them, for the music. What they do counts before what they feel. */
+export type EncounterMood = 'normal' | 'suspicious' | 'aggressive' | 'scared';
+
 /** What someone does about a threat. The last three are about a gun that they thought was empty. */
 export type ThreatAnswer =
   | 'gave-food'

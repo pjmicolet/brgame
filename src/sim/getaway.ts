@@ -15,7 +15,7 @@ import { isFacingPlayer } from './sides.ts';
 import { isOnGrid } from './walking.ts';
 import type { Action, Activity, Contestant, ContestantId, Door, DraftState, EncounterAction, Flight, GameState, Position } from './types.ts';
 import { attackFactors, lossOf, refusal, situation, weighAttacking } from './violence.ts';
-import { isInAnnouncedZone } from './zones.ts';
+import { isInAnnouncedZone } from './in-zone.ts';
 
 /**
  * Getting away from people, and other things to do about them that take time. In a large place that

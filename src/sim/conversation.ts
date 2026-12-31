@@ -363,7 +363,21 @@ export function rememberTalk(draft: DraftState, id: ContestantId, talk: Talk, ou
 
 // Reading them
 
+/** Whether they look as if they might attack the player any moment. */
+export function looksHostile(state: GameState, me: Npc, talk: Talk): boolean {
+  if (talk.tree === 'companion') return false;
+  if (talk.tree === 'hunter') {
+    return !isNearPeace(state, me, talk) && weighTurningOn(state, me, talk).isYes;
+  }
+  if (weighTurningOn(state, me, talk).score >= RULES.looksHostileFrom) return true;
+  return insistenceWith(state, me.id).isWarned && weighLashingOut(state, me, talk).isYes;
+}
+
+const isNearPeace = (state: GameState, me: Npc, talk: Talk): boolean =>
+  weighPeace(state, me, saidTo(state, me.id, talk)).score >= CONFIG.revenge.peace.tornFrom;
+
 function moodOf(state: GameState, me: Npc, talk: Talk): Mood {
+  if (looksHostile(state, me, talk)) return 'hostile';
   if (talk.tree === 'companion') {
     if (me.mind.plan) return 'going';
     const others = partyOf(state, me.id).filter((id) => id !== me.id);
@@ -371,13 +385,10 @@ function moodOf(state: GameState, me: Npc, talk: Talk): Mood {
     return isYes ? 'open' : 'torn';
   }
   if (talk.tree === 'hunter') {
-    const { score } = weighPeace(state, me, saidTo(state, me.id, talk));
-    if (score >= CONFIG.revenge.peace.tornFrom) return score >= 0 ? 'open' : 'torn';
-    return weighTurningOn(state, me, talk).isYes ? 'hostile' : 'closed';
+    if (!isNearPeace(state, me, talk)) return 'closed';
+    return weighPeace(state, me, saidTo(state, me.id, talk)).isYes ? 'open' : 'torn';
   }
-  if (weighTurningOn(state, me, talk).score >= RULES.looksHostileFrom) return 'hostile';
-  const { isInsisting, isWarned } = insistenceWith(state, me.id);
-  if (isWarned && weighLashingOut(state, me, talk).isYes) return 'hostile';
+  const { isInsisting } = insistenceWith(state, me.id);
   const { score } = weighAsking(state, me, talk);
   if (score >= 0) return 'open';
   if (isInsisting) return factsOf(state, me.id, talk).fears === 'high' ? 'afraid' : 'closed';

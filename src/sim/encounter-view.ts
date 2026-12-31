@@ -5,6 +5,7 @@ import type { Npc } from './factors.ts';
 import { companionsOf } from './groups.ts';
 import { accusationOf, calledBy } from './facts.ts';
 import { distance } from './map.ts';
+import { encounterMood } from './mood.ts';
 import { canSee } from './noticing.ts';
 import { isNamed } from './player-goals.ts';
 import { fighterIn, foesOf, handOf, matesOf, sideOf } from './sides.ts';
@@ -46,6 +47,7 @@ export function encounterView(state: GameState): EncounterView | null {
   return {
     stage: encounter.stage,
     otherId: other.id,
+    mood: encounterMood(state, encounter),
     ...appearanceOf(other),
     name: isNamed(state, other.id) ? other.name : null,
     hasMet: known !== undefined,

@@ -27,7 +27,7 @@ import type {
 } from '../types.ts';
 import { isAtBase } from '../violence.ts';
 import { lockedDoorAhead, playerInRoom } from '../walking.ts';
-import { isInAnnouncedZone } from '../zones.ts';
+import { isInAnnouncedZone } from '../in-zone.ts';
 import { bring, change, playerIn } from './basics.ts';
 
 /** Put the player outdoors, away from everyone. */
