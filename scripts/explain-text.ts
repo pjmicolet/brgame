@@ -59,9 +59,26 @@ function entryLine(state: GameState, entry: Entry, number: number): string {
 }
 
 function whatHappened(state: GameState, { kind, who, to, how, recollection }: Entry): string {
+  const seen = violenceSeen(state, kind, who, to);
+  if (seen !== null) return seen;
   const about = who === null ? '' : `: ${nameOf(state, who)}`;
   const victim = to === null ? '' : `, to ${nameOf(state, to)}`;
   return `${kind}${about}${victim} (${how})${describeRecollection(recollection)}`;
+}
+
+/** Null for anything else. */
+function violenceSeen(state: GameState, kind: Entry['kind'], who: Entry['who'], to: Entry['to']): string | null {
+  const name = (id: Entry['who']) => (id === null ? 'someone' : nameOf(state, id));
+  switch (kind) {
+    case 'watched-attack':
+      return `watched ${name(who)} attack ${name(to)}`;
+    case 'watched-killing':
+      return `watched ${name(who)} kill ${name(to)}`;
+    case 'found-body':
+      return `found the body of ${name(to)}, who had been killed`;
+    default:
+      return null;
+  }
 }
 
 function describeRecollection(recollection: Entry['recollection']): string {

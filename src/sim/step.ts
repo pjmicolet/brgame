@@ -1,6 +1,7 @@
 import { actionCost, checkAction, collapse, completeAction, isEncounterAction } from './actions.ts';
 import { arrive, closeIn, isAfterSomeone, keepUp } from './chase.ts';
 import { assert } from './assert.ts';
+import { findBodies } from './bystanders.ts';
 import { clockAt, startOfDay } from './clock.ts';
 import { hasDeparted, isAlive, isExhausted, nextHungerLoss } from './condition.ts';
 import { updateContacts } from './contacts.ts';
@@ -247,7 +248,10 @@ function finishActivities(draft: DraftState): GameEvent[] {
     events.push(...outcome, ...killIfInZone(draft, id));
     if (activity.action.type === 'open-door') events.push(...soundBreakIn(draft, id, activity.action, outcome));
     if (draft.flights) events.push(...arrive(draft, id));
-    if (CHANGES_PLACE.has(activity.action.type)) events.push(...updateContacts(draft, id));
+    if (CHANGES_PLACE.has(activity.action.type)) {
+      findBodies(draft, id);
+      events.push(...updateContacts(draft, id));
+    }
     if (activity.action.type === 'watch') events.push(...finishWatching(draft));
 
     const now = draft.contestants[id];

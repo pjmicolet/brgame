@@ -104,7 +104,8 @@ The game never states that escape is possible. It is only hinted at in the world
 - The player sees it from 8 tiles away (tune), by day or night. Once seen it stays on the map, local and global.
 - Standing on it, the player reads the name, the day and time of death, and how they died, but never who killed them. This can
   come before the dawn announcement. Several people on one tile share one stone, which lists them all.
-- Looking costs no time. Graves hold nothing, and other people don't react to them yet.
+- Looking costs no time. Graves hold nothing. Someone who comes upon a person who was killed is hardened by it ("Threatening"), but
+  other people don't react to graves in any other way yet.
 
 ## Kill zones
 
@@ -285,7 +286,11 @@ Asked for by the user on 29 December 2026.
     - **It sinks in**: the longer they survive after it, the more it counts, so what happened on day 1 shows little that day and fully some days later.
       It goes by the time since it happened, never by the date. That is what makes the killing rise towards the end ("Pace").
     - **Seeing violence hardens people too** (agreed on 30 December 2026), less than suffering it: watching someone be attacked or killed, or finding
-      a body. Proposed: about a third as much. Not built yet.
+      a body. Proposed: about a third as much.
+      - A fight counts once for whoever watches it, even if it ends in a killing. Those who take part don't count as watching.
+      - A body is found from a few steps away (3, tune), and counts once for each person. Only people who were killed count, not those who died of
+        hunger or in a zone, and it is nothing new to whoever was there.
+      - Losing a companion to violence, seen or found, counts as much as being attacked, and not as watching too.
     - Proposed: it doesn't wear off, and gentle people harden more slowly.
     - Killers, and people out for revenge, attack as before. Those who refuse to kill still do.
   - The player should meet it once or twice in a full game. That is a target for tuning, not a quota: it depends on their weapon and company.

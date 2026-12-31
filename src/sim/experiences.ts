@@ -1,5 +1,5 @@
 import { CONFIG } from './config.ts';
-import { hardeningBy } from './hardening.ts';
+import { hardeningBy, withoutWatching } from './hardening.ts';
 import type { Experience, Mind, Trait, Traits } from './types.ts';
 
 /** `to` is nobody and `how` is `suffered` unless given. */
@@ -12,7 +12,7 @@ export function addExperience(mind: Mind, happening: Happening): Mind {
   return {
     ...mind,
     traits: shift ? shifted(mind.traits, shift) : mind.traits,
-    experiences: [...mind.experiences, { ...event, hardening: hardeningBy(mind, event) }],
+    experiences: [...withoutWatching(mind.experiences, event), { ...event, hardening: hardeningBy(mind, event) }],
   };
 }
 

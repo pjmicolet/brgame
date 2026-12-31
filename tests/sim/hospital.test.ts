@@ -119,13 +119,13 @@ describe('the rest of the island', () => {
     // `simulateGame` for each seed, from the commit before a cache became a single crate, but with nobody readier to attack as the days run out. Caches are food sources here, which have not changed since.
     const BEFORE = { 1: 'f10897acf5d94bc3', 2: '90a0b9087a114aef' };
     // Food lasted less long and sleep did not heal anyone then, there were no killers, anyone could tell an empty gun, nobody was out for revenge or killed a sleeping companion, nothing hardened anyone, a hidden site underfoot could be missed, being unaware made no difference beyond the free first blow, and failing to run did not make it easier.
-    const { sleep, hunger, npc, revenge, killers, threats, fighting, encounters, betrayal, scan, experiences: { hardening } } = CONFIG;
-    const { percent } = hardening;
+    const { sleep, hunger, npc, revenge, killers, threats, fighting, encounters, betrayal, scan, experiences: { kinds } } = CONFIG;
+    const hardening = Object.values(kinds).map((effect) => ({ effect, before: effect.hardening }));
     const { hoursPerFood } = hunger;
     const [critical, flee, startled] = [fighting.critical, fighting.flee, encounters.alarm.startled];
     const [healing, hurtSleepsEarlierHours] = [sleep.healing, npc.hurtSleepsEarlierHours];
     onTestFinished(() => {
-      Object.assign(hardening, { percent });
+      for (const { effect, before } of hardening) Object.assign(effect, { hardening: before });
       Object.assign(revenge, { isOn: true });
       Object.assign(killers, { isOn: true });
       Object.assign(betrayal, { isOn: true });
@@ -137,7 +137,7 @@ describe('the rest of the island', () => {
       Object.assign(hunger, { hoursPerFood });
       Object.assign(npc, { hurtSleepsEarlierHours });
     });
-    Object.assign(hardening, { percent: { suffered: 0, saw: 0, told: 0 } });
+    for (const { effect } of hardening) Object.assign(effect, { hardening: 0 });
     Object.assign(revenge, { isOn: false });
     Object.assign(killers, { isOn: false });
     Object.assign(betrayal, { isOn: false });

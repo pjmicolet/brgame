@@ -207,4 +207,6 @@ export interface Killing {
   position: Position;
   /** The killer, those who saw it, and those who were told since. */
   knownTo: readonly ContestantId[];
+  /** Everyone for whom the body is nothing new: they were there, have lost a companion, or found it since. */
+  seenBy: readonly ContestantId[];
 }
