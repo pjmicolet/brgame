@@ -81,12 +81,13 @@ describe('the words for a large place', () => {
 
 describe('the other large places', () => {
   it('each have a name, an icon and a sprite of their own', () => {
-    for (const pick of [
-      (kind: (typeof OTHERS)[number] | 'hospital') => largeWords(kind)?.name,
-      (kind: (typeof OTHERS)[number] | 'hospital') => largeArt(kind)?.icon.join(),
-      (kind: (typeof OTHERS)[number] | 'hospital') => largeArt(kind)?.sprite,
+    const all = ['hospital', ...OTHERS] as const;
+    for (const own of [
+      all.map((kind) => largeWords(kind)?.name),
+      all.map((kind) => largeArt(kind)?.icon.join()),
+      all.map((kind) => largeArt(kind)?.sprite),
     ]) {
-      expect(new Set((['hospital', ...OTHERS] as const).map(pick)).size).toBe(OTHERS.length + 1);
+      expect(new Set<unknown>(own).size).toBe(all.length);
     }
   });
 
