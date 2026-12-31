@@ -7,7 +7,7 @@ import { record } from '../groups.ts';
 import type { Factor } from '../judge.ts';
 import { undergo } from '../lives.ts';
 import { tellWitnesses } from '../melee.ts';
-import { wrongBy } from '../siding.ts';
+import { wrongBy } from '../memories.ts';
 import type { Contestant, ContestantId, DraftState, GameEvent, GameState, ThreatMoment } from '../types.ts';
 import { situation } from '../violence.ts';
 import { wantsToWarn } from '../warnings.ts';
@@ -30,7 +30,7 @@ function holdsBack(state: GameState, id: ContestantId): boolean {
   const me = npcOf(state, id);
   const player = state.contestants[state.playerId] as Contestant;
   if (!me || isAsleep(player)) return false;
-  return (wrongBy(me, player.id) ? planAgainstPlayer(state, id) : wouldDemand(state, me, player)) !== null;
+  return (wrongBy(me.mind, player.id) ? planAgainstPlayer(state, id) : wouldDemand(state, me, player)) !== null;
 }
 
 /** Someone who stands in front of the player threatens them. */

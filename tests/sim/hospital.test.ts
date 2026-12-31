@@ -23,6 +23,7 @@ import {
   type Traits,
   type Mind,
 } from '../../src/sim/index.ts';
+import { memoriesOf } from '../../src/sim/memories.ts';
 import { createCharacter } from '../../src/sim/character.ts';
 import { fingerprint } from '../../src/sim/fingerprint.ts';
 import { setUpGame } from '../../src/sim/game.ts';
@@ -117,32 +118,35 @@ describe('the rest of the island', () => {
     useFormerGun();
     // `simulateGame` for each seed, from the commit before a cache became a single crate, but with nobody readier to attack as the days run out. Caches are food sources here, which have not changed since.
     const BEFORE = { 1: 'f10897acf5d94bc3', 2: '90a0b9087a114aef' };
-    // Food lasted less long and sleep did not heal anyone then, there were no killers, anyone could tell an empty gun, nobody was out for revenge or killed a sleeping companion, nothing hardened anyone, a hidden site underfoot could be missed, and being unaware made no difference beyond the free first blow.
-    const { sleep, hunger, npc, revenge, killers, threats, fighting, encounters, betrayal, scan, lives } = CONFIG;
-    const { points } = lives.hardening;
+    // Food lasted less long and sleep did not heal anyone then, there were no killers, anyone could tell an empty gun, nobody was out for revenge or killed a sleeping companion, nothing hardened anyone, a hidden site underfoot could be missed, being unaware made no difference beyond the free first blow, and failing to run did not make it easier.
+    const { sleep, hunger, npc, revenge, killers, threats, fighting, encounters, betrayal, scan, experiences: { hardening } } = CONFIG;
+    const { percent } = hardening;
     const { hoursPerFood } = hunger;
-    const [critical, startled] = [fighting.critical, encounters.alarm.startled];
+    const [critical, flee, startled] = [fighting.critical, fighting.flee, encounters.alarm.startled];
     const [healing, hurtSleepsEarlierHours] = [sleep.healing, npc.hurtSleepsEarlierHours];
     onTestFinished(() => {
-      Object.assign(lives.hardening, { points });
+      Object.assign(hardening, { percent });
       Object.assign(revenge, { isOn: true });
       Object.assign(killers, { isOn: true });
       Object.assign(betrayal, { isOn: true });
       Object.assign(threats, { hidesEmptyGuns: true });
       Object.assign(scan, { alwaysFindsOwnTile: true });
-      Object.assign(fighting, { critical });
+      Object.assign(fighting, { critical, flee });
       Object.assign(encounters.alarm, { startled });
       Object.assign(sleep, { healing });
       Object.assign(hunger, { hoursPerFood });
       Object.assign(npc, { hurtSleepsEarlierHours });
     });
-    Object.assign(lives.hardening, { points: {} });
+    Object.assign(hardening, { percent: { suffered: 0, saw: 0, told: 0 } });
     Object.assign(revenge, { isOn: false });
     Object.assign(killers, { isOn: false });
     Object.assign(betrayal, { isOn: false });
     Object.assign(threats, { hidesEmptyGuns: false });
     Object.assign(scan, { alwaysFindsOwnTile: false });
-    Object.assign(fighting, { critical: { damagePercent: 100, mostDamagePercent: fighting.mostDamagePercent } });
+    Object.assign(fighting, {
+      critical: { damagePercent: 100, mostDamagePercent: fighting.mostDamagePercent },
+      flee: { ...flee, percent: 40, least: 20, perFailedTry: 0 },
+    });
     Object.assign(encounters.alarm, { startled: -1000 });
     Object.assign(sleep, { healing: 0 });
     Object.assign(hunger, { hoursPerFood: 10 });
@@ -167,9 +171,10 @@ describe('the rest of the island', () => {
       const { inquiries, warnings, accusations, rumours, seenDead, killings, heading: _, ...rest } = state;
       expect([inquiries, warnings, accusations, rumours, seenDead, killings]).toEqual([[], [], [], [], [], []]);
       const people = state.contestants.map((one) => {
-        const { revenge: none, visit, missed, hardening, ...mind } = one.mind as Mind;
-        expect([none, visit, missed, hardening]).toEqual([null, null, [], []]);
-        return { ...one, mind };
+        const { revenge: none, visit, missed, experiences, ...mind } = one.mind as Mind;
+        expect([none, visit, missed]).toEqual([null, null, []]);
+        expect(experiences.every((experience) => experience.hardening === 0)).toBe(true);
+        return { ...one, mind: { ...mind, memories: memoriesOf({ experiences }) } };
       });
       // Who took what was not kept track of.
       const traces = Object.fromEntries(

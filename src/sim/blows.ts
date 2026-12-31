@@ -104,10 +104,12 @@ function mostPercent(isShotFromGun: boolean, isCritical: boolean): number {
   return isCritical ? RULES.critical.mostDamagePercent : RULES.mostDamagePercent;
 }
 
-/** The chance in percent that someone gets away from whoever is after them. */
-export function escapeOdds(me: Contestant, chaser: Contestant): number {
+/** The chance in percent that someone gets away from whoever is after them in this fight. */
+export function escapeOdds({ failedRuns = [] }: Fight, me: Contestant, chaser: Contestant): number {
   const { flee } = RULES;
-  return limit(flee.percent + flee.slowedPercent * (slowdown(chaser) - slowdown(me)), flee);
+  const firstTry = limit(flee.percent + flee.slowedPercent * (slowdown(chaser) - slowdown(me)), flee);
+  const failedTries = failedRuns.filter((id) => id === me.id).length;
+  return Math.min(flee.most, firstTry + flee.perFailedTry * failedTries);
 }
 
 /** Move one item of food from one person to another. */
@@ -128,5 +130,5 @@ export function moveItem(draft: DraftState, from: ContestantId, to: ContestantId
 
 /** Their gun has clicked in front of someone. */
 export function noticeEmpty(draft: DraftState, id: ContestantId, shooter: ContestantId): void {
-  if (CONFIG.threats.hidesEmptyGuns && npcOf(draft, id)) undergo(draft, id, 'saw-empty', shooter);
+  if (CONFIG.threats.hidesEmptyGuns && npcOf(draft, id)) undergo(draft, id, 'saw-empty', shooter, { how: 'saw' });
 }

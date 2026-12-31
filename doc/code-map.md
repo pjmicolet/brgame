@@ -10,7 +10,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 
 **Shared**
 - `types/`: `world`, `actions`, `people`, `memories`, `history`, `revenge`, `mind`, `encounters`, `talk`, `goals`, `fights`, `views`, `state`, `events`. `types.ts` says what is in each.
-- `config/`: `world`, `body`, `people`, `encounters`, `violence`, `betrayal`, `revenge`, `killers`, `threats`, `npc`, `tools`, `locks`. `config.ts` says which has each section of `CONFIG`.
+- `config/`: `world`, `body`, `people`, `experiences`, `encounters`, `violence`, `betrayal`, `revenge`, `killers`, `threats`, `npc`, `tools`, `locks`. `config.ts` says which has each section of `CONFIG`.
 - `rng.ts`: the seeded generator and its streams. `judge.ts`: adding up points and reasons in decisions of NPCs.
 - `clock.ts`: hours, days and ticks. `fingerprint.ts`: a short code for equal data.
 - `assert.ts`: `assert` for what must never happen, and `required` for a value that can never be missing.
@@ -45,7 +45,8 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 **People**
 - `cast.ts`: names, ages, ties and stats. `names.ts`: the lists of names. `character.ts`: traits, goals and first impressions.
 - `pasts.ts`: giving everyone a past. `past-texts.ts`: its words.
-- `feelings.ts`: feelings from memories, and what those say of deaths and suspicion. `lives.ts`: what people go through, changing goals and losing hope. `hardening.ts`: how that makes them readier to attack.
+- `experiences.ts`: adding to someone's history. `memories.ts`: what they still remember of it, how strongly, and the questions that decisions ask about it (when someone last did something, who is dead, who wronged them). `hardening.ts`: how it makes them readier to attack. What each kind of experience does is in `config/experiences.ts`.
+- `feelings.ts`: feelings from memories, and what those say of deaths and suspicion. `lives.ts`: what people go through, changing goals and losing hope.
 
 **NPC decisions**
 - `npc.ts`: only the order of the steps. The steps are in `npc/`:
@@ -93,11 +94,18 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `warnings.ts`: being told that someone is asking about the player.
 - `dialogue/`: the words. `stranger`, `companion` and `hunter` are trees, `goals` is shared by trees, `plotter` has what a companion with a plan to kill says, and `remarks`, `warnings`, `threats` and `demands` are outside them. `types.ts` is the format, and `check.ts` finds mistakes. Read `doc/dialogue.md` first.
 
+# Scripts for trying out an event
+
+`npm run event`, described in `doc/events.md`.
+- `event.ts`: the command. `event-actions.ts`: how actions are written. `event-run.ts`: playing an event and telling what happened.
+- `event-plug.ts`: puts an event from a file into the game. `src/sim/scenarios/plugged.ts` is where it goes.
+- `event-screen.ts`: showing it in the browser, and the steps. `browser.ts`: a muted browser without a window.
+
 # Scripts for playtesting
 
 Tools in `scripts/`, described in `doc/playtesting.md`.
 - `playtest.ts`: the command: arguments, uncommitted changes, saving. `playtest-report.ts`: the summary it prints. `test-run.ts`: plays and records one run, and catches crashes.
 - `run-flags.ts`: which moments are flagged, with all limits in `LIMITS`. `happenings.ts`: what counts as something happening to the player, and what others said to them.
 - `player.ts`: the scripted players.
-- `replay.ts`: the command for one replay. `replay-report.ts`: one moment of it. `story.ts`: a stretch of it in order. `told-words.ts`: the words on the player's screens.
+- `replay.ts`: the command for one replay. `replay-report.ts`: one moment of it. `explain.ts`: what made someone as they are, in numbers. `explain-text.ts`: the same, laid out. `story.ts`: a stretch of it in order. `told-words.ts`: the words on the player's screens.
 - `git.ts`: the commit, and whether tracked files are changed.

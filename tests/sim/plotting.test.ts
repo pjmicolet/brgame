@@ -8,7 +8,7 @@ import { undergo } from '../../src/sim/lives.ts';
 import { considerPlot, isReadyToKill, whyKilledAsleep } from '../../src/sim/plotting.ts';
 import { createRng } from '../../src/sim/rng.ts';
 import { noticeLosses } from '../../src/sim/suspicion.ts';
-import { accept, playerOf, roundTrip } from './helpers.ts';
+import { accept, lived, playerOf, roundTrip } from './helpers.ts';
 import { ASLEEP, HERE, HOUR, person, scene, STILL, typesOf, type Changes, type Npc } from './people.ts';
 
 const RULES = CONFIG.betrayal;
@@ -166,7 +166,7 @@ describe('planning it again after giving it up', () => {
     considerPlot(draft, 1);
     return plotOf(draft)?.victim === victim;
   };
-  const wronged = (kind: 'stole-food' | 'threatened', time: number) => ({ memories: [{ kind, who: 0, time, count: 1 }] });
+  const wronged = (kind: 'stole-food' | 'threatened', time: number) => ({ experiences: [lived(kind, time, 0)] });
 
   it.each([0, 2])('does not happen before the last days (victim %i)', (victim) => {
     expect(plansAgain(BEFORE, { victim })).toBe(false);

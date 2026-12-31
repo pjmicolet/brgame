@@ -18,6 +18,7 @@ import {
   type GameState,
   type ItemType,
 } from '../../src/sim/index.ts';
+import { memoriesOf } from '../../src/sim/memories.ts';
 import { interrupt } from '../../src/sim/actions.ts';
 import { strike } from '../../src/sim/blows.ts';
 import { handOf } from '../../src/sim/sides.ts';
@@ -274,7 +275,7 @@ describe('others who sleep nearby', () => {
   it('stay with the player if they slept on, and know nothing yet', () => {
     const { state } = untilStruck(camp([asleep(1, WEAK), asleep(2)]), (after) => !isUp(after, 2));
     expect(areCompanions(state, 0, 2)).toBe(true);
-    expect(npc(state, 2).mind.memories).toEqual([]);
+    expect(memoriesOf(npc(state, 2).mind)).toEqual([]);
   });
 });
 
@@ -283,7 +284,7 @@ describe('someone who sees it', () => {
 
   it('knows who did it, and is no longer a companion', () => {
     const state = seenBy({});
-    expect(npc(state, 2).mind.memories).toContainEqual(expect.objectContaining({ kind: 'killed-companion', who: 0 }));
+    expect(memoriesOf(npc(state, 2).mind)).toContainEqual(expect.objectContaining({ kind: 'killed-companion', who: 0 }));
     expect(areCompanions(state, 0, 2)).toBe(false);
   });
 
@@ -306,12 +307,12 @@ describe('someone who sees it', () => {
   });
 
   it('tells a companion who slept on', () => {
-    const { state } = untilStruck(camp([asleep(1, WEAK), person(2, STILL), asleep(3)]), (after) => !isUp(after, 3) && npc(after, 2).mind.memories.length > 0);
+    const { state } = untilStruck(camp([asleep(1, WEAK), person(2, STILL), asleep(3)]), (after) => !isUp(after, 3) && memoriesOf(npc(after, 2).mind).length > 0);
     const draft = copyState(state);
     draft.contestants[2] = { ...npc(draft, 2), position: HERE, activity: null };
     draft.contestants[3] = { ...npc(draft, 3), activity: null };
     noticeLosses(draft, 3);
-    expect(npc(draft, 3).mind.memories).toContainEqual(expect.objectContaining({ kind: 'killed-companion', who: 0 }));
+    expect(memoriesOf(npc(draft, 3).mind)).toContainEqual(expect.objectContaining({ kind: 'killed-companion', who: 0 }));
     expect(suspects(npc(draft, 3).mind, 0)).toBe(false);
   });
 });
@@ -320,7 +321,7 @@ describe('someone who slept through it', () => {
   const trustIn = (state: GameState, id: ContestantId) => feelingToward(npc(state, id).mind, 0, state.time).trust;
 
   it('is hardened by finding the body', () => {
-    expect(npc(wakeAfterwards([asleep(2)], 2), 2).mind.hardening).toMatchObject([{ points: CONFIG.lives.hardening.points['killed-companion'] }]);
+    expect(npc(wakeAfterwards([asleep(2)], 2), 2).mind.experiences).toContainEqual(expect.objectContaining({ kind: 'found-companion-killed', hardening: CONFIG.experiences.kinds['found-companion-killed'].hardening }));
   });
 
   it('finds the body, and suspects the only one who was there', () => {
@@ -344,12 +345,12 @@ describe('someone who slept through it', () => {
     expect(historyOf(at(RULES.bodyNearSteps), 2)).toContain('found-body');
     const far = at(RULES.bodyNearSteps + 1);
     expect(historyOf(far, 2)).toContain('missed-someone');
-    expect(npc(far, 2).mind.memories.map(({ kind }) => kind)).toEqual(['suspected']);
+    expect(memoriesOf(npc(far, 2).mind).map(({ kind }) => kind)).toEqual(['suspected']);
   });
 
   it('never knows for certain who did it', () => {
     const { mind } = npc(wakeAfterwards([asleep(2)], 2), 2);
-    expect(mind.memories.map(({ kind }) => kind)).not.toContain('killed-companion');
+    expect(memoriesOf(mind).map(({ kind }) => kind)).not.toContain('killed-companion');
   });
 
   it('lets the player notice, at once and when they talk', () => {

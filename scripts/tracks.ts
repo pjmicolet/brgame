@@ -18,4 +18,5 @@ export const TRACKS: readonly Track[] = [
   { source: 'music/world_music', asset: 'src/ui/music/world.flac', tempo: 90, beatsPerBar: 4, bars: 16 },
   { source: 'music/hospital_intro', asset: 'src/ui/music/hospital-intro.flac', tempo: 90, beatsPerBar: 4, bars: 4, leadsInto: 'src/ui/music/hospital-main.flac' },
   { source: 'music/hospital_main', asset: 'src/ui/music/hospital-main.flac', tempo: 90, beatsPerBar: 4, bars: 16 },
+  { source: 'music/encounter_killer', asset: 'src/ui/music/encounter-killer.flac', tempo: 130, beatsPerBar: 4, bars: 16 },
 ];

@@ -23,6 +23,8 @@ import { LEFT, RIGHT, UI } from './style.ts';
 import { drawIcon, ICON_NAMES, ICON_SIZE } from './noteIcons.ts';
 import { noteAt, type MapNotes, type PlayerNote, type SeenNote } from './notes.ts';
 import { describeSeen, formatDayAndTime, isSamePlace, quadrantName } from './text.ts';
+import { perLargeArt } from './largeArt.ts';
+import { largeWords } from './largeWords.ts';
 
 type Context = CanvasRenderingContext2D;
 type Rgb = readonly [red: number, green: number, blue: number];
@@ -195,7 +197,7 @@ const PLACE_ART: Readonly<Record<SiteKind | 'ground', readonly string[]>> = {
   base: ['#######', '#.....#', '#.###.#', '#.###.#', '#.###.#', '#.....#', '#######'],
   cache: ['#####', '#.#.#', '#####', '#.#.#', '#####'],
   food: ['..#..', '.###.', '#####', '#####', '.#.#.'],
-  hospital: ['#######', '###.###', '###.###', '#.....#', '###.###', '###.###', '#######'],
+  ...perLargeArt(({ icon }) => icon),
   ground: ['#...#', '.#.#.', '..#..'],
 };
 const SEARCHED_LOT = ['#####', '#...#', '#...#', '#...#', '#####'];
@@ -389,7 +391,7 @@ function drawFooter(context: Context, { state, player, notes, cursor }: IslandMa
     drawText(context, describeSeen(seen, SEEN_WIDTH), LEFT, y, BRIGHT);
     dated(seen.seenAt);
   } else if (site) {
-    const name = site.kind === 'hospital' ? 'Hospital' : 'Building';
+    const name = largeWords(site.kind)?.name ?? 'Building';
     const about = site.kind === 'base' ? 'The base, where you started.' : `${name}. Not searched yet.`;
     drawText(context, about, LEFT, y, BRIGHT);
   }

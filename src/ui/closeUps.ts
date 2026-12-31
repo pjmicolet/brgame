@@ -1,6 +1,7 @@
 import { hash, noise } from './noise.ts';
 import { fromShape, SCENERY, type Sprite } from './sprites.ts';
 import type { ColourName } from './palette.ts';
+import type { LargeLook } from '../sim/index.ts';
 
 /** How something looks to a person standing near it, rather than from high above the island. */
 export interface CloseUp {
@@ -291,6 +292,11 @@ const FOOD = fromShape(68, 44, (x, y) => {
   return leaves;
 });
 
+/** The sight close by of each look of a large place. */
+const LARGE_CLOSE_UPS: Readonly<Record<LargeLook, CloseUp>> = {
+  hospital: { sprite: HOSPITAL, width: 68, height: 50 },
+};
+
 const CLOSE_UPS: ReadonlyMap<Sprite, CloseUp> = new Map([
   [SCENERY.trees[0], { sprite: broadleaf(11), width: 34, height: 46 }],
   [SCENERY.trees[1], { sprite: broadleaf(23), width: 36, height: 48 }],
@@ -304,7 +310,7 @@ const CLOSE_UPS: ReadonlyMap<Sprite, CloseUp> = new Map([
   [SCENERY.stake, { sprite: STAKE, width: 3, height: 10 }],
   [SCENERY.alarmStake, { sprite: ALARM_STAKE, width: 5, height: 16 }],
   [SCENERY.lot, { sprite: LOT, width: 44, height: 39 }],
-  [SCENERY.hospital, { sprite: HOSPITAL, width: 68, height: 50 }],
+  ...Object.entries(LARGE_CLOSE_UPS).map(([look, closeUp]): [Sprite, CloseUp] => [SCENERY[look as LargeLook], closeUp]),
   [SCENERY.base, { sprite: BASE, width: 122, height: 80 }],
   [SCENERY.cache, { sprite: CACHE, width: 18, height: 11 }],
   [SCENERY.food, { sprite: FOOD, width: 20, height: 13 }],

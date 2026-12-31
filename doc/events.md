@@ -1,0 +1,40 @@
+# The event harness
+
+`npm run event` starts the game right at an event, takes the player's actions, and says what happened. It takes a second, or about ten with the
+screen. Use it before anything else to check an event: don't play towards it or search seeds for it.
+
+```
+npm run event -- --list                                             every scenario
+npm run event -- ambushed                                           the situation, and what the player can do in it
+npm run event -- ambushed --do "attack" --expect struck             act, and fail if no such event follows
+npm run event -- ambushed --do "attack" --expect struck --seeds 10  the same in ten games, one line each
+npm run event -- ambushed --do "attack" --screen "Enter shot:hit"   pictures, right after the attack and after Enter
+```
+
+- **Actions** are types from `src/sim/types/actions.ts`, with their one detail after a colon: `move:north`, `say:ask-now`, `use-weapon:null` for
+  bare hands. `rest*3` is three times. Anything longer is JSON without spaces. The output ends with what is possible next.
+- **Events** for `--expect` are types from `src/sim/types/events.ts`. The setup itself is not among them, only what follows from the actions.
+- **Steps on the screen** are keys (`Enter`, `ArrowDown`, `m`, `1`), `click:x,y`, `move:x,y`, `wait:ms` and `shot:name`. Places are in pixels of
+  the game (256 × 224). There is always a picture before the first step and after the last, in `.scratch/event/`. The browser is muted, and an
+  error in the page makes the command fail.
+- **Seeds:** in a few, the island has no room for the event, and they are skipped. If one seed is skipped, take the next.
+
+## An event without a scenario
+
+Write it in a file, such as `.scratch/ambush.ts`, and give the file instead of the name. It works on the screen too, and changes nothing in the
+game. `tests/scripts/events/killer-ambush.ts` is a complete example, in ten lines.
+
+- The default export is a `Scenario` (`src/sim/scenarios/scenario.ts`). Look for the closest one in `src/sim/scenarios/` and change it.
+  - Someone facing the player: `encounter`, with what the other is like, carries and does. `src/sim/staging/meeting.ts` has every option.
+  - Anything else: `set` changes the state directly, with the helpers in `src/sim/staging/`.
+- `isRight` or `suits` that nobody meets makes every seed skipped: loosen it, or set up what it asks for.
+- `export const actions = 'attack flee'` is used if there is no `--do`.
+- `export function check({ start, state, steps })` can throw if something other than an event is wrong. `EventRun` in `scripts/event-run.ts`.
+
+Once the event is part of the game, move it to `src/sim/scenarios/`, so that the user can try it under `?debug`. It then also needs a category in
+`src/ui/scenarioCategories.ts` and a check in `tests/sim/scenario-checks.ts`.
+
+## What it is not for
+
+How often something happens, and balance: that takes many whole runs, by the `tuner`. It doesn't replace tests of the rules either: they can start
+from the same scenario, with `createGame(seed, { scenario })`.

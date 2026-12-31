@@ -120,4 +120,4 @@ function drawLabel(context: Context, { text, note }: { text: string; note: strin
 }
 
 /** Paint the walls before they are first looked at. */
-export const prepareArt = (view: WalkView): void => void artFor(view.floorPlan);
+export const prepareArt = (view: WalkView): void => void artFor(view.floorPlan, view.look);

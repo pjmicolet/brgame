@@ -46,8 +46,8 @@ export const fighting = {
   /** From how much of full health lost a blow looks solid or heavy. */
   solidFromPercent: 12,
   heavyFromPercent: 25,
-  /** Chance of getting away, and what being slowed down oneself, or the other, changes. */
-  flee: { percent: 40, slowedPercent: 40, least: 20, most: 95 },
+  /** Chance of getting away, and what changes it: being slowed down oneself, or the other, and each failed try in this fight. */
+  flee: { percent: 30, slowedPercent: 40, least: 10, perFailedTry: 15, most: 95 },
   /** Neither can go on after this many turns. */
   mostTurns: 30,
   /** In steps. */

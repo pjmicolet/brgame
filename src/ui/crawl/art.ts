@@ -1,24 +1,51 @@
-import { beside, Building, type BuildingPlan, type RoomKind } from '../../sim/index.ts';
+import { beside, Building, type BuildingPlan, type LargeLook, type PlanLink, type RoomKind } from '../../sim/index.ts';
 import { DIRECTIONS } from '../directions.ts';
 import { roomName } from '../placeText.ts';
-import type { Standing } from './crawlView.ts';
+import type { EdgeView, Plate, Standing, Tile } from './crawlView.ts';
 import { furnitureView } from './furnitureArt.ts';
-import { buildHospitalLook, type HospitalLook } from './hospitalLook.ts';
+import { buildHospitalLook } from './hospitalLook.ts';
 
 /**
  * The one place that hands out the walls, doors and furniture of a large place to whoever draws it. They are
  * drawn in code so far; drawings from image files are to come in here, and nothing else need know.
  */
 
+export interface DoorView {
+  link: PlanLink;
+  edges: EdgeView[];
+  /** What both sides show of it unlocked, and while it is locked. */
+  unlocked: Swinging;
+  locked: Swinging;
+}
+
+type Swinging = Required<Pick<EdgeView, 'leaf' | 'isSolid'>>;
+
+/** The walls, floors and ceilings of a large place. */
+export interface CrawlLook {
+  /** By floor, row and column. Null where the building is solid. */
+  tiles: readonly (readonly (Tile | null)[])[][];
+  /** Doors that can swing, with what is drawn of them on both sides. */
+  doors: readonly DoorView[];
+  plates: readonly (readonly Plate[])[];
+}
+
+/**
+ * How each look is painted. What hangs and lies where is part of a look, so a plan that shares one with another
+ * gets the same things in the same places.
+ */
+const PAINTERS: Readonly<Record<LargeLook, (building: Building, nameOf: (room: string) => string) => CrawlLook>> = {
+  hospital: buildHospitalLook,
+};
+
 export interface BuildingArt {
   building: Building;
-  look: HospitalLook;
+  look: CrawlLook;
   /** By floor. */
   furniture: readonly (readonly Standing[])[];
 }
 
 const buildings = new WeakMap<BuildingPlan, Building>();
-const painted = new WeakMap<BuildingPlan, BuildingArt>();
+const painted = new WeakMap<BuildingPlan, Map<LargeLook, BuildingArt>>();
 
 export function buildingFor(plan: BuildingPlan): Building {
   let building = buildings.get(plan);
@@ -31,12 +58,14 @@ export const nameOfRoom = (room: string): string =>
   room === 'front-corridor' ? 'Front corridor' : roomName(room as Exclude<RoomKind, 'outdoors'>);
 
 /** Painting it all takes a moment, so it is done once. */
-export function artFor(plan: BuildingPlan): BuildingArt {
-  let art = painted.get(plan);
+export function artFor(plan: BuildingPlan, look: LargeLook): BuildingArt {
+  let looks = painted.get(plan);
+  if (!looks) painted.set(plan, (looks = new Map()));
+  let art = looks.get(look);
   if (!art) {
     const building = buildingFor(plan);
-    art = { building, look: buildHospitalLook(building, nameOfRoom), furniture: plan.levels.map((_, level) => placeFurniture(building, level)) };
-    painted.set(plan, art);
+    art = { building, look: PAINTERS[look](building, nameOfRoom), furniture: plan.levels.map((_, level) => placeFurniture(building, level)) };
+    looks.set(look, art);
   }
   return art;
 }

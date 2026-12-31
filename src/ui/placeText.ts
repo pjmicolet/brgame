@@ -1,4 +1,6 @@
 import type { PlaceKind, RoomKind, Scene, ThingKind } from '../sim/index.ts';
+import { LARGE_WORDS, largeWords, perLargeKind } from './largeWords.ts';
+import type { LargeKind, LargeRoomKind } from '../sim/index.ts';
 
 /** Names for places and what is in them, and what it is like to go through each thing. */
 
@@ -31,7 +33,7 @@ const PLACES: Readonly<Record<PlaceKind, string>> = {
   clinic: 'Clinic',
   workshop: 'Workshop',
   farmhouse: 'Farmhouse',
-  hospital: 'Hospital',
+  ...perLargeKind((kind) => LARGE_WORDS[kind].name),
   cache: 'Hidden cache',
   'food-source': 'Fruit trees',
   forest: 'In the woods',
@@ -41,7 +43,7 @@ const PLACES: Readonly<Record<PlaceKind, string>> = {
 };
 
 /** What the player sees as they come in. */
-const ARRIVALS: Readonly<Record<Exclude<RoomKind, 'outdoors'> | Exclude<PlaceKind, keyof typeof INDOOR>, string>> = {
+const ARRIVALS: Readonly<Record<Exclude<RoomKind, 'outdoors'> | Exclude<PlaceKind, keyof typeof INDOOR | LargeKind>, string>> = {
   'living-room': 'A living room. There is dust on everything.',
   kitchen: 'A kitchen. The tap drips.',
   bedroom: 'A bedroom. The air is stale.',
@@ -51,7 +53,7 @@ const ARRIVALS: Readonly<Record<Exclude<RoomKind, 'outdoors'> | Exclude<PlaceKin
   ward: 'A ward. The tiles are cold underfoot.',
   office: 'An office. The clock has stopped.',
   workshop: 'A workshop. There is oil on the floor.',
-  'entrance-hall': 'The entrance hall of the hospital.',
+  'entrance-hall': 'An entrance hall.',
   'front-corridor': 'A corridor, with doors on both sides.',
   pharmacy: 'A pharmacy.',
   'back-corridor': 'Another corridor, further in.',
@@ -59,7 +61,7 @@ const ARRIVALS: Readonly<Record<Exclude<RoomKind, 'outdoors'> | Exclude<PlaceKin
   'operating-theatre': 'An operating theatre.',
   records: 'A room full of old records.',
   stairs: 'A staircase. It goes down.',
-  'basement-corridor': 'A low corridor under the hospital.',
+  'basement-corridor': 'A low corridor underground.',
   mortuary: 'A mortuary.',
   cache: 'Someone hid things here, under the branches.',
   'food-source': 'Fruit trees, long untended.',
@@ -68,7 +70,7 @@ const ARRIVALS: Readonly<Record<Exclude<RoomKind, 'outdoors'> | Exclude<PlaceKin
   beach: 'You look along the tide line.',
   hill: 'You look among the rocks.',
 };
-const INDOOR = { house: 1, shop: 1, clinic: 1, workshop: 1, farmhouse: 1, hospital: 1 } as const;
+const INDOOR = { house: 1, shop: 1, clinic: 1, workshop: 1, farmhouse: 1 } as const;
 
 const THINGS: Readonly<Record<ThingKind, readonly [label: string, searching: string]>> = {
   window: ['Window', 'You try the window.'],
@@ -128,4 +130,5 @@ export const sceneName = ({ placeKind, roomKind }: Where): string =>
   roomKind === 'outdoors' ? PLACES[placeKind] : ROOMS[roomKind];
 
 export const describeArrival = ({ placeKind, roomKind }: Where): string =>
-  ARRIVALS[roomKind === 'outdoors' ? (placeKind as Exclude<PlaceKind, keyof typeof INDOOR>) : roomKind];
+  (roomKind !== 'outdoors' && largeWords(placeKind)?.arrivals[roomKind as LargeRoomKind]) ||
+  ARRIVALS[roomKind === 'outdoors' ? (placeKind as Exclude<PlaceKind, keyof typeof INDOOR | LargeKind>) : roomKind];

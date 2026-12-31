@@ -5,6 +5,7 @@ import { fromFeelings, type Npc, npcOf, someone } from '../factors.ts';
 import { record } from '../groups.ts';
 import { because, fromTrait, judge, type Verdict } from '../judge.ts';
 import { undergo } from '../lives.ts';
+import { lastTime } from '../memories.ts';
 import type { ContestantId, DraftState, Feeling, GameState, Reason, Revenge, Wrong } from '../types.ts';
 import { lossOf, situation } from '../violence.ts';
 import { giveUp, grudgeOf, isAfter, updateRevenge } from './grudge.ts';
@@ -107,7 +108,7 @@ export function haveHadItOut(draft: DraftState, id: ContestantId): void {
   const me = npcOf(draft, id);
   const { target } = me?.mind.goal ?? {};
   if (!me?.mind.revenge?.isConfronting || target === undefined) return;
-  const isAttacked = me.mind.memories.some(({ kind, who, time }) => kind === 'attacked' && who === target && time === draft.time);
+  const isAttacked = lastTime(me.mind, 'attacked', target) === draft.time;
   // Only those who refuse to kill leave it at that.
   if (isAttacked || !isAlive(me) || me.mind.value !== 'no-killing') updateRevenge(draft, id, { isConfronting: false });
   else giveUp(draft, id, [because('had-it-out', target)]);

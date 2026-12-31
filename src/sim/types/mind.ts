@@ -1,5 +1,5 @@
 import type { Clash, Reason, VisitKind } from './history.ts';
-import type { Memory, Outlook } from './memories.ts';
+import type { Experience, Outlook } from './memories.ts';
 import type { Feeling, Goal, Past, Traits, Value } from './people.ts';
 import type { Deed, Revenge, Search } from './revenge.ts';
 import type { ContestantId, Item, PlaceId, Position, Ticks } from './world.ts';
@@ -44,16 +44,9 @@ export interface GivenUpPlan {
   hadLastResort: boolean;
 }
 
-/** Something others did to someone. */
-export interface Ordeal {
-  /** Towards attacking anyone, once it has sunk in. */
-  points: number;
-  at: Ticks;
-}
-
 /** Who an NPC is, and what they remember and intend. Sim internal, and never for the UI. */
 export interface Mind {
-  /** What happens to them can shift these a little. See `CONFIG.lives.shifts`. */
+  /** What happens to them can shift these a little. See `CONFIG.experiences`. */
   traits: Traits;
   value: Value;
   goal: Goal;
@@ -65,9 +58,8 @@ export interface Mind {
   outlook: Outlook;
   /** How they felt about people to begin with. Memories come on top: see `feelingToward`. */
   feelings: readonly (Feeling & { toward: ContestantId })[];
-  memories: readonly Memory[];
-  /** What makes them readier to attack anyone, oldest first. */
-  hardening: readonly Ordeal[];
+  /** Everything they lived through, oldest first. Never changed in place: see `memoriesOf`. */
+  experiences: readonly Experience[];
   /** Has decided to leave the group as soon as the others sleep. */
   plan: { type: 'slipped-away' | 'stole-food'; reasons: readonly Reason[] } | null;
   /** Means to kill a companion in their sleep. */

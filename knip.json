@@ -3,6 +3,7 @@
   "entry": [
     "src/ui/main.ts",
     "scripts/*.ts",
+    "tests/scripts/events/*.ts",
     "vite/*.ts"
   ],
   "project": [
