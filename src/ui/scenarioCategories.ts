@@ -67,6 +67,8 @@ export const CATEGORY_OF: Record<ScenarioId, CategoryId> = {
   'hunted-near': 'hunted',
   'hunted-met': 'hunted',
   'hunter-talks': 'hunted',
+  'hunter-returns': 'hunted',
+  'hunter-returns-harmless': 'hunted',
   'hunter-asks': 'hunted',
   'warned-stranger': 'hunted',
   'meet-warner': 'hunted',

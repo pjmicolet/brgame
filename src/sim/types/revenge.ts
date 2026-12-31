@@ -174,8 +174,8 @@ export interface AccusationDetails {
   wasTold: boolean;
 }
 
-/** How it ended with someone who was after the player: peace, killed by the player, or dead some other way that the player knows of. */
-export type HunterEnding = 'peace' | 'killed' | 'dead';
+/** How it ended with someone who was after the player: peace, giving up in a talk with the player, killed by the player, or dead some other way that the player knows of. */
+export type HunterEnding = 'peace' | 'gave-up' | 'killed' | 'dead';
 
 /** Someone who has told the player to their face what they hold against them, as far as the player saw and heard. */
 export interface AccuserView extends Appearance {
@@ -194,7 +194,7 @@ export interface AccuserView extends Appearance {
   lastAccusedAt: Ticks;
   /** Ids of the warnings that were certainly about them. */
   warningIds: readonly number[];
-  /** Whether the player knows that they are no longer after them. If they only gave up, the player cannot tell. */
+  /** Whether the player knows that they are no longer after them. If they gave up without saying so, the player cannot tell. */
   isOver: boolean;
   ending: HunterEnding | null;
 }

@@ -92,6 +92,7 @@ export interface HunterLine {
 
 const ENDINGS: Readonly<Record<HunterEnding, (him: string, he: string) => string>> = {
   peace: (him) => `You have made peace with ${him}.`,
+  'gave-up': (_, he) => `${capital(he)} has given up on it.`,
   killed: (him) => `You killed ${him}.`,
   dead: (_, he) => `${capital(he)} is dead.`,
 };

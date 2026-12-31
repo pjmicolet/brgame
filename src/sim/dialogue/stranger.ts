@@ -38,6 +38,7 @@ export const STRANGER: Tree = {
         { if: { met: true, reunited: 'glad' }, text: "You brought us together. ...I don't know what to say. Thank you." },
         { if: { met: true, reunited: 'unwilling' }, text: 'You had to bring us together. ...What else do you want?' },
         { if: { met: true, last: 'peace' }, text: "You. ...We settled that, you and I. What is it?" },
+        { if: { met: true, last: 'gives-up' }, text: "You. ...I said I was done with you. What is it?" },
         { if: { warning: true, cameToTalk: true, manner: 'frightened' }, text: "You heard me. That's all I know. ...What? What do you want?" },
         { if: { warning: true, cameToTalk: true, manner: 'hard' }, text: "You heard me. I won't say it twice. What is it?" },
         { if: { warning: true, cameToTalk: true }, text: "I thought you should know. ...What is it?" },
@@ -94,10 +95,10 @@ export const STRANGER: Tree = {
         },
         { id: 'ask-again', if: { last: 'not-yet' }, text: 'Have you thought about it?', to: JOIN },
         // They said no only just now, and the player knows it.
-        { id: 'ask-anyway', if: { last: ['none', 'parted', 'refuses', 'leaves', 'attacks', 'joins', 'peace', 'stays', 'parts'], insisting: true }, text: "I'm asking you again. Come with me.", to: JOIN },
+        { id: 'ask-anyway', if: { last: ['none', 'parted', 'refuses', 'leaves', 'attacks', 'joins', 'peace', 'gives-up', 'stays', 'parts'], insisting: true }, text: "I'm asking you again. Come with me.", to: JOIN },
         {
           id: 'ask-now',
-          if: { last: ['none', 'parted', 'refuses', 'leaves', 'attacks', 'joins', 'peace', 'stays', 'parts'], insisting: false },
+          if: { last: ['none', 'parted', 'refuses', 'leaves', 'attacks', 'joins', 'peace', 'gives-up', 'stays', 'parts'], insisting: false },
           text: 'Come with me.',
           to: JOIN,
         },

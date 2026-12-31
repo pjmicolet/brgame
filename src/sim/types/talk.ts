@@ -1,6 +1,6 @@
 import type { Reason } from './history.ts';
 import type { Feeling } from './people.ts';
-import type { WarningLooks } from './revenge.ts';
+import type { Revenge, WarningLooks, Wrong } from './revenge.ts';
 import type { Appearance, EncounterView } from './views.ts';
 import type { ContestantId, Position, SiteKind, Ticks } from './world.ts';
 
@@ -16,6 +16,8 @@ export type TalkOutcome =
   | 'attacks'
   /** Someone who was after the player lets go of it. */
   | 'peace'
+  /** The same, but without peace: they walk away from it for good. */
+  | 'gives-up'
   /** A peaceful end, without an answer to anything. */
   | 'parted'
   /** With a companion: they go on together, or not. */
@@ -24,8 +26,8 @@ export type TalkOutcome =
 
 /** A conversation that is going on. It refers to the texts in `dialogue/` by id, and never holds any. */
 export interface Talk {
-  /** `hunter` is for those who are after the player for something they did. */
-  tree: 'stranger' | 'companion' | 'hunter';
+  /** `hunter` is for those who are after the player for something they did, and `hunter-again` for a second talk about it. */
+  tree: 'stranger' | 'companion' | 'hunter' | 'hunter-again';
   node: string;
   /** Ids of the lines said so far. */
   said: readonly string[];
@@ -49,6 +51,8 @@ export interface TalkRecord extends Pick<Talk, 'said' | 'moved'> {
   with: ContestantId;
   time: Ticks;
   outcome: TalkOutcome;
+  /** Which revenge it was about. Only there if it was about one. */
+  about?: Pick<Revenge, 'since'> & Pick<Wrong, 'kind'>;
   /** It ran to its end, with a last reply, and nobody walked away before that. */
   hadClosing?: true;
   /** As in `Talk`. */
