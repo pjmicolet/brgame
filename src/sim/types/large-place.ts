@@ -1,6 +1,6 @@
 import type { PlainItemType } from '../items.ts';
 import type { BuildingPlan } from './building.ts';
-import type { ItemType, LargeLook, LargeRoomKind, LootState, Terrain, ThingKind, Voice } from './world.ts';
+import type { ItemType, LargeKind, LargeLook, LargeRoomKind, LootState, Terrain, ThingKind, Voice } from './world.ts';
 
 /** Rooms are of kinds that large places have. */
 export interface LargePlan extends BuildingPlan {
@@ -51,10 +51,10 @@ export interface LargePlaceLoot {
 
 type RoomWeights = Readonly<Partial<Record<LargeRoomKind, number>>>;
 
-/** What can be read in a large place, and what each run has of it. */
+/** What can be read in a large place, and what each run has of it. If any of them are a `code-part`, every run has one of those. */
 export interface LargePlaceTexts {
   all: readonly LargePlaceText[];
-  /** Every run has one that tells each of these. */
+  /** Every run has one that tells each of these, besides the part of the code. */
   alwaysTells: readonly UsefulText[];
   /** Every run has one from each of these that tells nothing useful. */
   alwaysFrom: readonly Voice[];
@@ -64,17 +64,24 @@ export interface LargePlaceTexts {
   fewestRooms: number;
 }
 
-export type UsefulText = 'collar' | 'other-place';
+type UsefulText = 'collar' | 'other-place';
 
-export interface LargePlaceText {
+export type LargePlaceText = LargePlaceTextBase & TextContent;
+
+interface LargePlaceTextBase {
   /** No other text of any place has the same. */
   id: string;
   voice: Voice;
   /** What it is, for a heading. */
   source: string;
   text: string;
-  tells: UsefulText | 'nothing-useful';
   rooms: readonly LargeRoomKind[];
   /** The only things it can be in. Without this, anything in those rooms. */
   things?: readonly ThingKind[];
 }
+
+type TextContent =
+  | { tells: 'collar' | 'nothing-useful' }
+  /** The text has `<digit>` and `<position>` where those of the run go. */
+  | { tells: 'code-part' }
+  | { tells: 'other-place'; leadsTo: readonly [LargeKind, ...LargeKind[]] };

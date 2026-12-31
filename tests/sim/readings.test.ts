@@ -145,7 +145,8 @@ const first = <T>(list: readonly T[]): T => list[0] as T;
 describe('reading', () => {
   it('comes with searching the thing, and is kept with its room', () => {
     const { state, withText, place } = atHospital();
-    const thing = first(withText);
+    // Not the first, which has a part of the code filled in: see collar-code.test.ts.
+    const thing = withText[1] as number;
     const after = search(state, place, thing);
     const text = placeTexts(SEED, 'hospital', things).get(thing);
     const room = HOSPITAL_ROOMS[things[thing]?.room ?? -1];

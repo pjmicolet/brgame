@@ -8,6 +8,7 @@ export const MINE_TEXTS: readonly LargePlaceText[] = [
     source: 'the back of a label',
     text: "The plate on the lift says POWER STATION. Somebody there keeps this running, and not for the miners. I'll look at it from far off first.",
     tells: 'other-place',
+    leadsTo: ['power-station'],
     rooms: ['lift-cage', 'gallery'],
   },
   {
@@ -16,6 +17,7 @@ export const MINE_TEXTS: readonly LargePlaceText[] = [
     source: 'a list of stores',
     text: 'Tins, lamps, blankets. Half stays below, half goes to the lighthouse. Do not ask the watch what they look at all night.',
     tells: 'other-place',
+    leadsTo: ['lighthouse'],
     rooms: ['explosives-store', 'lift-cage', 'changing-room'],
   },
   {
@@ -98,6 +100,7 @@ export const MINE_TEXTS: readonly LargePlaceText[] = [
     source: 'a list of complaints',
     text: 'Every time the power station tests something, the lamps go dim down here. I stand still and count until they come back. Forty, once.',
     tells: 'other-place',
+    leadsTo: ['power-station'],
     rooms: ['gallery', 'changing-room', 'old-workings'],
   },
   {
@@ -106,6 +109,7 @@ export const MINE_TEXTS: readonly LargePlaceText[] = [
     source: 'a page from a diary',
     text: 'Came up in the dark, as always. Left at the lighthouse, as always, then straight on until I smell bread. There was no bread today.',
     tells: 'other-place',
+    leadsTo: ['lighthouse'],
     rooms: ['mine-entrance', 'changing-room'],
   },
   {
@@ -114,6 +118,7 @@ export const MINE_TEXTS: readonly LargePlaceText[] = [
     source: 'the lid of a crate',
     text: 'Two marks on the crates. One is a lighthouse. So somebody sits up there and eats, and people who sit and eat also watch. Stay low.',
     tells: 'other-place',
+    leadsTo: ['lighthouse'],
     rooms: ['explosives-store', 'old-workings'],
     things: ['crate'],
   },
@@ -164,5 +169,29 @@ export const MINE_TEXTS: readonly LargePlaceText[] = [
     text: "Food on every shelf and nobody counting. Took what fits in my pockets. If I carry more than that, I can't run.",
     tells: 'nothing-useful',
     rooms: ['explosives-store'],
+  },
+  {
+    id: 'mine-part-stores',
+    voice: 'staff',
+    source: 'a note in a stores book',
+    text: 'The mine keeps the <position> number of the four. It is <digit>. We were told not to write it down. I forget things down here, so I have.',
+    tells: 'code-part',
+    rooms: ['mine-entrance', 'lift-cage', 'changing-room'],
+  },
+  {
+    id: 'mine-part-guard',
+    voice: 'escapee',
+    source: 'pencil on a cement bag',
+    text: 'Heard a guard practise it by the lift, like a prayer. The <position> number of the four is <digit>. Now I say it too, before I sleep.',
+    tells: 'code-part',
+    rooms: ['gallery', 'lift-cage', 'old-workings'],
+  },
+  {
+    id: 'mine-part-matchbox',
+    voice: 'escapee',
+    source: 'the inside of a matchbox',
+    text: 'Four numbers, four posts. The one from down here is <digit>, and it goes <position>. Wrote it small. If anyone comes, I eat the box.',
+    tells: 'code-part',
+    rooms: ['changing-room', 'old-workings'],
   },
 ];

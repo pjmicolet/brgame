@@ -2,7 +2,8 @@ import type { LargePlaceText } from './types.ts';
 
 /**
  * What can be read in the hospital. No text may imply that anyone got away or that it is possible, or
- * say anything that differs between runs, such as part of the code or how much medicine there is.
+ * say anything that differs between runs, such as how much medicine there is. A part of the code has
+ * `<digit>` and `<position>` instead, and is never in a room that can be locked or is dark.
  */
 const COLLAR = [
   {
@@ -43,12 +44,37 @@ const COLLAR = [
   },
 ] as const;
 
+const CODE_PARTS = [
+  {
+    id: 'hospital-part-card',
+    voice: 'staff',
+    source: 'a card for the night shift',
+    text: 'This post keeps the <position> number of the four. It is <digit>. Learn it, burn this card, and do not ask the other posts for theirs.',
+    rooms: ['entrance-hall', 'ward', 'x-ray-room'],
+  },
+  {
+    id: 'hospital-part-nurse',
+    voice: 'escapee',
+    source: 'pencil on a bandage wrapper',
+    text: "The nurse said it twice, so I wouldn't get it wrong. The number is <digit>, and it goes <position> of the four. Then she asked me to leave.",
+    rooms: ['ward', 'front-corridor', 'stairs'],
+  },
+  {
+    id: 'hospital-part-aloud',
+    voice: 'staff',
+    source: 'a page from a diary',
+    text: "I say it on every round, so that I don't lose it. Ours is the <position> of the four numbers. It is <digit>. Today I said it to a sleeping man. He won't tell.",
+    rooms: ['waiting-room', 'front-corridor', 'ward'],
+  },
+] as const;
+
 const OTHER_PLACES = [
   {
     id: 'mine-lamp',
     voice: 'escapee',
     source: 'words scratched into a drawer',
     text: "Not staying. Miner's lamp in drawer 9, so there is a way down somewhere. Dry, dark, no windows. Good.",
+    leadsTo: ['mine'],
     rooms: ['mortuary'],
     things: ['desk'],
   },
@@ -57,6 +83,7 @@ const OTHER_PLACES = [
     voice: 'staff',
     source: 'a delivery book',
     text: 'Collars came from the power station, tested and charged. One was still warm. I signed for them.',
+    leadsTo: ['power-station'],
     rooms: ['entrance-hall', 'x-ray-room', 'records'],
     things: ['counter', 'desk'],
   },
@@ -65,6 +92,7 @@ const OTHER_PLACES = [
     voice: 'escapee',
     source: 'a torn box lid',
     text: "The boxes the collars came in are stamped POWER STATION. Somebody there knew more than the nurses do. That's next.",
+    leadsTo: ['power-station'],
     rooms: ['stairs', 'pharmacy'],
     things: ['crate', 'shelf'],
   },
@@ -73,6 +101,7 @@ const OTHER_PLACES = [
     voice: 'islander',
     source: "a child's letter",
     text: "Dear Gran, Dad says someone will keep the lighthouse lit, so the island won't be dark while we're gone.",
+    leadsTo: ['lighthouse'],
     rooms: ['waiting-room', 'ward'],
   },
   {
@@ -80,19 +109,19 @@ const OTHER_PLACES = [
     voice: 'staff',
     source: 'a list of duties',
     text: 'Report to the lighthouse every evening. They keep the watch there. Keep it short. Do not mention how anyone is sleeping.',
+    leadsTo: ['lighthouse'],
     rooms: ['entrance-hall', 'ward', 'operating-theatre'],
     things: ['counter', 'cabinet'],
-  },
-  {
-    id: 'harbour-at-seven',
-    voice: 'islander',
-    source: 'a note to a neighbour',
-    text: 'Harbour by seven, one bag each. Leave the key in your door, they said, so that nobody has to break it.',
-    rooms: ['entrance-hall', 'front-corridor', 'waiting-room'],
   },
 ] as const;
 
 const ISLANDERS = [
+  {
+    id: 'harbour-at-seven',
+    source: 'a note to a neighbour',
+    text: 'Harbour by seven, one bag each. Leave the key in your door, they said, so that nobody has to break it.',
+    rooms: ['entrance-hall', 'front-corridor', 'waiting-room'],
+  },
   {
     id: 'islander-cat',
     source: "a child's drawing, with writing by an adult",
@@ -238,6 +267,7 @@ const ESCAPEE = [
 
 export const HOSPITAL_TEXTS: readonly LargePlaceText[] = [
   ...COLLAR.map((text) => ({ ...text, tells: 'collar' as const })),
+  ...CODE_PARTS.map((text) => ({ ...text, tells: 'code-part' as const })),
   ...OTHER_PLACES.map((text) => ({ ...text, tells: 'other-place' as const })),
   ...ISLANDERS.map((text) => ({ ...text, voice: 'islander' as const, tells: 'nothing-useful' as const })),
   ...STAFF.map((text) => ({ ...text, voice: 'staff' as const, tells: 'nothing-useful' as const })),

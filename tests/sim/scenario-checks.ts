@@ -24,6 +24,7 @@ import {
   startReplay,
   step,
   terrainAt,
+  trailView,
   visibleScene,
   visibleSites,
   walkView,
@@ -396,6 +397,14 @@ const expectIn = (large: LargeKind, kind: string | null) => (state: GameState) =
   expect(near).toEqual([]);
 };
 
+/** In front of the part of the code in a large place, having read those of others. */
+function expectCodePart(state: GameState, large: LargeKind, read: readonly LargeKind[]): void {
+  expectIn(large, visibleScene(state, 0)?.roomKind ?? null)(state);
+  expect(trailView(state).parts.map(({ place }) => place)).toEqual(read);
+  const after = accept(step(state, { type: 'inspect', thing: walkView(state)?.facedThing as number }));
+  expect(trailView(after).parts.map(({ place }) => place)).toEqual([...read, large]);
+}
+
 /** What to check at the start of each scenario. */
 export const checks: Partial<Record<ScenarioId, (state: GameState) => void>> = {
   ...people,
@@ -417,6 +426,10 @@ export const checks: Partial<Record<ScenarioId, (state: GameState) => void>> = {
   mine: expectIn('mine', 'mine-entrance'),
   'power-station': expectIn('power-station', 'gatehouse'),
   lighthouse: expectIn('lighthouse', 'porch'),
+  ...Object.fromEntries(
+    (['hospital', 'mine', 'power-station', 'lighthouse'] as const).map((large) => [`code-${large}`, (state: GameState) => expectCodePart(state, large, [])]),
+  ),
+  'code-all-but-one': (state) => expectCodePart(state, 'lighthouse', ['hospital', 'mine', 'power-station']),
   medicine: (state) => {
     expectOutdoorsAlone(state);
     const { items, health, maxHealth } = playerOf(state);

@@ -32,6 +32,8 @@ export const RNG_STREAM = {
   ammunition: 18,
   largeTexts: 19,
   largeKeys: 20,
+  collarCode: 21,
+  codePartTexts: 22,
 } as const;
 
 const WARM_UP_ROUNDS = 15;
