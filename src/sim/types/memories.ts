@@ -95,7 +95,7 @@ export type MemoryKind = SocialKind | SoloKind;
 
 /** What leaves no memory that feelings or hope follow from. */
 export type UnfeltKind =
-  /** Found the body of a companion who was killed while they slept. */
+  /** Found the body of someone who was their companion when they were killed. */
   | 'found-companion-killed'
   /** Watched `who` attack or kill someone else, without taking part. */
   | 'watched-attack'

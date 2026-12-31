@@ -1,8 +1,9 @@
 import { isWatching, watchKilling } from '../bystanders.ts';
 import { CONFIG } from '../config.ts';
 import { npcOf, someone } from '../factors.ts';
+import { companionsOf } from '../groups.ts';
 import { rethinkGoal, undergo } from '../lives.ts';
-import type { ContestantId, DraftState } from '../types.ts';
+import type { ContestantId, DraftState, Killing } from '../types.ts';
 import { caredFor } from './asking.ts';
 import { considerAvenging } from './taking-up.ts';
 
@@ -24,7 +25,16 @@ export function witnessKilling(
     .map(({ id }) => id);
   const seenBy = watchKilling(draft, victimId, by, companions, fighting);
   const knownTo = [by, ...companions, ...bystanders];
-  draft.killings = [...draft.killings, { victim: victimId, by, time: draft.time, position: victim.position, knownTo, seenBy }];
+  const killing: Killing = {
+    victim: victimId,
+    by,
+    time: draft.time,
+    position: victim.position,
+    companions: companionsOf(draft, victimId).map(({ id }) => id).filter((id) => id !== by),
+    knownTo,
+    seenBy,
+  };
+  draft.killings = [...draft.killings, killing];
   for (const id of companions) considerAvenging(draft, id, victimId, by, null);
   for (const id of bystanders) {
     const me = npcOf(draft, id);

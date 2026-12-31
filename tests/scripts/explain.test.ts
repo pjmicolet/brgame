@@ -86,12 +86,12 @@ describe('the text', () => {
   const dead = peopleIn(END).find(({ death, mind }) => death?.cause === 'killed' && mind.experiences.length > 10) as Person;
 
   it('says what violence someone saw', () => {
-    const seen = (['watched-attack', 'watched-killing', 'found-body'] as const).map((kind) => ({ ...lived(kind, HOUR, 2), to: 3 }));
+    const seen = (['watched-attack', 'watched-killing', 'found-body', 'found-companion-killed'] as const).map((kind) => ({ ...lived(kind, HOUR, 2), to: 3 }));
     const start = createGame(1, { contestants: 4 });
     const [me] = peopleIn(start) as [Person];
     const state = patchContestant({ ...start, time: 2 * HOUR }, me.id, { mind: { ...me.mind, experiences: seen } });
     const text = explainText(state, explain(state, state.contestants[me.id] as Person)).join('\n');
-    expect(text).toMatch(/watched .+ attack .+\n.*watched .+ kill .+\n.*found the body of /);
+    expect(text).toMatch(/watched .+ attack .+\n.*watched .+ kill .+\n.*found the body of .+\n.*found the body of their companion /);
   });
 
   it('says who is dead, and has a line for each experience', () => {

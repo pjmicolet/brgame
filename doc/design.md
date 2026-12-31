@@ -292,7 +292,8 @@ Asked for by the user on 29 December 2026.
       - A fight counts once for whoever watches it, even if it ends in a killing. Those who take part don't count as watching.
       - A body is found from a few steps away (3, tune), and counts once for each person. Only people who were killed count, not those who died of
         hunger or in a zone, and it is nothing new to whoever was there.
-      - Losing a companion to violence, seen or found, counts as much as being attacked, and not as watching too.
+      - Losing a companion to violence, seen or found (also if they come upon the body later), counts as much as being attacked,
+        and not as watching too.
     - Proposed: it doesn't wear off, and gentle people harden more slowly.
     - Killers, and people out for revenge, attack as before. Those who refuse to kill still do.
   - The player should meet it once or twice in a full game. That is a target for tuning, not a quota: it depends on their weapon and company.

@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG, step, type Contestant, type ContestantId, type DraftState, type GameState, type Site } from '../../src/sim/index.ts';
 import { findBodies } from '../../src/sim/bystanders.ts';
 import { startFight } from '../../src/sim/fight.ts';
-import { unite } from '../../src/sim/groups.ts';
+import { areCompanions, separate, unite } from '../../src/sim/groups.ts';
 import { fromHardening } from '../../src/sim/hardening.ts';
 import { memoriesOf } from '../../src/sim/memories.ts';
 import { placeOfSite } from '../../src/sim/places.ts';
 import { witnessKilling } from '../../src/sim/revenge/witnessing.ts';
 import { tellWitnesses } from '../../src/sim/melee.ts';
+import { kill as endLife } from '../../src/sim/run.ts';
+import { noticeLosses, sleepThrough } from '../../src/sim/suspicion.ts';
 import { accept, deepFreeze } from './helpers.ts';
 import { ASLEEP, HERE, HOUR, person, scene, type Changes, type Npc } from './people.ts';
 
@@ -46,9 +48,11 @@ function kill(draft: DraftState): DraftState {
 }
 
 function die(draft: DraftState, cause: 'killed' | 'hunger'): void {
-  const death = { cause, by: cause === 'killed' ? 2 : null, time: draft.time } as Contestant['death'];
-  draft.contestants[3] = { ...(draft.contestants[3] as Contestant), health: 0, death };
+  endLife(draft, 3, cause, cause === 'killed' ? { by: 2, weapon: null } : undefined);
 }
+
+const away = (steps: number): Changes => ({ position: { x: HERE.x + steps, y: HERE.y } });
+const OUT_OF_SIGHT = away(CONFIG.social.sight + 1);
 
 describe('watching violence', () => {
   it('hardens a bystander who sees an attack', () => {
@@ -84,7 +88,7 @@ describe('watching violence', () => {
     ['is asleep', about(ASLEEP)],
     ['is in another place', about(INDOORS)],
     ['has not noticed them', about({}, false)],
-    ['is out of sight', about({ position: { x: HERE.x + CONFIG.social.sight + 1, y: HERE.y } })],
+    ['is out of sight', about(OUT_OF_SIGHT)],
   ])('does nothing to someone who %s', (_, draft) => {
     expect(hardness(kill(attack(draft)))).toBe(0);
   });
@@ -112,8 +116,8 @@ describe('watching violence', () => {
 });
 
 describe('losing a companion to violence', () => {
-  const together = () => {
-    const draft = about();
+  const together = (me: Changes = {}) => {
+    const draft = about(me);
     unite(draft, [1, 3]);
     return draft;
   };
@@ -135,6 +139,64 @@ describe('losing a companion to violence', () => {
     findBodies(draft, 1);
     expect(hardness(draft)).toBe(LOSS);
   });
+
+  function comeBy(draft: DraftState): void {
+    draft.time += HOUR;
+    draft.contestants[1] = { ...(draft.contestants[1] as Npc), position: HERE };
+    findBodies(draft, 1);
+  }
+
+  /** 3 is killed while 1 sleeps, who then wakes up. */
+  function wakeAfter(draft: DraftState): DraftState {
+    sleepThrough(draft, 3);
+    kill(draft);
+    draft.contestants[1] = { ...(draft.contestants[1] as Npc), activity: null };
+    noticeLosses(draft, 1);
+    return draft;
+  }
+
+  it('counts in full, once, for a companion who comes upon the body later', () => {
+    const draft = kill(together(OUT_OF_SIGHT));
+    expect(areCompanions(draft, 1, 3)).toBe(false);
+    expect(hardness(draft)).toBe(0);
+    comeBy(draft);
+    comeBy(draft);
+    expect(hardenedBy(draft)).toEqual(['found-companion-killed']);
+    expect(hardness(draft)).toBe(LOSS);
+  });
+
+  it('counts once they walk up to the body, if they slept too far away to find it on waking', () => {
+    const draft = wakeAfter(together({ ...ASLEEP, ...away(CONFIG.betrayal.bodyNearSteps + 1) }));
+    expect(hardness(draft)).toBe(0);
+    comeBy(draft);
+    comeBy(draft);
+    expect(hardness(draft)).toBe(LOSS);
+  });
+
+  it('does not count again after they found the body on waking', () => {
+    const draft = wakeAfter(together(ASLEEP));
+    expect(hardness(draft)).toBe(LOSS);
+    comeBy(draft);
+    expect(hardness(draft)).toBe(LOSS);
+  });
+
+  it('does not count again after a witness told them on waking', () => {
+    const draft = together({ ...ASLEEP, ...away(CONFIG.betrayal.bodyNearSteps + 1) });
+    draft.contestants[4] = person(4);
+    unite(draft, [1, 3, 4]);
+    wakeAfter(draft);
+    expect(hardenedBy(draft)).toEqual(['killed-companion']);
+    comeBy(draft);
+    expect(hardness(draft)).toBe(LOSS);
+  });
+
+  it('counts like any other body for someone who had left the group before', () => {
+    const draft = together(OUT_OF_SIGHT);
+    separate(draft, 1);
+    kill(draft);
+    comeBy(draft);
+    expect(hardness(draft)).toBe(SEEN);
+  });
 });
 
 describe('finding a body', () => {
@@ -145,7 +207,6 @@ describe('finding a body', () => {
     findBodies(draft, 1);
     return draft;
   }
-  const away = (steps: number): Changes => ({ position: { x: HERE.x + steps, y: HERE.y } });
 
   it('hardens someone as much as watching', () => {
     const draft = comeBy();

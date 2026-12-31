@@ -64,10 +64,10 @@ export function findBodies(draft: DraftState, id: ContestantId): void {
   const isMissed = (victim: ContestantId) => me.mind.missed.some((loss) => loss.victim === victim);
   const isHere = (body: Contestant) =>
     distance(me.position, body.position) <= CONFIG.experiences.bodySeenSteps && !isWalledOff(draft, me, body);
-  for (const { victim, seenBy } of draft.killings) {
+  for (const { victim, companions, seenBy } of draft.killings) {
     if (seenBy.includes(id) || isMissed(victim) || !isHere(someone(draft, victim))) continue;
     markSeen(draft, id, victim);
-    undergo(draft, id, 'found-body', null, { to: victim, how: 'saw' });
+    undergo(draft, id, companions.includes(id) ? 'found-companion-killed' : 'found-body', null, { to: victim, how: 'saw' });
   }
 }
 

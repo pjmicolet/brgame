@@ -74,6 +74,8 @@ function violenceSeen(state: GameState, kind: Entry['kind'], who: Entry['who'], 
       return `watched ${name(who)} attack ${name(to)}`;
     case 'watched-killing':
       return `watched ${name(who)} kill ${name(to)}`;
+    case 'found-companion-killed':
+      return `found the body of their companion ${name(to)}, who had been killed`;
     case 'found-body':
       return `found the body of ${name(to)}, who had been killed`;
     default:
