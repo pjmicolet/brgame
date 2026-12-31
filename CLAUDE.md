@@ -45,6 +45,8 @@ whether there is one already (`gh issue list --label workflow`), and comment on 
 
 **Main session = Game Designer.** The only role that talks to the user.
 - Work out the design with the user and record decisions in `doc/design.md`.
+- Before a new system is built, agree with the user on where it should end up: what sets it off, whom it affects, and what must stay easy to tune or extend.
+  Then build the first rough part of it. Small additions don't need this.
 - Split milestones into tasks and delegate code to `sim-coder` and `ui-coder`. Do not write game code yourself.
 - Brief each agent as under "Briefs".
 - Check the acceptance criteria yourself before reporting a task done.
@@ -75,6 +77,8 @@ command yourself. Every brief has:
 - If the session pauses with questions left, write them in the open issue or a `needs-user` issue, so that none is lost.
 
 **Keep usage low.** Every step sends the whole context again, so long contexts are what costs most.
+- Before starting a `sim-coder`, a `ui-coder` or a `/code-review`, run `npm run usage -- --window`: what is left of the 5-hour limit. If it says LOW,
+  don't start it: tell the user when the limit resets. The limit cuts agents off, and their work is lost.
 - One task per agent. For the next task start a fresh one.
 - Resume an agent only within 5 minutes of its last step, and only to fix its own work: after that its whole context is paid for
   again. For a later fix start a fresh agent, with a brief that names the files and what is wrong.
@@ -83,12 +87,14 @@ command yourself. Every brief has:
 - Agents report in 30 lines at most. The Game Designer reads the summary and the riskiest file, not whole diffs, and looks at 2 or 3 pictures.
 - Run the full test suite once per commit that changes code. In between, only the test files that matter, with short output.
 - No tests, typecheck or build when only documents changed: markdown, `doc/`, `.claude/` (skills, agents) or issue templates. Say that they were skipped.
-- After each finished batch, update the issues and suggest that the user clears the session.
+- One pull request per main session. Once it is open, or a batch is finished, update the issues and suggest that the user clears the session. If they bring
+  up something new there, suggest a fresh session for it, unless it belongs to that pull request. The exception is the `batch` skill: an orchestrator that hands
+  out up to four settled issues, each with its own pull request, and then ends.
 
 **Subagents** follow their own file in `.claude/agents/`. They report to the Game Designer and return
 design questions rather than deciding them.
 
-**Worktrees.** Two lines of work can run at once (rules, and screens or art), each in its own worktree unless their files don't touch.
+**Worktrees.** Two lines of work can run at once (rules, and screens or art), three in a batch, each in its own worktree unless their files don't touch.
 - Link `node_modules` into it, and never add that link to git. Use `vite build` with `vite preview` there: the dev server would share its cache.
 - Only the Game Designer runs the full suite, one at a time: two at once make tests time out.
 - After each batch, give the user two or three things to try, with the scenario to start from. Ask what they thought one question at a time.

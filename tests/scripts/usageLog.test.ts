@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { average, measure, parseLog, toLog, type Row } from '../../scripts/usage-log.ts';
+import { average, measure, parseLog, stepsOf, toLog, windowAt, type Row } from '../../scripts/usage-log.ts';
 
 const agent = { type: 'sim-coder', task: 'Split a file' };
 const usage = { input_tokens: 10, cache_read_input_tokens: 1000, cache_creation_input_tokens: 200, output_tokens: 20 };
@@ -49,5 +49,31 @@ describe('the usage log', () => {
     const averages = average([row, { ...row, cost: 3080 }, { ...row, type: 'main' }]);
     expect(averages['sim-coder, x']).toMatchObject({ count: 2, cost: 2 });
     expect(averages['main, x']).toMatchObject({ count: 1 });
+  });
+});
+
+describe('the 5-hour window', () => {
+  const hour = 60 * 60_000;
+  const step = (hours: number, cost: number, id = `${hours}`) => ({ id, time: hours * hour, cost });
+
+  it('starts anew with the first request after the last one ended', () => {
+    const steps = [step(0, 1), step(4.9, 2), step(6, 4), step(7, 8)];
+    expect(windowAt(4.95 * hour, steps)).toEqual({ end: 5 * hour, used: 3 });
+    expect(windowAt(8 * hour, steps)).toEqual({ end: 11 * hour, used: 12 });
+  });
+
+  it('is not open before the first request, or from the moment it ends', () => {
+    expect(windowAt(0, [step(1, 1)])).toBeNull();
+    expect(windowAt(6 * hour, [step(1, 1)])).toBeNull();
+  });
+
+  it('counts a request once, even if a resumed session repeats it', () => {
+    expect(windowAt(hour, [step(0, 5, 'a'), step(0, 5, 'a')])?.used).toBe(5);
+  });
+
+  it('weighs requests as the log does', () => {
+    const steps = stepsOf(transcript);
+    expect(steps.map(({ id }) => id)).toEqual(['m1', 'm2']);
+    expect(steps.reduce((sum, { cost }) => sum + cost, 0)).toBe(row.cost);
   });
 });

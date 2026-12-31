@@ -16,13 +16,21 @@ Cost is weighted: re-sent 0.1, new 1.25 (agents) or 2 (main session), written 5.
 - `src/sim/types.ts` is about 20,000 tokens and appears in 63 read commands, more than any other file. Then `src/sim/index.ts` (57),
   `config.ts` (49), `mapScene.ts` (43), `encounterMenu.ts` (39).
 
+The day by day account is in `doc/usage-journal.md`.
+
 ## The log
 
 `doc/usage-log.tsv` has a row for each agent and main session: steps, largest context, tokens re-sent, new and written, files read (estimate), cost.
-`npm run usage` updates it and prints averages. Run it before committing a batch, and commit the log: Claude Code deletes old transcripts.
+`npm run usage` updates it, including sessions in worktrees, and prints averages. Run it before committing a batch, and commit the log: Claude Code deletes old transcripts.
 To see the effect of a change: `npm run usage -- --since <when it was made>`.
 Tasks differ in size, so wait for about 5 ordinary tasks, and look at `filesRead` and `peak` before `cost`. Don't compare cost between models: it is in
 tokens of the model itself. Refactors and tooling are not ordinary tasks.
+
+## The gauge
+
+`npm run usage -- --window` estimates how much of the current 5-hour limit is used, over all projects on this machine, and when it resets.
+`--at 2026-12-30T18:30` shows it for an earlier moment. The size, 19 M, is the lower of two times that the limit was reached. When it is reached again, compare
+and correct `LIMIT` in `scripts/usage.ts`. Use on claude.ai or other machines is not counted.
 
 ## Changed on 29 December, effect not measured yet
 
