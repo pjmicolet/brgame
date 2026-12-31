@@ -5,7 +5,7 @@ import { noticeLoaded } from './gun-looks.ts';
 import { isGun } from './items.ts';
 import { undergo } from './lives.ts';
 import { between, nextInt, type Rng } from './rng.ts';
-import type { Contestant, ContestantId, DraftState, Fight, Item, ItemType } from './types.ts';
+import type { Contestant, ContestantId, DraftState, Fight, GameState, Item, ItemType } from './types.ts';
 import { drawKillers } from './prowling.ts';
 import { itemInHand, profileOf } from './violence.ts';
 
@@ -16,7 +16,7 @@ const RULES = CONFIG.fighting;
 const limit = (value: number, { least, most }: { least: number; most: number }): number =>
   Math.min(most, Math.max(least, value));
 
-export const someone = (draft: DraftState, id: ContestantId): Contestant => draft.contestants[id] as Contestant;
+export const someone = (state: GameState, id: ContestantId): Contestant => state.contestants[id] as Contestant;
 
 export interface Blow {
   weapon: ItemType | null;
@@ -42,15 +42,21 @@ export function firstBlowOf({ turns, isSurprise, isRunDown }: Fight): Exclude<Fi
 /** Work out a blow or a burst, using up any shots fired. Taking off the damage is left to the caller. */
 export function strike(draft: DraftState, by: ContestantId, foe: ContestantId, weapon: ItemType | null, firstBlow: FirstBlow | null): Blow {
   const me = someone(draft, by);
-  const victim = someone(draft, foe);
-  const { tries, criticalPercent, ...usual } = profileOf(me.items, weapon);
-  const shotsLeft = fire(draft, by, weapon, tries);
+  const shotsLeft = fire(draft, by, weapon, profileOf(me.items, weapon).tries);
   if (isGun(weapon) && shotsLeft) noticeLoaded(draft, foe, by);
   if (isGun(weapon) && !shotsLeft) noticeEmpty(draft, foe, by);
+  return land(draft.rng, me, someone(draft, foe), weapon, shotsLeft, firstBlow);
+}
+
+type Target = Pick<Contestant, 'maxHealth'> & { stats: Pick<Contestant['stats'], 'fighting'> };
+
+/** What a blow or a burst does to anyone, soldiers included. `me` still has the shots that were fired, and `shotsLeft` is from `fire`. */
+export function land(rng: Rng, me: Contestant, victim: Target, weapon: ItemType | null, shotsLeft: number | null, firstBlow: FirstBlow | null): Blow {
+  const { tries, criticalPercent, ...usual } = profileOf(me.items, weapon);
   const odds = hitOddsOf(me, victim, usual.hit, firstBlow);
   const chance = firstBlow === 'critical' || firstBlow === 'asleep' ? 100 : criticalPercent;
   const criticalDamage = firstBlow === 'asleep' ? RULES.asleep.damagePercent : RULES.critical.damagePercent;
-  const hits = Array.from({ length: tries }, () => rollHit(draft.rng, odds, usual.damage * skillPercent(me), chance, criticalDamage)).filter((hit) => hit !== null);
+  const hits = Array.from({ length: tries }, () => rollHit(rng, odds, usual.damage * skillPercent(me), chance, criticalDamage)).filter((hit) => hit !== null);
 
   const isEmpty = shotsLeft === 0;
   const burst = tries > 1 ? { hits: hits.length } : {};
@@ -76,7 +82,7 @@ export function fire(draft: DraftState, by: ContestantId, weapon: ItemType | nul
   return shots;
 }
 
-function hitOddsOf(me: Contestant, victim: Contestant, usual: number, firstBlow: FirstBlow | null): number {
+function hitOddsOf(me: Contestant, victim: Target, usual: number, firstBlow: FirstBlow | null): number {
   if (firstBlow === 'asleep') return RULES.asleep.hit;
   const { hitPerSkill, slowedHit, surpriseHit, hitOdds } = RULES;
   const fromSkill = hitPerSkill * (me.stats.fighting - victim.stats.fighting);

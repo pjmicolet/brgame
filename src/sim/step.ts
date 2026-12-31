@@ -21,6 +21,9 @@ import { nextLook, planLooks, takeLooks } from './looks.ts';
 import { soundBreakIn } from './noises.ts';
 import { tryCode } from './collar-tries.ts';
 import { showing } from './noticing.ts';
+import { putToSea } from './boat-trip.ts';
+import { attackSoldier } from './soldier-fight.ts';
+import { planGlance, takeGlance, type Glance } from './soldier-fire.ts';
 import { isFacingPlayer } from './sides.ts';
 import { considerOthers } from './social/considering.ts';
 import type {
@@ -149,6 +152,7 @@ function act(
     ...actor,
     activity: { action: { ...action }, startedAt: draft.time, endsAt },
   };
+  if (action.type === 'attack-soldier') events.push(...attackSoldier(draft, action.soldier));
   takeMatesAlong(draft, id);
   advanceClock(draft, events);
   return null;
@@ -211,15 +215,22 @@ function advanceClock(draft: DraftState, events: GameEvent[]): void {
       .filter(isAlive)
       .flatMap((c) => [nextHungerLoss(c, draft.time), c.activity?.endsAt ?? c.departsAt]);
     const shows = showing(draft.contestants[draft.playerId] as Contestant);
-    draft.time = Math.min(nextDawn, nextLook(draft), ...next);
+    const glance = planGlance(draft);
+    draft.time = Math.min(nextDawn, nextLook(draft), glance?.time ?? Infinity, ...next);
     if (draft.time === nextDawn) events.push(...breakDawn(draft));
     if (draft.outcome === null) events.push(...starve(draft));
     if (draft.time === nextDawn && draft.outcome === null) events.push(...wakeEndangered(draft));
     if (draft.outcome === null) events.push(...departures(draft));
     if (draft.outcome === null) events.push(...finishActivities(draft));
     events.push(...noticeLargePlaces(draft));
+    if (draft.outcome === null && glance) events.push(...faceSoldiers(draft, glance));
     if (draft.outcome === null) events.push(...takeLooks(draft, shows));
   }
+}
+
+function faceSoldiers(draft: DraftState, glance: Glance): GameEvent[] {
+  const events = takeGlance(draft, glance);
+  return [...events, ...endIfDecided(draft, events)];
 }
 
 function departures(draft: DraftState): GameEvent[] {
@@ -247,6 +258,10 @@ function finishActivities(draft: DraftState): GameEvent[] {
     draft.contestants[id] = freed;
     const outcome = completeAction(draft, freed, activity);
     events.push(...outcome);
+    if (activity.action.type === 'leave-by-boat') {
+      events.push(...putToSea(draft, activity.action));
+      continue;
+    }
     if (activity.action.type === 'open-collar') events.push(...tryCode(draft, activity.action));
     events.push(...killIfInZone(draft, id));
     if (activity.action.type === 'open-door') events.push(...soundBreakIn(draft, id, activity.action, outcome));

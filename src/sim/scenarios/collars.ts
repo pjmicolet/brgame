@@ -1,6 +1,6 @@
+import { codePlaces } from '../collar-code.ts';
 import { CONFIG } from '../config.ts';
 import { createItem } from '../items.ts';
-import { largeKinds } from '../large-places.ts';
 import { change, playerIn } from '../staging/basics.ts';
 import { readCodePart } from '../staging/places.ts';
 import { copyState } from '../step.ts';
@@ -23,10 +23,10 @@ const withCompanion = (label: string, read: readonly LargeKind[], changes: Parti
   };
 };
 
-const allButOne = largeKinds().filter((kind) => kind !== 'lighthouse');
+const allButOne = codePlaces().filter((kind) => kind !== 'lighthouse');
 
 export const COLLARS = {
-  'collar-whole-code': withCompanion('Collar: whole code', largeKinds()),
+  'collar-whole-code': withCompanion('Collar: whole code', codePlaces()),
   'collar-one-missing': withCompanion('Collar: one part missing', allButOne),
   'collar-last-try': withCompanion('Collar: last try', allButOne, { wrongTries: CONFIG.collar.tries - 1 }),
 } satisfies Record<string, Scenario>;

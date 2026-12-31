@@ -1,4 +1,4 @@
-import { isAlive, type Contestant, type ContestantEvent, type GameEvent, type GameState, type SleepEffect, type SleepForecast } from '../sim/index.ts';
+import { isAlive, type Contestant, type ContestantEvent, type ContestantId, type GameEvent, type GameState, type SleepEffect, type SleepForecast } from '../sim/index.ts';
 import { hasFood } from './waste.ts';
 
 /** Words for what sleep does for the player's health, before and after. */
@@ -23,6 +23,11 @@ export function describeSleepAhead({ healed, blockedBy, endsStarving, diesOfHung
 
 const playerIn = (state: GameState) => state.contestants[state.playerId] as Contestant;
 
+function damageTo(id: ContestantId, event: GameEvent): number {
+  const isHit = (event.type === 'struck' && event.contestantId === id) || (event.type === 'soldier-shot' && event.target === id);
+  return isHit ? (event.damage ?? 0) : 0;
+}
+
 /**
  * The player's health on waking, which is before anyone struck them, and what hunger had cost them by
  * then. The sim leaves that out of `healed`. Null if they are dead.
@@ -30,7 +35,7 @@ const playerIn = (state: GameState) => state.contestants[state.playerId] as Cont
 function healthOnWaking(healed: number, before: GameState, after: GameState, events: readonly GameEvent[]): { health: number; lost: number } | null {
   const player = playerIn(after);
   if (!isAlive(player)) return null;
-  const blows = events.reduce((sum, event) => sum + (event.type === 'struck' && event.contestantId === after.playerId ? (event.damage ?? 0) : 0), 0);
+  const blows = events.reduce((sum, event) => sum + damageTo(after.playerId, event), 0);
   const health = player.health + blows;
   return { health, lost: Math.max(0, playerIn(before).health + healed - health) };
 }

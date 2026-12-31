@@ -54,6 +54,8 @@ import { drawScenarioTag } from './scenarioScreen.ts';
 import { lockedDoorLines, type LockedDoorMenu } from './lockedDoor.ts';
 import type { CollarMenu } from './collar.ts';
 import { drawCollar } from './collarScreen.ts';
+import { boatLines, type BoatMenu } from './boat.ts';
+import { harbourHelp } from './harbour.ts';
 import { drawPlaceScreen, type PlaceModel } from './placeScreen.ts';
 import { AROUND_KEY } from './placeMode.ts';
 import { drawWalkScreen, type WalkModel } from './walkScreen.ts';
@@ -82,6 +84,7 @@ export type Menu =
   | CompanyMenu
   | LockedDoorMenu
   | CollarMenu
+  | BoatMenu
   | MapMenu
   | LookMenu
   | OpeningMenu
@@ -197,6 +200,7 @@ function drawScreen(context: Context, clicks: Clicks, model: HudModel): void {
   if (menu?.type === 'bag') drawBag(context, clicks, state, menu.choice);
   if (menu?.type === 'locked-door') drawLockedDoor(context, clicks, state, menu);
   if (menu?.type === 'collar') drawCollar(context, clicks, state, menu);
+  if (menu?.type === 'boat') drawDialog(context, clicks, boatLines(state, menu));
   if (menu?.type === 'reading') drawReading(context, clicks, menu);
 }
 
@@ -267,6 +271,7 @@ function drawHelp(context: Context, clicks: Clicks, { state, player, place, walk
   ];
   const lines: readonly Line[] = [
     ...(walk ? walking : place ? inside : outside),
+    ...harbourHelp(state, player),
     ['R', 'Rest', cost({ type: 'rest' })],
     ['T', 'Sleep', 'you choose'],
     ['C', 'Eat', cost({ type: 'eat' })],
@@ -280,7 +285,9 @@ function drawHelp(context: Context, clicks: Clicks, { state, player, place, walk
     ...(writesFiles ? [] : ([['X', 'Save run to a file', 'no time']] as const)),
     ['H', 'Close this', ''],
   ];
-  const height = 20 + (lines.length + 1) * LINE;
+  // Closer together if there are too many for the screen.
+  const spacing = Math.min(LINE, Math.floor((SCREEN.height - 24) / (lines.length + 1)));
+  const height = 20 + (lines.length + 1) * spacing;
   const box = { left: 20, top: Math.round((SCREEN.height - height) / 2), width: 216, height };
   clicks.clear();
   clicks.add(WHOLE_SCREEN, { type: 'press', key: 'Esc' });
@@ -288,12 +295,12 @@ function drawHelp(context: Context, clicks: Clicks, { state, player, place, walk
   let y = box.top + 9;
   for (const [keys, use, time] of lines) {
     if (keys === 'X') {
-      clicks.add({ left: box.left, top: y - 2, width: box.width, height: LINE }, { type: 'press', key: 'X' });
+      clicks.add({ left: box.left, top: y - 2, width: box.width, height: spacing }, { type: 'press', key: 'X' });
     }
     drawText(context, keys, box.left + 10, y, UI.white);
     drawText(context, use, box.left + 84, y, UI.grey);
     drawText(context, time, box.left + box.width - 10 - textWidth(time), y, UI.grey);
-    y += LINE;
+    y += spacing;
   }
   y += 6;
   drawText(context, 'Island', box.left + 10, y, UI.grey);

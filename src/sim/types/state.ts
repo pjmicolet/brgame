@@ -3,6 +3,7 @@ import type { Activity, Direction } from './actions.ts';
 import type { Acquaintance, Contact, Encounter, Meeting } from './encounters.ts';
 import type { FightRecord } from './fights.ts';
 import type { PlayerGoal } from './goals.ts';
+import type { HarbourState } from './harbour.ts';
 import type { HistoryEntry } from './history.ts';
 import type { Flight, Group, Mind } from './mind.ts';
 import type { Collar, Death, Name, Sex, Stats, Tie } from './people.ts';
@@ -52,6 +53,8 @@ export interface Contestant {
   location: Location | null;
   /** Ids of the sites this contestant has found or been told of, of those not known from the start. See `visibleSites`. */
   discovered: readonly number[];
+  /** Ids of the sites at which they have seen the soldiers who hold them. Only there once there are any. */
+  soldiersSeenAt?: readonly number[];
   /** Ticks spent awake that sleep has not yet made up for. */
   fatigue: Ticks;
   /** When hunger starts to cost health. */
@@ -80,6 +83,8 @@ export type Outcome =
   /** See `death` on the player for the cause. */
   | 'died'
   | 'sole-survivor'
+  /** By boat. See `aboard` for who came along. */
+  | 'escaped'
   /** The last day ended with the player and someone else alive. Needs a disarmed collar. */
   | 'time-up';
 
@@ -96,6 +101,10 @@ export interface GameState {
   traces: Readonly<Record<PlaceId, Trace>>;
   /** Rooms of large places that were locked and have been opened. Only there once there are any. */
   openedDoors?: readonly { site: number; room: number }[];
+  /** What differs from the rounds of the soldiers. Only there once there is any. For the UI there is `harbourView`. */
+  harbour?: HarbourState;
+  /** Who left with the player in the boat. Only there once it has left, also if the player then died at sea. */
+  aboard?: readonly ContestantId[];
   /** What the player has read, in that order. Only there once there is any. For the UI there is `readingsView`. */
   readings?: readonly Reading[];
   contestants: readonly Contestant[];

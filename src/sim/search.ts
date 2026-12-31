@@ -1,6 +1,7 @@
 import { hoursToTicks } from './clock.ts';
 import { perception } from './condition.ts';
 import { CONFIG } from './config.ts';
+import { isEscapeItem } from './items.ts';
 import { isHidden, isPickedClean, isVisibleTo } from './knowledge.ts';
 import { distance } from './map.ts';
 import { describePlace, hoardsIn, traceOf, visibleScene } from './places.ts';
@@ -73,7 +74,7 @@ export function inspect(
   for (const [index, hoard] of hoardsIn(draft, place).entries()) {
     if (found.length === most) break;
     if (hoard.thing !== thing || trace.taken.some((taken) => taken.item === index)) continue;
-    if (hoard.item.type === 'collar-tool' && contestant.id !== draft.playerId) continue;
+    if (isEscapeItem(hoard.item.type) && contestant.id !== draft.playerId) continue;
     if (hoard.isWellHidden && !notices(draft, contestant, wellHiddenFindPercent)) continue;
     trace.taken.push({ item: index, by: contestant.id });
     found.push(hoard.item);

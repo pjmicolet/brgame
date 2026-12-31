@@ -24,13 +24,14 @@ import { STRANGER } from '../../src/sim/dialogue/stranger.ts';
 import { entriesOf, isDeciding, openScene, writeStep, type EncounterMenu, type EncounterPage, type Entry } from '../../src/ui/encounterMenu.ts';
 import { describeLook, headingFor, SHORT_CONDITIONS } from '../../src/ui/encounterText.ts';
 import { hasGlyph, textWidth, wrapText } from '../../src/ui/glyphs.ts';
-import { describeCompanion, shortNameOf } from '../../src/ui/companionText.ts';
+import { describeCompanion } from '../../src/ui/companionText.ts';
 import { describeStep } from '../../src/ui/messages.ts';
 import { Recorder } from '../../src/ui/recorder.ts';
 import { LINE, RIGHT, TEXT_WIDTH } from '../../src/ui/style.ts';
 import { Session } from '../../src/ui/session.ts';
 import { fitsWithChoices, hasRoomForHint, layoutTalk, placesInView, SPEECH_LINES, SPEECH_WIDTH, TALK_LINES } from '../../src/ui/talkLayout.ts';
 import { NO_VISITS } from '../../src/ui/visits.ts';
+import { shortNameOf } from '../../src/ui/text.ts';
 
 const TALKS = SCENARIOS.map(({ id }) => id).filter((id) => id.startsWith('talk'));
 const MEETINGS = ['meet-refused', 'meet-seeker', 'meet-with-news'] as const;

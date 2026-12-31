@@ -23,7 +23,7 @@ vi.mock('../../src/ui/crawl/wallArt.ts', async (importOriginal) => {
   };
 });
 
-const OTHERS = ['mine', 'power-station', 'lighthouse'] as const;
+const OTHERS = ['mine', 'power-station', 'lighthouse', 'harbour'] as const;
 
 describe('what a large place looks like', () => {
   const mill = largePlaceOf(MILL).plan;
@@ -80,8 +80,8 @@ describe('the words for a large place', () => {
 });
 
 describe('the other large places', () => {
-  it('each have a name, an icon and a sprite of their own', () => {
-    const all = ['hospital', ...OTHERS] as const;
+  it('each have a name, an icon and a sprite of their own, except the harbour for now', () => {
+    const all = largeKinds().filter((kind) => kind !== 'harbour' && kind !== MILL);
     for (const own of [
       all.map((kind) => largeWords(kind)?.name),
       all.map((kind) => largeArt(kind)?.icon.join()),

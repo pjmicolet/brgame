@@ -28,6 +28,9 @@ export type MedicineType = 'bandages' | 'medicine-kit';
 
 export type GunType = 'pistol' | 'automatic';
 
+/** What it takes to get off the island. There is one of each, and only the player ever takes them. */
+export type EscapeItemType = 'collar-tool' | 'boat-battery' | 'boat-fuel';
+
 export type ItemType =
   | 'bread'
   | 'tinned-food'
@@ -47,8 +50,7 @@ export type ItemType =
   | 'rope'
   | 'whistle'
   | 'radar'
-  /** Opens the casing of a collar. Only the player ever takes it. */
-  | 'collar-tool'
+  | EscapeItemType
   /** One bunch, for every locked room of one large place. */
   | 'keys'
   | 'ammunition'
@@ -72,7 +74,7 @@ export interface Item {
 export type SiteKind = 'lot' | 'cache' | 'food' | 'base' | LargeKind;
 
 /** Places to walk through. `LARGE_PLACES` says what each consists of. */
-export type LargeKind = 'hospital' | 'mine' | 'power-station' | 'lighthouse';
+export type LargeKind = 'hospital' | 'mine' | 'power-station' | 'lighthouse' | 'harbour';
 
 /** What a large place looks like, outside and in. Several places can share one. */
 export type LargeLook = 'hospital' | 'mine' | 'power-station' | 'lighthouse';
@@ -123,7 +125,7 @@ export type BuildingRoomKind =
   | 'workshop';
 
 /** Rooms of all large places, each of which has at most one of a kind. */
-export type LargeRoomKind = HospitalRoomKind | MineRoomKind | PowerStationRoomKind | LighthouseRoomKind;
+export type LargeRoomKind = HospitalRoomKind | MineRoomKind | PowerStationRoomKind | LighthouseRoomKind | HarbourRoomKind;
 
 /** Rooms of the hospital, which has exactly one of each. */
 export type HospitalRoomKind =
@@ -145,6 +147,8 @@ export type MineRoomKind = 'mine-entrance' | 'gallery' | 'lift-cage' | 'changing
 export type PowerStationRoomKind = 'gatehouse' | 'turbine-hall' | 'boiler-room' | 'control-room' | 'testing-room' | 'tool-store';
 
 export type LighthouseRoomKind = 'porch' | 'keepers-kitchen' | 'keepers-bedroom' | 'watch-room' | 'lamp-room' | 'oil-store';
+
+export type HarbourRoomKind = 'dunes' | 'harbour-gate' | 'harbour-yard' | 'harbour-store' | 'boat-shed' | 'barracks' | 'quay';
 
 /** Who wrote something: people who lived here, those who prepared the game, or a contestant of the last one. */
 export type Voice = 'islander' | 'staff' | 'escapee';

@@ -12,7 +12,7 @@ What `main` can do as of 30 December 2026, and what it can't do yet. `doc/design
 - One clock for everyone, with day and night. Being hurt or tired makes everything take longer.
 - Hunger, resting, sleep that heals, and collapsing after too long awake.
 - Danger zones: more of the island closes each day, announced a day ahead. The loudspeakers also read out the dead at dawn.
-- Two endings: you die, or you are the last one alive. The end screen says how you died, by whose hand if you know, and how long you lasted.
+- Three endings: you die, you are the last one alive, or you leave by boat. The end screen says how you died, by whose hand if you know, and how long you lasted.
 - An unfinished run can be resumed after closing the game, unless the rules changed in between.
 
 ## The island
@@ -46,6 +46,19 @@ Rough versions, one of each on each island. They are found and walked through li
 - The tool for the collars lies in the power station. With it, chosen in the bag, the player enters four digits on their own collar or a companion's: the digits they have read are filled in, a missing one can be guessed, two wrong tries warn and the third detonates.
 - Others come to lie in wait or to look around, but only the hospital draws those who are hurt.
 - The areas of all four large places stay open on days 1 to 5.
+
+## The harbour
+
+A rough version (#93), without a look of its own. It borrows that of the power station.
+
+- Four soldiers with rifles hold it. By day they stand at their posts, at night they walk rounds that can be watched from the dunes in front.
+- Someone alone can slip through the store and the boat shed to the quay. A group can too, at more risk, or attack the soldiers.
+- Whoever is spotted is shot at until they are out of sight or out of the harbour. Other contestants only go in as companions.
+- A boat lies at the quay. With the battery from the power station and the fuel from the harbour, the player leaves in 10 minutes, with up to two companions
+  whose collars are open. That ends the run as an escape. With a live collar of their own it kills them at sea.
+- On screen: the soldiers the player sees are blue marks in the plan, with a number if there are several. Those in the same room stand in the
+  picture. F watches for 10 minutes, K attacks one, and U at the quay opens the boat, to choose who comes. A live collar is asked about first.
+  An alarm turns the top line red.
 
 ## Other people
 
@@ -88,7 +101,7 @@ Described in the design or in an issue, but not in the game:
 | The full story of a run after it ends | #32, #33 |
 | Playing recordings back in the game | #34 |
 | Music for fights. Sound effects are only an idea | #27, #48 |
-| The harbour, a look of their own for the mine, power station and lighthouse, and what they lead to: the view from the lighthouse, the battery | design, "The trail and the large places" and "Escape" |
+| At the harbour: a look of its own, and an icon on the map. A look of their own for the mine, power station and lighthouse, and what they lead to: the view from the lighthouse | design, "The trail and the large places" and "Escape" |
 | Getting into the starting building again | design, "The starting building" |
 | Lying about a death, and sanity | design, "Lying" and "Combat", #36 |
 | Knocking someone out instead of killing them | design, "Combat" |

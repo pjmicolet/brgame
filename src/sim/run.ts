@@ -126,18 +126,20 @@ export function kill(
 /**
  * End the run if one of these events was a death that settled it. Being alone is only a win once a
  * death has made it so: a game that starts with a single contestant runs its full length.
+ * Leaving by boat settles it too.
  */
 export function endIfDecided(draft: DraftState, events: readonly GameEvent[]): GameEvent[] {
-  if (!events.some(({ type }) => type === 'died')) return [];
+  if (!events.some(({ type }) => type === 'died' || type === 'left-by-boat')) return [];
   const outcome = decidedOutcome(draft);
   return outcome ? endRun(draft, outcome) : [];
 }
 
 /** The player's own death counts first, even if everyone else died at the same moment. */
-function decidedOutcome({ contestants, playerId, outlivesPlayer }: DraftState): Outcome | null {
+function decidedOutcome({ contestants, playerId, outlivesPlayer, aboard }: DraftState): Outcome | null {
   const alive = contestants.filter(isAlive);
   if (outlivesPlayer && alive.length > 1) return null;
   if (!alive.some(({ id }) => id === playerId)) return 'died';
+  if (aboard) return 'escaped';
   return alive.length === 1 ? 'sole-survivor' : null;
 }
 

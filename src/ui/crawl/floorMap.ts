@@ -1,10 +1,11 @@
 import { spotKey, type Building, type Direction, type GridSpot as Spot, type GridStance as Stance, type PlanLink } from '../../sim/index.ts';
 import { DIRECTIONS } from '../directions.ts';
 import type { Box } from '../screen.ts';
+import { drawTinyText } from '../tinyText.ts';
 
 /** A small plan of the building that fills in, in the green of the island map. */
 
-const COLOURS = { black: '#020c06', grid: '#062010', floor: '#0c4420', corridor: '#146030', wall: '#48e070', door: '#78f8a0', gap: '#020c06', stairs: '#78f8a0', exit: '#f0b030', locked: '#f86050', player: '#f8f8f8' } as const;
+const COLOURS = { black: '#020c06', grid: '#062010', floor: '#0c4420', corridor: '#146030', wall: '#48e070', door: '#78f8a0', gap: '#020c06', stairs: '#78f8a0', exit: '#f0b030', locked: '#f86050', player: '#f8f8f8', soldier: '#88a8f8' } as const;
 /** Pixels from one tile to the next. Walls are shared, and one pixel thick. */
 const CELL = 4;
 
@@ -21,7 +22,7 @@ export function planSize(building: Building): { width: number; height: number } 
   return { width: Math.max(...rows.map((row) => row.length)) * CELL + 3, height: tall * CELL + 3 };
 }
 
-/** `exits` are the tiles with a way out that the player knows of. */
+/** `exits` are the tiles with a way out that the player knows of. `marks` are rooms where soldiers are seen. */
 export function drawFloorMap(
   context: CanvasRenderingContext2D,
   box: Box,
@@ -30,6 +31,7 @@ export function drawFloorMap(
   player: Stance,
   exits: readonly (Spot & { side: Direction })[],
   locked: readonly PlanLink[],
+  marks: readonly { roomKind: string; count: number }[] = [],
 ): void {
   const fill = (x: number, y: number, width: number, height: number, colour: string) => {
     context.fillStyle = colour;
@@ -37,6 +39,13 @@ export function drawFloorMap(
   };
   const [left, top] = [box.left + 1, box.top + 1];
   fill(box.left, box.top, box.width, box.height, COLOURS.black);
+
+  // A room with soldiers in it shows, seen or not.
+  const marked = marks.map(({ roomKind, count }) => {
+    const spots = building.spots().filter((spot) => spot.level === player.level && building.roomAt(spot) === roomKind);
+    for (const spot of spots) fill(left + spot.x * CELL, top + spot.y * CELL, CELL + 1, CELL + 1, COLOURS.grid);
+    return { spots, count };
+  });
 
   const known = building.spots().filter((spot) => spot.level === player.level && seen.has(spotKey(spot)));
   for (const spot of known) {
@@ -71,6 +80,18 @@ export function drawFloorMap(
     const [ex, ey] = [exit.side === 'east' ? x + CELL - 1 : x, exit.side === 'south' ? y + CELL - 1 : y];
     const isUpright = exit.side === 'east' || exit.side === 'west';
     fill(ex, ey, isUpright ? 3 : CELL + 1, isUpright ? CELL + 1 : 3, COLOURS.exit);
+  }
+
+  for (const { spots, count } of marked) {
+    if (spots.length === 0) continue;
+    const middle = (values: number[]) => Math.round(((Math.min(...values) + Math.max(...values) + 1) * CELL) / 2);
+    const x = left + middle(spots.map((spot) => spot.x));
+    const y = top + middle(spots.map((spot) => spot.y));
+    if (count === 1) fill(x - 1, y - 1, 4, 4, COLOURS.soldier);
+    else {
+      fill(x - 2, y - 3, 5, 7, COLOURS.soldier);
+      drawTinyText(context, String(count), x - 1, y - 2, COLOURS.black);
+    }
   }
 
   const [x, y] = [left + player.x * CELL + 1, top + player.y * CELL + 1];

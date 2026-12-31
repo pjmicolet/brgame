@@ -29,12 +29,16 @@ describe('actions in words', () => {
     expect([action, again]).toEqual(Array.from({ length: 2 }, () => ({ type: 'open-collar', wearer: 0, code: '0123' })));
   });
 
+  it('reads who comes along in the boat', () => {
+    expect(readActions('leave-by-boat leave-by-boat:1,2')).toEqual([{ type: 'leave-by-boat', with: [] }, { type: 'leave-by-boat', with: [1, 2] }]);
+  });
+
   it('refuses what is not an action', () => {
     expect(() => readActions('dance')).toThrow('No action "dance"');
     expect(() => readActions('rest:2')).toThrow('takes nothing');
   });
 
-  it.each(['move:north', 'rest', 'use-weapon:null', 'sleep:2', 'open-collar:0=0123'])('writes %s as it was read', (text) => {
+  it.each(['move:north', 'rest', 'use-weapon:null', 'sleep:2', 'open-collar:0=0123', 'leave-by-boat', 'leave-by-boat:1,2'])('writes %s as it was read', (text) => {
     expect(readActions(text).map(writeAction)).toEqual([text]);
   });
 });

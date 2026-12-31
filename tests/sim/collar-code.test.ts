@@ -11,9 +11,10 @@ import {
   type GameState,
   type LargeKind,
   type LargePlaceText,
+  type ScenarioId,
   type Site,
 } from '../../src/sim/index.ts';
-import { collarCode } from '../../src/sim/collar-code.ts';
+import { codePlaces, collarCode } from '../../src/sim/collar-code.ts';
 import { stockLargePlace } from '../../src/sim/large-loot.ts';
 import { LARGE_PLACES, largeKinds } from '../../src/sim/large-places.ts';
 import { describePlace, placeOfSite } from '../../src/sim/places.ts';
@@ -27,9 +28,11 @@ const POSITIONS = ['first', 'second', 'third', 'fourth'];
 const isPart = ({ tells }: LargePlaceText) => tells === 'code-part';
 const siteOf = ({ sites }: GameState, kind: LargeKind) => sites.find((site) => site.kind === kind) as Site;
 
+const partScenario = (kind: LargeKind) => `code-${kind}` as ScenarioId;
+
 /** The player in front of the part in this place, and after reading it. */
 function readPart(seed: number, kind: LargeKind): { before: GameState; after: GameState; thing: number } {
-  const before = createGame(seed, { contestants: 1, scenario: `code-${kind}` });
+  const before = createGame(seed, { contestants: 1, scenario: partScenario(kind) });
   const thing = walkView(before)?.facedThing as number;
   return { before, after: perform(before, { type: 'inspect', thing }).state, thing };
 }
@@ -48,7 +51,7 @@ describe('the code', () => {
 
   it('has one digit in each large place, at a position that differs between runs', () => {
     for (const code of SEEDS.map(collarCode)) {
-      expect(new Set(code.map(({ place }) => place))).toEqual(new Set(largeKinds()));
+      expect(new Set(code.map(({ place }) => place))).toEqual(new Set(codePlaces()));
       expect(code.map(({ position }) => position)).toEqual([1, 2, 3, 4]);
     }
     const all = SEEDS.flatMap(collarCode);
@@ -57,7 +60,7 @@ describe('the code', () => {
   });
 });
 
-describe.each(largeKinds())('the part in the %s', (kind) => {
+describe.each(codePlaces())('the part in the %s', (kind) => {
   const { locks, loot, texts } = LARGE_PLACES[kind];
   const closed = [...locks.rooms, ...locks.darkRooms];
 
@@ -103,7 +106,7 @@ describe.each(largeKinds())('the part in the %s', (kind) => {
   });
 
   it('plays back exactly from a replay', () => {
-    const options = { contestants: 1, scenario: `code-${kind}` } as const;
+    const options = { contestants: 1, scenario: partScenario(kind) };
     const { before, after, thing } = readPart(3, kind);
     const start = startReplay({ commit: 'a', isDirty: false }, 3, options, before);
     const parsed = parseReplay(JSON.stringify(recordAction(start, { type: 'inspect', thing }, after)));
@@ -119,12 +122,12 @@ describe('what the player has learned', () => {
   const game = soloGame(1);
 
   it('starts with nothing but the places that keep a part', () => {
-    expect(trailView(game)).toEqual({ parts: [], missing: largeKinds(), leads: [] });
+    expect(trailView(game)).toEqual({ parts: [], missing: codePlaces(), leads: [] });
   });
 
   it('never has a part that was not read', () => {
     const others = largeKinds().flatMap((kind) => LARGE_PLACES[kind].texts.all.filter((text) => !isPart(text)));
-    expect(trailView(having(game, others))).toMatchObject({ parts: [], missing: largeKinds() });
+    expect(trailView(having(game, others))).toMatchObject({ parts: [], missing: codePlaces() });
   });
 
   it('has every part once all are read, and survives saving', () => {
@@ -144,7 +147,7 @@ describe('what the player has learned', () => {
 });
 
 it('every lead is to another large place on the island that the text names, and never to the hospital', () => {
-  const NAMES: Partial<Record<LargeKind, RegExp>> = { mine: /\bmine/i, 'power-station': /power station/i, lighthouse: /lighthouse/i };
+  const NAMES: Partial<Record<LargeKind, RegExp>> = { mine: /\bmine/i, 'power-station': /power station/i, lighthouse: /lighthouse/i, harbour: /harbour/i };
   for (const kind of largeKinds()) {
     for (const text of LARGE_PLACES[kind].texts.all) {
       if (text.tells !== 'other-place') continue;

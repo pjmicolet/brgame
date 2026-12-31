@@ -61,6 +61,18 @@ export function drawPeople(target: Uint32Array, page: EncounterPage, palette: Pa
 export const drawRunner = (target: Uint32Array, view: EncounterView, middle: number, feet: number, tall: number, palette: Palette): void =>
   put(target, { ...figureOf(view, false), pose: 'away' }, middle, feet, tall, palette);
 
+/** The soldiers in the player's room, side by side. They take aim once they are after someone. Placeholder art. */
+export function drawSoldiers(target: Uint32Array, ids: readonly number[], isAlarm: boolean, palette: Palette): void {
+  ids.forEach((_, i) => {
+    const figure = { id: SOLDIER_LOOK, sex: 'male', apparentAge: 25, pose: isAlarm ? 'threaten' : 'standing', weapon: 'crossbow' } as const;
+    put(target, figure, lineUpMiddle(i, ids.length), WINDOW.top + SOLDIER.feet, SOLDIER.height, palette);
+  });
+}
+
+/** All dressed alike. */
+const SOLDIER_LOOK = 6;
+const SOLDIER = { height: 72, feet: 100 } as const;
+
 /** Where each of the killers stands when they are pointed out, across the picture. */
 export const lineUpMiddle = (index: number, count: number): number =>
   WINDOW.left + Math.round((WINDOW.width * (index + 1)) / (count + 1));

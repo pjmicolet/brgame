@@ -19,6 +19,7 @@ const SITE_CODES: Record<SiteKind, string> = {
   mine: 'M',
   'power-station': 'P',
   lighthouse: 'T',
+  harbour: 'A',
 };
 
 const seed = Number(process.argv[2] ?? 1);

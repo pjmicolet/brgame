@@ -119,6 +119,20 @@ describe('the end', () => {
     expect(writeEnding(game)).toBeNull();
   });
 
+  it('names those who came along in the boat', () => {
+    const alone = { ...ended('escaped'), aboard: [] };
+    const together = { ...alone, groups: [{ members: [0, 7, 8], leader: 0 }], acquaintances: [7, 8].map((id) => ({ id, isNamed: true })), aboard: [7] };
+    const [came, stayed] = [7, 8].map((id) => game.contestants[id]?.name.given as string);
+    expect(writeEnding(alone)).toMatchObject({ title: 'You got away', text: expect.stringContaining('alone') });
+    expect(writeEnding(together)?.text).toContain(came);
+    expect(writeEnding(together)?.text).not.toContain(stayed);
+  });
+
+  it('tells a death at sea from the last day running out', () => {
+    expect(writeEnding({ ...ended('died', 'detonation'), aboard: [] })?.text).toMatch(/out at sea/i);
+    expect(writeEnding(ended('died', 'detonation'))?.text).not.toMatch(/sea/i);
+  });
+
   it('counts the time from the first dawn', () => {
     const hour = CONFIG.time.ticksPerHour;
     expect(describeSurvival(hour - 1)).toBe('less than an hour');

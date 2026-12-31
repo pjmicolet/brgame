@@ -705,9 +705,13 @@ describe('what the UI can see', () => {
     const tile = tilesWhere(() => true).map(toPosition).find((at) => sim.terrainAt(state.map, at) === 'forest' && !sim.siteAt(state.sites, at)) as Position;
     const inWoods = accept(sim.step(patchContestant(state, 0, { position: tile }), { type: 'enter' }));
     expect(sim.searchAroundView(inWoods)).not.toBeNull();
+    const atBoat = sim.createGame(4, { scenario: 'boat-group' });
+    expect(sim.boatView(atBoat)?.companions).toHaveLength(2);
     const results: Record<string, unknown> = {
       actionCost: sim.actionCost(someone, REST),
       ammunitionView: sim.ammunitionView(state),
+      boatView: sim.boatView(atBoat),
+      harbourView: sim.harbourView(atBoat),
       clockAt: sim.clockAt(0),
       collarView: sim.collarView(inCompany),
       companionsView: sim.companionsView(inCompany),

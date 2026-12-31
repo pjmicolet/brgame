@@ -113,15 +113,17 @@ const OTHER_PLACES = [
     rooms: ['entrance-hall', 'ward', 'operating-theatre'],
     things: ['counter', 'cabinet'],
   },
+  {
+    id: 'harbour-at-seven',
+    voice: 'islander',
+    source: 'a note to a neighbour',
+    text: 'Harbour by seven, one bag each. Leave the key in your door, they said, so that nobody has to break it.',
+    leadsTo: ['harbour'],
+    rooms: ['entrance-hall', 'front-corridor', 'waiting-room'],
+  },
 ] as const;
 
 const ISLANDERS = [
-  {
-    id: 'harbour-at-seven',
-    source: 'a note to a neighbour',
-    text: 'Harbour by seven, one bag each. Leave the key in your door, they said, so that nobody has to break it.',
-    rooms: ['entrance-hall', 'front-corridor', 'waiting-room'],
-  },
   {
     id: 'islander-cat',
     source: "a child's drawing, with writing by an adult",

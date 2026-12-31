@@ -1,5 +1,6 @@
 import { checkLoading, loadGun } from './ammunition.ts';
 import { required } from './assert.ts';
+import { checkBoat } from './boat.ts';
 import { checkDoor, effortOf, tryDoor } from './break-in.ts';
 import { hoursToTicks } from './clock.ts';
 import { hungerLosses, injurySlowdown, isStarving, recoveryRate, sleepNeeded, slowdown } from './condition.ts';
@@ -16,6 +17,7 @@ import { readText } from './readings.ts';
 import { isGun, isMedicine } from './items.ts';
 import { inspect, scan, unsearchedOutdoors, type SearchResult } from './search.ts';
 import { signsFor } from './large-loot.ts';
+import { checkSoldierAction, movesBetween } from './soldiers.ts';
 import { weaponChoices } from './violence.ts';
 import { isOnGrid, isStepWay, justInside, playerInRoom, stepOf, thingAhead } from './walking.ts';
 import type {
@@ -110,6 +112,11 @@ export function checkAction(
       return canTalkTo(state, action.companion) ? null : 'out-of-reach';
     case 'open-collar':
       return checkCollar(state, contestant, action);
+    case 'watch-soldiers':
+    case 'attack-soldier':
+      return checkSoldierAction(state, contestant, action);
+    case 'leave-by-boat':
+      return checkBoat(state, contestant, action);
     case 'attack-companion':
       if (contestant.id !== state.playerId || !Number.isInteger(action.companion)) return 'invalid-action';
       if (action.weapon !== undefined && !weaponChoices(contestant).includes(action.weapon)) return 'not-a-choice';
@@ -137,7 +144,7 @@ export function checkAction(
 }
 
 const MAP_ACTIONS: ReadonlySet<unknown> = new Set<Action['type']>([
-  'move', 'enter', 'inspect', 'search-around', 'go', 'open-door', 'leave', 'step', 'turn', 'scan', 'rest', 'eat', 'use-medicine', 'load-gun', 'sleep', 'talk-to', 'attack-companion', 'open-collar', 'drop-goal',
+  'move', 'enter', 'inspect', 'search-around', 'go', 'open-door', 'leave', 'step', 'turn', 'scan', 'rest', 'eat', 'use-medicine', 'load-gun', 'sleep', 'talk-to', 'attack-companion', 'open-collar', 'watch-soldiers', 'attack-soldier', 'leave-by-boat', 'drop-goal',
 ]);
 const ENCOUNTER_ACTIONS: Readonly<Record<EncounterAction['type'], true>> = {
   watch: true,
@@ -205,6 +212,7 @@ export function baseCost(action: Action): Ticks {
     case 'leave':
       return hoursToTicks(moveMinutes / 60);
     case 'step':
+    case 'attack-soldier':
       return hoursToTicks(stepSeconds / 3600);
     case 'inspect':
     case 'search-around':
@@ -225,6 +233,10 @@ export function baseCost(action: Action): Ticks {
       return hoursToTicks(CONFIG.fighting.loadMinutes / 60);
     case 'open-collar':
       return hoursToTicks(CONFIG.collar.minutesPerTry / 60);
+    case 'watch-soldiers':
+      return hoursToTicks(CONFIG.harbour.watchMinutes / 60);
+    case 'leave-by-boat':
+      return hoursToTicks(CONFIG.harbour.boat.minutes / 60);
     case 'sleep':
       return hoursToTicks(action.hours);
     case 'watch':
@@ -336,8 +348,12 @@ export function completeAction(
       return [{ type: 'used-medicine', contestantId, medicine, healed }];
     }
     case 'open-collar':
+    case 'leave-by-boat':
       update({ fatigue });
       return [];
+    case 'watch-soldiers':
+      update({ fatigue });
+      return [{ type: 'watched-soldiers', contestantId, moves: movesBetween(draft, startedAt, endsAt) }];
     case 'load-gun': {
       const { gun } = action;
       const loaded = loadGun(contestant.items, gun);

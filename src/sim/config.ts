@@ -2,6 +2,7 @@ import { betrayal } from './config/betrayal.ts';
 import { actions, contestant, forage, hunger, injury, medicine, perception, rest, sleep } from './config/body.ts';
 import { contact, encounters, goals } from './config/encounters.ts';
 import { experiences } from './config/experiences.ts';
+import { harbour } from './config/harbour.ts';
 import { killers } from './config/killers.ts';
 import { lighthouse, mine, powerStation } from './config/large-places.ts';
 import { locks } from './config/locks.ts';
@@ -27,6 +28,7 @@ export const CONFIG = {
   mine, // large-places.ts: what is in the mine
   powerStation, // large-places.ts: what is in the power station
   lighthouse, // large-places.ts: what is in the lighthouse
+  harbour, // harbour.ts: what is in the harbour, and its soldiers
   locks, // locks.ts: locked rooms of large places, breaking in, and who hears it
   scan, // world.ts: finding hidden sites from a distance
   forage, // body.ts: food in the wild

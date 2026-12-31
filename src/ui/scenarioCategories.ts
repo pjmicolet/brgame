@@ -142,6 +142,15 @@ export const CATEGORY_OF: Record<ScenarioId, CategoryId> = {
   'collar-whole-code': 'code',
   'collar-one-missing': 'code',
   'collar-last-try': 'code',
+  'harbour-outside': 'other-places',
+  'harbour-known': 'other-places',
+  'harbour-watch': 'other-places',
+  'harbour-spotted': 'other-places',
+  'harbour-group': 'other-places',
+  'boat-ready': 'other-places',
+  'boat-live-collar': 'other-places',
+  'boat-group': 'other-places',
+  'boat-group-live-collar': 'other-places',
 };
 
 export const scenariosIn = (category: CategoryId): typeof SCENARIOS =>

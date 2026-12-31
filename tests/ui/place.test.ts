@@ -64,8 +64,8 @@ describe('the view of a place', () => {
       }
     }
     // Ten rooms and outdoors, five kinds of building, and six kinds of outdoor place. "Workshop" is both.
-    // Then the hospital, with ten rooms that nothing else has, and three more large places of one kind and six rooms each.
-    expect(kinds.size).toBe(52);
+    // Then the hospital, with ten rooms that nothing else has, three more large places of one kind and six rooms each, and the harbour with seven.
+    expect(kinds.size).toBe(60);
   });
 
   it('gives no sign of which things could hide a person', () => {

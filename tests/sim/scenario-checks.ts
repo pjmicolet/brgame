@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import {
   ammunitionView,
+  boatView,
   checkScenario,
   clockAt,
   collarView,
@@ -12,6 +13,7 @@ import {
   encounterView,
   goalsView,
   gravesInSight,
+  harbourView,
   isInAnnouncedZone,
   isWalkable,
   lockedDoorView,
@@ -37,6 +39,7 @@ import {
   type Mind,
   type ScenarioId,
 } from '../../src/sim/index.ts';
+import { required } from '../../src/sim/assert.ts';
 import type { Manner } from '../../src/sim/dialogue/types.ts';
 import { memoriesOf } from '../../src/sim/memories.ts';
 import { insistenceWith, mannerOf } from '../../src/sim/facts.ts';
@@ -412,6 +415,26 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
 };
 
 /** In a room of a large place, or outside it for null, with nobody around. */
+/** At night, with all it takes to leave, and no soldier who gets in the way. */
+const expectAtBoat = (view: { isFatal: boolean; companions: object[] }) => (state: GameState) => {
+  expect(visibleScene(state, 0)).toMatchObject({ placeKind: 'harbour', roomKind: 'quay' });
+  expect(clockAt(state.time).isNight).toBe(true);
+  expect(boatView(state)).toMatchObject({ hasFuel: true, hasBattery: true, ...view });
+  const { events } = perform(state, { type: 'leave-by-boat', with: [] });
+  expect(events.map(({ type }) => type)).toEqual(['left-by-boat', ...(view.isFatal ? ['died'] : []), 'ended']);
+};
+
+/** Close enough to see who holds it, which they are told on their first action. */
+const expectNearHarbour = ({ isKnown }: { isKnown: boolean }) => (state: GameState) => {
+  expectOutdoorsAlone(state);
+  const harbour = required(state.sites.find(({ kind }) => kind === 'harbour'), 'There is no harbour');
+  expect(distance(harbour.position, playerOf(state).position)).toBeLessThanOrEqual(CONFIG.sites.largeSeenFrom);
+  expect(clockAt(state.time).isNight).toBe(false);
+  expect(visibleSites(state, 0).some(({ id }) => id === harbour.id)).toBe(isKnown);
+  const news = isKnown ? { type: 'saw-soldiers-hold' } : { type: 'learned-of-place', how: 'saw', heldBySoldiers: true };
+  expect(perform(state, { type: 'scan' }).events).toContainEqual(expect.objectContaining({ ...news, contestantId: 0, site: harbour.id }));
+};
+
 const expectIn = (large: LargeKind, kind: string | null) => (state: GameState) => {
   expect(state.encounter).toBeNull();
   const { position, location } = playerOf(state);
@@ -469,6 +492,34 @@ export const checks: Partial<Record<ScenarioId, (state: GameState) => void>> = {
   mine: expectIn('mine', 'mine-entrance'),
   'power-station': expectIn('power-station', 'gatehouse'),
   lighthouse: expectIn('lighthouse', 'porch'),
+  'boat-ready': expectAtBoat({ isFatal: false, companions: [] }),
+  'boat-live-collar': expectAtBoat({ isFatal: true, companions: [] }),
+  'boat-group': expectAtBoat({ isFatal: false, companions: [{ canCome: true }, { canCome: true }] }),
+  'boat-group-live-collar': expectAtBoat({ isFatal: false, companions: [{ canCome: true }, { canCome: false, whyNot: 'live-collar' }] }),
+  'harbour-outside': expectNearHarbour({ isKnown: false }),
+  'harbour-known': expectNearHarbour({ isKnown: true }),
+  'harbour-watch': (state) => {
+    expectIn('harbour', 'dunes')(state);
+    expect(harbourView(state)).toMatchObject({ isAlarm: false, canWatch: true });
+    expect(clockAt(state.time).isNight).toBe(true);
+  },
+  'harbour-spotted': (state) => {
+    expectIn('harbour', 'harbour-yard')(state);
+    const view = harbourView(state);
+    expect(view?.isAlarm).toBe(true);
+    expect(view?.soldiers.map(({ id }) => id)).toContain(0);
+    expect(clockAt(state.time).isNight).toBe(true);
+  },
+  'harbour-group': (state) => {
+    expect(visibleScene(state, 0)).toMatchObject({ placeKind: 'harbour', roomKind: 'dunes' });
+    expect(companionsView(state)).toHaveLength(2);
+    for (const { id } of [playerOf(state), ...companionsView(state)]) {
+      const one = state.contestants[id];
+      expect(one?.location?.room).toBe(0);
+      expect(one?.items.some(({ kind }) => kind === 'weapon')).toBe(true);
+    }
+    expect(clockAt(state.time).isNight).toBe(true);
+  },
   ...Object.fromEntries(
     (['hospital', 'mine', 'power-station', 'lighthouse'] as const).map((large) => [`code-${large}`, (state: GameState) => expectCodePart(state, large, [])]),
   ),

@@ -1,4 +1,5 @@
 import {
+  type CompanionView,
   clockAt,
   CONFIG,
   quadrantAt,
@@ -70,6 +71,8 @@ const ITEMS: Readonly<Record<string, readonly [label: string, phrase: string]>> 
   whistle: ['Whistle', 'a whistle'],
   radar: ['Radar', 'a radar'],
   'collar-tool': ['Narrow steel key', 'a narrow steel key'],
+  'boat-battery': ['Heavy battery', 'a heavy battery'],
+  'boat-fuel': ['Can of fuel', 'a can of fuel'],
   ammunition: ['Ammunition', 'some ammunition'],
   bandages: ['Bandages', 'some bandages'],
   'medicine-kit': ['Medicine kit', 'a medicine kit'],
@@ -144,3 +147,7 @@ export const ZONE_WARNINGS: Readonly<Record<ZoneStatus, string | null>> = {
   active: 'Danger zone',
   both: 'Danger zone',
 };
+
+/** Their given name, or such as "Man, 30". */
+export const shortNameOf = ({ name, sex, apparentAge }: Pick<CompanionView, 'name' | 'sex' | 'apparentAge'>): string =>
+  name?.given ?? `${sex === 'female' ? 'Woman' : 'Man'}, ${apparentAge}`;

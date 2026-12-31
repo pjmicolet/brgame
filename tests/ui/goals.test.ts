@@ -146,7 +146,8 @@ describe('what has been read, added up', () => {
     const leads = kinds.flatMap((from) => LARGE_PLACES[from].texts.all.filter(({ tells }) => tells === 'other-place').map(({ id, rooms }) => ({ text: id, room: rooms[0]! })));
     detailsOf(having(leads, kinds));
     detailsOf(having([textOf('mine', 'code-part'), ...leads], kinds));
-    const all = having([...kinds.map((kind) => textOf(kind, 'code-part')), ...leads], kinds);
+    // The harbour keeps no part of the code.
+    const all = having([...kinds.filter((kind) => kind !== 'harbour').map((kind) => textOf(kind, 'code-part')), ...leads], kinds);
     expect(detailsOf(all)).not.toMatch(/missing|read of|know of/);
   });
 

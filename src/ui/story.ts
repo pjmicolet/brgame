@@ -1,8 +1,8 @@
-import { CONFIG, departureOrder, isAlive, knownKillers, type Death, type DeathCause, type GameState, type KnownKiller, whyKilledAsleep, type Reason, isShooter } from '../sim/index.ts';
+import { companionsView, CONFIG, departureOrder, isAlive, knownKillers, type Death, type DeathCause, type GameState, type KnownKiller, whyKilledAsleep, type Reason, isShooter } from '../sim/index.ts';
 import { describeLooks, personOf, viewOfKiller, type Person } from './encounterText.ts';
 import { wrapText } from './glyphs.ts';
 import { TEXT_WIDTH } from './style.ts';
-import { formatTime, itemName } from './text.ts';
+import { formatTime, itemName, listed, shortNameOf } from './text.ts';
 
 /** Words for the beginning and the end of a run. */
 
@@ -69,6 +69,7 @@ const DEATHS: Readonly<Record<Exclude<DeathCause, 'killed'>, string>> = {
   hunger: 'You had nothing left to live on. Hunger took you.',
   detonation: 'The last day ended with more than one of you alive. Every collar went off.',
   tampering: 'You tried one wrong code too many, and your collar went off.',
+  soldiers: 'The soldiers at the harbour shot you.',
 };
 
 /** Lines that the end screen has room for. */
@@ -132,16 +133,28 @@ export function describeMotive(reason: Reason, playerId: number, { he, his, him 
   }
 }
 
+function describeDeath(state: GameState, death: Death | null, isClubbed: boolean): string {
+  if (!death) return 'Your story ends here.';
+  if (death.cause === 'killed') return describeKilling(state, death, isClubbed);
+  if (death.cause === 'detonation' && state.aboard) return 'You left the island with a live collar. Out at sea, it went off.';
+  return DEATHS[death.cause];
+}
+
+function describeEscape(state: GameState): string {
+  const mates = companionsView(state).filter(({ id }) => state.aboard?.includes(id)).map(shortNameOf);
+  const company = mates.length > 0 ? `With you in the boat: ${listed(mates)}.` : 'You are alone in the boat.';
+  return `The island falls behind you, and nobody follows. ${company}`;
+}
+
 /** Null while the run is still going. `isClubbed` if an empty gun or crossbow struck the last blow. */
 export function writeEnding(state: GameState, isClubbed = false): Ending | null {
   const player = state.contestants[state.playerId];
   if (state.outcome === null || !player) return null;
   const survived = describeSurvival(player.death?.time ?? state.time);
   if (!isAlive(player)) {
-    const { death } = player;
-    const text = death?.cause === 'killed' ? describeKilling(state, death, isClubbed) : ((death && DEATHS[death.cause]) ?? 'Your story ends here.');
-    return { title: 'You are dead', text, survived };
+    return { title: 'You are dead', text: describeDeath(state, player.death, isClubbed), survived };
   }
+  if (state.outcome === 'escaped') return { title: 'You got away', text: describeEscape(state), survived };
   if (state.outcome === 'sole-survivor') {
     const text = 'Nobody else is left. The loudspeakers read out one name, and it is yours.';
     return { title: 'The last one alive', text, survived };

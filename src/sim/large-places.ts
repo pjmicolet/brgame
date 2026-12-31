@@ -1,4 +1,5 @@
 import { assert } from './assert.ts';
+import { HARBOUR_PLACE } from './harbour.ts';
 import { HOSPITAL_PLACE } from './hospital.ts';
 import { LIGHTHOUSE_PLACE } from './lighthouse.ts';
 import { MINE_PLACE } from './mine.ts';
@@ -12,6 +13,7 @@ export const LARGE_PLACES: Readonly<Record<LargeKind, LargePlace>> = {
   mine: MINE_PLACE,
   'power-station': POWER_STATION_PLACE,
   lighthouse: LIGHTHOUSE_PLACE,
+  harbour: HARBOUR_PLACE,
 };
 
 export const largeKinds = (): LargeKind[] => Object.keys(LARGE_PLACES) as LargeKind[];
@@ -22,6 +24,8 @@ export function largePlaceOf(kind: SiteKind | PlaceKind): LargePlace {
   assert(isLarge(kind), `A ${kind} is not a large place`);
   return LARGE_PLACES[kind];
 }
+
+export const isHeldBySoldiers = (kind: SiteKind | PlaceKind): boolean => isLarge(kind) && LARGE_PLACES[kind].heldBySoldiers === true;
 
 /** Null for everything that is not a large place. */
 export const lookOf = (kind: SiteKind | PlaceKind): LargeLook | null => (isLarge(kind) ? LARGE_PLACES[kind].look : null);

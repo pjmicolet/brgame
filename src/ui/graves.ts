@@ -53,6 +53,7 @@ const CAUSES: Readonly<Record<Exclude<DeathCause, 'killed'>, string>> = {
   'kill-zone': 'caught in a danger zone',
   detonation: 'killed by their collar when time ran out',
   tampering: 'killed by their collar',
+  soldiers: 'shot by soldiers',
 };
 
 const WOUNDS: Readonly<Partial<Record<ItemType, string>>> = {

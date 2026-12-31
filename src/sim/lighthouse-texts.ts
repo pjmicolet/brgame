@@ -7,7 +7,8 @@ export const LIGHTHOUSE_TEXTS: readonly LargePlaceText[] = [
     voice: 'staff',
     source: 'orders for the watch',
     text: 'Look at the harbour first, then the hills. Write down every light you see, and when it goes out. Do not write down why.',
-    tells: 'nothing-useful',
+    tells: 'other-place',
+    leadsTo: ['harbour'],
     rooms: ['watch-room', 'lamp-room'],
   },
   {

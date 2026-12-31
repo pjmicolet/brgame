@@ -1,7 +1,7 @@
 import { required } from './assert.ts';
 import { hasDeparted, isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
-import { isLarge } from './large-places.ts';
+import { isHeldBySoldiers, isLarge } from './large-places.ts';
 import { distance, siteAt } from './map.ts';
 import type {
   Contestant,
@@ -43,20 +43,34 @@ export function learnOf(draft: DraftState, id: ContestantId, site: Site): void {
   draft.contestants[id] = { ...contestant, discovered: [...contestant.discovered, site.id] };
 }
 
-/** Let everyone who is close to a large place, or carries a radar, know of it from now on. */
+/** Remember that they have seen the soldiers who hold a site. False if there are none, or if they had seen them before. */
+export function seeSoldiersAt(draft: DraftState, id: ContestantId, site: Site): boolean {
+  const contestant = required(draft.contestants[id], `No contestant ${id} to see the soldiers at site ${site.id}`);
+  const { soldiersSeenAt = [] } = contestant;
+  if (!isHeldBySoldiers(site.kind) || soldiersSeenAt.includes(site.id)) return false;
+  draft.contestants[id] = { ...contestant, soldiersSeenAt: [...soldiersSeenAt, site.id] };
+  return true;
+}
+
+/** Let everyone who is close to a large place, or carries a radar, know of it from now on, and those close by of its soldiers. */
 export function noticeLargePlaces(draft: DraftState): GameEvent[] {
   const events: GameEvent[] = [];
   for (const site of draft.sites.filter(({ kind }) => isLarge(kind))) {
     for (const contestant of draft.contestants) {
-      const { id } = contestant;
-      if (!isAlive(contestant) || !hasDeparted(contestant, draft.time) || isVisibleTo(contestant, site)) continue;
-      const how = howTheyNotice(contestant, site);
-      if (how === null) continue;
-      learnOf(draft, id, site);
-      events.push({ type: 'learned-of-place', contestantId: id, site: site.id, how });
+      if (isAlive(contestant) && hasDeparted(contestant, draft.time)) events.push(...noticeLargePlace(draft, contestant, site));
     }
   }
   return events;
+}
+
+function noticeLargePlace(draft: DraftState, contestant: Contestant, site: Site): GameEvent[] {
+  const how = howTheyNotice(contestant, site);
+  if (how === null) return [];
+  const about = { contestantId: contestant.id, site: site.id };
+  const seesSoldiers = how === 'saw' && seeSoldiersAt(draft, contestant.id, site);
+  if (isVisibleTo(contestant, site)) return seesSoldiers ? [{ type: 'saw-soldiers-hold', ...about }] : [];
+  learnOf(draft, contestant.id, site);
+  return [{ type: 'learned-of-place', ...about, how, ...(seesSoldiers && { heldBySoldiers: true }) }];
 }
 
 function howTheyNotice({ position, items }: Contestant, site: Site): 'saw' | 'radar' | null {

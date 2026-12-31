@@ -18,6 +18,7 @@ import {
   type RejectionReason,
   type VisibleSite,
 } from '../sim/index.ts';
+import { describeHarbour } from './harbourText.ts';
 import { describeBreakIn, describeTry, latestNoises } from './lockedDoor.ts';
 import { describeCompany } from './onTheRun.ts';
 import { describeArrival, describeSearching } from './placeText.ts';
@@ -56,6 +57,7 @@ export function describeNeeds(before: GameState, after: GameState, events: reado
   const sentences: string[] = [];
   const ending = events.find((event) => event.type === 'ended');
   if (ending?.outcome === 'sole-survivor') sentences.push('You are the last one left alive.');
+  if (ending?.outcome === 'escaped') sentences.push('You have left the island, alive.');
   if (ending?.outcome === 'time-up') sentences.push('The last day is over, and you are alive.');
 
   const [was, is] = [before, after].map((state) => state.contestants[state.playerId]);
@@ -118,6 +120,8 @@ export function describeEvent(
       );
     case 'learned-of-place':
       return describeLearning(event, after);
+    case 'saw-soldiers-hold':
+      return describeSoldiersAt(event.site, after);
     case 'rested':
       return describeRest(event, after.contestants[event.contestantId] as Contestant);
     case 'ate': {
@@ -138,6 +142,14 @@ export function describeEvent(
       return `Wrong code. The collar beeps. You have ${countOf(event.triesLeft, 'more chance')}.`;
     case 'collar-unreached':
       return 'They are too far away now to try the code.';
+    case 'watched-soldiers':
+    case 'soldier-noticed':
+    case 'soldier-shot':
+    case 'soldier-struck':
+    case 'soldier-killed':
+    case 'alarm-over':
+    case 'left-by-boat':
+      return describeHarbour(event, before);
     case 'collapsed':
       return 'You collapse from exhaustion.';
     case 'slept':
@@ -148,6 +160,7 @@ export function describeEvent(
       return `The dawn announcement wakes you. ${area} will be a danger zone next dawn. ${describeSlept(event, before, after, events)}`;
     }
     case 'died':
+      if (event.cause === 'detonation' && after.aboard) return 'Out at sea, your collar goes off. You are dead.';
       return describeShotDead(event, after, playerEvents(after, events)) || (DEATHS[event.cause] ?? 'You are dead.');
     case 'heard-shots':
       return describeShots(event);
@@ -263,6 +276,7 @@ const DEATHS: Readonly<Record<DeathCause, string>> = {
   detonation: 'Time is up. Every collar goes off. You are dead.',
   hunger: 'You have starved to death.',
   tampering: 'Wrong code. Your collar goes off. You are dead.',
+  soldiers: 'The soldiers have shot you. You are dead.',
   killed: 'You are dead.',
 };
 
@@ -286,12 +300,18 @@ function describeDiscoveries(ids: readonly number[], state: GameState): string {
   return `You spot ${DISCOVERIES[first.kind]} ${bearing(here, first.position)}.`;
 }
 
-function describeLearning({ site: id, how }: Extract<ContestantEvent, { type: 'learned-of-place' }>, state: GameState): string {
+function describeLearning({ site: id, how, heldBySoldiers }: Extract<ContestantEvent, { type: 'learned-of-place' }>, state: GameState): string {
   const here = state.contestants[state.playerId]?.position;
   const site = state.sites[id];
   if (!site || !here) return '';
   const start = how === 'radar' ? 'The radar shows' : 'You see';
-  return `${start} ${DISCOVERIES[site.kind]} ${bearing(here, site.position)}. It is on your map now.`;
+  return `${start} ${DISCOVERIES[site.kind]} ${bearing(here, site.position)}.${heldBySoldiers ? ' Soldiers with rifles hold it.' : ''} It is on your map now.`;
+}
+
+function describeSoldiersAt(id: number, state: GameState): string {
+  const here = state.contestants[state.playerId]?.position;
+  const site = state.sites[id];
+  return site && here ? `Soldiers with rifles hold ${DISCOVERIES[site.kind]} ${bearing(here, site.position)}.` : '';
 }
 
 /** Which way something lies, to the nearest of eight directions. */
@@ -307,43 +327,29 @@ export function bearing(from: Position, to: Position): string {
   return `to the ${[northSouth, eastWest].filter(Boolean).join('-')}`;
 }
 
-export function describeRejection(reason: RejectionReason): string {
-  switch (reason) {
-    case 'blocked':
-      return 'The way is blocked.';
-    case 'locked':
-      return 'The doors are locked.';
-    case 'in-location':
-      return 'You have to go out first.';
-    case 'not-in-location':
-      return 'You have to go in first.';
-    case 'no-way-out':
-      return 'You cannot get outside from here. Go back through the building.';
-    case 'out-of-reach':
-      return 'You cannot reach that from here.';
-    case 'no-food':
-      return 'You have nothing to eat.';
-    case 'no-medicine':
-      return 'You have nothing of that kind to treat yourself with.';
-    case 'full-health':
-      return 'You are not hurt. Keep it for when you are.';
-    case 'no-gun':
-      return 'You have no gun to load.';
-    case 'gun-full':
-      return 'Your gun is full already.';
-    case 'no-ammunition':
-      return 'You have no ammunition.';
-    case 'no-collar-tool':
-      return 'You have nothing to open a collar with.';
-    case 'collar-open':
-      return 'That collar is open already.';
-    case 'inside':
-      return 'You are still inside. Wait for your turn to leave.';
-    case 'dead':
-      return 'You are dead.';
-    case 'run-over':
-      return 'It is over.';
-    default:
-      return 'You cannot do that now.';
-  }
-}
+const REJECTIONS: Partial<Record<RejectionReason, string>> = {
+  blocked: 'The way is blocked.',
+  locked: 'The doors are locked.',
+  'in-location': 'You have to go out first.',
+  'not-in-location': 'You have to go in first.',
+  'no-way-out': 'You cannot get outside from here. Go back through the building.',
+  'out-of-reach': 'You cannot reach that from here.',
+  'no-food': 'You have nothing to eat.',
+  'no-medicine': 'You have nothing of that kind to treat yourself with.',
+  'full-health': 'You are not hurt. Keep it for when you are.',
+  'no-gun': 'You have no gun to load.',
+  'gun-full': 'Your gun is full already.',
+  'no-ammunition': 'You have no ammunition.',
+  'no-collar-tool': 'You have nothing to open a collar with.',
+  'collar-open': 'That collar is open already.',
+  'not-at-quay': 'There is no boat here.',
+  'no-fuel': 'The tank of the boat is empty.',
+  'no-battery': 'The engine is dead. The boat has no battery.',
+  'boat-full': 'There are not enough seats in the boat.',
+  'cannot-come': 'Someone you chose is not coming.',
+  inside: 'You are still inside. Wait for your turn to leave.',
+  dead: 'You are dead.',
+  'run-over': 'It is over.',
+};
+
+export const describeRejection = (reason: RejectionReason): string => REJECTIONS[reason] ?? 'You cannot do that now.';

@@ -11,7 +11,7 @@ import {
   type RoomPlan,
 } from './furniture.ts';
 import { toPosition } from './grid.ts';
-import { createItem } from './items.ts';
+import { createItem, ESCAPE_ITEM_STREAMS } from './items.ts';
 import { isPickedClean, isVisibleTo } from './knowledge.ts';
 import { drawLootSpots, layOutLargePlace } from './large-building.ts';
 import { isLarge, LARGE_PLACES, largeRng } from './large-places.ts';
@@ -253,9 +253,9 @@ function hoardsAtSite(state: GameState, { id, things }: Place, site: Site): Hoar
   });
 }
 
-/** What a large place has in every run, whatever others took: its keys, and the tool for the collars. */
+/** What a large place has in every run, whatever others took: its keys, and what it has of the `EscapeItemType`s. */
 function fixturesOf(seed: number, kind: LargeKind, place: PlaceId, things: readonly Thing[], taken: readonly number[]): Hoard[] {
-  const { locks, hasCollarTool } = LARGE_PLACES[kind];
+  const { locks, escapeItems = [] } = LARGE_PLACES[kind];
   const spots = [...taken];
   const put = (item: Item, stream: number): Hoard => {
     const thing = drawOpenSpot(largeRng(seed, stream, kind), kind, things, spots);
@@ -264,7 +264,7 @@ function fixturesOf(seed: number, kind: LargeKind, place: PlaceId, things: reado
   };
   return [
     ...(locks.rooms.length > 0 ? [put(createKeys(place), RNG_STREAM.largeKeys)] : []),
-    ...(hasCollarTool ? [put(createItem('collar-tool'), RNG_STREAM.collarTool)] : []),
+    ...escapeItems.map((type) => put(createItem(type), ESCAPE_ITEM_STREAMS[type])),
   ];
 }
 
