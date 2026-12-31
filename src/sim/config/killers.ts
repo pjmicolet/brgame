@@ -27,6 +27,8 @@ export const killers = {
   perCompanion: 1.2,
   /** Below this share of full health they break off a fight, start none, and rest. */
   breakOffPercent: 75,
+  /** Placeholder: what an hour of sleep or rest does for them, as a multiple of what it does for others. They sleep that much shorter. */
+  recovery: 2,
   /** Towards running after someone, on top of `fighting.chase.weigh`. */
   chase: 60,
   /** Towards taking alarm, for whoever is spoken to by one. */
