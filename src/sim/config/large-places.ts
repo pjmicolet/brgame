@@ -43,7 +43,7 @@ export const powerStation = {
     weights: {
       rope: { 'tool-store': 5, 'testing-room': 1 },
       torch: { 'tool-store': 3, 'control-room': 2 },
-      axe: { 'tool-store': 5, 'turbine-hall': 1, 'boiler-room': 1 },
+      axe: { 'tool-store': 5, 'boiler-room': 1 },
       knife: { 'tool-store': 3, 'testing-room': 1 },
     },
   },
