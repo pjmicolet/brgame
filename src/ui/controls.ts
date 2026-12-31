@@ -36,6 +36,12 @@ function lastKey(hasGoals: boolean, hasRead: boolean) {
   return ['H', 'help'] as const;
 }
 
+/** The keys in a large place. There is no room for all of them: once something was read, J takes the place of the help. */
+export function walkHints(isLockedAhead: boolean, hasRead: boolean, hasGoals: boolean): string {
+  const [key, use] = keysFor(hasRead && hasGoals, hasRead).at(-1) as readonly [string, string];
+  return `Enter: ${isLockedAhead ? 'get in' : 'search'}   Tab: plan   B: bag   ${key}: ${use}`;
+}
+
 /** The letter printed on a key, in capitals, or its name if it has none. */
 export const letterOf = ({ key }: KeyPress): string =>
   key.length === 1 ? key.toUpperCase() : key;

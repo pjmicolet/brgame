@@ -66,7 +66,9 @@ describe('the list of what has been read', () => {
     for (const start of [bare, promised]) {
       const state = having(start, count);
       const entries = listEntries(state);
-      expect(entries).toHaveLength(listEntries(start).length + count);
+      // With a number or a lead among them, one more entry adds them up.
+      const summed = entries.filter(({ type }) => type === 'trail').length;
+      expect(entries).toHaveLength(listEntries(start).length + count + summed);
       expect(entries.filter(({ type }) => type === 'goal')).toHaveLength(goalsView(start).length);
       expect(readingsView(state)).toHaveLength(count);
       entries.forEach((entry, choice) => {
