@@ -162,7 +162,7 @@ const ORDINARY: Readonly<Record<BuildingRoomKind, RoomLook>> = {
   },
 };
 
-/** The hospital borrows from other buildings until it has art of its own. */
+/** The large places borrow from other buildings until they have art of their own. Only the hospital gets red crosses. */
 const LOOKS: Readonly<Record<Exclude<RoomKind, 'outdoors'>, RoomLook>> = {
   ...ORDINARY,
   'entrance-hall': ORDINARY['waiting-room'],
@@ -175,6 +175,24 @@ const LOOKS: Readonly<Record<Exclude<RoomKind, 'outdoors'>, RoomLook>> = {
   stairs: ORDINARY.storeroom,
   'basement-corridor': ORDINARY.storeroom,
   mortuary: ORDINARY.ward,
+  'mine-entrance': ORDINARY.storeroom,
+  gallery: ORDINARY.storeroom,
+  'lift-cage': ORDINARY.workshop,
+  'changing-room': ORDINARY.workshop,
+  'explosives-store': ORDINARY.storeroom,
+  'old-workings': ORDINARY.workshop,
+  gatehouse: ORDINARY.office,
+  'turbine-hall': ORDINARY.workshop,
+  'boiler-room': ORDINARY.workshop,
+  'control-room': ORDINARY.office,
+  'testing-room': ORDINARY.office,
+  'tool-store': ORDINARY.workshop,
+  porch: ORDINARY.storeroom,
+  'keepers-kitchen': ORDINARY.kitchen,
+  'keepers-bedroom': ORDINARY.bedroom,
+  'watch-room': ORDINARY.office,
+  'lamp-room': ORDINARY['living-room'],
+  'oil-store': ORDINARY.storeroom,
 };
 
 export function roomInk(kind: Exclude<RoomKind, 'outdoors'>, surface: Surface, along: number, up: number): ColourName {

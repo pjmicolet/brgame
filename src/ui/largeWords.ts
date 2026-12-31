@@ -27,6 +27,36 @@ export const LARGE_WORDS: Readonly<Record<LargeKind, LargeWords>> = {
       stripped: 'Cupboards hang open and empty. Torn wrappers are everywhere.',
     },
   },
+  mine: {
+    name: 'Mine',
+    the: 'the mine',
+    arrivals: { 'mine-entrance': 'The entrance of the mine. Cold air comes up from below.', gallery: 'A long tunnel of the mine, held up by timber.' },
+    signs: {
+      full: 'Grey dust covers the floor. There is not a footprint in it.',
+      'partly-emptied': 'Boot prints cross the dust. A few lids lie beside their crates.',
+      stripped: 'Crates lie smashed and empty. The dust is trodden flat.',
+    },
+  },
+  'power-station': {
+    name: 'Power station',
+    the: 'the power station',
+    arrivals: { gatehouse: 'The gatehouse of the power station.' },
+    signs: {
+      full: 'Everything is in its place, under a film of black dust.',
+      'partly-emptied': 'There are gaps on the tool racks. Someone has helped themselves.',
+      stripped: 'The racks are bare. Every locker has been forced.',
+    },
+  },
+  lighthouse: {
+    name: 'Lighthouse',
+    the: 'the lighthouse',
+    arrivals: { porch: 'The porch of the lighthouse. You can hear the sea.' },
+    signs: {
+      full: 'It is all tidy, as if the keeper had only just stepped out.',
+      'partly-emptied': 'A chair lies on its side. Some shelves have gaps.',
+      stripped: 'Drawers lie on the floor. Nothing has been left on the shelves.',
+    },
+  },
 };
 
 const KINDS = Object.keys(LARGE_WORDS) as LargeKind[];
@@ -40,4 +70,4 @@ export const largeWords = (kind: SiteKind | PlaceKind): LargeWords | null =>
   Object.hasOwn(LARGE_WORDS, kind) ? LARGE_WORDS[kind as LargeKind] : null;
 
 /** Whether a scenario starts in or at a large place: those are named after it. */
-export const isAtLargePlace = (scenario: string): boolean => KINDS.some((kind) => scenario.startsWith(`${kind}-`));
+export const isAtLargePlace = (scenario: string): boolean => KINDS.some((kind) => scenario === kind || scenario.startsWith(`${kind}-`));

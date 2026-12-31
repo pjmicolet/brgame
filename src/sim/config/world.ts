@@ -66,8 +66,8 @@ export const zones = {
   escapeSleepHours: 8,
   /** Placeholder: full draws to try before settling for fewer zones. */
   drawAttempts: 20,
-  /** Areas with a large place never close on the days up to this one. */
-  largePlaceOpenDays: 3,
+  /** Areas with a large place never close on the days up to this one, so that all of them can be visited in one run. */
+  largePlaceOpenDays: 5,
 } as const;
 
 /** The odds and ranges in this block and the next two are at 100% perception. */
@@ -208,6 +208,8 @@ export const sites = {
   bandages: 5,
   /** To tune: how many caches and lots hold ammunition on top of what else they hold, and the rounds in each, inclusive. */
   ammunition: { cache: { min: 3, max: 5 }, lot: { min: 1, max: 2 }, rounds: { min: 3, max: 6 } },
+  /** Placeholder: preferred least distance between two large places. From 31 on, no two are in the same quadrant. */
+  largeSpacing: 32,
   /** Placeholder: tiles from which a large place can be seen. */
   largeSeenFrom: 8,
 } as const;

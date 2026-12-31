@@ -83,8 +83,9 @@ describe('someone hurt', () => {
   it('waits a while before they go again', () => {
     const { againAfterHours } = RULES;
     const goneFor = (hours: number) => {
-      const visit = { kind: 'medicine', site: 0, stage: 'over', since: (2 - hours) * HOUR, ending: null } as const;
-      return visitChosen(meadow({ ...HURT, mind: { visit } }))?.stage;
+      const since = (2 - hours) * HOUR;
+      const visit = { kind: 'medicine', site: 0, stage: 'over', since, ending: null } as const;
+      return visitChosen(meadow({ ...HURT, mind: { visit, visitedAt: { 0: since } } }))?.stage;
     };
     expect(goneFor(againAfterHours)).toBe('on-the-way');
     expect(goneFor(againAfterHours - 1)).toBe('over');

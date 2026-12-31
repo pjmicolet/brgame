@@ -17,8 +17,9 @@ import type {
   ContestantId,
   DraftState,
   GameState,
-  HospitalRoomKind,
   Item,
+  LargeKind,
+  LargeRoomKind,
   Location,
   LootState,
   Position,
@@ -89,9 +90,9 @@ export function standInRoom(draft: DraftState, rng: Rng, kind: BuildingRoomKind)
   standAlone(draft, rng, position, { place: placeOfSite(site), room: roomOf(draft, site, kind) });
 }
 
-/** Put the player in a room of the hospital, or on its doorstep for null, with nobody else there. */
-export function standAtHospital(draft: DraftState, rng: Rng, kind: HospitalRoomKind | null): void {
-  const site = draft.sites.find((one) => one.kind === 'hospital') as Site;
+/** Put the player in a room of a large place, or on its doorstep for null, with nobody else there. */
+export function standAtLargePlace(draft: DraftState, rng: Rng, large: LargeKind, kind: LargeRoomKind | null): void {
+  const site = draft.sites.find((one) => one.kind === large) as Site;
   const place = placeOfSite(site);
   const room = describePlace(draft, place).rooms.findIndex((one) => one.kind === kind);
   unlockFor(draft, site, room);
@@ -101,7 +102,7 @@ export function standAtHospital(draft: DraftState, rng: Rng, kind: HospitalRoomK
 
 /** Put the player right in front of the locked door of the pharmacy. */
 export function standAtPharmacy(draft: DraftState, rng: Rng): void {
-  standAtHospital(draft, rng, 'front-corridor');
+  standAtLargePlace(draft, rng, 'hospital', 'front-corridor');
   const location = required(playerIn(draft).location, 'The player is not in the hospital');
   const place = describePlace(draft, location.place);
   const stances = place.building?.locked.map(({ level, x, y, side }) => ({ level, x, y, facing: side })) ?? [];

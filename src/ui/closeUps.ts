@@ -215,6 +215,101 @@ const HOSPITAL = fromShape(180, 140, (x, y) => {
   return x > 156 ? 'wall' : 'wallLight';
 });
 
+/** The mine: the black mouth of the shaft in a heap of spoil, under its timber winding tower. */
+const MINE = fromShape(170, 144, (x, y) => {
+  const wheel = Math.hypot(x - 122, y - 22);
+  if (wheel < 21) {
+    if (wheel > 17 || wheel < 4) return 'ink';
+    if (Math.abs(x - 122) < 1.5 || Math.abs(y - 22) < 1.5 || Math.abs(Math.abs(x - 122) - Math.abs(y - 22)) < 1.5) return 'steel';
+    return null;
+  }
+  const lean = (y - 22) * 0.26;
+  if (y >= 22 && y < 126) {
+    for (const leg of [114 - lean, 130 + lean]) {
+      if (Math.abs(x - leg) >= 4) continue;
+      if (x < leg - 2) return 'wood';
+      return x > leg + 2 ? 'ink' : 'trunk';
+    }
+    if (x > 114 - lean && x < 130 + lean) {
+      if (y % 30 < 4) return 'woodDark';
+      const across = (x - 122) / (8 + lean);
+      if (Math.abs(Math.abs(across) - Math.abs(((y % 30) - 17) / 13)) < 0.12) return 'woodDeep';
+    }
+  }
+  if (x >= 30 && x <= 90 && y >= 76) {
+    // The beam over the two posts.
+    if (y < 78 || (y > 86 && y < 88)) return 'ink';
+    if (y < 80) return 'woodLight';
+    if (y < 88) return 'wood';
+    if (x === 30 || x === 90 || x === 41 || x === 79) return 'ink';
+    if (x < 42 || x > 78) return (x + (y >> 3)) % 7 === 0 ? 'woodDark' : 'wood';
+    // Rails lead into the dark.
+    return y > 126 && (Math.abs(x - 49) < 2 || Math.abs(x - 71) < 2) ? 'steel' : 'hole';
+  }
+  const top = 56 + Math.abs(x - 62) * 0.5 + noise(x / 14, 1, 73) * 16;
+  if (y < top) return null;
+  if (y < top + 2 || y > 141) return 'ink';
+  const stone = noise(x / 8, y / 6, 74);
+  if (stone > 0.66) return 'rockDark';
+  if (stone < 0.3) return 'rockLight';
+  return x < 60 || noise(x / 3, y / 3, 75) > 0.5 ? 'rockMid' : 'rockDark';
+});
+
+/** The power station: a long brick hall with two chimneys that show from far off. */
+const POWER_STATION = fromShape(196, 164, (x, y) => {
+  for (const left of [32, 86]) {
+    if (x >= left && x < left + 28 && y < 84) {
+      if (x < left + 2 || x > left + 25 || y < 2) return 'ink';
+      if ((y >= 12 && y < 24) || (y >= 40 && y < 52)) return x > left + 19 ? 'sheetDark' : 'sheet';
+      return x > left + 19 || y % 14 === 0 ? 'concreteDark' : 'concrete';
+    }
+  }
+  if (y < 80) return null;
+  if (x < 2 || x > 193 || y < 82 || y > 161) return 'ink';
+  if (y < 94) return y > 91 ? 'ink' : 'steel';
+  if (x >= 136 && x <= 180 && y >= 120) {
+    if (x < 139 || x > 177 || y < 123 || Math.abs(x - 158) < 2) return 'ink';
+    return y % 6 === 0 ? 'metalDark' : 'steel';
+  }
+  if (x < 126 && x % 30 >= 10 && x % 30 <= 22 && y >= 104 && y <= 148) {
+    if (x % 30 === 10 || x % 30 === 22 || y === 104 || y === 148) return 'ink';
+    if (x % 30 === 16 || y % 11 === 0) return 'metalDark';
+    return hash(x >> 3, y >> 4, 76) % 3 === 0 ? 'hole' : 'brass';
+  }
+  const course = Math.floor(y / 6);
+  if (y % 6 === 0 || (x + course * 7) % 16 === 0) return 'mortar';
+  return x > 178 || hash((x + course * 7) >> 4, course, 77) % 4 === 0 ? 'brickDark' : 'brick';
+});
+
+/** The lighthouse: a striped tower, taller than anything around it. */
+const LIGHTHOUSE = fromShape(80, 190, (x, y) => {
+  const dx = x - 39.5;
+  if (y < 18) {
+    if (Math.abs(dx) >= y + 3) return null;
+    return Math.abs(dx) > y || y < 2 ? 'ink' : 'roof';
+  }
+  if (y < 42) {
+    if (Math.abs(dx) > 20) return null;
+    if (Math.abs(dx) > 18 || y < 21 || Math.abs(dx) % 9 < 1.5) return 'ink';
+    return Math.hypot(dx, y - 31) < 7 ? 'sheet' : 'brass';
+  }
+  // The gallery around the lamp.
+  if (y < 52) {
+    if (Math.abs(dx) > 30) return null;
+    if (y < 48) return y < 44 || Math.abs(dx) % 7 < 1.5 ? 'ink' : null;
+    return 'ink';
+  }
+  const half = 18 + ((y - 52) * 17) / 138;
+  if (Math.abs(dx) > half) return null;
+  if (Math.abs(dx) > half - 2 || y > 187) return 'ink';
+  if (y >= 160 && Math.abs(dx) < 10) return y < 163 || Math.abs(dx) > 7 ? 'woodDark' : 'hole';
+  if (Math.abs(dx + 4) < 4 && ((y >= 90 && y < 100) || (y >= 126 && y < 136))) return 'hole';
+  const isRed = Math.floor((y - 52) / 28) % 2 === 0;
+  if (dx > half * 0.45) return isRed ? 'roofDark' : 'sheetDark';
+  if (isRed) return 'stakeRed';
+  return noise(x / 4, y / 20, 78) > 0.75 ? 'sheetDark' : 'sheet';
+});
+
 /** The organisers' base, behind wire. It must be recognisable at any distance. */
 const BASE = fromShape(232, 152, (x, y) => {
   const wing = x < 56 ? x : x >= 176 ? 231 - x : null;
@@ -295,6 +390,9 @@ const FOOD = fromShape(68, 44, (x, y) => {
 /** The sight close by of each look of a large place. */
 const LARGE_CLOSE_UPS: Readonly<Record<LargeLook, CloseUp>> = {
   hospital: { sprite: HOSPITAL, width: 68, height: 50 },
+  mine: { sprite: MINE, width: 64, height: 54 },
+  'power-station': { sprite: POWER_STATION, width: 72, height: 60 },
+  lighthouse: { sprite: LIGHTHOUSE, width: 32, height: 78 },
 };
 
 const CLOSE_UPS: ReadonlyMap<Sprite, CloseUp> = new Map([

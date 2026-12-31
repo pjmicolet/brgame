@@ -36,6 +36,15 @@ One on each island, not marked on the map until you see it, hear of it or find a
 - Things to read in most rooms: 7 to 9 of 33 texts in each run. Those you have read can be read again under J (#10).
 - Locked rooms: break the door down, pry it open or find the keys. A try can fail, make noise that others hear, and break the tool.
 
+## The mine, the power station and the lighthouse
+
+Rough versions, one of each on each island. They are found and walked through like the hospital, and use its walls, doors, furniture and music for now.
+
+- Six rooms each, with a plan of its own. Food, a torch or an axe in the mine, tools in the power station, binoculars and food in the lighthouse.
+- Things to read in most rooms: 6 to 10 of 16 to 20 texts in each run.
+- Others come to lie in wait or to look around, but only the hospital draws those who are hurt.
+- The areas of all four large places stay open on days 1 to 5.
+
 ## Other people
 
 - Everyone has a past, traits, values, a goal, and feelings about others. They live by the same rules as you, on screen or not.
@@ -59,7 +68,7 @@ One on each island, not marked on the map until you see it, hear of it or find a
 
 - Every run is recorded, and any moment can be recreated: `doc/replays.md`. `npm run replay -- <file> --explain <name>` says
   what made someone as they are (#87).
-- `?debug` lists 80 situations to start in, sorted by action and location (#63).
+- `?debug` lists 96 situations to start in, sorted by action and location (#63).
 - `npm run simulate` plays runs without a player and prints figures. `npm run playtest` plays with scripted players, records the runs and flags odd
   moments (#62): `doc/playtesting.md`.
 - `npm run check` finds type errors, lint problems and unused code. GitHub runs it with the tests on pull requests.
@@ -78,7 +87,7 @@ Described in the design or in an issue, but not in the game:
 | The full story of a run after it ends | #32, #33 |
 | Playing recordings back in the game | #34 |
 | Music for fights. Sound effects are only an idea | #27, #48 |
-| Large places other than the hospital, and what they lead to | design, "The trail and the large places" |
+| The harbour, a look of their own for the mine, power station and lighthouse, and what they lead to: the view from the lighthouse, the tool for the collar, the battery, the parts of the code | design, "The trail and the large places" and "Escape" |
 | Getting into the starting building again | design, "The starting building" |
 | Lying about a death, and sanity | design, "Lying" and "Combat", #36 |
 | Knocking someone out instead of killing them | design, "Combat" |

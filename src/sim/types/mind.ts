@@ -76,6 +76,8 @@ export interface Mind {
   weighed: Readonly<Partial<Record<Concern, number>>>;
   /** Their last visit to a large place. */
   visit: Visit | null;
+  /** When their last visit to each large place was over, by site. Those they never set out for are left out. */
+  visitedAt: Readonly<Record<number, Ticks>>;
   /** Someone breaking in, until they have forgotten about it. */
   noise?: HeardNoise;
   /** What they disagree with the leader about, until they have weighed it. */

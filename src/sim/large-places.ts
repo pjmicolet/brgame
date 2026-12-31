@@ -1,11 +1,17 @@
 import { assert } from './assert.ts';
 import { HOSPITAL_PLACE } from './hospital.ts';
+import { LIGHTHOUSE_PLACE } from './lighthouse.ts';
+import { MINE_PLACE } from './mine.ts';
+import { POWER_STATION_PLACE } from './power-station.ts';
 import { deriveRng, type Rng } from './rng.ts';
 import type { LargeKind, LargeLook, LargePlace, PlaceKind, SiteKind } from './types.ts';
 
 /** Places to walk through. Every island has one of each. New ones go at the end: see `largeRng`. */
 export const LARGE_PLACES: Readonly<Record<LargeKind, LargePlace>> = {
   hospital: HOSPITAL_PLACE,
+  mine: MINE_PLACE,
+  'power-station': POWER_STATION_PLACE,
+  lighthouse: LIGHTHOUSE_PLACE,
 };
 
 export const largeKinds = (): LargeKind[] => Object.keys(LARGE_PLACES) as LargeKind[];
