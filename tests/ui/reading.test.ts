@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createGame, goalsView, readingsView, type ContestantEvent, type GameState, type ReadingView } from '../../src/sim/index.ts';
+import { createGame, goalsView, readingsView, trailView, type ContestantEvent, type GameState, type ReadingView } from '../../src/sim/index.ts';
 import { HOSPITAL_TEXTS } from '../../src/sim/hospital-texts.ts';
 import { pressOf } from '../../src/ui/clicks.ts';
 import { keysFor } from '../../src/ui/controls.ts';
@@ -67,7 +67,8 @@ describe('the list of what has been read', () => {
       const state = having(start, count);
       const entries = listEntries(state);
       // With a number or a lead among them, one more entry adds them up.
-      const summed = entries.filter(({ type }) => type === 'trail').length;
+      const { parts, leads } = trailView(state);
+      const summed = parts.length + leads.length > 0 ? 1 : 0;
       expect(entries).toHaveLength(listEntries(start).length + count + summed);
       expect(entries.filter(({ type }) => type === 'goal')).toHaveLength(goalsView(start).length);
       expect(readingsView(state)).toHaveLength(count);
