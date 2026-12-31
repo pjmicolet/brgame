@@ -18,7 +18,7 @@ import {
   type Wrong,
   type WrongKind,
 } from '../../src/sim/index.ts';
-import { memoriesOf } from '../../src/sim/memories.ts';
+import { isBelievedAlive, memoriesOf } from '../../src/sim/memories.ts';
 import { end, meetPlayer } from '../../src/sim/encounters.ts';
 import { concludeFight, fightItOut } from '../../src/sim/fight.ts';
 import { feelingToward } from '../../src/sim/feelings.ts';
@@ -415,6 +415,35 @@ describe('asking after someone', () => {
     considerOthers(draft, 1);
     expect(entryOf(draft, 'settled-score')).toMatchObject({ who: 1, with: [2], reasons: [{ memory: 'death', of: 2 }] });
     expect(mindOf(draft, 1).revenge).toBeNull();
+  });
+
+  describe('whose name was read out over an open collar', () => {
+    /** The one asked believes it. */
+    const askMourner = (setUp: (draft: DraftState) => void) => {
+      const draft = ask(OPEN, (state) => {
+        change(state, 2, { collar: 'disarmed', collarOpenedAt: HOUR });
+        undergo(state, 3, 'death', 2);
+        setUp(state);
+      });
+      return { answer: draft.inquiries[0]?.answer, isMourned: !isBelievedAlive(mindOf(draft, 1), 2) };
+    };
+    const knowBetter = (draft: DraftState) => undergo(draft, 1, 'knows-alive', 2, { how: 'saw' });
+
+    it('does not talk them out of what they saw', () => {
+      expect(askMourner(knowBetter)).toEqual({ answer: 'lead', isMourned: false });
+    });
+
+    it('is believed if they did not know better', () => {
+      expect(askMourner(() => {})).toEqual({ answer: 'dead', isMourned: true });
+    });
+
+    it('is believed if they have really died since', () => {
+      const died = askMourner((draft) => {
+        knowBetter(draft);
+        change(draft, 2, { health: 0, death: { cause: 'killed', by: 9, time: 9 * HOUR } });
+      });
+      expect(died).toEqual({ answer: 'dead', isMourned: true });
+    });
   });
 });
 

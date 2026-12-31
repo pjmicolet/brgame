@@ -14,6 +14,7 @@ export const POWER_STATION_PLACE: LargePlace = {
   furniture: LARGE_FURNITURE,
   passages: ['turbine-hall'],
   locks: { rooms: ['tool-store'], openedByLooters: ['tool-store'], darkRooms: [] },
+  hasCollarTool: true,
   loot: RULES.loot,
   texts: { ...RULES.texts, all: POWER_STATION_TEXTS, alwaysTells: ['collar', 'other-place'], alwaysFrom: ['islander', 'staff', 'escapee'] },
 };

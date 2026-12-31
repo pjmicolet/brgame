@@ -3,6 +3,7 @@ import {
   ammunitionView,
   checkScenario,
   clockAt,
+  collarView,
   companionsView,
   CONFIG,
   conversationView,
@@ -437,6 +438,17 @@ function expectHurtWithMedicine(state: GameState): void {
 }
 
 /** What to check at the start of each scenario. */
+function expectCollars(state: GameState, missing: readonly LargeKind[], triesLeft: number): void {
+  const [companion] = companionsView(state);
+  expect(state.encounter).toBeNull();
+  expect(playerOf(state).location).toBeNull();
+  expect(trailView(state).missing).toEqual(missing);
+  expect(collarView(state)).toMatchObject({
+    hasTool: true,
+    collars: [{ wearer: 0, canTry: true, triesLeft }, { wearer: companion?.id, canTry: true, triesLeft: CONFIG.collar.tries }],
+  });
+}
+
 export const checks: Partial<Record<ScenarioId, (state: GameState) => void>> = {
   ...people,
   ...Object.fromEntries(
@@ -461,6 +473,9 @@ export const checks: Partial<Record<ScenarioId, (state: GameState) => void>> = {
     (['hospital', 'mine', 'power-station', 'lighthouse'] as const).map((large) => [`code-${large}`, (state: GameState) => expectCodePart(state, large, [])]),
   ),
   'code-all-but-one': (state) => expectCodePart(state, 'lighthouse', ['hospital', 'mine', 'power-station']),
+  'collar-whole-code': (state) => expectCollars(state, [], CONFIG.collar.tries),
+  'collar-one-missing': (state) => expectCollars(state, ['lighthouse'], CONFIG.collar.tries),
+  'collar-last-try': (state) => expectCollars(state, ['lighthouse'], 1),
   medicine: (state) => {
     expectOutdoorsAlone(state);
     expectHurtWithMedicine(state);

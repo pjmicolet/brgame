@@ -52,6 +52,7 @@ const CAUSES: Readonly<Record<Exclude<DeathCause, 'killed'>, string>> = {
   hunger: 'starved',
   'kill-zone': 'caught in a danger zone',
   detonation: 'killed by their collar when time ran out',
+  tampering: 'killed by their collar',
 };
 
 const WOUNDS: Readonly<Partial<Record<ItemType, string>>> = {

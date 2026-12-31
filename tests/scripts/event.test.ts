@@ -24,12 +24,17 @@ describe('actions in words', () => {
     expect(readActions('{"type":"attack","target":3}')).toEqual([{ type: 'attack', target: 3 }]);
   });
 
+  it('reads whose collar is opened, and with what code', () => {
+    const [action, again] = readActions('open-collar:0=0123*2');
+    expect([action, again]).toEqual(Array.from({ length: 2 }, () => ({ type: 'open-collar', wearer: 0, code: '0123' })));
+  });
+
   it('refuses what is not an action', () => {
     expect(() => readActions('dance')).toThrow('No action "dance"');
     expect(() => readActions('rest:2')).toThrow('takes nothing');
   });
 
-  it.each(['move:north', 'rest', 'use-weapon:null', 'sleep:2'])('writes %s as it was read', (text) => {
+  it.each(['move:north', 'rest', 'use-weapon:null', 'sleep:2', 'open-collar:0=0123'])('writes %s as it was read', (text) => {
     expect(readActions(text).map(writeAction)).toEqual([text]);
   });
 });

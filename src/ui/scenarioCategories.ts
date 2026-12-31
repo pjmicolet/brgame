@@ -139,6 +139,9 @@ export const CATEGORY_OF: Record<ScenarioId, CategoryId> = {
   'code-power-station': 'code',
   'code-lighthouse': 'code',
   'code-all-but-one': 'code',
+  'collar-whole-code': 'code',
+  'collar-one-missing': 'code',
+  'collar-last-try': 'code',
 };
 
 export const scenariosIn = (category: CategoryId): typeof SCENARIOS =>

@@ -105,7 +105,9 @@ export type UnfeltKind =
   /** Only in scenarios: things they no longer remember. */
   | 'violent-past'
   /** `who` fired the gun that they had taken to be empty. */
-  | 'fired-after-all';
+  | 'fired-after-all'
+  /** `who` is alive, although their name was read out at dawn or will be. */
+  | 'knows-alive';
 
 export type ExperienceKind = MemoryKind | UnfeltKind;
 

@@ -70,12 +70,13 @@ export function inspect(
   const pickedClean = isWild && isPickedClean(draft, contestant.position);
   const most = place.kind === 'cache' ? Infinity : 1;
   const found: Item[] = [];
-  for (const [index, { item, isWellHidden, ...hoard }] of hoardsIn(draft, place).entries()) {
+  for (const [index, hoard] of hoardsIn(draft, place).entries()) {
     if (found.length === most) break;
     if (hoard.thing !== thing || trace.taken.some((taken) => taken.item === index)) continue;
-    if (isWellHidden && !notices(draft, contestant, wellHiddenFindPercent)) continue;
+    if (hoard.item.type === 'collar-tool' && contestant.id !== draft.playerId) continue;
+    if (hoard.isWellHidden && !notices(draft, contestant, wellHiddenFindPercent)) continue;
     trace.taken.push({ item: index, by: contestant.id });
-    found.push(item);
+    found.push(hoard.item);
   }
   if (isWild && found.length > 0) useUpGround(draft, contestant.position);
   return { found, discovered, pickedClean, wasOpened };

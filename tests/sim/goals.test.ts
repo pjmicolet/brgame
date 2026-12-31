@@ -19,10 +19,11 @@ import {
   type Position,
   type TieKind,
 } from '../../src/sim/index.ts';
-import { memoriesOf as memoriesIn } from '../../src/sim/memories.ts';
+import { isBelievedAlive, memoriesOf as memoriesIn } from '../../src/sim/memories.ts';
 import { relationFor } from '../../src/sim/facts.ts';
 import { dropGoal, followGoals, takeOn } from '../../src/sim/goals.ts';
 import { unite } from '../../src/sim/groups.ts';
+import { undergo } from '../../src/sim/lives.ts';
 import { newTalk } from '../../src/sim/conversation.ts';
 import { decide, viewOf } from '../../src/sim/npc.ts';
 import { considerOthers } from '../../src/sim/social/considering.ts';
@@ -250,6 +251,11 @@ describe('telling the one who is sought', () => {
     expect(outcomeOf(say(state, 'come-to-seeker'))).toBe('joins');
   });
 
+  it('tells those who mourn the seeker that they are alive', () => {
+    const { state } = say(talkTo(searching(everyone(), (draft) => undergo(draft, 2, 'death', 1)), 2), 'wanted-maybe');
+    expect((state.contestants[2] as Npc).mind.experiences).toContainEqual(expect.objectContaining({ kind: 'knows-alive', who: 1, how: 'told' }));
+  });
+
   it('is unwelcome to others, by what is between them', () => {
     const cold = { mind: { feelings: [{ toward: 1, affection: 5, trust: 0, fear: 0 }] } };
     const draft = searching([asker({}, 'ex'), sought(cold, 'ex')]);
@@ -271,7 +277,7 @@ describe('how a goal ends', () => {
     notice(draft, 2);
     follow(draft);
     const { state, events } = report(draft, 'tell-met');
-    expect(goalEvents(events)).toEqual([['fulfilled', 'You told Given1 where you met Given2.']]);
+    expect(goalEvents(events)).toEqual([['fulfilled', 'You told Given1 that Given2 is alive.']]);
     expect(goalOf(state)).toMatchObject({ status: 'fulfilled', ending: { how: 'told-alive' } });
     expect(memoriesOf(state, 1)).toEqual(['helped']);
     expect(historyOf(state, 0)).toEqual(['promised-to-look', 'brought-word']);
@@ -333,6 +339,52 @@ describe('how a goal ends', () => {
     const { state } = say(start.state, 'share-loss');
     expect(goalOf(state)).toMatchObject({ status: 'failed', ending: { how: 'died-first' } });
     expect(memoriesOf(state, 1)).toEqual(['helped']);
+  });
+
+  describe('when they mourn someone who is alive with an open collar', () => {
+    const mourned = (setUp: (draft: DraftState) => void = () => {}, more: Changes = {}) =>
+      searching(everyone(more), (draft) => {
+        undergo(draft, 1, 'death', 2);
+        draft.contestants[2] = { ...(draft.contestants[2] as Npc), collar: 'disarmed', collarOpenedAt: HOUR };
+        setUp(draft);
+      });
+    const isMourning = (state: GameState) => !isBelievedAlive((state.contestants[1] as Npc).mind, 2);
+
+    it('gives the player no word of a death, and lets them tell the truth', () => {
+      const start = report(mourned());
+      expect(goalEvents(start.events)).toEqual([]);
+      expect(linesOf(start.state)).toContain('tell-alive');
+      expect(linesOf(start.state)).not.toContain('share-loss');
+      const { state, events } = say(start.state, 'tell-alive');
+      expect(goalEvents(events)).toEqual([['fulfilled', 'You told Given1 that Given2 is alive.']]);
+      expect(replyOf({ state, events })).toMatch(/^Alive\. /);
+      expect(isMourning(state)).toBe(false);
+    });
+
+    it('can be told by a player who already told them of meeting', () => {
+      const draft = mourned((one) => {
+        nameOf(one, 2);
+        notice(one, 2);
+        follow(one);
+        one.goals = one.goals.map((goal) => ({ ...goal, clues: goal.clues.map((clue) => ({ ...clue, isTold: true })) }));
+      });
+      expect(goalOf(report(draft, 'tell-alive').state)).toMatchObject({ status: 'fulfilled', ending: { how: 'told-alive' } });
+    });
+
+    it('can be told after giving up, which stays so', () => {
+      const { state, events } = report(mourned((draft) => void dropGoal(draft, 0)), 'tell-alive');
+      expect(goalEvents(events)).toEqual([]);
+      expect(goalOf(state).status).toBe('dropped');
+      expect(isMourning(state)).toBe(false);
+    });
+
+    it('stays open if they travel with the player', () => {
+      const draft = mourned((one) => unite(one, [0, 1]), STILL);
+      const talk = accept(step(roundTrip(draft), { type: 'talk-to', companion: 1 }));
+      const { state } = say(talk, 'raise-goal', 'tell-alive');
+      expect(goalOf(state).status).toBe('open');
+      expect(isMourning(state)).toBe(false);
+    });
   });
 
   it('failed: the one who asked is dead, as soon as the player knows', () => {
@@ -407,6 +459,15 @@ describe('bringing them together', () => {
     expect([1, 2].map((id) => memoriesOf(draft, id))).toEqual([['helped'], ['helped']]);
     expect(historyOf(draft, 1)).toContain('found-each-other');
     expect(historyOf(draft, 2)).toEqual(['glad-to-be-sought']);
+  });
+
+  it('ends their belief that the other is dead', () => {
+    const draft = reunion();
+    undergo(draft, 1, 'death', 2);
+    undergo(draft, 2, 'death', 1);
+    follow(draft);
+    expect(isBelievedAlive((draft.contestants[1] as Npc).mind, 2)).toBe(true);
+    expect((draft.contestants[2] as Npc).mind.experiences).toContainEqual(expect.objectContaining({ kind: 'knows-alive', who: 1, how: 'saw' }));
   });
 
   it('needs both of them there, awake and known to be there', () => {

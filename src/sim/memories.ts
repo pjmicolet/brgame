@@ -34,6 +34,7 @@ const isFelt = (kind: ExperienceKind): kind is MemoryKind => 'halfLifeHours' in 
 /** Memories after one more experience. If there are too many, the one that has faded most is lost. */
 function takeIn(memories: readonly Memory[], { kind, who, time }: Experience): readonly Memory[] {
   if (kind === 'fired-after-all') return memories.filter((memory) => memory.kind !== 'saw-empty' || memory.who !== who);
+  if (kind === 'knows-alive') return memories.filter((memory) => memory.kind !== 'death' || memory.who !== who);
   if (!isFelt(kind)) return memories;
   const isSame = (memory: Memory) => memory.kind === kind && memory.who === who;
   const count = Math.min(RULES.mostTimes, (memories.find(isSame)?.count ?? 0) + 1);
@@ -74,6 +75,10 @@ export const memoriesOfKind = (mind: Mind, kinds: readonly MemoryKind[]): readon
 
 /** Still alive, as far as they know. */
 export const isBelievedAlive = (mind: Mind, id: ContestantId): boolean => !recall(mind, 'death', id);
+
+/** They know that this person was alive after the organisers counted them as dead. */
+export const isKnownAlive = ({ experiences }: Mind, id: ContestantId): boolean =>
+  experiences.some(({ kind, who }) => kind === 'knows-alive' && who === id);
 
 const WRONGS: readonly MemoryKind[] = [
   'attacked', 'attacked-companion', 'killed-companion', 'suspected', 'stole-food', 'threatened', 'robbed-by', 'attacked-dear',

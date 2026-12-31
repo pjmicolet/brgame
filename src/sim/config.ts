@@ -11,7 +11,7 @@ import { revenge } from './config/revenge.ts';
 import { replay, scenarios } from './config/tools.ts';
 import { threats } from './config/threats.ts';
 import { fighting, violence } from './config/violence.ts';
-import { graves, hospital, items, locations, map, run, scan, sites, start, time, zones } from './config/world.ts';
+import { collar, graves, hospital, items, locations, map, run, scan, sites, start, time, zones } from './config/world.ts';
 
 /** Every tunable number in the sim. Values marked "placeholder" are not in doc/design.md. */
 export const CONFIG = {
@@ -37,6 +37,7 @@ export const CONFIG = {
   perception, // body.ts: how well people notice things
   map, // world.ts: size and shape of the island
   sites, // world.ts: how many sites there are, and what is in them
+  collar, // world.ts: opening a collar with the code
   graves, // world.ts: seeing where people died
   cast, // people.ts: who takes part, with ages and ties
   contact, // encounters.ts: noticing people nearby

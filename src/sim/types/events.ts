@@ -38,6 +38,8 @@ export type RejectionReason =
   | 'no-gun'
   | 'gun-full'
   | 'no-ammunition'
+  | 'no-collar-tool'
+  | 'collar-open'
   /** There is someone to deal with first. See `encounterChoices`. */
   | 'in-encounter'
   /** There is nobody there. */
@@ -105,6 +107,11 @@ export type ContestantEvent = { contestantId: ContestantId } & (
   | { type: 'used-medicine'; medicine: MedicineType; healed: number }
   /** `rounds` went into it, and it has `shots` now. */
   | { type: 'loaded-gun'; gun: GunType; rounds: number; shots: number }
+  /** What came of a code that the player tried. The collar can be their own. `died` or `companion` follows if it detonated. */
+  | { type: 'collar-opened' | 'collar-detonated'; wearer: ContestantId }
+  | { type: 'collar-warned'; wearer: ContestantId; triesLeft: number }
+  /** The companion was gone before the player was done, so the collar took no code. */
+  | { type: 'collar-unreached'; wearer: ContestantId }
   /** Fell asleep from exhaustion. `slept` or `woken` follows, as with any other sleep. */
   | { type: 'collapsed' }
   | ({ type: 'slept' } & SleepEffect)
@@ -329,9 +336,9 @@ export type GameEvent =
       day: number;
       active: readonly Position[];
       announced: readonly Position[];
-      /** Everyone who died since the last dawn. Those killed by this dawn's zones come tomorrow. */
+      /** Everyone who died, or whose collar was opened, since the last dawn. Those killed by this dawn's zones come tomorrow. */
       dead: readonly ContestantId[];
-      /** How many are left once `dead` is taken off, so it also counts this dawn's victims. */
+      /** How many the organisers take to be left once `dead` is taken off, so it also counts this dawn's victims. */
       remaining: number;
     }
   | { type: 'ended'; outcome: Outcome };

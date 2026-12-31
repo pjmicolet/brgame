@@ -214,6 +214,13 @@ export const sites = {
   largeSeenFrom: 8,
 } as const;
 
+export const collar = {
+  /** To tune. */
+  minutesPerTry: 10,
+  /** The last wrong one detonates it. */
+  tries: 3,
+} as const;
+
 export const graves = {
   /** To tune: tiles from which a grave can be seen, by day or night. */
   seenFrom: 8,

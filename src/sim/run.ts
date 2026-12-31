@@ -1,8 +1,9 @@
 import { wake } from './actions.ts';
+import { isAwareOf, learnAlive } from './awareness.ts';
 import { clockAt, startOfDay } from './clock.ts';
-import { isAlive, nextHungerLoss } from './condition.ts';
+import { isAlive, isCountedDead, nextHungerLoss } from './condition.ts';
 import { CONFIG } from './config.ts';
-import { loseToDeath } from './groups.ts';
+import { areCompanions, loseToDeath } from './groups.ts';
 import { forgetOldTraces } from './places.ts';
 import type {
   Death,
@@ -23,7 +24,7 @@ const hasLiveCollar = (contestant: Contestant): boolean =>
 /**
  * Start the day that begins at `draft.time`, or end the run if the last day is over.
  *
- * The announcement comes first and covers deaths since the last dawn, up to but not including this
+ * The announcement comes first and covers deaths and opened collars since the last dawn, up to but not including this
  * moment. Then the new zones kill whoever is inside, so those names are read out a day later.
  * Sleepers in a quadrant that was just announced wake up after that: see `wakeEndangered`.
  */
@@ -39,13 +40,21 @@ export function breakDawn(draft: DraftState): GameEvent[] {
 
   const lastDawn = startOfDay(day - 1);
   const dead = draft.contestants
-    .filter(({ death }) => death && death.time >= lastDawn && death.time < draft.time)
+    .filter((one) => isCountedDead(one, lastDawn, draft.time))
     .map(({ id }) => id);
-  const remaining = draft.contestants.filter(isAlive).length;
+  const remaining = draft.contestants.filter((one) => isAlive(one) && one.collarOpenedAt === undefined).length;
 
   const events: GameEvent[] = [{ type: 'dawn', day, active, announced, dead, remaining }];
+  for (const id of dead) assureThoseAround(draft, id);
   for (const { id } of draft.contestants) events.push(...killIfInZone(draft, id));
   return [...events, ...endIfDecided(draft, events)];
+}
+
+/** Whoever is with the wearer of an open collar, or aware of them, does not believe it when the name is read out. */
+function assureThoseAround(draft: DraftState, wearer: ContestantId): void {
+  for (const { id } of draft.contestants) {
+    if (areCompanions(draft, id, wearer) || isAwareOf(draft, id, wearer)) learnAlive(draft, id, wearer);
+  }
 }
 
 /**

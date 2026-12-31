@@ -1,4 +1,6 @@
+import { collarCode } from '../src/sim/collar-code.ts';
 import {
+  collarView,
   conversationView,
   encounterChoices,
   playReplay,
@@ -29,8 +31,11 @@ export interface EventRun {
 /** Not every island has room for every event. Throws the reason if this one does not. */
 export const setUp = (build: Build, seed: number, options: GameOptions): Run => new Run(build, seed, options);
 
-/** An `inspect` that names no thing is for the one right in front of the player. */
+/** An `inspect` that names no thing is for the one right in front of the player, and the code `code` is the right one. */
 function aim(action: Action, state: GameState): Action {
+  if (action.type === 'open-collar' && action.code === 'code') {
+    return { ...action, code: collarCode(state.seed).map(({ digit }) => digit).join('') };
+  }
   const thing = walkView(state)?.facedThing ?? null;
   return action.type === 'inspect' && !('thing' in action) && thing !== null ? { type: 'inspect', thing } : action;
 }
@@ -61,7 +66,7 @@ export function tellEvent(run: EventRun): string {
   const summary = describe(replay, replay.actions.length, playReplay(replay), []);
   const types = steps.map(({ action, events }, i) => `${i + 1} ${writeAction(action)}: ${events.map(({ type }) => type).join(', ') || 'no events'}`);
   const story = steps.length > 0 ? tellStory(replay, steps, 0) : [];
-  return [toText(summary), ...story, ...types, ...tellReadings(state), possible(state)].join('\n');
+  return [toText(summary), ...story, ...types, ...tellReadings(state), ...tellCollars(state), possible(state)].join('\n');
 }
 
 function tellReadings(state: GameState): string[] {
@@ -72,6 +77,14 @@ function tellReadings(state: GameState): string[] {
     ...readings.map(({ placeKind, room, source, text }) => `Read in the ${placeKind}, ${room}, ${source}: ${text}`),
     `Code: ${parts.map(({ place, position, digit }) => `number ${position} is ${digit} (${place})`).join(', ') || 'no parts'}. Missing: ${missing.join(', ') || 'none'}. Leads: ${leads.join(', ') || 'none'}`,
   ];
+}
+
+function tellCollars(state: GameState): string[] {
+  const { hasTool, collars, digits } = collarView(state);
+  if (!hasTool) return [];
+  const told = collars.map(({ wearer, isOpen, canTry, triesLeft }) =>
+    `${wearer} ${isOpen ? 'open' : `live, ${triesLeft} tries left`}${canTry ? '' : ', not possible now'}`);
+  return [`Digits known: ${digits.map((digit) => digit ?? '?').join('')}. Collars: ${told.join('; ')}`];
 }
 
 function possible(state: GameState): string {

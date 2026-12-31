@@ -7,10 +7,11 @@ import { CONFIG } from './config.ts';
 import { isDirection, nextTile } from './directions.ts';
 import { isOnHiddenCache } from './knowledge.ts';
 import { isWalkable, siteAt, terrainAt } from './map.ts';
-import { canAttackCompanion, canTalkTo } from './companions.ts';
+import { canAttackCompanion, canTalkTo } from './companion-reach.ts';
 import { canSay } from './conversation.ts';
 import { encounterChoices, fightChoices } from './encounter-view.ts';
 import { describePlace, placeHere } from './places.ts';
+import { checkCollar } from './open-collar.ts';
 import { readText } from './readings.ts';
 import { isGun, isMedicine } from './items.ts';
 import { inspect, scan, unsearchedOutdoors, type SearchResult } from './search.ts';
@@ -107,6 +108,8 @@ export function checkAction(
     case 'talk-to':
       if (contestant.id !== state.playerId || !Number.isInteger(action.companion)) return 'invalid-action';
       return canTalkTo(state, action.companion) ? null : 'out-of-reach';
+    case 'open-collar':
+      return checkCollar(state, contestant, action);
     case 'attack-companion':
       if (contestant.id !== state.playerId || !Number.isInteger(action.companion)) return 'invalid-action';
       if (action.weapon !== undefined && !weaponChoices(contestant).includes(action.weapon)) return 'not-a-choice';
@@ -134,7 +137,7 @@ export function checkAction(
 }
 
 const MAP_ACTIONS: ReadonlySet<unknown> = new Set<Action['type']>([
-  'move', 'enter', 'inspect', 'search-around', 'go', 'open-door', 'leave', 'step', 'turn', 'scan', 'rest', 'eat', 'use-medicine', 'load-gun', 'sleep', 'talk-to', 'attack-companion', 'drop-goal',
+  'move', 'enter', 'inspect', 'search-around', 'go', 'open-door', 'leave', 'step', 'turn', 'scan', 'rest', 'eat', 'use-medicine', 'load-gun', 'sleep', 'talk-to', 'attack-companion', 'open-collar', 'drop-goal',
 ]);
 const ENCOUNTER_ACTIONS: Readonly<Record<EncounterAction['type'], true>> = {
   watch: true,
@@ -220,6 +223,8 @@ export function baseCost(action: Action): Ticks {
       return hoursToTicks(CONFIG.medicine[action.medicine].minutes / 60);
     case 'load-gun':
       return hoursToTicks(CONFIG.fighting.loadMinutes / 60);
+    case 'open-collar':
+      return hoursToTicks(CONFIG.collar.minutesPerTry / 60);
     case 'sleep':
       return hoursToTicks(action.hours);
     case 'watch':
@@ -330,6 +335,9 @@ export function completeAction(
       update({ items: items.filter((_, i) => i !== index), health: health + healed, fatigue });
       return [{ type: 'used-medicine', contestantId, medicine, healed }];
     }
+    case 'open-collar':
+      update({ fatigue });
+      return [];
     case 'load-gun': {
       const { gun } = action;
       const loaded = loadGun(contestant.items, gun);

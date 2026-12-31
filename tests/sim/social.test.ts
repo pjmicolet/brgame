@@ -709,6 +709,7 @@ describe('what the UI can see', () => {
       actionCost: sim.actionCost(someone, REST),
       ammunitionView: sim.ammunitionView(state),
       clockAt: sim.clockAt(0),
+      collarView: sim.collarView(inCompany),
       companionsView: sim.companionsView(inCompany),
       conversationView: sim.conversationView(inTalk),
       encounterChoices: sim.encounterChoices(inEncounter),

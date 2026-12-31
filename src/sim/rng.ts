@@ -34,6 +34,7 @@ export const RNG_STREAM = {
   largeKeys: 20,
   collarCode: 21,
   codePartTexts: 22,
+  collarTool: 23,
 } as const;
 
 const WARM_UP_ROUNDS = 15;

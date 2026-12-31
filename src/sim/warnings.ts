@@ -225,7 +225,7 @@ export function knownEnding(state: GameState, id: ContestantId, isNameKnown: boo
   if (death.by === playerId) return 'killed';
   const isSeen = seenDead.includes(id) || fights.some(({ time: at, dead, sides, fled }) =>
     at === death.time && dead?.includes(id) && sides?.flat().includes(playerId) && !fled?.includes(playerId));
-  return isSeen || (isNameKnown && isReadOut(death, time)) ? 'dead' : null;
+  return isSeen || (isNameKnown && isReadOut(someone(state, id), time)) ? 'dead' : null;
 }
 
 /** How the player has settled it with someone since then. */
@@ -244,7 +244,7 @@ export function warningsView(state: GameState): WarningView[] {
     const person = personOf(state, warning);
     // Given names are all different, so the one they were told is enough to know them by at dawn. But not
     // to know that it was them, if the player meets or kills someone.
-    const isHeard = told.name !== null && isReadOut(someone(state, who).death, state.time);
+    const isHeard = told.name !== null && isReadOut(someone(state, who), state.time);
     const ending: HunterEnding | null =
       (person !== null ? (knownEnding(state, person, nameKnown(state, person) !== null) ?? settledSince(state, person, told.time)) : null) ??
       (isHeard ? 'dead' : null);

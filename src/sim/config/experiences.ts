@@ -73,6 +73,7 @@ const kinds: Kinds = {
   'found-body': { hardening: HARDENED_BY_SEEING },
   'violent-past': {},
   'fired-after-all': {},
+  'knows-alive': {},
 };
 
 export const experiences = {

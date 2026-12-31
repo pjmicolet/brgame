@@ -59,6 +59,10 @@ export interface Contestant {
   /** Null when free to act now. */
   activity: Activity | null;
   collar: Collar;
+  /** Codes that did not open this collar. Only there once there are any. */
+  wrongTries?: number;
+  /** From then on the organisers take them for dead. Only there once it is open. */
+  collarOpenedAt?: Ticks;
   /** Null while alive. */
   death: Death | null;
 }

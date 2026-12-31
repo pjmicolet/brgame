@@ -18,6 +18,7 @@ export { lookOf } from './large-places.ts';
 export { knownKillers } from './killers.ts';
 export { isWalkable, quadrantAt, siteAt, terrainAt, TERRAIN_CODES } from './map.ts';
 export { whyKilledAsleep } from './plotting.ts';
+export { collarView } from './open-collar.ts';
 export { readingsView, trailView } from './readings.ts';
 export {
   parseReplay,

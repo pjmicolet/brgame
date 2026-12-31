@@ -1,6 +1,6 @@
 import { drawOwnGoal } from './character.ts';
 import { clockAt, hoursToTicks, startOfDay } from './clock.ts';
-import { isStarving } from './condition.ts';
+import { isCountedDead, isStarving } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { addExperience, type Happening } from './experiences.ts';
 import { feelingToward, isFondOf } from './feelings.ts';
@@ -8,7 +8,7 @@ import { THINGS } from './furniture.ts';
 import { companionsOf, groupOf, record, updateMind, type Details } from './groups.ts';
 import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
 import { distance, quadrantAt, terrainAt } from './map.ts';
-import { isBelievedAlive, lastTime, memoriesAbout, memoriesOf, recall, strengthOf } from './memories.ts';
+import { isBelievedAlive, isKnownAlive, lastTime, memoriesAbout, memoriesOf, recall, strengthOf } from './memories.ts';
 import { buildingOf, visibleScene } from './places.ts';
 import { avengeTheft } from './revenge/taking-up.ts';
 import { isInAnnouncedZone } from './in-zone.ts';
@@ -87,12 +87,12 @@ function hearNews(draft: DraftState, id: ContestantId): void {
       isFondOf(mind, other, draft.time) ||
       memoriesAbout(mind, other).some(({ kind }) => kind !== 'turned-away');
     const dead = draft.contestants.filter(
-      ({ id: other, death }) =>
-        death !== null &&
-        death.time < startOfDay(day) &&
-        death.time >= startOfDay(mind.newsDay) &&
-        knows(other) &&
-        isBelievedAlive(mind, other),
+      (one) =>
+        one.id !== id &&
+        isCountedDead(one, startOfDay(mind.newsDay), startOfDay(day)) &&
+        knows(one.id) &&
+        isBelievedAlive(mind, one.id) &&
+        !(one.collarOpenedAt !== undefined && isKnownAlive(mind, one.id)),
     );
     for (const { id: who } of dead) {
       undergo(draft, id, 'death', who, { how: 'told' });

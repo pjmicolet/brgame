@@ -12,6 +12,8 @@ export type Click =
   | { type: 'icon'; icon: NoteIcon }
   /** Turn to someone who travels with the player. */
   | { type: 'talk-to'; companion: number }
+  /** Turn one digit of the keypad of a collar up or down. */
+  | { type: 'turn-digit'; digit: number; by: 1 | -1 }
   /** Move the cursor of the island map to here. */
   | { type: 'point-on-map' };
 

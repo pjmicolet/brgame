@@ -1,3 +1,4 @@
+import { learnAlive } from './awareness.ts';
 import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { addExperience } from './experiences.ts';
@@ -79,6 +80,7 @@ export function unite(draft: DraftState, ids: readonly ContestantId[]): void {
   draft.meetings = draft.meetings.filter(
     ({ between: [a, b] }) => !(ids.includes(a) && ids.includes(b)),
   );
+  for (const id of ids) for (const other of ids) learnAlive(draft, id, other);
 }
 
 /** Take someone out of their group. `unaware` are those who do not see them go. */

@@ -81,6 +81,20 @@ export interface TrailView {
   leads: readonly LargeKind[];
 }
 
+/** What the player needs to open a collar with the code. */
+export interface CollarView {
+  hasTool: boolean;
+  /** The player's own first, then those of their companions. */
+  collars: readonly {
+    wearer: ContestantId;
+    isOpen: boolean;
+    canTry: boolean;
+    triesLeft: number;
+  }[];
+  /** The code as far as the player has read it, null for each digit they don't know. */
+  digits: readonly (number | null)[];
+}
+
 /** A tile where people died, with what the stone says. Who killed them is left out, as the player must not learn it here. */
 export interface Grave {
   position: Position;

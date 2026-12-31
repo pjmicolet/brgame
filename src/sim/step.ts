@@ -19,6 +19,7 @@ import { breakDawn, endIfDecided, killIfInZone, starve, wakeEndangered } from '.
 import { searchAround } from './search-around.ts';
 import { nextLook, planLooks, takeLooks } from './looks.ts';
 import { soundBreakIn } from './noises.ts';
+import { tryCode } from './collar-tries.ts';
 import { showing } from './noticing.ts';
 import { isFacingPlayer } from './sides.ts';
 import { considerOthers } from './social/considering.ts';
@@ -245,7 +246,9 @@ function finishActivities(draft: DraftState): GameEvent[] {
     const freed = { ...contestant, activity: null };
     draft.contestants[id] = freed;
     const outcome = completeAction(draft, freed, activity);
-    events.push(...outcome, ...killIfInZone(draft, id));
+    events.push(...outcome);
+    if (activity.action.type === 'open-collar') events.push(...tryCode(draft, activity.action));
+    events.push(...killIfInZone(draft, id));
     if (activity.action.type === 'open-door') events.push(...soundBreakIn(draft, id, activity.action, outcome));
     if (draft.flights) events.push(...arrive(draft, id));
     if (CHANGES_PLACE.has(activity.action.type)) {

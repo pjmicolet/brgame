@@ -19,6 +19,7 @@ const DETAIL = {
   sleep: 'hours',
   'talk-to': 'companion',
   'attack-companion': 'companion',
+  'open-collar': 'wearer',
   'drop-goal': 'goalId',
   say: 'line',
   watch: null,
@@ -52,7 +53,10 @@ const DETAIL = {
   'walk-away': null,
 } as const satisfies Record<Action['type'], string | null>;
 
-/** Read actions such as `rest*3 move:north say:ask-now {"type":"open-door","room":4,"way":"pry","tool":"axe"}`. */
+/**
+ * Read actions such as `rest*3 move:north say:ask-now {"type":"open-door","room":4,"way":"pry","tool":"axe"}`, and
+ * `open-collar:0=1234` for the collar of contestant 0. See `aim` for `open-collar:0=code`.
+ */
 export const readActions = (text: string): Action[] => text.split(/\s+/).filter(Boolean).flatMap(readAction);
 
 function readAction(word: string): Action[] {
@@ -61,11 +65,18 @@ function readAction(word: string): Action[] {
   if (!isActionType(type)) throw new Error(`No action "${word}". There are: ${Object.keys(DETAIL).join(', ')}`);
   const field = DETAIL[type];
   if (detail !== undefined && field === null) throw new Error(`"${type}" takes nothing after a colon. Write it as JSON without spaces.`);
-  const action = { type, ...(field !== null && detail !== undefined && { [field]: readDetail(detail) }) } as Action;
+  const details = type === 'open-collar' ? readCode(detail) : field !== null && detail !== undefined && { [field]: readDetail(detail) };
+  const action = { type, ...details } as Action;
   return Array.from({ length: Number(times) }, () => action);
 }
 
 const isActionType = (type: string): type is Action['type'] => Object.hasOwn(DETAIL, type);
+
+function readCode(detail = ''): { wearer: number; code: string } {
+  const [, wearer, code] = /^(\d+)=(\w+)$/.exec(detail) ?? [];
+  if (!wearer || !code) throw new Error('Write a try at a collar as open-collar:0=1234');
+  return { wearer: Number(wearer), code };
+}
 
 /** `null` is for bare hands. */
 function readDetail(detail: string): string | number | null {
@@ -75,6 +86,7 @@ function readDetail(detail: string): string | number | null {
 
 /** The other way round, for showing what is possible. */
 export function writeAction(action: Action): string {
+  if (action.type === 'open-collar') return `open-collar:${action.wearer}=${action.code}`;
   const { type, ...details } = action;
   const field = DETAIL[type];
   const entries = Object.entries(details);

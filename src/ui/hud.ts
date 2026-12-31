@@ -12,7 +12,7 @@ import {
   type Grave,
   type Position,
 } from '../sim/index.ts';
-import { bagEntries, medicinesIn } from './bag.ts';
+import { bagEntries, plainItems, medicinesIn } from './bag.ts';
 import { attackQuestion, companyEntries } from './betrayal.ts';
 import type { Clicks } from './clicks.ts';
 import type { Risk } from './danger.ts';
@@ -52,6 +52,8 @@ import { HINT_Y, mapLayout, SCREEN } from './screen.ts';
 import type { ScenarioTag } from './scenarioMenu.ts';
 import { drawScenarioTag } from './scenarioScreen.ts';
 import { lockedDoorLines, type LockedDoorMenu } from './lockedDoor.ts';
+import type { CollarMenu } from './collar.ts';
+import { drawCollar } from './collarScreen.ts';
 import { drawPlaceScreen, type PlaceModel } from './placeScreen.ts';
 import { AROUND_KEY } from './placeMode.ts';
 import { drawWalkScreen, type WalkModel } from './walkScreen.ts';
@@ -79,6 +81,7 @@ export type Menu =
   | ReadingMenu
   | CompanyMenu
   | LockedDoorMenu
+  | CollarMenu
   | MapMenu
   | LookMenu
   | OpeningMenu
@@ -193,6 +196,7 @@ function drawScreen(context: Context, clicks: Clicks, model: HudModel): void {
   if (menu?.type === 'company') drawCompany(context, clicks, state, menu);
   if (menu?.type === 'bag') drawBag(context, clicks, state, menu.choice);
   if (menu?.type === 'locked-door') drawLockedDoor(context, clicks, state, menu);
+  if (menu?.type === 'collar') drawCollar(context, clicks, state, menu);
   if (menu?.type === 'reading') drawReading(context, clicks, menu);
 }
 
@@ -441,7 +445,7 @@ function drawBag(context: Context, clicks: Clicks, state: GameState, choice: num
   const player = state.contestants[state.playerId] as Contestant;
   const medicines = medicinesIn(player);
   const { health, maxHealth, items } = player;
-  const others = listItems(items.filter(({ type }) => !medicines.some((medicine) => medicine === type)));
+  const others = listItems(plainItems(player));
   const isHurt = health < maxHealth;
   const entries = bagEntries(state);
   const canUse = entries.some(({ isUsable }) => isUsable);
