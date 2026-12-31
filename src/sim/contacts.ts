@@ -1,10 +1,9 @@
+import { learnAlive } from './awareness.ts';
 import { hasDeparted, isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { areCompanions } from './groups.ts';
 import { fightBetween, isInteractive, meetPlayer } from './encounters.ts';
-import { undergo } from './lives.ts';
 import { distance } from './map.ts';
-import { isBelievedAlive } from './memories.ts';
 import { canSee, isClose, isWalledOff, notices, showing, type Showing } from './noticing.ts';
 import { haveJustFought, isFacingPlayer, isInMelee } from './sides.ts';
 import { meet } from './social/meeting.ts';
@@ -85,19 +84,13 @@ export function noteLook(draft: DraftState, meeting: Meeting, position: Position
   } else {
     draft.meetings = [...draft.meetings, meeting];
   }
-  for (const id of noticedBy) findAlive(draft, id, id === between[0] ? between[1] : between[0]);
+  for (const id of noticedBy) learnAlive(draft, id, id === between[0] ? between[1] : between[0]);
   draft.contacts.push({ between, noticedBy, position, time: draft.time });
 
   const { playerId } = draft;
   if (!noticedBy.includes(playerId)) return [];
   const otherId = between[0] === playerId ? between[1] : between[0];
   return [{ type: 'contact', contestantId: playerId, otherId, position }];
-}
-
-/** Someone who took this person for dead sees that they are not. */
-function findAlive(draft: DraftState, id: ContestantId, other: ContestantId): void {
-  const { mind } = draft.contestants[id] as Contestant;
-  if (mind && !isBelievedAlive(mind, other)) undergo(draft, id, 'knows-alive', other, { how: 'saw' });
 }
 
 /** What comes of it when people have just noticed each other. */

@@ -1,3 +1,4 @@
+import { learnAlive } from '../awareness.ts';
 import { firstImpression } from '../character.ts';
 import { CONFIG } from '../config.ts';
 import { type Npc, npcOf } from '../factors.ts';
@@ -7,7 +8,9 @@ import { memoriesAbout } from '../memories.ts';
 import { deriveRng, RNG_STREAM } from '../rng.ts';
 import type { ContestantId, DraftState } from '../types.ts';
 
+/** Someone deals with another person: they know that they are alive, and get an impression if they had none. */
 export function impress(draft: DraftState, id: ContestantId, other: ContestantId): void {
+  learnAlive(draft, id, other);
   updateMind(draft, id, (mind) => {
     // Always the same for the same two people, even if they forget each other in between.
     const rng = () => deriveRng(draft.seed, RNG_STREAM.impressions, id, other);

@@ -1,3 +1,4 @@
+import { isAwareOf } from './awareness.ts';
 import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { isAsleep, npcOf, someone } from './factors.ts';
@@ -15,9 +16,6 @@ const canWatch = (state: GameState, one: Contestant, other: Contestant): boolean
   !isAsleep(one) &&
   distance(one.position, other.position) <= CONFIG.social.sight &&
   !isWalledOff(state, one, other);
-
-const isAwareOf = ({ meetings }: GameState, id: ContestantId, of: ContestantId): boolean =>
-  meetings.some(({ between, aware }) => between.includes(id) && between.includes(of) && aware.includes(id));
 
 /** Whether someone sees what happens to a person whom they do not travel with. */
 export const isWatching = (state: GameState, one: Contestant, victim: Contestant): boolean =>

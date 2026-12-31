@@ -61,6 +61,8 @@ export interface Facts extends Readonly<Record<Trait, Level>> {
   helping: 'none' | 'open' | 'dropped' | 'over';
   /** What they know themselves of the person the player looks for. `none` if there is no such goal. */
   missing: 'none' | 'looking' | 'dead' | 'found';
+  /** They take that person for dead, who is alive with an open collar. */
+  mournsLiving: boolean;
   /** The most important thing the player can tell them about that person, and has not yet. */
   word: GoalNews;
   /** How they took what the player told them in the end. */
@@ -207,6 +209,8 @@ export type GoalDeed =
   /** Tell them what `word` says, or where the player met that person. */
   | 'tell-word'
   | 'tell-met'
+  /** Tell them that the person they mourn is alive. It needs `mournsLiving`. */
+  | 'tell-alive'
   /** They know already. That settles it. */
   | 'settle-goal'
   | 'drop-goal'

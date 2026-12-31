@@ -11,7 +11,7 @@ const TOLD_WHERE = ['seen', 'heard', 'met', 'glad', 'unwilling', 'killed-someone
 const ASKED: readonly Need[] = [
   { helping: ['open', 'dropped', 'over'] },
   { missing: ['looking', 'dead', 'found'] },
-  { said: ['tell-killed', 'tell-dead', 'tell-with-me', 'tell-glad', 'tell-unwilling', 'tell-met', 'tell-killed-someone', 'tell-seen', 'tell-heard'] },
+  { said: ['tell-killed', 'tell-dead', 'tell-with-me', 'tell-glad', 'tell-unwilling', 'tell-met', 'tell-alive', 'tell-killed-someone', 'tell-seen', 'tell-heard'] },
   { said: ['give-up-looking', 'gave-up-looking'] },
 ];
 const WANTED: readonly Need[] = [{ wanted: ['maybe', 'known'] }, { found: ['wrong-person', 'glad', 'unwilling'] }];

@@ -1,8 +1,9 @@
 import { wake } from './actions.ts';
+import { isAwareOf, learnAlive } from './awareness.ts';
 import { clockAt, startOfDay } from './clock.ts';
 import { isAlive, isCountedDead, nextHungerLoss } from './condition.ts';
 import { CONFIG } from './config.ts';
-import { loseToDeath } from './groups.ts';
+import { areCompanions, loseToDeath } from './groups.ts';
 import { forgetOldTraces } from './places.ts';
 import type {
   Death,
@@ -44,8 +45,16 @@ export function breakDawn(draft: DraftState): GameEvent[] {
   const remaining = draft.contestants.filter((one) => isAlive(one) && one.collarOpenedAt === undefined).length;
 
   const events: GameEvent[] = [{ type: 'dawn', day, active, announced, dead, remaining }];
+  for (const id of dead) assureThoseAround(draft, id);
   for (const { id } of draft.contestants) events.push(...killIfInZone(draft, id));
   return [...events, ...endIfDecided(draft, events)];
+}
+
+/** Whoever is with the wearer of an open collar, or aware of them, does not believe it when the name is read out. */
+function assureThoseAround(draft: DraftState, wearer: ContestantId): void {
+  for (const { id } of draft.contestants) {
+    if (areCompanions(draft, id, wearer) || isAwareOf(draft, id, wearer)) learnAlive(draft, id, wearer);
+  }
 }
 
 /**
