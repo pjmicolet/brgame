@@ -37,6 +37,7 @@ export {
   type PlayedStep,
   type Replay,
 } from './replay.ts';
+export { sleepersLeftBehind } from './walking-off.ts';
 export { isValidSeed } from './rng.ts';
 export { checkScenario, isScenario, SCENARIOS, type ScenarioId } from './scenarios.ts';
 export { weaponChoices } from './violence.ts';

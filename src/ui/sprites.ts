@@ -419,21 +419,59 @@ const SIDE_STEPPING_LEGS = [
   '....kk..kkkkk...',
 ];
 
-const person = (body: readonly string[], legs: readonly string[]) =>
-  fromText([...body, ...legs], PERSON);
-
-const FRONT_STEP = person(FRONT_BODY, STEPPING_LEGS);
-const BACK_STEP = person(BACK_BODY, STEPPING_LEGS);
-const SIDE_STAND = person(SIDE_BODY, SIDE_STANDING_LEGS);
-const SIDE_STEP = person(SIDE_BODY, SIDE_STEPPING_LEGS);
-
 /** For each way of facing: standing, left foot forward, right foot forward. */
-export const PLAYER = {
-  south: [person(FRONT_BODY, STANDING_LEGS), FRONT_STEP, mirrored(FRONT_STEP)],
-  north: [person(BACK_BODY, STANDING_LEGS), BACK_STEP, mirrored(BACK_STEP)],
-  east: [SIDE_STAND, SIDE_STEP, SIDE_STEP],
-  west: [mirrored(SIDE_STAND), mirrored(SIDE_STEP), mirrored(SIDE_STEP)],
-} as const;
+function walkingPerson(key: Readonly<Record<string, ColourName>>) {
+  const person = (body: readonly string[], legs: readonly string[]) => fromText([...body, ...legs], key);
+  const front = person(FRONT_BODY, STEPPING_LEGS);
+  const back = person(BACK_BODY, STEPPING_LEGS);
+  const side = person(SIDE_BODY, SIDE_STANDING_LEGS);
+  const sideStep = person(SIDE_BODY, SIDE_STEPPING_LEGS);
+  return {
+    south: [person(FRONT_BODY, STANDING_LEGS), front, mirrored(front)],
+    north: [person(BACK_BODY, STANDING_LEGS), back, mirrored(back)],
+    east: [side, sideStep, sideStep],
+    west: [mirrored(side), mirrored(sideStep), mirrored(sideStep)],
+  } as const;
+}
+
+export const PLAYER = walkingPerson(PERSON);
+
+/** Flat on a mat, head to the left, eyes shut. */
+const SLEEPER = [
+  '...kkkk.................',
+  '..khhhhk................',
+  '.khhssssk.kkkkkkkkk.....',
+  '.khhsssskcjllllllljkkkk.',
+  '.khhskksrcjjjjjjjjjpppbk',
+  '.khhsssskcjjjjjjjjjpppbk',
+  '..khssssk.kJJJJJJJJPPPbk',
+  'mmmkkkkkmmmkkkkkkkkkkkkm',
+  'MMMMMMMMMMMMMMMMMMMMMMMM',
+];
+
+export interface PersonColours {
+  clothes: readonly [ColourName, ColourName, ColourName];
+  trousers: readonly [ColourName, ColourName, ColourName];
+  hair: readonly [ColourName, ColourName, ColourName];
+}
+
+/** Someone small as on the map, in clothes of their own: walking about, or asleep with the head to either side. */
+export function smallPerson({ clothes, trousers, hair }: PersonColours) {
+  const key: Record<string, ColourName> = {
+    ...PERSON,
+    H: hair[0], h: hair[1],
+    l: clothes[0], j: clothes[1], J: clothes[2],
+    p: trousers[0], P: trousers[1],
+  };
+  const headLeft = fromText(SLEEPER, { ...key, m: 'straw', M: 'strawDark' });
+  return { walking: walkingPerson(key), asleep: { west: headLeft, east: mirrored(headLeft) } };
+}
+
+/** Over whoever sleeps. Its colour is the same by night, so that it stands out. */
+export const SLEEP_MARK = fromText(
+  ['zzzzz.', '.kkzkk', '..zk..', '.zk...', 'zzzzz.', '.kkkkk'],
+  { k: 'ink', z: 'sleepMark' },
+);
 
 /** A weathered stone with a cross cut into it, on a little heaped earth. */
 const TOMBSTONE = fromText(

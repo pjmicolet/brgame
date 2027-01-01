@@ -129,6 +129,7 @@ const SWATCHES = {
   metalDark: [0x586474],
   brass: [0xe8c058],
   paper: [0xf4ecd4],
+  sleepMark: [0xf4f4ff, 0xf4f4ff],
   glass: [0x98ccf0, 0x283c70],
   earth: [0x7c5438],
   earthDark: [0x503420],

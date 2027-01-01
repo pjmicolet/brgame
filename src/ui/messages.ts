@@ -23,11 +23,12 @@ import { describeBreakIn, describeTry, latestNoises } from './lockedDoor.ts';
 import { describeCompany } from './onTheRun.ts';
 import { describeArrival, describeSearching } from './placeText.ts';
 import { describeShotDead } from './shots.ts';
-import { countOf, formatTime, foundName, isSamePlace, itemName, listed, quadrantName } from './text.ts';
+import { countOf, countPeople, diedAsTimeRanOut, formatTime, foundName, isSamePlace, itemName, listed, quadrantName } from './text.ts';
 import { describeSlept } from './sleepText.ts';
 import { hasFood, isFull, isRested } from './waste.ts';
 import { tracesIn, type Traces, type Visits } from './visits.ts';
 import { LARGE_WORDS, largeWords, perLargeKind } from './largeWords.ts';
+import { describeLeaving, describeWaking } from './sleepers.ts';
 
 /** The events in a list that happened to the player. */
 export function playerEvents(state: GameState, events: readonly GameEvent[]): ContestantEvent[] {
@@ -56,9 +57,15 @@ export function describeStep(
 export function describeNeeds(before: GameState, after: GameState, events: readonly GameEvent[]): string {
   const sentences: string[] = [];
   const ending = events.find((event) => event.type === 'ended');
-  if (ending?.outcome === 'sole-survivor') sentences.push('You are the last one left alive.');
+  const isLastOne = ending?.outcome === 'sole-survivor';
+  const collars = isLastOne || ending?.outcome === 'time-up' ? diedAsTimeRanOut(after) : 0;
+  if (collars > 0) {
+    sentences.push(`Time is up. Screams and explosions all around you, then silence. ${countPeople(collars)} died at once.`);
+    if (isLastOne) sentences.push('You are the only one left.');
+  }
+  if (isLastOne && collars === 0) sentences.push('You are the last one left alive.');
   if (ending?.outcome === 'escaped') sentences.push('You have left the island, alive.');
-  if (ending?.outcome === 'time-up') sentences.push('The last day is over, and you are alive.');
+  if (ending?.outcome === 'time-up' && collars === 0) sentences.push('The last day is over, and you are alive.');
 
   const [was, is] = [before, after].map((state) => state.contestants[state.playerId]);
   const isTold = playerEvents(after, events).some((event) => 'blockedBy' in event && event.blockedBy === 'starving');
@@ -152,6 +159,10 @@ export function describeEvent(
       return describeHarbour(event, before);
     case 'collapsed':
       return 'You collapse from exhaustion.';
+    case 'woke-companions':
+      return describeWaking(before, event.companions);
+    case 'left-asleep':
+      return describeLeaving(before, event.companions);
     case 'slept':
       return `You wake. It is ${formatTime(after.time)}. ${describeSlept(event, before, after, events)}${isRested(was) && event.healed === 0 ? ' You were not tired to begin with.' : ''}`;
     case 'woken': {

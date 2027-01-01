@@ -90,6 +90,7 @@ const VALUES: { readonly [K in keyof Facts]: readonly Facts[K][] } = {
   hinted: [true, false],
   cagey: [true, false],
   relented: [true, false],
+  leftAsleep: [true, false],
   wary: [true, false],
   about: ['none', 'food', 'unequal', 'days', 'slow', 'threats', 'someone', 'other'],
 };

@@ -13,7 +13,7 @@ const { width: WIDTH, height: HEIGHT } = WINDOW;
 const VANISH = { x: 120, y: 36 } as const;
 const FOCAL = 120;
 
-const NOTHING = 255;
+export const NOTHING = 255;
 
 export interface PlaceView {
   targets: readonly Target[];

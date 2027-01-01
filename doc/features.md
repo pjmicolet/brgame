@@ -12,7 +12,7 @@ What `main` can do as of 30 December 2026, and what it can't do yet. `doc/design
 - One clock for everyone, with day and night. Being hurt or tired makes everything take longer.
 - Hunger, resting, sleep that heals, and collapsing after too long awake.
 - Danger zones: more of the island closes each day, announced a day ahead. They close in from the outside, roughly, towards a spot that differs in each run. The loudspeakers also read out the dead at dawn.
-- Three endings: you die, you are the last one alive, or you leave by boat. The end screen says how you died, by whose hand if you know, and how long you lasted.
+- Three endings: you die, you are the last one alive, or you leave by boat. The end screen says how you died, by whose hand if you know, and how long you lasted. If you outlive the collars as the last day ends, you are told how many died at once.
 - An unfinished run can be resumed after closing the game, unless the rules changed in between.
 
 ## The island
@@ -71,6 +71,8 @@ A rough version (#93), without a look of its own. It borrows that of the power s
 - **Meeting someone:** you or they may notice first. Watch, hide, slip away, sneak past, approach, talk or attack. Startling someone has its risks.
 - **Talking:** conversations with choices. Ask for names, news or food, ask someone to join you, or promise to find somebody for them.
 - **Companions** travel with you, fight beside you as they see fit, and can be talked to at any time.
+  You see them beside you, and lying down when they sleep. Walking away from a sleeper asks whether to wake them, wait or leave them, and whoever
+  wakes up alone holds it against you (#134).
 - **Fights** in turns, up to three against three: strike, change weapon, protect someone, hold back, ask for peace, or run, with better odds after each failed try.
 - **Guns** mostly miss and hit terribly. They are loud and need scarce ammunition. Being shot is told in words of its own (#61).
 - **Threats:** demand food or a weapon. They may give in, refuse, run, attack, or call your bluff.

@@ -8,7 +8,7 @@ import { CONFIG } from './config.ts';
 import { isDirection, nextTile } from './directions.ts';
 import { isOnHiddenCache } from './knowledge.ts';
 import { isWalkable, siteAt, terrainAt } from './map.ts';
-import { canAttackCompanion, canTalkTo } from './companion-reach.ts';
+import { canAttackCompanion, canTalkTo, sleepersBeside, undecidedSleepers } from './companion-reach.ts';
 import { canSay } from './conversation.ts';
 import { encounterChoices, fightChoices } from './encounter-view.ts';
 import { describePlace, hasSearched, placeHere, traceOf } from './places.ts';
@@ -111,6 +111,12 @@ export function checkAction(
     case 'talk-to':
       if (contestant.id !== state.playerId || !Number.isInteger(action.companion)) return 'invalid-action';
       return canTalkTo(state, action.companion) ? null : 'out-of-reach';
+    case 'wake-companions':
+      if (contestant.id !== state.playerId) return 'invalid-action';
+      return sleepersBeside(state).length > 0 ? null : 'out-of-reach';
+    case 'leave-asleep':
+      if (contestant.id !== state.playerId) return 'invalid-action';
+      return undecidedSleepers(state).length > 0 ? null : 'out-of-reach';
     case 'open-collar':
       return checkCollar(state, contestant, action);
     case 'watch-soldiers':
@@ -145,7 +151,7 @@ export function checkAction(
 }
 
 const MAP_ACTIONS: ReadonlySet<unknown> = new Set<Action['type']>([
-  'move', 'enter', 'inspect', 'search-around', 'go', 'open-door', 'leave', 'step', 'turn', 'scan', 'rest', 'eat', 'use-medicine', 'load-gun', 'sleep', 'talk-to', 'attack-companion', 'open-collar', 'watch-soldiers', 'attack-soldier', 'leave-by-boat', 'drop-goal',
+  'move', 'enter', 'inspect', 'search-around', 'go', 'open-door', 'leave', 'step', 'turn', 'scan', 'rest', 'eat', 'use-medicine', 'load-gun', 'sleep', 'talk-to', 'wake-companions', 'leave-asleep', 'attack-companion', 'open-collar', 'watch-soldiers', 'attack-soldier', 'leave-by-boat', 'drop-goal',
 ]);
 const ENCOUNTER_ACTIONS: Readonly<Record<EncounterAction['type'], true>> = {
   watch: true,
@@ -204,7 +210,7 @@ export function slowestCost(action: Action): Ticks {
 }
 
 export function baseCost(action: Action): Ticks {
-  const { walkTilesPerHour, restHours, eatHours } = CONFIG.actions;
+  const { walkTilesPerHour, restHours, eatHours, wakeMinutes } = CONFIG.actions;
   const { moveMinutes, stepSeconds, inspectMinutes } = CONFIG.locations;
   const { watchMinutes, hideMinutes, getAwaySteps } = CONFIG.encounters;
   switch (action.type) {
@@ -230,6 +236,8 @@ export function baseCost(action: Action): Ticks {
       return hoursToTicks(CONFIG.medicine[action.medicine].minutes / 60);
     case 'load-gun':
       return hoursToTicks(CONFIG.fighting.loadMinutes / 60);
+    case 'wake-companions':
+      return hoursToTicks(wakeMinutes / 60);
     case 'open-collar':
       return hoursToTicks(CONFIG.collar.minutesPerTry / 60);
     case 'watch-soldiers':

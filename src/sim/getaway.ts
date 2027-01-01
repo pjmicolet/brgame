@@ -287,7 +287,7 @@ export function takeMatesAlong(draft: DraftState, id: ContestantId): void {
 }
 
 /** Whether someone's area closes so soon that they no longer wait for whoever leads them. */
-const isLeavingAlone = (state: GameState, me: Contestant): boolean =>
+export const isLeavingAlone = (state: GameState, me: Contestant): boolean =>
   me.collar === 'live' && isInAnnouncedZone(state, me.position) && timeLeft(state) <= hoursToTicks(CONFIG.npc.ownWayOutHours) * (1 + slowdown(me));
 
 /**

@@ -55,6 +55,7 @@ All parts of an `if` must hold. A list means any of them: `manner: ['hard', 'pla
   (they plan to kill someone, and the player has not asked what is wrong), `hinted` (the player could have noticed that, and has not asked),
   `cagey` (the player asked not long ago, or they dropped it by themselves) and `relented` (they gave up a plan against the player).
   The player must never learn whether it worked, so what comes after the question has to be true either way.
+- `leftAsleep`: they woke up to find that the player had gone on without them, and the two have not talked since.
 - `insisting` (they said no not long ago, and nothing has changed), `warned` (they told the player to stop asking) and
   `insisted` (how they take it, right after the player asked: `warned`, `again` or `gave-in`).
 - `youArmed`, `youFood`, `youAlone`, `youHurt`, `youKilled`, `sought` (what the player knows of the person they seek).

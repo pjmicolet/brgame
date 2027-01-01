@@ -5,6 +5,7 @@ import {
   clockAt,
   boatView,
   companionsView,
+  sleepersLeftBehind,
   CONFIG,
   harbourView,
   hasDeparted,
@@ -52,12 +53,13 @@ import { BOAT_KEY, boatKey, boatPick, startBoat, type BoatStep } from './boat.ts
 import { harbourAction } from './harbour.ts';
 import { collarAgain, collarClick, collarKey, startCollar, turnDigit, type CollarStep } from './collar.ts';
 import { answerAttack, attackQuestion, companyEntries, type AttackAnswer } from './betrayal.ts';
-import { drawHud, linesShown, MESSAGE_WIDTH, type AttackMenu, type MapMenu, type Menu, type QuestionMenu } from './hud.ts';
+import { drawHud, linesShown, MESSAGE_WIDTH, type AttackMenu, type MapMenu, type Menu, type QuestionMenu, type SleepersMenu } from './hud.ts';
 import { tileAt } from './islandMap.ts';
 import { describeRunning } from './onTheRun.ts';
 import { readGrave } from './graves.ts';
 import { NO_MEMORY, rememberAction, rememberStart, type Memory } from './memory.ts';
 import { describeRejection, describeSigns, describeStep, playerEvents } from './messages.ts';
+import { diedAsTimeRanOut } from './text.ts';
 import { wasClubbed } from './shots.ts';
 import { draftFor, editDraft, saveDraft, typeKey } from './noteEditor.ts';
 import type { Loudness, Music, Theme } from './music.ts';
@@ -69,7 +71,10 @@ import { describeArrival } from './placeText.ts';
 import { addProblem, isCrash, NO_VIEW, type Problem } from './problems.ts';
 import type { Recording } from './recorder.ts';
 import { pageAfter } from './reading.ts';
-import { answerClick, answerQuestion, BACK, QUESTION_MS, type Answer } from './question.ts';
+import { Party, type PartyMember } from './party.ts';
+import { drawPartyInside } from './partyArt.ts';
+import { SLEEPER_CHOICES } from './sleepers.ts';
+import { answerClick, answerList, answerQuestion, BACK, QUESTION_MS, type Answer } from './question.ts';
 import { RESUME_CHOICES, type ResumeMenu } from './resumeScreen.ts';
 import type { FlagView } from './runUi.ts';
 import {
@@ -95,6 +100,7 @@ import { describeAhead } from './thingLabel.ts';
 import { isFacingLocked } from './walkScreen.ts';
 import { wasteOf } from './waste.ts';
 import type { Aftermath, Witness } from './watch.ts';
+import { FOOTING } from './mapCamera.ts';
 import { drawWorld, type Walker, type World } from './worldView.ts';
 import { isAtLargePlace } from './largeWords.ts';
 import { LARGE_ART } from './largeArt.ts';
@@ -152,9 +158,6 @@ const WALK_MOVES: Readonly<Record<string, Move>> = {
 /** Where someone running from the player is in the picture, in pixels of the window, and how tall. */
 const RUNNER = { middle: 120, feet: 108, height: 70 } as const;
 
-/** Where on a tile someone stands, in ground pixels from its north-west corner. */
-const FOOTING = { x: TILE / 2, y: 12 };
-
 const ACTION_KEYS: Readonly<Record<string, Action>> = {
   E: { type: 'enter' },
   F: { type: 'scan' },
@@ -173,6 +176,7 @@ const MENU_KEYS: Readonly<Record<Menu['type'], string | null>> = {
   boat: BOAT_KEY,
   danger: null,
   waste: null,
+  sleepers: null,
   sighting: null,
   news: null,
   company: 'G',
@@ -288,6 +292,7 @@ export class MapScene extends Phaser.Scene implements Witness {
   private pointerImage!: Phaser.GameObjects.Image;
 
   private readonly walkKeys = new WalkKeys();
+  private readonly party = new Party();
   private readonly clicks = new Clicks();
   /** Where the mouse is on the screen. Null until it moves. */
   private mouse: Point | null = null;
@@ -596,6 +601,7 @@ export class MapScene extends Phaser.Scene implements Witness {
       drawFirstPerson(this.viewPixels, world, tile, facing, this.palette);
     } else if (this.walked) {
       this.sightKey = '';
+      const party = this.partyInside();
       const { ahead } = this;
       const soldiers = this.soldiersInPicture();
       const isPeopled = ahead !== null || soldiers.length > 0;
@@ -603,17 +609,32 @@ export class MapScene extends Phaser.Scene implements Witness {
       if (!this.drawCorridor()) return;
       if (ahead) drawPeople(this.viewPixels, ahead, this.palette);
       else if (soldiers.length > 0) drawSoldiers(this.viewPixels, soldiers, harbourView(this.state)?.isAlarm ?? false, this.palette);
+      // Whoever has just turned up is not to be mistaken for one of the party.
+      if (!isPeopled) drawPartyInside(this.viewPixels, party, this.nightShown(), null);
       // Drawn anew once they are gone.
       if (isPeopled) this.corridor.forgetDrawing();
     } else if (this.place.scene) {
       this.sightKey = '';
+      const party = this.partyInside();
       if (!this.place.draw(this.viewPixels, this.nightShown(), this.isPointing())) return;
+      drawPartyInside(this.viewPixels, party, this.nightShown(), this.place.owners);
     } else {
       this.sightKey = '';
-      drawWorld(this.viewPixels, this.world, this.walker(), this.palette);
+      this.party.of(this.state);
+      drawWorld(this.viewPixels, this.world, this.walker(), this.palette, this.party);
     }
     this.view.context.putImageData(this.viewImage, 0, 0);
     this.view.refresh();
+  }
+
+  /** The companions to draw in a building. What is on screen is drawn anew once they change. */
+  private partyInside(): readonly PartyMember[] {
+    const members = this.party.of(this.state);
+    if (this.party.hasChanged()) {
+      this.place.forgetDrawing();
+      this.corridor.forgetDrawing();
+    }
+    return members.filter(({ isBeside }) => isBeside);
   }
 
   /** The soldiers in the same room as the player. */
@@ -1198,8 +1219,8 @@ export class MapScene extends Phaser.Scene implements Witness {
     } else if (menu?.type === 'company' || menu?.type === 'bag' || menu?.type === 'locked-door') {
       this.menu = { ...menu, choice: click.choice };
       this.onKeyPress(pressOf('Enter'));
-    } else if (menu?.type === 'danger' || menu?.type === 'waste') {
-      this.settle(menu, answerClick(click.choice, this.newScreenFor));
+    } else if (menu?.type === 'danger' || menu?.type === 'waste' || menu?.type === 'sleepers') {
+      this.clickQuestion(menu, click.choice);
     } else if (menu?.type === 'attack') {
       this.settleAttack({ ...menu, choice: click.choice }, { type: click.choice === 0 ? 'back' : 'go-on' });
     } else if (menu?.type === 'end') {
@@ -1338,6 +1359,10 @@ export class MapScene extends Phaser.Scene implements Witness {
       this.onQuestionKey(menu, event);
       return;
     }
+    if (menu.type === 'sleepers') {
+      this.onSleepersKey(menu, event);
+      return;
+    }
     if (menu.type === 'collar') {
       this.settleCollar(collarKey(this.state, menu, event, this.newScreenFor));
       return;
@@ -1467,6 +1492,38 @@ export class MapScene extends Phaser.Scene implements Witness {
     }
   }
 
+  private clickQuestion(menu: QuestionMenu | SleepersMenu, choice: number): void {
+    const answer = answerClick(choice, this.newScreenFor);
+    if (menu.type !== 'sleepers') this.settle(menu, answer);
+    else if (answer) this.settleSleepers(menu, choice);
+  }
+
+  private onSleepersKey(menu: SleepersMenu, event: KeyPress): void {
+    const answer = answerList(menu.choice, event, this.newScreenFor, SLEEPER_CHOICES.length - 1);
+    if (!answer) return;
+    if (answer.type === 'wait') this.newScreenFor = QUESTION_MS;
+    else if (answer.type === 'choose') this.openMenu({ ...menu, choice: answer.choice });
+    else if (event.code === 'Escape') this.openMenu(null);
+    else this.settleSleepers(menu, menu.choice);
+  }
+
+  private settleSleepers({ action }: SleepersMenu, choice: number): void {
+    const chosen = SLEEPER_CHOICES[choice];
+    this.openMenu(null);
+    if (chosen === 'wake') this.attempt({ type: 'wake-companions' });
+    else if (chosen === 'wait') this.attempt({ type: 'rest' }, 0, true);
+    else if (chosen === 'leave') {
+      const leaving: Action = { type: 'leave-asleep' };
+      const result = this.session.act(leaving);
+      if (!result.ok) {
+        this.say(describeRejection(result.reason));
+        return;
+      }
+      this.accept(leaving, result);
+      this.attempt(action);
+    }
+  }
+
   private settleAttack(menu: AttackMenu, answer: AttackAnswer | null): void {
     if (!answer) return;
     if (answer.type === 'wait') {
@@ -1482,7 +1539,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     }
   }
 
-  private ask(menu: QuestionMenu): void {
+  private ask(menu: QuestionMenu | SleepersMenu): void {
     this.openMenu(menu);
     this.newScreenFor = QUESTION_MS;
   }
@@ -1638,8 +1695,11 @@ export class MapScene extends Phaser.Scene implements Witness {
 
   // Actions
 
-  /** Take an action, asking first if it would get the player killed by a danger zone, or do nothing. */
-  private attempt(action: Action, progress = 0): void {
+  /**
+   * Take an action, asking first if it would get the player killed by a danger zone, leave a sleeping
+   * companion behind, or do nothing. `isMeant` if the player has just been asked for it by name.
+   */
+  private attempt(action: Action, progress = 0, isMeant = false): void {
     const { state, player } = this;
     const canAct = isAlive(player) && hasDeparted(player, state.time);
     // Words and blows take no time, so no dawn can come in between.
@@ -1650,7 +1710,13 @@ export class MapScene extends Phaser.Scene implements Witness {
       this.ask({ type: 'danger', action, risk, choice: BACK, back: this.menu?.type === 'encounter' ? this.menu : null });
       return;
     }
-    const waste = canAct ? wasteOf(state, player, action) : null;
+    const sleepers = canAct ? sleepersLeftBehind(state, action) : [];
+    if (sleepers.length > 0) {
+      if (action.type === 'move') this.facing = action.direction;
+      this.ask({ type: 'sleepers', action, sleepers, choice: BACK });
+      return;
+    }
+    const waste = canAct && !isMeant ? wasteOf(state, player, action) : null;
     if (waste) this.ask({ type: 'waste', action, waste, choice: BACK });
     else this.perform(action, progress);
   }
@@ -1839,6 +1905,8 @@ export class MapScene extends Phaser.Scene implements Witness {
     // Whatever else goes wrong, the player always gets to deal with whoever is there.
     if (this.queue.length === 0 && isOngoing(this.state)) this.queue.push(reopen(this.state));
     if (this.queue.length === 0) return;
+    // What is said as the collars go off is too long for one screenful, and the end would cover the rest.
+    if (this.queue[0]?.type === 'end' && this.message.length > this.linesShown() && diedAsTimeRanOut(this.state) > 0) return;
     // In a large place they are first seen from where the player stands.
     const next = encounterPage(this.queue[0] ?? null);
     // Whoever takes the player by surprise is not seen standing there first.
@@ -1888,6 +1956,7 @@ export class MapScene extends Phaser.Scene implements Witness {
       isInside: !hasDeparted(this.player, this.state.time),
       frame: walk && progress < 0.6 ? foot : 0,
       standing: walk ? null : { tile: to, blocked: this.blockedSides(to) },
+      progress: Math.min(1, progress),
     };
   }
 

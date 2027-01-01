@@ -2,6 +2,7 @@ import {
   type CompanionView,
   clockAt,
   CONFIG,
+  type GameState,
   quadrantAt,
   type Item,
   type ItemType,
@@ -92,6 +93,12 @@ export function listItems(items: readonly Item[]): string[] {
 }
 
 export const countOf = (amount: number, unit: string): string => `${amount} ${unit}${amount === 1 ? '' : 's'}`;
+
+export const countPeople = (amount: number): string => (amount === 1 ? '1 person' : `${amount} people`);
+
+/** How many collars went off as the run ended. Not those that went off before, such as out at sea. */
+export const diedAsTimeRanOut = ({ contestants, time }: GameState): number =>
+  contestants.filter(({ death }) => death?.cause === 'detonation' && death.time === time).length;
 
 /** "a, b and c". */
 export const listed = (parts: readonly string[]): string =>

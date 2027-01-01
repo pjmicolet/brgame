@@ -19,22 +19,28 @@ export const QUESTION_MS = 500;
 
 export const QUESTION_HINTS = 'Up, down: choose   Enter: do it   Esc: go back';
 
-export type Answer =
-  | { type: 'choose'; choice: QuestionChoice }
+export type Answer<Choice extends number = QuestionChoice> =
+  | { type: 'choose'; choice: Choice }
   | { type: 'back' }
   | { type: 'go-on' }
   /** Still pressing keys from before it opened: start waiting again. */
   | { type: 'wait' };
 
 /** What a key does to a question, or null for nothing. `waitFor` is what is left of `QUESTION_MS`. */
-export function answerQuestion(choice: QuestionChoice, { code, repeat }: KeyPress, waitFor: number): Answer | null {
+export function answerQuestion(choice: QuestionChoice, press: KeyPress, waitFor: number): Answer | null {
+  return answerList(choice, press, waitFor, GO_ON) as Answer | null;
+}
+
+/** The same for a question with more answers than two, which are numbered up to `last`. The first is `BACK`. */
+export function answerList(choice: number, { code, repeat }: KeyPress, waitFor: number, last: number): Answer<number> | null {
   if (repeat) return null;
   if (code === 'Escape') return { type: 'back' };
   const direction = directionOf(code);
   if (waitFor > 0) return direction ? { type: 'wait' } : null;
   // It does not go round, so that pressing the same key again never comes back to the deadly choice.
-  if (direction) return { type: 'choose', choice: direction === 'south' || direction === 'east' ? GO_ON : BACK };
-  if (isConfirmKey(code)) return { type: choice === GO_ON ? 'go-on' : 'back' };
+  const by = direction === 'south' || direction === 'east' ? 1 : -1;
+  if (direction) return { type: 'choose', choice: Math.min(last, Math.max(BACK, choice + by)) };
+  if (isConfirmKey(code)) return { type: choice === BACK ? 'back' : 'go-on' };
   return null;
 }
 

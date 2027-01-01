@@ -48,6 +48,8 @@ export type SocialKind =
   | 'parted'
   /** Left while they slept. */
   | 'slipped-away'
+  /** Went on without them while they slept, on purpose. */
+  | 'left-asleep'
   | 'stole-food'
   | 'attacked'
   /** Demanded something from them by threat. */
