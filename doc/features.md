@@ -12,7 +12,7 @@ What `main` can do as of 30 December 2026, and what it can't do yet. `doc/design
 - One clock for everyone, with day and night. Being hurt or tired makes everything take longer.
 - Hunger, resting, sleep that heals, and collapsing after too long awake.
 - Danger zones: more of the island closes each day, announced a day ahead. They close in from the outside, roughly, towards a spot that differs in each run. The loudspeakers also read out the dead at dawn.
-- Three endings: you die, you are the last one alive, or you leave by boat. The end screen says how you died, by whose hand if you know, and how long you lasted.
+- Three endings: you die, you are the last one alive, or you leave by boat. The end screen says how you died, by whose hand if you know, and how long you lasted. If you outlive the collars as the last day ends, you are told how many died at once.
 - An unfinished run can be resumed after closing the game, unless the rules changed in between.
 
 ## The island
