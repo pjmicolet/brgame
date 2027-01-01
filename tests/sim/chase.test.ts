@@ -228,7 +228,7 @@ describe('whether someone gives chase', () => {
     const others: [Changes, string][] = [
       [{ ...KILLER, health: 15 }, 'badly-hurt'],
       [{ ...KILLER, mind: { ...KILLER.mind, base: 'pacifist' } }, 'refuses-to-kill'],
-      [{ traits: { empathy: 60, aggression: 10, determinism: 30 }, mind: { value: 'family', goal: { kind: 'home', target: null } } }, 'bold'],
+      [{ traits: { empathy: 60, aggression: 10, determinism: 30 }, mind: { value: 'family', goal: { kind: 'home', target: null } } }, 'aggression'],
     ];
     for (const [changes, reason] of others) {
       const { isYes, reasons } = judge(changes);

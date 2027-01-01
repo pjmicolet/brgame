@@ -163,7 +163,8 @@ describe('waking them', () => {
 describe('staying up once woken', () => {
   const { staysUpAfterWakingHours } = CONFIG.npc;
   const REST: Action = { type: 'rest' };
-  const SEEDS = [2, 4, 6, 8, 10];
+  /** The way north is open there, and no dawn wakes them because their own area will close. */
+  const SEEDS = [2, 4, 6, 9, 11];
 
   const companionsOf = (state: GameState) => required(groupOf(state, state.playerId), 'No group').members.filter((id) => id !== state.playerId);
   const sleepersIn = (state: GameState, ids: number[]) => ids.filter((id) => isAsleep(state, id));

@@ -22,17 +22,25 @@ const SPOTTED = scenario('harbour-spotted', 1);
 const alarmIn = ({ harbour }: GameState) => required(harbour?.alarm, 'There is no alarm');
 const isDead = (state: GameState) => playerOf(state).health <= 0;
 
-/** Each seed whose group meets the soldier of the gate, and fights him until he or the player is dead or he is out of reach. */
-const GROUP_FIGHTS: { state: GameState; events: GameEvent[] }[] = SEEDS.slice(1, 50).flatMap((seed) => {
-    let { state, events } = performAll(scenario('harbour-group', seed), TO_GATE);
-    if (!harbourView(state)?.soldiers.some(({ id }) => id === 0)) return [];
-    while (!state.outcome && harbourView(state)?.soldiers.some(({ id }) => id === 0)) {
-      const round = perform(state, ATTACK);
-      state = round.state;
-      events = [...events, ...round.events];
-    }
-    return [{ state, events }];
-});
+const isAtGateSoldier = (state: GameState) => harbourView(state)?.soldiers.some(({ id }) => id === 0) ?? false;
+
+/** Fights the soldier of the gate until he or the player is dead or he is out of reach. */
+function fightAtGate(start: GameState): { state: GameState; events: GameEvent[] } {
+  let state = start;
+  const events: GameEvent[] = [];
+  while (!state.outcome && isAtGateSoldier(state)) {
+    const round = perform(state, ATTACK);
+    state = round.state;
+    events.push(...round.events);
+  }
+  return { state, events };
+}
+
+/** Each group that meets the soldier of the gate fights him with several lucks, as few lose anyone. */
+const GROUP_FIGHTS = SEEDS.slice(1, 50)
+  .map((seed) => performAll(scenario('harbour-group', seed), TO_GATE).state)
+  .filter(isAtGateSoldier)
+  .flatMap((state) => LUCK.slice(0, 16).map((luck) => fightAtGate(withLuck(state, luck))));
 
 describe('an alarm', () => {
   it('brings the other soldiers to where the group was seen, a room at a time', () => {
