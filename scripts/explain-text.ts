@@ -1,4 +1,5 @@
 import { CONFIG, type Contestant, type Feeling, type GameState } from '../src/sim/index.ts';
+import { describePerson, describeReason } from './describe-person.ts';
 import { nameOf, type ExplainedFeeling, type Explanation } from './explain.ts';
 import { timeLabel } from './replay-report.ts';
 
@@ -9,35 +10,23 @@ type Entry = Explanation['history'][number];
 const COLUMNS = '  no  when          hardening   hope  affection  trust   fear  what happened';
 
 export function explainText(state: GameState, explained: Explanation): string[] {
-  const { history, hardening, hope, feelings } = explained;
+  const { me, companions, history, hardening, hope, feelings } = explained;
   const { lostBelow, foundFrom } = CONFIG.lives.hope;
   return [
-    ...introduce(state, explained),
+    ...describePerson(state, me.id),
+    `  companions: ${companions.map((id) => nameOf(state, id)).join(', ') || 'none'}`,
     '',
-    'History (hardening: now/once it has sunk in; feelings: towards the first person named)',
+    'Experiences (hardening: now/once it has sunk in; feelings: towards the first person named)',
     ...(history.length > 0 ? [COLUMNS, ...history.map((entry, i) => entryLine(state, entry, i + 1))] : ['  nothing']),
     '',
     `Hardening ${signed(hardening.now)}, and ${signed(hardening.later)} once all has sunk in`,
     '',
     `Hope ${signed(hope.total)} (lost below ${lostBelow}, found again from ${foundFrom})`,
     `  ${signed(sumOfMemories(history))} memories, as above`,
-    ...hope.others.map(({ points, reason }) => `  ${signed(points)} ${describeReason(reason)}`),
+    ...hope.others.map(({ points, reason }) => `  ${signed(points)} ${describeReason(state, reason)}`),
     '',
     'Feelings (affection/trust/fear): the player, and whoever they feel strongly about',
-    ...feelings.map((feeling) => `  ${feelingLine(state, explained.me, feeling)}`),
-  ];
-}
-
-function introduce(state: GameState, { me, now, companions }: Explanation): string[] {
-  const { goal, traits, value, outlook } = me.mind;
-  const { death } = me;
-  const by = death?.by === undefined ? '' : ` by ${nameOf(state, death.by)}`;
-  return [
-    `${nameOf(state, me.id)}${me.isKiller ? ', one of the killers' : ''}, ` +
-      (death ? `dead: ${death.cause}${by}, ${timeLabel(now)}. All below is as of then` : `alive, ${timeLabel(now)}`),
-    `  character: ${Object.entries(traits).map(([trait, points]) => `${trait} ${points}`).join(', ')}; values ${value}`,
-    `  goal: ${goal.kind}${goal.target === null ? '' : ` ${nameOf(state, goal.target)}`}; outlook: ${outlook}`,
-    `  companions: ${companions.map((id) => nameOf(state, id)).join(', ') || 'none'}`,
+    ...feelings.map((feeling) => `  ${feelingLine(state, me, feeling)}`),
   ];
 }
 
@@ -93,19 +82,6 @@ function describeRecollection(recollection: Entry['recollection']): string {
       return ' [forgotten]';
     case 'unfelt':
       return '';
-  }
-}
-
-function describeReason(reason: Explanation['hope']['others'][number]['reason']): string {
-  switch (reason.type) {
-    case 'trait':
-      return `character: ${reason.trait}`;
-    case 'need':
-      return reason.need;
-    case 'situation':
-      return reason.situation;
-    default:
-      return reason.type;
   }
 }
 

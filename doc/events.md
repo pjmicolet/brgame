@@ -9,6 +9,7 @@ npm run event -- ambushed                                           the situatio
 npm run event -- ambushed --do "attack" --expect struck             act, and fail if no such event follows
 npm run event -- ambushed --do "attack" --expect struck --seeds 10  the same in ten games, one line each
 npm run event -- ambushed --do "attack" --screen "Enter shot:hit"   pictures, right after the attack and after Enter
+npm run event -- with-companion --do "rest*3" --person Anton        who Anton is after that, and why
 ```
 
 - **Actions** are types from `src/sim/types/actions.ts`, with their one detail after a colon: `move:north`, `say:ask-now`, `use-weapon:null` for
@@ -16,6 +17,8 @@ npm run event -- ambushed --do "attack" --screen "Enter shot:hit"   pictures, ri
   `leave-by-boat` nobody. `rest*3` is three times. `inspect` alone searches
   the thing the player faces. Anything longer is JSON without spaces. The output ends with what the player has read, and what is possible next.
 - **Events** for `--expect` are types from `src/sim/types/events.ts`. The setup itself is not among them, only what follows from the actions.
+- **People:** `--person <name or id>` prints someone instead of the situation: base, traits before and after their modifiers, each modifier with
+  its cause, goal and history. `--person all` prints everyone but the player, who has no mind. Only for a single seed.
 - **Steps on the screen** are keys (`Enter`, `ArrowDown`, `m`, `1`), `click:x,y`, `move:x,y`, `wait:ms`, `shot:name` and
   `snap:name`. A shot waits until the picture is still; a snap is taken at once, for something that moves. `tap:ArrowUp` presses a key without the
   usual pause, so that a snap catches what it starts. Places are in pixels of

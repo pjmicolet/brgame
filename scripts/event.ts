@@ -16,6 +16,7 @@ const USAGE = `Usage: npm run event -- <scenario or file.ts> [options]
   --seed <n>            the first seed. 1 if left out
   --seeds <n>           try so many seeds, with one line for each
   --contestants <n>     12 if left out
+  --person <who>        a name or id, or "all": print who they are and why after the actions, instead of the situation
   --screen "<steps>"    open it in a muted browser after the actions: keys, click:x,y move:x,y wait:ms shot:name
 A seed whose island has no room for the event is skipped. Exits with 1 if anything is not as it should be.`;
 
@@ -37,12 +38,14 @@ function readArgs() {
       seed: { type: 'string', default: '1' },
       seeds: { type: 'string', default: '1' },
       contestants: { type: 'string', default: '12' },
+      person: { type: 'string' },
       screen: { type: 'string' },
     },
   });
   const [name, ...rest] = positionals;
   if ((name === undefined) !== values.list || rest.length > 0) throw new Error(USAGE);
   const [seed, seeds, contestants] = [values.seed, values.seeds, values.contestants].map(readCount) as [number, number, number];
+  if (values.person !== undefined && seeds > 1) throw new Error('--person is for a single seed: leave out --seeds');
   return { ...values, name: name ?? '', seed, seeds, contestants };
 }
 
@@ -77,7 +80,8 @@ async function main(): Promise<void> {
 /** Returns the first run that went as it should. */
 async function playSeeds(args: ReturnType<typeof readArgs>, scenario: ScenarioId, { actions, check }: Plug): Promise<EventRun | null> {
   const { expectEvents, playEvent, setUp, tellEvent } = await import('./event-run.ts');
-  const { seed, seeds, contestants } = args;
+  const { describePeople } = await import('./describe-person.ts');
+  const { seed, seeds, contestants, person } = args;
   const todo = readActions(args.do ?? actions ?? '');
   const build = currentBuild();
   let good: EventRun | null = null;
@@ -95,7 +99,8 @@ async function playSeeds(args: ReturnType<typeof readArgs>, scenario: ScenarioId
     }
     try {
       const run = playEvent(ready, todo);
-      if (seeds === 1) console.log(tellEvent(run));
+      if (person !== undefined) console.log(describePeople(run.state, person).join('\n'));
+      else if (seeds === 1) console.log(tellEvent(run));
       expectEvents(run, expected);
       check?.(run);
       good ??= run;
