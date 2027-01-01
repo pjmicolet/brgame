@@ -25,7 +25,7 @@ true on that day. Read it only when a task needs the background. Add a section a
 - Of 136 searches in the win, 53 were of things already opened and gave nothing, and 11 gave a text already read. Each takes about 10 minutes.
 - Going back to things they had searched themselves, by place: in the win the hospital had 28 of 62 searches, the lighthouse 7 of 21, all others 2 of 53.
   In seed 1894124251 the hospital had 14 of 42. Another 26 and 27 searches there were of things that others had opened first, and 7 and 4 of those still held a text.
-- Looks around (F): 13, 9, 17 and 18 in the four longer games before the evening, then 3, 1 and 3 in the last three, which were as long or longer.
+- Looks around (F): 13, 9, 17 and 18 in the four longer games before the evening, then 3, 1 and 3 in the last three, two of which were the longest of all.
 - Two deaths came after hitting 2 of 7 times with an axe (seeds 477514727 and 1150004961). Too few blows to call it a fault.
 
 **From the tester**, 20 scripted runs on the same code (seeds 3100 to 3119), no crash
