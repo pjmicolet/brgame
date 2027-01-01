@@ -795,7 +795,8 @@ simply prevents a killing.
     accusation is a risk.
   - Companions judge the same story by the facts they know and by how well they knew the victim, and may work it out first.
 
-Rules for the code:
+##### Rules for the code
+
 - Bases, modifiers, characteristics, goals and triggers are tables of data in the config. A new one is a new entry, not a new branch in the rules.
 - Decisions ask for a trait or characteristic through one function, and never read the stored values themselves.
 - A command prints any person in a run: base, each modifier with its cause, the resulting values, goal, trigger and history.
