@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, isScenario, SCENARIOS, visibleScene, type ScenarioId } from '../../src/sim/index.ts';
+import { walkFor } from '../../src/sim/ways.ts';
 import { playerOf } from './helpers.ts';
 import { checks } from './scenario-checks.ts';
 
@@ -29,5 +30,13 @@ describe('scenarios', () => {
     });
     expect(added.some((count) => count > 0)).toBe(true);
     expect(added.filter((count) => count === 0).length).toBeGreaterThan(20);
+  });
+
+  it.each(['code-hospital', 'code-mine', 'code-power-station', 'code-lighthouse'] as const)('%s starts where the player can walk out', (scenario) => {
+    // On seed 5, the first free tile at the part in the power station is shut in by furniture.
+    for (const seed of range(8)) {
+      const state = createGame(seed, { contestants: 1, scenario });
+      expect(() => walkFor(state, { type: 'leave' }), `seed ${seed}`).not.toThrow();
+    }
   });
 });

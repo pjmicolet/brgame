@@ -1,4 +1,4 @@
-import { beside, Building, type BuildingPlan, type LargeLook, type PlanLink, type RoomKind } from '../../sim/index.ts';
+import { beside, Building, spotKey, type BuildingPlan, type LargeLook, type PlanLink, type RoomKind } from '../../sim/index.ts';
 import { DIRECTIONS } from '../directions.ts';
 import { roomName } from '../placeText.ts';
 import type { EdgeView, Plate, Standing, Tile } from './crawlView.ts';
@@ -45,8 +45,20 @@ export interface BuildingArt {
   building: Building;
   look: CrawlLook;
   /** By floor. */
-  furniture: readonly (readonly Standing[])[];
+  furniture: readonly (readonly Furnishing[])[];
 }
+
+/** A piece of furniture where it stands, as it is and once it has been searched. */
+export interface Furnishing {
+  /** The `spotKey` of its tile. */
+  spot: string;
+  closed: Standing;
+  opened: Standing;
+}
+
+/** What stands on a floor, given the tiles of the furniture that has been opened. */
+export const standingOn = ({ furniture }: BuildingArt, level: number, opened: ReadonlySet<string>): Standing[] =>
+  (furniture[level] ?? []).map((piece) => (opened.has(piece.spot) ? piece.opened : piece.closed));
 
 const buildings = new WeakMap<BuildingPlan, Building>();
 const painted = new WeakMap<BuildingPlan, Map<LargeLook, BuildingArt>>();
@@ -77,14 +89,15 @@ export function artFor(plan: BuildingPlan, look: LargeLook): BuildingArt {
 /** Outside the hospital, what was made for it is drawn as the everyday thing that it is searched as. */
 const EVERYDAY: Readonly<Record<string, string>> = { 'hospital-bed': 'bed', 'fallen-bed': 'bed', trolley: 'table' };
 
-function placeFurniture(building: Building, level: number, look: LargeLook): Standing[] {
+function placeFurniture(building: Building, level: number, look: LargeLook): Furnishing[] {
   return building.plan.furniture
     .filter((thing) => thing.level === level)
     .map((thing) => {
-      const { picture, width, height, above, isTall } = furnitureView((look === 'hospital' ? undefined : EVERYDAY[thing.kind]) ?? thing.kind);
+      const { picture, opened, width, height, above, isTall } = furnitureView((look === 'hospital' ? undefined : EVERYDAY[thing.kind]) ?? thing.kind);
       // Tall things stand against a wall.
       const back = isTall ? DIRECTIONS.find((side) => building.edgeAt(thing, side) === 'wall') : undefined;
       const aside = back ? beside({ level, x: 0, y: 0 }, back) : { x: 0, y: 0 };
-      return { picture, width, height, above, x: thing.x + 0.5 + aside.x * 0.25, y: thing.y + 0.5 + aside.y * 0.25 };
+      const closed = { picture, width, height, above, x: thing.x + 0.5 + aside.x * 0.25, y: thing.y + 0.5 + aside.y * 0.25 };
+      return { spot: spotKey(thing), closed, opened: { ...closed, picture: opened } };
     });
 }

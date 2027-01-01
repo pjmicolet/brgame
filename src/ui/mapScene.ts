@@ -23,12 +23,14 @@ import {
   type Direction,
   type GameEvent,
   type GameState,
+  type PlaceId,
   type Position,
   type Replay,
   type Scene,
   type ScenarioId,
   type WalkView,
 } from '../sim/index.ts';
+import { openedSpots, visitTo } from './visits.ts';
 import { writeAnnouncement } from './announcement.ts';
 import { buildingFor } from './crawl/art.ts';
 import { Corridor } from './crawl/corridor.ts';
@@ -671,7 +673,10 @@ export class MapScene extends Phaser.Scene implements Witness {
   /** The large place from where the player is. Returns whether it was drawn anew. */
   private drawCorridor(): boolean {
     const feet = this.syncFeet();
-    return this.walked !== null && feet !== null && this.corridor.draw(this.viewPixels, this.walked, feet, this.nightShown(), this.walked.lockedDoors);
+    const { walked, player } = this;
+    if (walked === null || feet === null) return false;
+    const visit = visitTo(this.memory.visits, player.location?.place as PlaceId);
+    return this.corridor.draw(this.viewPixels, walked, feet, this.nightShown(), walked.lockedDoors, openedSpots(visit, walked.things));
   }
 
   /** What the open menu shows through the player's eyes, if anything. */

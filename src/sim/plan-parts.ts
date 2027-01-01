@@ -30,6 +30,18 @@ export const LARGE_FURNITURE = {
 
 type LargeFurniture = keyof typeof LARGE_FURNITURE;
 
+/** Where someone would leave something written. Texts are in nothing else, in any large place. */
+export const HOLDS_TEXTS: ReadonlySet<string | undefined> = new Set<LargeFurniture>([
+  'cabinet',
+  'counter',
+  'desk',
+  'fallen-bed',
+  'files',
+  'hospital-bed',
+  'shelf',
+  'table',
+]);
+
 export const at = (level: number, x: number, y: number): GridSpot => ({ level, x, y });
 export const link = (spot: GridSpot, side: Direction, kind: PlanLink['kind'], look: string): PlanLink => ({ ...spot, side, kind, look });
 export const things = (level: number, list: readonly (readonly [kind: LargeFurniture, ...spots: (readonly [x: number, y: number])[]])[]): PlanFurniture[] =>

@@ -92,6 +92,15 @@ describe.each(largeKinds())('the %s', (kind) => {
     }
   });
 
+  it.skipIf(texts.all.length === 0)('has its texts only where someone would leave them', () => {
+    const neverOn = ['operating-table', 'slab', 'trolley', 'crate', 'sacks', 'sink', 'sofa', 'curtain'];
+    for (let seed = 0; seed < 200; seed++) {
+      const holders = [...placeTexts(seed, kind, things).keys()].map((id) => things[id]?.furniture);
+      expect(holders, `seed ${seed}`).not.toContain(undefined);
+      expect(holders.filter((holder = '') => neverOn.includes(holder)), `seed ${seed}`).toEqual([]);
+    }
+  });
+
   it('has texts that are short, in plain characters, and fit something in every room they are for', () => {
     for (const text of texts.all) {
       expect(text.text.length, text.id).toBeLessThanOrEqual(200);

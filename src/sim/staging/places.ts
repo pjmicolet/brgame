@@ -1,5 +1,5 @@
 import { required } from '../assert.ts';
-import { beside } from '../building.ts';
+import { beside, spotKey } from '../building.ts';
 import { isAlive } from '../condition.ts';
 import { CONFIG } from '../config.ts';
 import { DIRECTIONS, turned } from '../directions.ts';
@@ -120,14 +120,16 @@ function codePartIn(draft: DraftState, large: LargeKind) {
   return { site, place, thing };
 }
 
-/** Put the player right in front of the thing with the part of the code. */
+/** Put the player right in front of the thing with the part of the code, where they can get to on foot. */
 export function standAtCodePart(draft: DraftState, rng: Rng, large: LargeKind): void {
   const { place, thing } = codePartIn(draft, large);
   const { room, at } = required(place.things[thing], `There is no thing ${thing}`);
   const spot = required(at, `Thing ${thing} is on no tile`);
   standAtLargePlace(draft, rng, large, place.rooms[room]?.kind as LargeRoomKind);
+  const building = required(place.building, `The ${large} has no tiles`);
+  const reached = building.walkFrom(building.plan.start);
   const stances = DIRECTIONS.map((facing) => ({ ...beside(spot, turned(facing, 2)), facing }));
-  const stance = required(stances.find((one) => !place.building?.furnitureAt(one) && thingAhead(place, one) === thing), `Thing ${thing} is out of reach`);
+  const stance = required(stances.find((one) => reached.has(spotKey(one)) && thingAhead(place, one) === thing), `Thing ${thing} is out of reach`);
   const location = required(playerIn(draft).location, `The player is not in the ${large}`);
   change(draft, draft.playerId, { location: { ...location, stance } });
 }
