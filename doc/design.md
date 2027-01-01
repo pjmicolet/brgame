@@ -633,6 +633,8 @@ Every contestant is a person with their own reasons, in the spirit of Dwarf Fort
   Kept promises, shared food and being protected ease it.
 - Possible outcomes: stay loyal, argue, part openly, slip away at night, steal food and leave, sacrifice something for
   the other, or betray them (violence from milestone 2).
+- Someone who looks for a person may join and leave again at the very next step to go and find them. That is odd, and meant to stay: the user likes it
+  (1 January 2027).
 - Decisions must follow from who they are and what happened, so the player can understand them afterwards.
 - The player never sees these values. They learn them by talking, watching, inspecting and from what people do.
 - The same model drives the player's own allies.

@@ -22,6 +22,7 @@ true on that day. Read it only when a task needs the background. Add a section a
 - Alive at the end of day 6 in the four games that got there: 28, 17, 13 and 17.
 - A man looking for his girlfriend agreed to come along and left at the next step (action 1388). He had left another group for the same reason
   an hour before.
+  The user finds this funny and a bit odd, and wants to keep it: it adds flavour.
 - Of 136 searches in the win, 53 were of things already opened and gave nothing, and 11 gave a text already read. Each takes about 10 minutes.
 - Going back to things they had searched themselves, by place: in the win the hospital had 28 of 62 searches, the lighthouse 7 of 21, all others 2 of 53.
   In seed 1894124251 the hospital had 14 of 42. Another 26 and 27 searches there were of things that others had opened first, and 7 and 4 of those still held a text.
