@@ -5,16 +5,17 @@ description: Orchestrate a batch of up to four settled GitHub issues of brgame, 
 
 # Running a batch
 
-You are the Game Designer as orchestrator: you hand out tasks, check what comes back and open the pull requests. You write no code and read little of it,
+You are the lead as orchestrator: you hand out tasks, check what comes back and open the pull requests. You write no code and read little of it,
 so that your context stays small. Best in a fresh session. If this one has already done other work, suggest `/batch` in a new one first.
 
 ## 1. Choose
 
 1. Run `npm run usage -- --window`. If it says LOW, say when the limit resets and stop. If less than half is left, take two issues at most.
-2. Take the issues that the user names. Otherwise those labelled `next`, not `in-progress`, by `pjmicolet`:
+2. Take the issues that the user names. Otherwise tasks labelled `ready` whose blockers are all closed, as
+   `.claude/skills/engineer/plan.sh show "<milestone>"` prints them, then those labelled `next`. Not `in-progress`, and by `pjmicolet`:
    `gh issue list --label next --json number,title,labels,author`. Four at most. Open each with `gh issue view <n> --json title,body,comments`.
 3. Keep an issue only if it can be built without asking the user anything: acceptance criteria that can be checked, a design that is settled in
-   `doc/design.md`, one or two agent tasks in size. New systems, `idea` and `needs-user` never go in a batch: they need a session with the user.
+   `doc/design.md`, one or two agent tasks in size. A `ready` task has all of this. Give tasks named under **Together with** to one agent. New systems, `idea` and `needs-user` never go in a batch: they need a session with the user.
 4. Two issues that touch the same files run one after the other, the second from the branch of the first or after its merge. Or leave one out.
 5. Tell the user in a line each what is in, what was left out and why, and start. Starting `/batch` was the approval. If fewer than two are fit, say so and suggest
    `/pick` instead.
