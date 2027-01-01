@@ -15,7 +15,10 @@ Agreed with the user on 30 December 2026. The tasks are in the milestone "Alpha"
 
 - **The full cycle first, rough but complete**: from the opening to each of the three endings, playable by someone who has never seen the game.
 - The mine, power station and lighthouse reuse the hospital's walls, doors, furniture and music. Better art comes once the cycle is complete.
-- Opening a collar doesn't raise an alert yet. The guards who hunt whoever did it come in alpha 2.
+- Opening a collar doesn't raise an alert yet. The guards who hunt whoever did it come in alpha 3.
+- **The party is visible** (the user, 1 January 2027): companions close by are drawn with the player, and whoever sleeps clearly lies asleep.
+  - The first step away from a sleeping companion asks once: wake them, wait, or leave them. Never while running from danger.
+  - Someone who was left on purpose remembers it.
 
 ## Run structure
 
@@ -567,7 +570,7 @@ Two halves, each solvable by exploring, by skill, or by recruiting the right per
   - The player can try their own collar, and those of companions who are awake and near. A companion always lets them.
   - If the third wrong try kills a companion, those who are there take it as a death they saw. It is not a murder: nobody takes revenge for it.
   - Open: whether other people can know a part.
-- **Disarming raises an alert** (alpha 2, not in the alpha). The collar goes silent, so guards are sent to collect the body. If there is none, they know,
+- **Disarming raises an alert** (alpha 3, not in the alpha). The collar goes silent, so guards are sent to collect the body. If there is none, they know,
   and hunt whoever did it. That leaves a short head start. These are not the soldiers of the harbour. How they find people,
   and how to shake them off, is still to be designed.
 - The organisers never admit it: the name is read out among the dead all the same, at the next dawn and only once. If that person really dies later,
@@ -617,13 +620,73 @@ Two halves, each solvable by exploring, by skill, or by recruiting the right per
 
 Every contestant is a person with their own reasons, in the spirit of Dwarf Fortress. Nobody is just "a friend".
 
-- **Personality**: a few traits on a scale, such as loyal, selfish, bold, calm, trusting, honest, ruthless.
+- **Personality**: a few traits on a scale, now loyal, generous, bold, calm, trusting and honest. Alpha 2 replaces them.
 - **Values**: what they won't easily betray, such as family, fairness, refusing to kill, or their own life.
 - **A goal**: one main thing they want. Examples: get home to a child, protect a particular person, survive at any
   cost, refuse to play, find out who runs this, get off the island, settle a score, spend the last days with someone.
 - **Memories**: what others did for or to them, such as sharing food, leaving them behind, lying, killing someone.
 - **Feelings are one-way**: each person has their own affection, trust and fear towards another. A may love B while B
   is planning to leave.
+
+### Characters in alpha 2 (being worked out)
+
+Alpha 2 is about characters and how they deal with each other (the user, 1 January 2027): people are too predictable, and don't seem to want
+anything for themselves. Everything listed here is agreed, unless it says "proposed". **None of it is built yet**: until then the sections around
+this one apply.
+
+- **Everyone has a goal that they act on**, with or without the player. Goals come from a short list that people share, such as survive, leave
+  the island, kill someone, find someone or recover something. Most are plain. Nobody needs a goal or a story that is theirs alone.
+- How strongly the goal drives them differs from person to person.
+- **Hidden triggers.** Some people seem to be with the player, but there is something that would make them turn: a gun turns up, the collar comes
+  off, and so on. They then take it and go, or worse. If it never comes up, they may stay until the end.
+  - The player is never told the trigger, but must be able to understand the betrayal afterwards. Over several runs they learn what sets people
+    off, and prepare for it. Nobody leaves with the player's things for no reason.
+- **The joker**: one person on the island is the exception, and does things for no reason at all. They can help, rob, follow or attack, and the next
+  time do the opposite.
+  - Proposed: the joker isn't pointed out at the start, unlike the killers. The player finds out by meeting them, or from what others say, whose
+    stories about them don't fit together.
+
+- **Only characters.** The guards who hunt whoever opened a collar wait for alpha 3. How people deal with the player decides much of the
+  escape, and companions who are no use make it less fun.
+- **Order**: first the foundation below, with goals and histories. Then deeper ways of dealing with people, which draw on it.
+- What has to change in dealing with people (the user, 1 January 2027; how is still open):
+  - Talks are flat and repeat themselves.
+  - Talking costs no time, so a few words and a request to join that is refused are a free way out of any encounter.
+  - The start throws far too many encounters at the player. It should feel like a battle royale, not a convention.
+
+- **Deals short of joining** (agreed on 1 January 2027): trading what one knows, swapping items, walking together until nightfall, agreeing to
+  meet. Joining is something the player builds up to, and companions are fewer but worth having.
+- **What the player knows is worth something** (the user, 1 January 2027): a cache they saw and didn't open, or food they left behind, can be traded
+  for information or other things. So it pays not to take everything.
+  - The other person really goes there. If someone else was first, they come away with nothing and can be upset with the player.
+  - Proposed: how upset depends on the person and on what was said. "It was there yesterday" is safer than a promise. If the player emptied the
+    place themselves, it was a lie. It works the other way round too: what others tell the player can be out of date, or a lie.
+
+#### How a character is built
+
+Agreed on 1 January 2027: in alpha 2 four base traits replace the six that are built now (loyal, generous, bold, calm, trusting, honest), with named modifiers on
+top, and the code is laid out so that characters are easy to define, tune and extend. The model is Dwarf Fortress: simple shared parts, and a
+story that comes from what happened to someone and is remembered with its cause. The details below are proposed.
+
+1. **Base traits**, from 0 to 100: **empathy**, **aggression**, **determinism** (how much it takes to change them) and **temptation** (how easily
+   something turns them).
+2. **Bases**: recognisable kinds of people, such as protector, hothead, opportunist or obsessive. A base gives a range for each trait, and how
+   likely each goal and trigger is. Killers and the joker are bases too.
+3. **Modifiers**: everything that makes someone differ from their base. Each has a name, a cause, what it changes and by how much, and how long it
+   lasts. They come from the past ("nurse"), from a state ("starving") or from what happened ("saw a friend killed").
+   - The base values are never overwritten. What counts is the base plus the modifiers in force, so it is always clear why someone is as they are.
+   - Determinism weakens the modifiers that come from what happened. When they add up to more than someone can take, they **break**: a large
+     modifier of its own.
+4. **Characteristics**: finer qualities worked out from the base traits, such as honesty or courage. Each is defined once. New ones can be added
+   without touching the people or the base traits. A modifier can change one directly: "liar" lowers honesty alone, so someone can be kind and lie.
+5. **Goal and trigger**, from the shared lists.
+6. **History**: each modifier gained or lost, each change of goal and each trigger that went off is recorded with its cause. What people say, the
+   full story and debugging all read from it.
+
+Rules for the code:
+- Bases, modifiers, characteristics, goals and triggers are tables of data in the config. A new one is a new entry, not a new branch in the rules.
+- Decisions ask for a trait or characteristic through one function, and never read the stored values themselves.
+- A command prints any person in a run: base, each modifier with its cause, the resulting values, goal, trigger and history.
 
 ### Staying together
 
