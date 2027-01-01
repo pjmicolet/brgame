@@ -33,6 +33,14 @@ function tell(state: GameState, action: Action): string {
   return describeStep(state, result.state, result.events, NO_VISITS);
 }
 
+/** A step there or back again: it takes a few minutes, and tires. */
+const walk = (state: GameState): Action =>
+  (['north', 'south', 'east', 'west'] as const)
+    .map((direction) => ({ type: 'move', direction }) as const)
+    .find((action) => step(state, action).ok) as Action;
+
+const OPPOSITE = { north: 'south', south: 'north', east: 'west', west: 'east' } as const;
+
 const event = (what: object): ContestantEvent =>
   ({ contestantId: 0, ...what }) as unknown as ContestantEvent;
 const say = (...events: ContestantEvent[]) => describeStep(game(), game(), events, NO_VISITS);
@@ -94,8 +102,11 @@ describe('messages', () => {
   it('warns once when collapse is getting close, and again when it is imminent', () => {
     let state = game({ fatigue: (CONFIG.sleep.exhaustedAfterHours - 9) * HOUR });
     const warnings: string[] = [];
-    for (let hours = 0; hours < 9; hours++) {
-      const result = step(state, { type: 'scan' });
+    let back: Action | null = null;
+    for (let steps = 0; steps < 9 * 8; steps++) {
+      const action: Action = back ?? walk(state);
+      if (action.type === 'move') back = back ? null : { type: 'move', direction: OPPOSITE[action.direction] };
+      const result = step(state, action);
       if (!result.ok) throw new Error(result.reason);
       const text = describeStep(state, result.state, result.events, NO_VISITS);
       if (/eyes|stand|collapse/.test(text)) warnings.push(text);
@@ -109,10 +120,11 @@ describe('messages', () => {
   });
 
   it('explains a collapse, and warns once when starvation begins', () => {
-    const tired = game({ fatigue: (CONFIG.sleep.exhaustedAfterHours - 0.5) * HOUR });
-    expect(tell(tired, { type: 'scan' })).toMatch(/collapse from exhaustion\. You wake/);
-    expect(tell(game({ nourishedUntil: HOUR / 2 }), { type: 'scan' })).toMatch(/You are starving/);
-    expect(tell(game({ nourishedUntil: -HOUR }), { type: 'scan' })).not.toMatch(/You are starving/);
+    const move = walk(game());
+    const tired = game({ fatigue: (CONFIG.sleep.exhaustedAfterHours - 0.1) * HOUR });
+    expect(tell(tired, move)).toMatch(/collapse from exhaustion\. You wake/);
+    expect(tell(game({ nourishedUntil: HOUR / 20 }), move)).toMatch(/You are starving/);
+    expect(tell(game({ nourishedUntil: -HOUR }), move)).not.toMatch(/You are starving/);
   });
 
   it('says what a rest, a meal or a sleep did, or why it did nothing', () => {

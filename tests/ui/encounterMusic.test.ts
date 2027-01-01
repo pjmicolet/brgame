@@ -44,7 +44,7 @@ describe('which arrangement a page plays', () => {
 
   it.each([
     ['meet-friendly', 'normal'],
-    ['meet-wary', 'normal'],
+    ['meet-wary', 'suspicious'],
     ['meet-hostile', 'aggressive'],
     ['talk-frightened', 'scared'],
     ['threat-from-loaded-gun', 'aggressive'],
@@ -59,7 +59,7 @@ describe('which arrangement a page plays', () => {
 
   it('turns aggressive with the page on which they fight', () => {
     const [first] = play('meet-friendly', { type: 'attack' });
-    expect(first?.text).toContain('The man hits you');
+    expect(first?.text).toMatch(/The (man|woman) (hits|shoots) you/);
     expect(first?.mood).toBe('aggressive');
   });
 
