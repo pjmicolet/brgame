@@ -266,6 +266,7 @@ export function factsOf(state: GameState, id: ContestantId, talk: Talk | null, r
   ) as Record<Trait, Level>;
   const { day, isNight } = clockAt(time);
   const known = state.acquaintances.find((one) => one.id === id);
+  const lastTalk = state.talks.findLast((one) => one.with === id);
   const sought = soughtBy(state, me);
   const news = talk?.news ?? null;
   const companions = companionsOf(state, id).filter((one) => one.id !== playerId);
@@ -290,7 +291,7 @@ export function factsOf(state: GameState, id: ContestantId, talk: Talk | null, r
     day,
     night: isNight,
     met: known !== undefined,
-    last: state.talks.findLast((one) => one.with === id)?.outcome ?? 'none',
+    last: lastTalk?.outcome ?? 'none',
     watched: isHere && encounter.isWatched,
     cameToTalk: isHere && encounter.cameToTalk,
     said: talk?.said.at(-1) ?? '',
@@ -315,6 +316,7 @@ export function factsOf(state: GameState, id: ContestantId, talk: Talk | null, r
     hinted: mind.isHintOpen === true,
     cagey: isCagey(mind, time),
     relented: hasRelented(mind, playerId),
+    leftAsleep: lastTime(mind, 'left-asleep', playerId) > (lastTalk?.time ?? Number.NEGATIVE_INFINITY),
     wary: suspects(mind, playerId),
     about: aboutOf(reason),
   };

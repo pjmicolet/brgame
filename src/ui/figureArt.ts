@@ -111,11 +111,20 @@ function weaponInk(type: ItemType, x: number, y: number): ColourName | null {
   }
 }
 
+const picked = <T>(list: readonly T[], id: number, salt: number): T => list[hash(id, salt, 77) % list.length] as T;
+
+/** What someone wears, and the colour of their hair: the same however close they are seen. */
+export function wornBy({ id, apparentAge, isKiller }: Pick<Figure, 'id' | 'apparentAge' | 'isKiller'>) {
+  return {
+    clothes: isKiller ? KILLER_COAT : picked(CLOTHES, id, 1),
+    trousers: isKiller ? KILLER_COAT : picked(TROUSERS, id, 2),
+    hair: isKiller ? KILLER_HAIR : apparentAge >= 50 ? GREY : picked(HAIR, id, 3),
+  };
+}
+
 function paint({ id, sex, apparentAge, isKiller, pose, weapon }: Figure): Sprite {
-  const pick = <T>(list: readonly T[], salt: number): T => list[hash(id, salt, 77) % list.length] as T;
-  const clothes = isKiller ? KILLER_COAT : pick(CLOTHES, 1);
-  const trousers = isKiller ? KILLER_COAT : pick(TROUSERS, 2);
-  const hair = isKiller ? KILLER_HAIR : apparentAge >= 50 ? GREY : pick(HAIR, 3);
+  const pick = <T>(list: readonly T[], salt: number): T => picked(list, id, salt);
+  const { clothes, trousers, hair } = wornBy({ id, apparentAge, ...(isKiller && { isKiller }) });
   const skin: Shades = pick([['skin', 'skin', 'skinDark'], ['skin', 'skinDark', 'wood']] as const, 4);
   const isLongHaired = sex === 'female' ? hash(id, 5, 77) % 4 !== 0 : hash(id, 5, 77) % 6 === 0;
   const shoulders = sex === 'female' ? 12 : 15;

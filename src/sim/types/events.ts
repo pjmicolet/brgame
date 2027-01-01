@@ -122,6 +122,8 @@ export type ContestantEvent = { contestantId: ContestantId } & (
   | HarbourEvent
   /** The companion was gone before the player was done, so the collar took no code. */
   | { type: 'collar-unreached'; wearer: ContestantId }
+  /** What the player did about companions who slept beside them. */
+  | { type: 'woke-companions' | 'left-asleep'; companions: readonly ContestantId[] }
   /** Fell asleep from exhaustion. `slept` or `woken` follows, as with any other sleep. */
   | { type: 'collapsed' }
   | ({ type: 'slept' } & SleepEffect)

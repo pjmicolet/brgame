@@ -18,6 +18,7 @@ import { considerPlot } from './plotting.ts';
 import { breakDawn, endIfDecided, killIfInZone, starve, wakeEndangered } from './run.ts';
 import { searchAround } from './search-around.ts';
 import { nextLook, planLooks, takeLooks } from './looks.ts';
+import { leaveAsleep, wakeCompanions } from './sleeping-companions.ts';
 import { soundBreakIn } from './noises.ts';
 import { tryCode } from './collar-tries.ts';
 import { showing } from './noticing.ts';
@@ -167,6 +168,8 @@ function actAtOnce(draft: DraftState, action: Action): GameEvent[] | null {
       return talkToCompanion(draft, action.companion);
     case 'attack-companion':
       return attackCompanion(draft, action.companion, action.weapon);
+    case 'leave-asleep':
+      return leaveAsleep(draft);
     case 'drop-goal':
       return dropGoal(draft, action.goalId);
     default:
@@ -262,6 +265,7 @@ function finishActivities(draft: DraftState): GameEvent[] {
       events.push(...putToSea(draft, activity.action));
       continue;
     }
+    if (activity.action.type === 'wake-companions') events.push(...wakeCompanions(draft));
     if (activity.action.type === 'open-collar') events.push(...tryCode(draft, activity.action));
     events.push(...killIfInZone(draft, id));
     if (activity.action.type === 'open-door') events.push(...soundBreakIn(draft, id, activity.action, outcome));

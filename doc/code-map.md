@@ -87,7 +87,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `contacts.ts`: who is near and noticed. `awareness.ts`: who is aware of whom, and how they learn that someone they took for dead is alive. `looks.ts`: when people in a large place look up and may notice the player. `noticing.ts`: who can see whom. `sightings.ts`: when someone was last seen.
 - `alarm.ts`: how someone reacts who is spoken to while unaware. `sneaking.ts`: whether and where to the player can sneak past.
 - `getaway.ts`: getting away, and things that take time. `chase.ts`: running from room to room.
-- `companions.ts`: companions as the player knows them. `companion-reach.ts`: whether one is near enough to talk to or attack.
+- `companions.ts`: companions as the player knows them. `companion-reach.ts`: whether one is near enough to talk to or attack, and who sleeps nearby. `walking-off.ts`: which sleepers the player would walk away from. `sleeping-companions.ts`: waking them, leaving them on purpose, and how they find out.
 
 **Fights**
 - `fight.ts`: fights of two. `melee.ts`: fights with companions. `sides.ts`: who is on which side, and whose turn it is.

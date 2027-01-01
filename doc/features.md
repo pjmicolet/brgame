@@ -67,6 +67,8 @@ A rough version (#93), without a look of its own. It borrows that of the power s
 - **Meeting someone:** you or they may notice first. Watch, hide, slip away, sneak past, approach, talk or attack. Startling someone has its risks.
 - **Talking:** conversations with choices. Ask for names, news or food, ask someone to join you, or promise to find somebody for them.
 - **Companions** travel with you, fight beside you as they see fit, and can be talked to at any time.
+  You see them beside you, and lying down when they sleep. Walking away from a sleeper asks whether to wake them, wait or leave them, and whoever
+  wakes up alone holds it against you (#134).
 - **Fights** in turns, up to three against three: strike, change weapon, protect someone, hold back, ask for peace, or run, with better odds after each failed try.
 - **Guns** mostly miss and hit terribly. They are loud and need scarce ammunition. Being shot is told in words of its own (#61).
 - **Threats:** demand food or a weapon. They may give in, refuse, run, attack, or call your bluff.

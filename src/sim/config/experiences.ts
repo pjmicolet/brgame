@@ -46,6 +46,7 @@ const kinds: Kinds = {
   'turned-away': { affection: -8, trust: -8, fear: 0, hope: -4, halfLifeHours: 48 },
   parted: { affection: -8, trust: -8, fear: 0, hope: -8, halfLifeHours: 72 },
   'slipped-away': { affection: -25, trust: -45, fear: 0, hope: -16, halfLifeHours: 120, shift: { trait: 'trusting', by: -5 } },
+  'left-asleep': { affection: -20, trust: -35, fear: 0, hope: -12, halfLifeHours: 120 },
   threatened: { affection: -14, trust: -26, fear: 14, hope: -3, halfLifeHours: 48, hardening: 70 },
   'robbed-by': { affection: -30, trust: -45, fear: 12, hope: -14, halfLifeHours: 150, hardening: 115 },
   'backed-down': { affection: 0, trust: 0, fear: -15, hope: 0, halfLifeHours: 72 },

@@ -18,7 +18,8 @@ Agreed with the user on 30 December 2026. The tasks are in the milestone "Alpha"
 - Opening a collar doesn't raise an alert yet. The guards who hunt whoever did it come in alpha 3.
 - **The party is visible** (the user, 1 January 2027): companions close by are drawn with the player, and whoever sleeps clearly lies asleep.
   - The first step away from a sleeping companion asks once: wake them, wait, or leave them. Never while running from danger.
-  - Someone who was left on purpose remembers it.
+  - Waking takes a minute and wakes everyone asleep close by. Waiting is an hour's rest, and the question comes again if they still sleep.
+  - Someone who was left on purpose remembers it, and trusts the player less (tune). They only find out if they wake before the player is back.
 
 ## Run structure
 

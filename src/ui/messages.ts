@@ -28,6 +28,7 @@ import { describeSlept } from './sleepText.ts';
 import { hasFood, isFull, isRested } from './waste.ts';
 import { tracesIn, visitTo, type Traces, type Visits } from './visits.ts';
 import { LARGE_WORDS, largeWords, perLargeKind } from './largeWords.ts';
+import { describeLeaving, describeWaking } from './sleepers.ts';
 
 /** The events in a list that happened to the player. */
 export function playerEvents(state: GameState, events: readonly GameEvent[]): ContestantEvent[] {
@@ -152,6 +153,10 @@ export function describeEvent(
       return describeHarbour(event, before);
     case 'collapsed':
       return 'You collapse from exhaustion.';
+    case 'woke-companions':
+      return describeWaking(before, event.companions);
+    case 'left-asleep':
+      return describeLeaving(before, event.companions);
     case 'slept':
       return `You wake. It is ${formatTime(after.time)}. ${describeSlept(event, before, after, events)}${isRested(was) && event.healed === 0 ? ' You were not tired to begin with.' : ''}`;
     case 'woken': {

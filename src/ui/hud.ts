@@ -19,7 +19,7 @@ import type { Risk } from './danger.ts';
 import { keysFor } from './controls.ts';
 import { drawDialog, type DialogLine } from './dialog.ts';
 import { drawText } from './font.ts';
-import { textWidth } from './glyphs.ts';
+import { textWidth, wrapText } from './glyphs.ts';
 import { nextTile } from './directions.ts';
 import type { EncounterMenu } from './encounterMenu.ts';
 import { drawEncounter } from './encounterScreen.ts';
@@ -38,6 +38,7 @@ import { drawIcon, ICON_NAMES, ICON_SIZE } from './noteIcons.ts';
 import { NOTE_ICONS, type MapNotes } from './notes.ts';
 import type { ReadingMenu } from './reading.ts';
 import { drawReading } from './readingScreen.ts';
+import { sleepersQuestion } from './sleepers.ts';
 import { dangerLabels, GO_ON, QUESTION_HINTS, wasteLabels, type QuestionChoice } from './question.ts';
 import { drawResume, type ResumeMenu } from './resumeScreen.ts';
 import {
@@ -73,6 +74,7 @@ export type Menu =
   /** `choice` is among the kinds of medicine in it. */
   | { type: 'bag'; choice: number }
   | QuestionMenu
+  | SleepersMenu
   | EncounterMenu
   /** The player noticed someone. */
   | { type: 'sighting'; lines: readonly string[] }
@@ -93,6 +95,14 @@ export type Menu =
   | ResumeMenu
   /** `back` is the map if it was open, to return to it. */
   | { type: 'note'; draft: NoteDraft; back: MapMenu | null };
+
+/** Asking what to do about companions who sleep, before a step takes the player away. */
+export interface SleepersMenu {
+  type: 'sleepers';
+  action: Action;
+  sleepers: readonly ContestantId[];
+  choice: number;
+}
 
 export type QuestionMenu =
   /** Asking whether to go through with something that would kill the player. `back` is an encounter it came up in. */
@@ -193,6 +203,7 @@ function drawScreen(context: Context, clicks: Clicks, model: HudModel): void {
   if (menu?.type === 'sleep') drawSleep(context, clicks, state, player, menu.hours);
   if (menu?.type === 'danger') drawDanger(context, clicks, player, menu);
   if (menu?.type === 'waste') drawWaste(context, clicks, state, player, menu);
+  if (menu?.type === 'sleepers') drawSleepers(context, clicks, state, menu);
   if (menu?.type === 'sighting') drawSighting(context, clicks, menu.lines);
   if (menu?.type === 'news') drawNews(context, clicks, menu);
   if (menu?.type === 'attack') drawAttack(context, clicks, state, menu);
@@ -345,7 +356,7 @@ const grey = (text: string): DialogLine => ({ text, colour: UI.grey });
 type QuestionOf<T extends QuestionMenu['type']> = Extract<QuestionMenu, { type: T }>;
 
 /** The two answers, with room around them, and the keys. `alarm` is the colour of going on once it is chosen. */
-const answers = (labels: readonly string[], choice: QuestionChoice, alarm: string): DialogLine[] => [
+const answers = (labels: readonly string[], choice: number, alarm: string): DialogLine[] => [
   white(''),
   ...labels.map((text, i) => {
     const isChosen = i === choice;
@@ -378,6 +389,11 @@ function drawWaste(context: Context, clicks: Clicks, state: GameState, player: C
     ...describeWaste(waste, player, state).map((text) => ({ text, colour })),
     ...answers(wasteLabels(action, waste), choice, colour),
   ]);
+}
+
+function drawSleepers(context: Context, clicks: Clicks, state: GameState, { sleepers, choice }: SleepersMenu): void {
+  const { title, labels } = sleepersQuestion(state, sleepers);
+  drawDialog(context, clicks, [...wrapText(title, TEXT_WIDTH).map(white), ...answers(labels, choice, UI.white)]);
 }
 
 function drawSighting(context: Context, clicks: Clicks, [seen = '', ...rest]: readonly string[]): void {

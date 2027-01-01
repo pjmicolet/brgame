@@ -96,6 +96,8 @@ export interface Mind {
   isStarving: boolean;
   /** Their food was taken in their sleep, and they have yet to find out. */
   isRobbed: boolean;
+  /** The player has gone on without them on purpose, and they have yet to wake up. */
+  isLeftAsleep?: true;
   /** Companions killed in their sleep, until they wake up and notice. */
   missed: readonly Loss[];
   /** Was in an area about to close when they were last free. */

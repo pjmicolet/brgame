@@ -6,7 +6,15 @@ import { hazeLevel, INK, PALETTE_SIZE, type Palette } from './palette.ts';
 import { depthOfRow, lensThrough, scaleAtDepth, toScreen, type Camera, type Point } from './projection.ts';
 import type { Scenery } from './scenery.ts';
 import { SCREEN, STRIP_HEIGHT, TILE, VIEW_HEIGHT, WINDOW } from './screen.ts';
+import { pictureOfMember, placesBeside, withMark } from './partyArt.ts';
+import type { PartyMember } from './party.ts';
 import { PLAYER, SCENERY, type Sprite } from './sprites.ts';
+
+/** Where on a tile someone stands, in ground pixels from its north-west corner. */
+export const FOOTING = { x: TILE / 2, y: 12 };
+
+/** In ground pixels, so that several on a tile are all seen. */
+const ON_ONE_TILE: readonly Point[] = [{ x: 0, y: 0 }, { x: -11, y: -6 }, { x: 11, y: -11 }];
 
 /** How far the camera stays behind the player, in ground pixels. */
 const FOLLOW_DISTANCE = 112;
@@ -60,8 +68,11 @@ export function drawWorld(
   world: World,
   player: Walker,
   palette: Palette,
+  party: readonly PartyMember[] = [],
 ): void {
-  const { scenery, closed } = world;
+  const { closed } = world;
+  const beside = party.filter(({ isBeside }) => isBeside);
+  const scenery = withPeople(world.scenery, party.filter(({ isBeside }) => !isBeside));
   const camera = { x: player.x, y: player.y + FOLLOW_DISTANCE };
   drawSky(target, palette);
   drawGround(target, world, camera, palette);
@@ -78,11 +89,42 @@ export function drawWorld(
       }
       const isAlarmed = prop.sprite === SCENERY.stake && isBesideClosed(closed, prop.x, prop.y);
       const shown = isAlarmed ? { ...prop, sprite: SCENERY.alarmStake } : prop;
-      drawProp(target, camera, shown, palette, playerDrawn);
+      // People are never seen through.
+      drawProp(target, camera, shown, palette, playerDrawn && !('isPerson' in prop));
     }
   }
   if (player.standing && !player.isInside) drawTileMarks(target, camera, player.standing, palette);
   drawPlayer(target, player, palette, playerDrawn ? PLAYER_ALWAYS_VISIBLE_ROWS : Infinity);
+  if (!player.isInside) drawBeside(target, player, beside, palette);
+}
+
+/** The scenery with the companions who are a way off standing or lying among it, each on their own tile. */
+function withPeople(scenery: Scenery, away: readonly PartyMember[]): Scenery {
+  if (away.length === 0) return scenery;
+  const rows = [...scenery];
+  away.forEach((member, i) => {
+    const { x, y } = member.position;
+    const onTile = away.slice(0, i).filter(({ position }) => position.x === x && position.y === y).length;
+    const apart = ON_ONE_TILE[onTile % ON_ONE_TILE.length] as Point;
+    const foot = { x: x * TILE + FOOTING.x + apart.x, y: y * TILE + FOOTING.y + apart.y };
+    const { body, mark } = pictureOfMember(member, 'south', 0, 'west');
+    const prop = { ...foot, sprite: mark ? withMark(body, mark) : body, isPerson: true };
+    rows[y] = [...(rows[y] ?? []), prop].sort((a, b) => a.y - b.y);
+  });
+  return rows;
+}
+
+/** Companions close by, in front of everything and to either side of the player. */
+function drawBeside(target: Uint32Array, player: Walker, beside: readonly PartyMember[], palette: Palette): void {
+  for (const { member, x, y } of placesBeside(beside)) {
+    const { body, mark } = pictureOfMember(member, player.facing, player.frame, x < 0 ? 'west' : 'east');
+    const foot = { x: LENS.centreX + x, y: PLAYER_ROW + y };
+    drawUpright(target, body, foot, 1, 0, palette);
+    if (mark) {
+      const over = { x: foot.x + mark.x - body.width / 2 + mark.sprite.width / 2, y: foot.y - body.height + mark.y + mark.sprite.height };
+      drawUpright(target, mark.sprite, over, 1, 0, palette);
+    }
+  }
 }
 
 function drawSky(target: Uint32Array, palette: Palette): void {

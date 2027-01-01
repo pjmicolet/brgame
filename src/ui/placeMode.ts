@@ -72,6 +72,11 @@ export class PlaceMode {
   private colours = createRoomPalette(0);
   private night = 0;
 
+  /** For each pixel of the picture, which thing shows there. */
+  get owners(): Uint8Array | null {
+    return this.view?.owners ?? null;
+  }
+
   /** Catch up with the game. Coming into a room puts the pointer back in the middle. */
   update(state: GameState): void {
     const before = this.scene;

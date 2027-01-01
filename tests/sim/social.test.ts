@@ -746,6 +746,7 @@ describe('what the UI can see', () => {
       readingsView: sim.readingsView({ ...state, readings: [{ text: 'islander-cat', room: 'waiting-room' }] }),
       searchAroundView: sim.searchAroundView(inWoods),
       siteAt: sim.siteAt(state.sites, position),
+      sleepersLeftBehind: sim.sleepersLeftBehind(sim.createGame(4, { scenario: 'companions-asleep' }), { type: 'move', direction: 'south' }),
       targetZoneCount: sim.targetZoneCount(state.map, 2),
       terrainAt: sim.terrainAt(state.map, position),
       tiredness: sim.tiredness(someone),
