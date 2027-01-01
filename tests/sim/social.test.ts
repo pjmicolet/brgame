@@ -289,6 +289,14 @@ describe('meeting', () => {
     expect(typesOf(torn)).toEqual(expect.arrayContaining(['1 parted', '1 joined', '4 joined']));
   });
 
+  it('does not join people whom a companion has brought together a moment ago', () => {
+    const [devoted, other] = [1, 2].map((id) => person(id, { mind: { ...liking(3 - id, 80), goal: { kind: 'protect', target: 3 - id } } })) as [Npc, Npc];
+    const draft = together([devoted, other]);
+    meet(draft, [1, 2], [1, 2]);
+    expect(draft.groups).toMatchObject([{ members: [1, 2] }]);
+    expect(draft.history).toEqual([]);
+  });
+
   it('with the player only leaves an impression, which nothing shows', () => {
     const draft = scene([person(1, friendly)]);
     meet(draft, [0, 1], [0, 1]);
