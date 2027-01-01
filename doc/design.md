@@ -628,7 +628,7 @@ Every contestant is a person with their own reasons, in the spirit of Dwarf Fort
 - **Feelings are one-way**: each person has their own affection, trust and fear towards another. A may love B while B
   is planning to leave.
 
-### Characters in alpha 2 (being worked out)
+### Characters in alpha 2
 
 Alpha 2 is about characters and how they deal with each other (the user, 1 January 2027): people are too predictable, and don't seem to want
 anything for themselves. Everything listed here is agreed, unless it says "proposed". **None of it is built yet**: until then the sections around
@@ -643,8 +643,13 @@ this one apply.
     off, and prepare for it. Nobody leaves with the player's things for no reason.
 - **The joker**: one person on the island is the exception, and does things for no reason at all. They can help, rob, follow or attack, and the next
   time do the opposite.
-  - Proposed: the joker isn't pointed out at the start, unlike the killers. The player finds out by meeting them, or from what others say, whose
-    stories about them don't fit together.
+  - **They stay secret** (the user, 1 January 2027). Nobody points them out or mentions that there is one. The player never really knows that it was them, only
+    begins to wonder once something happens that makes no sense.
+  - Examples: they join the player, then leave them with nothing but the tin can that they gave them. Or they tell lies about the other
+    companions, and never act on them.
+  - **It has to feel like them.** What they do is chaotic in a way that nobody else is, so that the player comes to suspect it over time. Everyone else
+    always has a reason that can be found, and the joker's deeds have an odd detail instead, such as the tin can.
+  - Proposed: the game doesn't name them after the run either. The full story tells what they did, without a reason.
 
 - **Only characters.** The guards who hunt whoever opened a collar wait for alpha 3. How people deal with the player decides much of the
   escape, and companions who are no use make it less fun.
@@ -666,7 +671,7 @@ this one apply.
 
 Agreed on 1 January 2027: in alpha 2 four base traits replace the six that are built now (loyal, generous, bold, calm, trusting, honest), with named modifiers on
 top, and the code is laid out so that characters are easy to define, tune and extend. The model is Dwarf Fortress: simple shared parts, and a
-story that comes from what happened to someone and is remembered with its cause. The details below are proposed.
+story that comes from what happened to someone and is remembered with its cause. The parts below are agreed, unless they say "proposed".
 
 1. **Base traits**, from 0 to 100: **empathy**, **aggression**, **determinism** (how much it takes to change them) and **temptation** (how easily
    something turns them).
@@ -683,7 +688,146 @@ story that comes from what happened to someone and is remembered with its cause.
 6. **History**: each modifier gained or lost, each change of goal and each trigger that went off is recorded with its cause. What people say, the
    full story and debugging all read from it.
 
-Rules for the code:
+##### The bases
+
+Agreed on 1 January 2027: nine bases, for the 49 NPCs. The numbers are to be tuned, and vary a little from run to run, so that the player can't count who is
+left. With more or fewer killers than two, there are fewer or more ordinary people. The ranges of the traits overlap, and the player is never told someone's base.
+
+| Base | How many, about | Empathy | Aggression | Determinism | Temptation | In play |
+|---|---|---|---|---|---|---|
+| Ordinary | 13 | middle | low to middle | middle | middle | The most adaptable: what they go through decides who they become |
+| Protector | 7 | high | middle | high | low | Good company, dangerous to whoever hurts someone they care for |
+| Opportunist | 7 | low | low to middle | middle | high | Pleasant and useful until something better turns up |
+| Hothead | 6 | middle | high | low | middle | Quick to fight, and quick to calm down or be won over |
+| Frightened | 6 | middle | low | low | middle to high | Runs, hides and promises anything. Breaks first |
+| Obsessive | 4 | low to middle | middle | very high | low | Only their goal counts. Hardly anything changes their mind |
+| Pacifist | 3 | high | very low | high | low | Won't kill, unless they break |
+| Killer | 1 to 3 | very low | very high | very high | low | See "The killers" |
+| Joker | 1 | any | any | any | any | Ignores the traits |
+
+- "Refuses to kill" is no longer a value that anyone can have. It comes with the pacifist, or as a modifier from someone's past.
+- **Ordinary people have no fixed end** (the user, 1 January 2027): who they are at the end follows from the random events they meet during the run. Events are
+  sorted into categories, and each category changes the traits in its own way.
+
+##### What events do to people
+
+Agreed on 1 January 2027, as a start. Every event belongs to one of seven categories. Each + or - is a modifier; the amounts are to be tuned.
+
+| Category | Examples | Empathy | Aggression | Determinism | Temptation |
+|---|---|---|---|---|---|
+| Violence against them | attacked, threatened, robbed | - | + or - | + or - | |
+| Violence seen | a killing, a body | - | + or - | - | |
+| Loss | someone dear dies | + or - | + or - | + or - | |
+| Betrayal | a companion steals, lies or slips away | -- | + | | + |
+| Kindness | fed, defended, spared | ++ | - | + | - |
+| Hardship | hunger, wounds, no sleep, loneliness | - | | -- | ++ |
+| Their own deeds | killed, stole, shared, spared someone | as the deed | as the deed | + | as the deed |
+
+- **How it ended decides the direction** where the table says "or", so that the player can understand why two people came out differently.
+  - Violence against them: whoever fought it off grows more aggressive, whoever ran grows timid.
+  - Violence seen: with companions around they get ready to fight, alone they become afraid.
+  - Loss: whoever knows who did it hardens and wants revenge. Otherwise, or when comforted, they cling to those who are left.
+- **It sticks only for ordinary people.** They keep each change, and it makes the next of its kind easier, so they can end up much like a protector, an
+  opportunist or nearly a killer. For the other bases most changes fade, and they drift back to who they were.
+
+##### The goals
+
+Agreed on 1 January 2027: seven goals, which replace the eight that are built now. Each shows in what people do, with or without the player.
+
+| Goal | What they do about it | Mostly |
+|---|---|---|
+| Survive | Find food and a safe place, avoid people, take what they need when desperate | ordinary, frightened, opportunist |
+| Leave the island | Visit the large places, collect parts of the code and tools, look for a boat | opportunist, obsessive, ordinary |
+| Find someone | Ask around, follow leads, then stay with them and protect them | protector, ordinary |
+| Kill someone | Arm themselves, ask where the person is, hunt them. See "Revenge" | hothead, obsessive |
+| Recover something | Go after an object that was taken from them or that they need: trade, steal or fight for it | obsessive, opportunist |
+| Not be alone | Seek company, share, keep a group together | frightened, ordinary, protector |
+| Stop the killing | Warn people, make peace, tend the hurt, hide those in danger | pacifist, protector |
+
+- Getting home is now a reason to survive or to leave, and finding out who is behind this a reason to visit the large places. Whoever refused to play now
+  tries to stop the killing, instead of only hiding.
+- Events can change a goal: if the person someone was looking for is murdered, "find someone" can become "kill someone".
+- Killers hunt everyone, and the joker has no goal.
+- **Stepping in between strangers** (the user, 1 January 2027): some of the encounters with more than one person are other people fighting each other. With a pacifist
+  along, the player is forced to intervene, which puts everyone at risk.
+  - Proposed: the pacifist steps in by themselves, without asking, and that puts the player in the encounter too. What the player does then is up to them:
+    help to calm it, take a side, or get away and leave the pacifist there, who remembers it if they live.
+
+##### The hidden triggers
+
+Agreed on 1 January 2027: six to start with.
+
+| Trigger | What sets it off | Mostly |
+|---|---|---|
+| A gun | One turns up in the group | hothead, opportunist, frightened |
+| The collar | Their own collar comes off, so they no longer need the player | opportunist, obsessive |
+| The way out | The player has the full code, or finds a boat | opportunist, obsessive |
+| Supplies | The player has plenty while they are hungry | opportunist, frightened, ordinary |
+| Weakness | The player is badly hurt or asleep, with nobody else around | opportunist, hothead |
+| Time running out | Day 6 begins and they are still on the island | frightened, ordinary |
+
+- About a third of people have one (tune), never more than one each: most opportunists, hardly any protectors or pacifists. An ordinary person starts
+  without one, but hardship or betrayal can give them one.
+- **What they do follows from their traits.** Low aggression: wait until night, take it and slip away. High aggression: threaten or attack. High empathy:
+  hesitate, take only half, or admit what they almost did. Temptation decides how likely they are to give in, and kindness lowers it, so treating
+  someone well can prevent it.
+- **There is one small sign beforehand**, such as "Mara keeps looking at the gun." Afterwards something shows the reason: a note, what they say when they
+  meet the player again, or what others tell.
+
+##### Breaking
+
+Agreed on 1 January 2027. Someone breaks when the modifiers from what happened add up to more than their determinism can take.
+
+| They | What the player sees | Who and when | What the player can do |
+|---|---|---|---|
+| Rage | They attack whoever caused it, or whoever is closest | high aggression, after violence or betrayal | Confront them. Kind words don't end it |
+| Flee | They run from everyone, even friends, and leave things behind | low aggression, after violence | Proposed: let them go, and look for them once it is over |
+| Give up | They sit down, stop eating and won't come along | high empathy, after a loss or long hardship | Calm them and talk them round |
+| Turn cold | They go quiet, and think only of themselves | low empathy or high temptation, after betrayal or hardship | Calm them and get through to them |
+| Cling | A breakdown: they can't cope alone and won't leave one person's side | low determinism, after a loss | Nothing ends it: carry on with them, or abandon them |
+
+- What the player can do differs for each (the user, 1 January 2027). Calming works by the bond they have with the person.
+- Proposed for rage: stand up to them, hold them down, threaten or fight. It ends when they are stopped, worn out or have hurt someone.
+- Proposed for clinging: they slow the player down, make noise and are no help in a fight. Whoever is abandoned remembers it if they live, and companions
+  judge the player for it.
+- The break lasts a few hours (tune). A permanent mark stays, for every base. Calming someone shortens the break and softens the mark.
+- It can be seen coming: they sleep badly, snap or stop talking. Talking, food and rest lower the pressure, so it can be prevented.
+- At most once for each person, and about one in four people over a run (tune). Killers and the joker don't break.
+- A pacifist who breaks can kill, usually whoever murdered the person they were protecting.
+
+##### Companions among themselves
+
+Agreed on 1 January 2027, to be built after the foundation. It extends "Turning on companions" and "Lying". Once it is built, someone awake nearby no longer
+simply prevents a killing.
+
+- **Knowing your companions is the defence** (the user, 1 January 2027). The player should feel compelled to talk to them. If someone empathetic is killed, and the
+  killer claims that they were planning to kill the player, that should not make sense to a player who knew them. Whoever never talks to their companions
+  is bound to be fooled, and that is their own doing. So it is never obvious from the outside, and depends on the bonds the player made.
+  - The game doesn't point out that the player knows too little, or that a story doesn't fit what they know of someone.
+  - So what people say and do beforehand must really show who they are, or there is nothing to know.
+- **Companions come to the player** (the user, 1 January 2027). They stop the player to talk, not too often, but enough that the player feels they have to talk
+  to them.
+  - **Setting up camp** replaces simply going to sleep when in company: first the talk, then sleep.
+  - **On the way** they speak up about where they are, such as "Hey, I think I see something here."
+  - It should matter: what they say is useful, or shows who they are.
+  - Proposed: at camp the player chooses whom to sit with, so they can't get to know everyone in one night. Each talk shows something of that person's
+    past, goal or view of the others. This is also where the signs of a trigger or a break show.
+  - Proposed: on the way about two or three times a day (tune), never in danger, and never the same thing twice. What they see can be food, a trail,
+    a person or a mistake, and following it or not is remembered. Talks can be cut short, but that has a price with that person.
+- **Stepping in within the group.** Whoever notices the sign or the act responds by character: a pacifist talks the other down or stands between, a protector fights, a
+  frightened person wakes the player or keeps quiet, an opportunist may want a share. It can succeed, become a fight, or cost them their life. A player who is
+  down still sees or hears some of it. One who is asleep may wake up to the result.
+- **Covering it up.** The killer may hide the body, which takes time and can wake someone. In a hurry they leave it. Someone with high empathy may confess.
+- **The lie is a story with a hole in it**: "she left in the night", "someone attacked us", "I found him like that", "she was going to kill you".
+  - The player can ask when, where, who, and why they weren't woken. The liar remembers their answers and sticks to them.
+  - Every lie has at least one thing that the player can find out: the body or signs that it was moved, a wound that fits the weapon, the
+    victim's things in a bag, a witness, the names read at dawn, or who the victim was.
+  - **The game never says that something is a lie.** It shows facts, and the player concludes. Innocent people can be confused or look guilty too, so an
+    accusation is a risk.
+  - Companions judge the same story by the facts they know and by how well they knew the victim, and may work it out first.
+
+##### Rules for the code
+
 - Bases, modifiers, characteristics, goals and triggers are tables of data in the config. A new one is a new entry, not a new branch in the rules.
 - Decisions ask for a trait or characteristic through one function, and never read the stored values themselves.
 - A command prints any person in a run: base, each modifier with its cause, the resulting values, goal, trigger and history.
