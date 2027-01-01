@@ -6,19 +6,25 @@ import {
   takeTurn,
   type Action,
   type GameState,
+  type Site,
 } from '../../src/sim/index.ts';
 import { accept, deepFreeze, patchContestant, playerOf, roundTrip, soloGame } from './helpers.ts';
 
 const REST: Action = { type: 'rest' };
 const HOUR = 3600;
 
-/** Play a fixed mix of actions from a stocked site, skipping any that are rejected. */
+/** Every cache lies within sight of the player, so that several scans in a row draw on the RNG to find them. */
+function amongCaches(): GameState {
+  const game = soloGame(3);
+  const { position } = game.sites.find(({ kind }) => kind === 'lot') as Site;
+  const near = { ...position, x: position.x + 2 };
+  const sites = game.sites.map((site) => (site.kind === 'cache' ? { ...site, position: near } : site));
+  return patchContestant({ ...game, sites }, 0, { position });
+}
+
+/** Play a fixed mix of actions, skipping any that are rejected. */
 function playMixed(state: GameState, count: number): GameState {
-  const stocked = state.sites.find((site) => site.items.length === 3);
-  let current =
-    state.time === 0 && stocked
-      ? patchContestant(state, 0, { position: stocked.position })
-      : state;
+  let current = state;
   const mix: Action[] = [
     { type: 'scan' },
     { type: 'move', direction: 'north' },
@@ -42,14 +48,14 @@ function withContestants(count: number): GameState {
 
 describe('step', () => {
   it('gives identical state for the same seed and actions', () => {
-    const [first, last] = [playMixed(soloGame(3), 60), playMixed(soloGame(3), 60)];
+    const [first, last] = [playMixed(amongCaches(), 60), playMixed(amongCaches(), 60)];
     expect(first).toEqual(last);
-    expect(first.rng).not.toEqual(soloGame(3).rng);
+    expect(first.rng).not.toEqual(amongCaches().rng);
   });
 
   it('continues identically after a JSON round trip mid-run', () => {
     // Stop after one scan, so scans that draw on the RNG are still to come.
-    const middle = playMixed(soloGame(3), 1);
+    const middle = playMixed(amongCaches(), 1);
     const restored = roundTrip(middle);
     expect(restored).toStrictEqual(middle);
     const end = playMixed(middle, 60);

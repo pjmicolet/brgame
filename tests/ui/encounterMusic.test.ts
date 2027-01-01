@@ -1,21 +1,28 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createGame, step, type Action, type ContestantEvent, type EncounterMood, type GameState, type ScenarioId } from '../../src/sim/index.ts';
+import { createGame, encounterView, isAlive, step, type Action, type ContestantEvent, type EncounterMood, type GameState, type ScenarioId } from '../../src/sim/index.ts';
 import { facingAfter, moodTold, type Facing } from '../../src/ui/encounterMusic.ts';
 import { openScene, writeStep, type EncounterPage } from '../../src/ui/encounterMenu.ts';
 import { CROSSFADE_MS, Music, MUSIC_FADE_MS } from '../../src/ui/music.ts';
 import { NO_VISITS } from '../../src/ui/visits.ts';
 import { FakeContext, type FakeSource } from './fakeSound.ts';
+import { firstSeed, startWithFew } from '../firstSeed.ts';
 
 const MOODS: readonly EncounterMood[] = ['normal', 'suspicious', 'aggressive', 'scared'];
 
 describe('which arrangement a page plays', () => {
-  const start = (scenario: ScenarioId) => createGame(1, { scenario });
-  const firstPage = (scenario: ScenarioId) => openScene(start(scenario), false)?.pages[0] as EncounterPage;
-  /** What plays on each page, in turn, from the start of a scenario through the actions. */
-  function play(scenario: ScenarioId, actions: Action | readonly Action[], seed = 1, contestants?: number) {
-    let state = createGame(seed, { scenario, ...(contestants && { contestants }) });
+  /** The first page of a scenario, with someone in this mood. Who is met decides that, and not only the scenario. */
+  const firstPage = (scenario: ScenarioId, mood: EncounterMood | null) =>
+    firstSeed(`${scenario} as ${mood}`, (seed) => {
+      const state = startWithFew(scenario, seed);
+      return encounterView(state)?.mood === mood ? (openScene(state, false)?.pages[0] as EncounterPage) : null;
+    });
+  const talk: Action = { type: 'talk' };
+  const attack: Action = { type: 'attack' };
+  /** What plays on each page, in turn, from the start through these actions, and then attacks for as long as there is a fight. */
+  function play(start: GameState, actions: readonly Action[]) {
+    let state = start;
     let facing: Facing | null = facingAfter(null, openScene(state, false)?.pages[0] as EncounterPage, true);
-    return [actions].flat().flatMap((action) => {
+    const act = (action: Action) => {
       const result = step(state, action);
       if (!result.ok) throw new Error(result.reason);
       const { screens } = writeStep(state, action, result.state, result.events, NO_VISITS);
@@ -26,11 +33,11 @@ describe('which arrangement a page plays', () => {
         const text = page.lines.map((line) => line.text).join(' ');
         return { facing, mood: facing?.mood ?? null, shown: page.view?.otherId, text };
       });
-    });
+    };
+    const played = actions.flatMap(act);
+    while (state.encounter?.stage === 'fight') played.push(...act(attack));
+    return { pages: played, end: state };
   }
-  const talk: Action = { type: 'talk' };
-  const attack: Action = { type: 'attack' };
-  const attacks = (times: number) => Array<Action>(times).fill(attack);
   /** Pages told in a fight that is already on, from events of its own. */
   function tellOf(events: (own: { contestantId: number; otherId: number }) => object[]) {
     const state = createGame(3, { scenario: 'fight-two-each' });
@@ -44,7 +51,7 @@ describe('which arrangement a page plays', () => {
 
   it.each([
     ['meet-friendly', 'normal'],
-    ['meet-wary', 'normal'],
+    ['meet-wary', 'suspicious'],
     ['meet-hostile', 'aggressive'],
     ['talk-frightened', 'scared'],
     ['threat-from-loaded-gun', 'aggressive'],
@@ -54,24 +61,30 @@ describe('which arrangement a page plays', () => {
     ['killer-met', null],
     ['killer-seen-first', null],
   ] as const)('starts %s as %s', (scenario, mood) => {
-    expect(facingAfter(null, firstPage(scenario), true)?.mood ?? null).toBe(mood);
+    expect(facingAfter(null, firstPage(scenario, mood), true)?.mood ?? null).toBe(mood);
   });
 
   it('turns aggressive with the page on which they fight', () => {
-    const [first] = play('meet-friendly', { type: 'attack' });
-    expect(first?.text).toContain('The man hits you');
-    expect(first?.mood).toBe('aggressive');
+    const first = firstSeed('a friendly one who hits back at once', (seed) => {
+      const [page] = play(startWithFew('meet-friendly', seed), [attack]).pages;
+      return page?.text.includes(' hits you') ? page : null;
+    });
+    expect(first.mood).toBe('aggressive');
   });
 
   it('keeps what a later page tells to that page', () => {
-    const [blow, answer] = play('seen-first-outdoors', { type: 'attack' });
-    expect(blow?.mood).toBe('normal');
-    expect(answer?.text).toContain('The woman hits you');
-    expect(answer?.mood).toBe('aggressive');
+    const [blow, answer] = firstSeed('someone who hits back on the page after the blow', (seed) => {
+      const [first, second] = play(startWithFew('seen-first-outdoors', seed), [attack]).pages;
+      const isOnlyBlow = first?.text.includes('Caught unready!');
+      return first && isOnlyBlow && second?.text.includes(' hits you') ? [first, second] : null;
+    });
+    expect(blow.mood).toBe('normal');
+    expect(answer.mood).toBe('aggressive');
   });
 
-  const view = firstPage('meet-friendly').view as NonNullable<EncounterPage['view']>;
-  const page: EncounterPage = { ...firstPage('meet-friendly'), view };
+  const friendly = firstPage('meet-friendly', 'normal');
+  const view = friendly.view as NonNullable<EncounterPage['view']>;
+  const page: EncounterPage = { ...friendly, view };
   const was: Facing = { otherId: view.otherId, mood: 'suspicious' };
 
   it('goes on between pages and without a view, until the encounter is over', () => {
@@ -102,16 +115,19 @@ describe('which arrangement a page plays', () => {
   });
 
   it.each([
-    ['the player dies', 5, 50, [talk, attack, attack], 'You are dead'],
-    ['the player dies, with few on the island', 2, 12, attacks(4), 'You are dead'],
-    ['the last one runs off', 2, 12, [talk, ...attacks(6)], 'The woman breaks off and runs'],
-  ] as const)('stays the same encounter in a fight of several when %s', (_, seed, contestants, actions, end) => {
-    const pages = play('fight-two-each', actions, seed, contestants);
-    const heard = pages.flatMap(({ facing, shown }) => (facing ? [{ ...facing, shown }] : []));
-    const last = pages.findIndex(({ text }) => text.includes(end));
-    expect(pages[last]?.facing).not.toBeNull();
-    // Somebody else than the one faced first is in the picture by then.
-    expect(pages[last]?.shown).not.toBe(heard[0]?.shown);
+    ['the player dies', 50, [talk], 'You are dead'],
+    ['the player dies, with few on the island', 12, [], 'You are dead'],
+    ['the last one runs off', 12, [talk], 'breaks off and runs'],
+  ] as const)('stays the same encounter in a fight of several when %s', (ending, contestants, actions, words) => {
+    const { pages, last } = firstSeed(`${ending}, while facing somebody else than at first`, (seed) => {
+      const { pages, end } = play(createGame(seed, { scenario: 'fight-two-each', contestants }), actions);
+      const last = pages.findLast(({ text }) => text.includes(words));
+      // Whoever is killed later in the same step has no mood any more.
+      const isShownAlive = end.contestants.some((one) => one.id === last?.shown && isAlive(one));
+      return last && isShownAlive && last.shown !== pages[0]?.shown ? { pages, last } : null;
+    });
+    expect(last.facing).not.toBeNull();
+    const heard = pages.flatMap(({ facing }) => facing ?? []);
     expect(new Set(heard.map(({ otherId }) => otherId)).size).toBe(1);
     expect(new Set(heard.map(({ since }) => since)).size).toBe(1);
   });
@@ -143,11 +159,15 @@ describe('which arrangement a page plays', () => {
   });
 
   it('is scared from the page on which the one faced tries to run', () => {
-    const pages = play('fight-two-each', [talk, ...attacks(5)], 2, 12);
-    const at = pages.findIndex(({ text }) => text.includes('tries to run'));
-    expect(pages[at]?.mood).toBe('scared');
-    expect(pages[at - 1]).toMatchObject({ mood: 'aggressive', shown: pages[at]?.shown });
-    expect(pages.slice(at).map(({ mood }) => mood)).not.toContain('aggressive');
+    const moods = firstSeed('someone who fights, then tries to run, and is faced until the end', (seed) => {
+      const { pages } = play(startWithFew('fight-two-each', seed), [talk]);
+      const at = pages.findIndex(({ text }) => text.includes('tries to run'));
+      const [before, ...since] = pages.slice(at - 1);
+      const isFacedOn = since.every(({ facing, shown }) => facing === null || shown === before?.shown);
+      return at > 0 && before?.mood === 'aggressive' && isFacedOn ? since.map(({ mood }) => mood) : null;
+    });
+    expect(moods[0]).toBe('scared');
+    expect(moods).not.toContain('aggressive');
   });
 
   it.each(['fled', 'flee-failed'] as const)('is scared by the deed %s of the one faced, and of nobody else', (deed) => {

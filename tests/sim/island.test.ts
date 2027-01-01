@@ -12,6 +12,8 @@ import {
 } from '../../src/sim/index.ts';
 import { soloGame } from './helpers.ts';
 import { generateIsland } from '../../src/sim/island.ts';
+import { isLarge } from '../../src/sim/large-places.ts';
+import { distance } from '../../src/sim/map.ts';
 
 const SEEDS = 500;
 const key = ({ x, y }: Position) => `${x},${y}`;
@@ -103,6 +105,8 @@ describe('island generation', () => {
 
       expect([count('base'), count('hospital')], label).toEqual([1, 1]);
       expect(siteAt(sites, start)?.kind, `${label}: start`).toBe('base');
+      const inSight = sites.filter(({ kind, position }) => isLarge(kind) && distance(position, start) <= CONFIG.sites.largeSeenFrom);
+      expect(inSight, `${label}: large places in sight of the base`).toEqual([]);
       const home = quadrantAt(start);
       const inBase = (tile: Position) => {
         const { x, y } = quadrantAt(tile);

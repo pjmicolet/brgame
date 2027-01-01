@@ -204,8 +204,9 @@ describe('encounters on screen', () => {
       const wasThreatened = isPlayer && step.before.encounter?.stage === 'threatened';
       const how = isPlayer ? '(in your sleep|before you see it coming)' : `before ${sex === 'female' ? 'she' : 'he'} sees it coming`;
       const pages = write(step).screens.filter(isEncounter).flatMap((menu) => menu.pages);
-      const at = pages.findIndex(({ isAttack }) => isAttack);
-      expect(pages[at]).toMatchObject({ screen: 'fight', figure: 'there', damage: 0 });
+      // What the attack cut short comes first, on a page of its own if it takes more than one line.
+      for (const page of pages.filter(({ isAttack }) => isAttack)) expect(page).toMatchObject({ screen: 'fight', figure: 'there', damage: 0 });
+      const at = pages.findLastIndex(({ isAttack }) => isAttack);
       expect(pages[at]?.lines.map(({ text }) => text).join(' ')).toMatch(new RegExp(`(attacks|opens fire on|shoots at) ${whom}${wasThreatened ? '' : ` ${how}`}!${isPlayer ? '|You wake to .+ (attacking|shooting at) you!' : ''}`));
       expect(pages[at + 1]?.lines.map(({ text }) => text).join(' ')).toMatch(new RegExp(`attacks ${isPlayer ? '' : `${whom} `}with .* misses|(hits|grazes|misses|shoots|shoots at|sprays|into|at|past) ${whom}|and you are hit`));
     }
