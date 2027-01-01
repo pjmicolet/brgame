@@ -89,6 +89,8 @@ The game never states that escape is possible. It is only hinted at in the world
 - Walking onto a hidden cache gives the player a small hint, not the cache itself (agreed on 30 December 2026). Searching or
   scanning on that very tile then always finds it. From further away it stays a matter of chance.
 - Scanning reveals more, and from further away, with higher Survival. Tiredness and night reduce it.
+- **Looking around (F) will take no time** (the user, 1 January 2027, not built yet: it still costs an hour). It only shows what the eyes see already.
+  Proposed: pressing it again on the same spot then finds nothing new, as a free look would otherwise find everything in the end.
 - Forests and fields can be foraged for small amounts of food, with odds based on Survival. A spot runs out for a while.
 - Finding food is a matter of judgement, not of clicking everything. Places show honest signs of whether they are worth
   the time, and higher Survival reads them better. Target: about 10 clicks per food found, indoors or out.
@@ -417,6 +419,9 @@ never told it as a whole, only finds pieces of it.
 - **The last of the medical staff** know the hospital's part, and that there are others.
 
 **Things to read** (the user's wish: outside the pharmacy there is often nothing to find in the hospital). Logs, diaries and notes in most rooms.
+- **Written things lie where someone would leave them** (the user, 1 January 2027, not built yet): on desks and counters, in files, drawers and
+  cabinets, on shelves, a diary by a bed. Never on an operating table or in a crate, nor on a slab, in a sink, among sacks or behind a curtain.
+  Whoever looks where it makes sense then misses nothing. Proposed: the same in every large place.
 - Three voices: islanders (sad, ordinary), staff (cold, then doubting), the one who got out (hurried, practical).
 - About a third are useful (tune): a part of the code, how the collar works, or where another large place is. The rest is there for its own sake.
 - What the player has read of the code and of other places is kept for the list of goals. A text only counts as a lead to a place that is on the

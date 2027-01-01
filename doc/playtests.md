@@ -10,6 +10,9 @@ true on that day. Read it only when a task needs the background. Add a section a
 - The game has a decent core, and milestone 1 is looking good. Fun things happen by themselves: a woman of about 60 beat them to death with
   her bare hands after they had emptied their pistol.
 - "People still stay alive way too long."
+- It is hard to tell where things are in the hospital, the place they repeat most. Papers on operating tables or in boxes make no sense, and make
+  it harder to see why something was missed.
+- F should take no time: it costs an hour for only looking. They stopped using it because of that.
 
 **From the recordings**
 - The win (seed 137691293): found all four parts of the code by day 6, noted each on the map, and opened the collar at the first try. So the
@@ -20,6 +23,9 @@ true on that day. Read it only when a task needs the background. Add a section a
 - A man looking for his girlfriend agreed to come along and left at the next step (action 1388). He had left another group for the same reason
   an hour before.
 - Of 136 searches in the win, 53 were of things already opened and gave nothing, and 11 gave a text already read. Each takes about 10 minutes.
+- Going back to things they had searched themselves, by place: in the win the hospital had 28 of 62 searches, the lighthouse 7 of 21, all others 2 of 53.
+  In seed 1894124251 the hospital had 14 of 42. Another 26 and 27 searches there were of things that others had opened first, and 7 and 4 of those still held a text.
+- Looks around (F): 13, 9, 17 and 18 in the four longer games before the evening, then 3, 1 and 3 in the last three, which were as long or longer.
 - Two deaths came after hitting 2 of 7 times with an axe (seeds 477514727 and 1150004961). Too few blows to call it a fault.
 
 **From the tester**, 20 scripted runs on the same code (seeds 3100 to 3119), no crash
