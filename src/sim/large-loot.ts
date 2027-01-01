@@ -25,7 +25,7 @@ export function earlierTraces(state: GameState): Record<PlaceId, Trace> {
   const traces: Record<PlaceId, Trace> = {};
   for (const site of state.sites.filter(({ kind }) => isLarge(kind))) {
     const opened = openedEarlier(state, site);
-    if (opened.length > 0) traces[placeOfSite(site)] = { opened, taken: [], since: 0 };
+    if (opened.length > 0) traces[placeOfSite(site)] = { opened, searched: [], taken: [], since: 0 };
   }
   return traces;
 }

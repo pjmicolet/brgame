@@ -11,11 +11,11 @@ import { isWalkable, siteAt, terrainAt } from './map.ts';
 import { canAttackCompanion, canTalkTo, sleepersBeside, undecidedSleepers } from './companion-reach.ts';
 import { canSay } from './conversation.ts';
 import { encounterChoices, fightChoices } from './encounter-view.ts';
-import { describePlace, placeHere } from './places.ts';
+import { describePlace, hasSearched, placeHere, traceOf } from './places.ts';
 import { checkCollar } from './open-collar.ts';
 import { readText } from './readings.ts';
 import { isGun, isMedicine } from './items.ts';
-import { inspect, scan, unsearchedOutdoors, type SearchResult } from './search.ts';
+import { inspect, unsearchedOutdoors, type SearchResult } from './search.ts';
 import { signsFor } from './large-loot.ts';
 import { checkSoldierAction, movesBetween } from './soldiers.ts';
 import { weaponChoices } from './violence.ts';
@@ -77,7 +77,8 @@ export function checkAction(
       if (!location) return 'not-in-location';
       const place = describePlace(state, location.place);
       const isInReach = location.stance ? thingAhead(place, location.stance) === thing : place.things[thing]?.room === location.room;
-      return isInReach ? null : 'out-of-reach';
+      if (!isInReach) return 'out-of-reach';
+      return hasSearched(traceOf(state, location.place), contestant.id, thing) ? 'already-searched' : null;
     }
     case 'search-around':
       if (contestant.id !== state.playerId) return 'invalid-action';
@@ -209,7 +210,7 @@ export function slowestCost(action: Action): Ticks {
 }
 
 export function baseCost(action: Action): Ticks {
-  const { walkTilesPerHour, scanHours, restHours, eatHours, wakeMinutes } = CONFIG.actions;
+  const { walkTilesPerHour, restHours, eatHours, wakeMinutes } = CONFIG.actions;
   const { moveMinutes, stepSeconds, inspectMinutes } = CONFIG.locations;
   const { watchMinutes, hideMinutes, getAwaySteps } = CONFIG.encounters;
   switch (action.type) {
@@ -227,8 +228,6 @@ export function baseCost(action: Action): Ticks {
       return hoursToTicks(effortOf(action).minutes / 60);
     case 'move':
       return hoursToTicks(1) / walkTilesPerHour;
-    case 'scan':
-      return hoursToTicks(scanHours);
     case 'rest':
       return hoursToTicks(restHours);
     case 'eat':
@@ -260,7 +259,7 @@ export function baseCost(action: Action): Ticks {
       if (typeof action.room === 'number') return hoursToTicks(moveMinutes / 60);
       return (getAwaySteps * hoursToTicks(1)) / walkTilesPerHour;
     default:
-      // Words take no time worth counting.
+      // Words and looking around take no time worth counting.
       return 0;
   }
 }
@@ -321,11 +320,6 @@ export function completeAction(
       const { items, strain, event } = tryDoor(draft, contestant, action);
       update({ items, fatigue: fatigue + strain });
       return [event];
-    }
-    case 'scan': {
-      const discovered = scan(draft, { ...contestant, fatigue });
-      update({ discovered: [...contestant.discovered, ...discovered], fatigue });
-      return [{ type: 'scanned', contestantId, discovered }];
     }
     case 'rest': {
       const effect = restEffect(contestant, endsAt);

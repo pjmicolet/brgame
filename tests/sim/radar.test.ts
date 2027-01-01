@@ -117,8 +117,7 @@ describe('learning of a large place', () => {
   });
 
   it('does not come from looking around, however good the view', () => {
-    let state: GameState = meadow(largeSeenFrom + 1);
-    for (let i = 0; i < 20; i++) state = accept(step(state, { type: 'scan' }));
+    const state = accept(step(meadow(largeSeenFrom + 1), { type: 'scan' }));
     expect(knowers(state)).toEqual([]);
   });
 
@@ -223,7 +222,6 @@ describe('the scenario with a radar', () => {
       expect(discovered).toEqual([]);
       const place = describePlace(state, location?.place as string);
       const radar = hoardsIn(state, place).findLast(({ item }) => isRadar(item));
-      expect(radar).toMatchObject({ isWellHidden: false });
       expect(place.things[radar?.thing as number]?.room).toBe(location?.room);
     }
   });

@@ -95,10 +95,12 @@ The game never states that escape is possible. It is only hinted at in the world
 - Hunger builds over time and slowly drains health. Eating stops it and helps healing.
 - Buildings are always visible on the map. Caches and food stay hidden until found by scanning or searching nearby.
 - Walking onto a hidden cache gives the player a small hint, not the cache itself (agreed on 30 December 2026). Searching or
-  scanning on that very tile then always finds it. From further away it stays a matter of chance.
+  scanning on that very tile then always finds it.
 - Scanning reveals more, and from further away, with higher Survival. Tiredness and night reduce it.
-- **Looking around (F) will take no time** (the user, 1 January 2027, not built yet: it still costs an hour). It only shows what the eyes see already.
-  Proposed: pressing it again on the same spot then finds nothing new, as a free look would otherwise find everything in the end.
+- **Looking around (F) takes no time** (the user, 1 January 2027). It only shows what the eyes see already.
+  Every hidden place has its own distance from which it is noticed (1 to 10 tiles with full sight, tune). Looking again from the same spot finds
+  nothing new, but going nearer does, and so can coming back rested or by day.
+  Other people look once and then rest for an hour, so that they don't look around forever.
 - Forests and fields can be foraged for small amounts of food, with odds based on Survival. A spot runs out for a while.
 - Finding food is a matter of judgement, not of clicking everything. Places show honest signs of whether they are worth
   the time, and higher Survival reads them better. Target: about 10 clicks per food found, indoors or out.
@@ -155,7 +157,7 @@ The game never states that escape is possible. It is only hinted at in the world
   time, odds and finds as one at a time. It stops as soon as anything turns up or happens, such as food, a hidden place, ground picked
   clean, dawn or someone coming, and before staying would be deadly in a closing area. It also stops once the player loses health,
   is starving or gets tired enough for a warning, so while starving it searches one thing at a time. Single things can still be searched.
-- **Once is enough** (agreed with the user on 1 January 2027, not built yet): where the game says how long a search takes, it says "already seen" for
+- **Once is enough** (agreed with the user on 1 January 2027): where the game says how long a search takes, it says "already seen" for
   whatever the player has searched themselves, and it can't be searched again.
   - So that this is true, one search finds all there is, not one item at a time, and nothing is missed. Foraging in forests and fields keeps its odds.
   - Things that only others have opened are not "already seen": a text may still be there. Ground that has recovered can be searched again.
@@ -688,6 +690,11 @@ story that comes from what happened to someone and is remembered with its cause.
 5. **Goal and trigger**, from the shared lists.
 6. **History**: each modifier gained or lost, each change of goal and each trigger that went off is recorded with its cause. What people say, the
    full story and debugging all read from it.
+7. **Pressure, not days left** (agreed on 1 January 2027): whatever makes people more desperate as the end comes closer reads one value, the
+   pressure on everyone, and never counts the days to the end of day 7 itself.
+   - The pressure is worked out in one place, with its numbers in the config. In a run of 7 days it rises as the days run out, as desperation does now.
+   - What people say may still name the days that are left.
+   - Why: a much longer run is being considered (#45, parked), and the same people should work in it without being rebuilt.
 
 ##### The bases
 

@@ -40,6 +40,7 @@ export const RNG_STREAM = {
   boatFuel: 26,
   lastArea: 27,
   closingOrder: 28,
+  siteNoticeability: 29,
 } as const;
 
 const WARM_UP_ROUNDS = 15;

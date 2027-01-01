@@ -61,6 +61,8 @@ function lookElsewhere(ctx: Context): Decision | null {
 
 /** With nothing else to do: wander, rest or look about, as the mood takes them. */
 export function passTime(ctx: Context): Decision {
+  // Looking around took no time. Without this they could do it forever.
+  if (ctx.mind.lookedAroundAt === ctx.view.time) return act(ctx, REST);
   const mood = nextInt(ctx.rng, 100);
   if (mood < ctx.temper.wanderPercent) {
     const away = wander(ctx, CONFIG.npc.wanderSteps);
@@ -72,5 +74,7 @@ export function passTime(ctx: Context): Decision {
 
 /** Keep an eye out for hidden sites. */
 function lookAbout(ctx: Context): Decision {
-  return ctx.view.scene ? goOut(ctx) : act(ctx, { type: 'scan' });
+  if (ctx.view.scene) return goOut(ctx);
+  ctx.mind.lookedAroundAt = ctx.view.time;
+  return act(ctx, { type: 'scan' });
 }

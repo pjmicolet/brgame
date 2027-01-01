@@ -16,6 +16,7 @@ import { recordHiding } from './lives.ts';
 import { recordVisit } from './visits.ts';
 import { considerPlot } from './plotting.ts';
 import { breakDawn, endIfDecided, killIfInZone, starve, wakeEndangered } from './run.ts';
+import { scan } from './search.ts';
 import { searchAround } from './search-around.ts';
 import { nextLook, planLooks, takeLooks } from './looks.ts';
 import { leaveAsleep, wakeCompanions } from './sleeping-companions.ts';
@@ -138,7 +139,7 @@ function act(
   const reason = checkTurn(draft, actor, action);
   if (reason !== null || actor === undefined) return reason ?? 'unknown-contestant';
   assert(action.type !== 'search-around', 'Only `step` can search around');
-  const happened = actAtOnce(draft, action);
+  const happened = actAtOnce(draft, actor, action);
   if (happened) {
     events.push(...happened, ...endIfDecided(draft, happened));
     advanceClock(draft, events);
@@ -160,8 +161,10 @@ function act(
 }
 
 /** What is done without the clock running, or null for anything that takes time. */
-function actAtOnce(draft: DraftState, action: Action): GameEvent[] | null {
+function actAtOnce(draft: DraftState, actor: Contestant, action: Action): GameEvent[] | null {
   switch (action.type) {
+    case 'scan':
+      return scan(draft, actor);
     case 'say':
       return say(draft, action.line);
     case 'talk-to':

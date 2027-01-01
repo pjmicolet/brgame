@@ -47,7 +47,7 @@ function record(...actions: Action[]): Replay {
 /** A run in which the player lasts for days and there is a group fight, so that it covers most of what can happen. */
 function longRun(): ReturnType<typeof playThrough> {
   // Few seeds give such a run and the search is slow, so it starts at one that did when this was written.
-  for (let seed = 19; seed < 60; seed++) {
+  for (let seed = 6; seed < 60; seed++) {
     const run = playThrough(seed, CONFIG.cast.size);
     const isLong = run.state.time > 5 * 24 * 3600 && run.replay.actions.length > 200;
     if (isLong && run.state.fights.some(({ sides }) => sides)) return run;
@@ -150,10 +150,10 @@ suite('divergence', () => {
   const replay = record(REST, SCAN, REST, REST, SCAN);
   const withAction = (at: number, action: unknown) =>
     parsed({ ...replay, actions: replay.actions.map((a, i) => (i === at - 1 ? action : a)) });
-  const original = CONFIG.actions.scanHours;
-  const rules = CONFIG.actions as { scanHours: number };
+  const original = CONFIG.actions.eatHours;
+  const rules = CONFIG.actions as { eatHours: number };
   afterEach(() => {
-    rules.scanHours = original;
+    rules.eatHours = original;
   });
 
   it('is found at an action that was changed', () => {
@@ -174,8 +174,9 @@ suite('divergence', () => {
   });
 
   it('is found at the first action that a change of rules affects', () => {
-    rules.scanHours = original * 2;
-    expect(playReplay(replay).divergence).toEqual({ lastGood: 1, firstBad: 2, rejected: null });
+    const fed = record(REST, EAT, REST);
+    rules.eatHours = original * 2;
+    expect(playReplay(fed).divergence).toEqual({ lastGood: 1, firstBad: 2, rejected: null });
   });
 
   it('is found at the start if the island or cast is different', () => {
@@ -268,7 +269,7 @@ suite('the replay report', () => {
   it('describes the moment, without letting the file control the terminal', () => {
     const summary = describe(replay, 2, playReplay(replay, 2), []);
     const text = toText(summary);
-    expect(text).toContain('Action 2 of 3, day 1 08:00');
+    expect(text).toContain('Action 2 of 3, day 1 07:00');
     expect(text).toContain(`Player: ${playerOf(createGame(7)).name.given}`);
     expect(text).toContain('2. scan');
     expect(text).toContain('action 2: odd');

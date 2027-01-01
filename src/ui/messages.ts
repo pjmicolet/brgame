@@ -26,7 +26,7 @@ import { describeShotDead } from './shots.ts';
 import { countOf, formatTime, foundName, isSamePlace, itemName, listed, quadrantName } from './text.ts';
 import { describeSlept } from './sleepText.ts';
 import { hasFood, isFull, isRested } from './waste.ts';
-import { tracesIn, visitTo, type Traces, type Visits } from './visits.ts';
+import { tracesIn, type Traces, type Visits } from './visits.ts';
 import { LARGE_WORDS, largeWords, perLargeKind } from './largeWords.ts';
 import { describeLeaving, describeWaking } from './sleepers.ts';
 
@@ -114,7 +114,7 @@ export function describeEvent(
     case 'left':
       return '';
     case 'inspected':
-      return describeSearches(event, events, after, visits);
+      return describeSearches(event, events, after);
     case 'scanned':
       return (
         describeDiscoveries(event.discovered, after) || 'You look around, but see nothing new.'
@@ -245,27 +245,22 @@ const isFruitless = (event: GameEvent | undefined): boolean =>
   event.discovered.length === 0;
 
 /** Several fruitless searches in a row are told as one, at the last of them. */
-function describeSearches(event: Inspected, events: readonly GameEvent[], after: GameState, visits: Visits): string {
+function describeSearches(event: Inspected, events: readonly GameEvent[], after: GameState): string {
   const at = events.indexOf(event);
-  if (!isFruitless(event)) return describeInspection(event, after, visits);
+  if (!isFruitless(event)) return describeInspection(event, after);
   if (isFruitless(events[at + 1])) return '';
   let count = 1;
   while (isFruitless(events[at - count])) count++;
-  return count === 1 ? describeInspection(event, after, visits) : `You search ${count} spots and find nothing you can use.`;
+  return count === 1 ? describeInspection(event, after) : `You search ${count} spots and find nothing you can use.`;
 }
 
 /** The same words whether there was nothing, or something the player missed. */
-function describeInspection(
-  event: Inspected,
-  after: GameState,
-  visits: Visits,
-): string {
-  const { thing, thingKind, found, discovered, pickedClean, wasOpened } = event;
-  const place = after.contestants[event.contestantId]?.location?.place;
-  const isOwn = place !== undefined && visitTo(visits, place).searched.includes(thing);
+function describeInspection(event: Inspected, after: GameState): string {
+  const { thingKind, found, discovered, pickedClean, wasOpened } = event;
   return [
     describeSearching(thingKind),
-    wasOpened && !isOwn ? 'Someone else got to it first.' : '',
+    // Nobody searches the same thing twice, so it was not the player who opened it.
+    wasOpened ? 'Someone else got to it first.' : '',
     describeDiscoveries(discovered, after),
     found.length > 0 ? `You find ${listed(found.map(foundName))}.` : '',
     pickedClean ? 'The ground around here has been picked clean.' : '',
@@ -339,6 +334,7 @@ const REJECTIONS: Partial<Record<RejectionReason, string>> = {
   'not-in-location': 'You have to go in first.',
   'no-way-out': 'You cannot get outside from here. Go back through the building.',
   'out-of-reach': 'You cannot reach that from here.',
+  'already-searched': 'You have already been through that.',
   'no-food': 'You have nothing to eat.',
   'no-medicine': 'You have nothing of that kind to treat yourself with.',
   'full-health': 'You are not hurt. Keep it for when you are.',

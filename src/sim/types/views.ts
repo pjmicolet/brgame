@@ -17,7 +17,7 @@ export interface WalkView {
   lockedDoors: readonly PlanLink[];
   exits: readonly PlanLink[];
   /** Everything to search in the room they are in. */
-  things: readonly { id: number; kind: ThingKind; at: GridSpot; isOpened: boolean }[];
+  things: readonly { id: number; kind: ThingKind; at: GridSpot; isOpened: boolean; isSearched: boolean }[];
   /** What wrappers, dust and the like say about the loot left in the whole building. Always true, and seen from the entrance on. */
   signs: LootState;
 }

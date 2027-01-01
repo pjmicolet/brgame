@@ -94,8 +94,8 @@ describe('the rest of the island', () => {
     const islands = range(200).map(generateIsland);
     // Each for twenty seeds, from the commit before a cache became a single crate, and so without what caches look like.
     const BEFORE = [
-      '8763387edbfaa9de', '0e5a219cb2bfb0a1', '26697e1d24428e2a', '609179b5059e3ff1', '79b81d50caec0efa',
-      'f75da6bdcc2c58c7', '4953af8ef9a7e4ef', '1b32cdf6ffc76253', '9ba14e8d309ef1fe', 'c1595351cc3575f7',
+      'be516586a145a3a2', '5de4c73764e88886', 'dcb70593d00385a3', 'dc84c85852884c87', '1f548c9bacd9fd66',
+      'fb776cb8562c2075', '78eff2be90a195cf', 'd41f7936fff2c335', '8956634608cfb8df', '693be52a3615fe97',
     ];
     const describeIsland = ({ map, start, sites }: Island, seed: number) => {
       const others = withoutLaterItems(sites).filter(({ kind }) => !isLarge(kind));
@@ -119,9 +119,9 @@ describe('the rest of the island', () => {
   it('is lived on as before, by everyone, when the large places are taken away', { timeout: 60_000 }, () => {
     useFormerGun();
     // `simulateGame` for each seed, from the commit before a cache became a single crate, but with nobody readier to attack as the days run out, and with danger zones that close in. Caches are food sources here, which have not changed since.
-    const BEFORE = { 1: '1bb9c2ce32ce5b73', 2: 'a28e21ef21d57f17' };
+    const BEFORE = { 1: 'fc95afa3119f3748', 2: '6c794ac6e858ea8b' };
     // Food lasted less long and sleep did not heal anyone then, there were no killers, anyone could tell an empty gun, nobody was out for revenge or killed a sleeping companion, nothing hardened anyone, a hidden site underfoot could be missed, being unaware made no difference beyond the free first blow, and failing to run did not make it easier.
-    const { sleep, hunger, npc, revenge, killers, threats, fighting, encounters, betrayal, scan, experiences: { kinds } } = CONFIG;
+    const { sleep, hunger, npc, revenge, killers, threats, fighting, encounters, betrayal, experiences: { kinds } } = CONFIG;
     const hardening = Object.values(kinds).map((effect) => ({ effect, before: effect.hardening }));
     const { hoursPerFood } = hunger;
     const [critical, flee, startled] = [fighting.critical, fighting.flee, encounters.alarm.startled];
@@ -132,7 +132,6 @@ describe('the rest of the island', () => {
       Object.assign(killers, { isOn: true });
       Object.assign(betrayal, { isOn: true });
       Object.assign(threats, { hidesEmptyGuns: true });
-      Object.assign(scan, { alwaysFindsOwnTile: true });
       Object.assign(fighting, { critical, flee });
       Object.assign(encounters.alarm, { startled });
       Object.assign(sleep, { healing });
@@ -144,7 +143,6 @@ describe('the rest of the island', () => {
     Object.assign(killers, { isOn: false });
     Object.assign(betrayal, { isOn: false });
     Object.assign(threats, { hidesEmptyGuns: false });
-    Object.assign(scan, { alwaysFindsOwnTile: false });
     Object.assign(fighting, {
       critical: { damagePercent: 100, mostDamagePercent: fighting.mostDamagePercent },
       flee: { ...flee, percent: 40, least: 20, perFailedTry: 0 },
@@ -463,8 +461,8 @@ describe('companions at the hospital', () => {
     const room = numberOf('pharmacy');
     const location = { place: placeOfSite(hospitalOf(soloGame(SEED))), room };
     let state: GameState = { ...together(room, { location }), time: 0 };
-    for (let quarter = 0; quarter < 44; quarter++) {
-      ({ state } = perform(state, inspectAgain(state)));
+    for (let hour = 0; hour < 8; hour++) {
+      ({ state } = perform(state, REST));
       expect(state.contestants[1]?.location?.room).toBe(room);
     }
     const isSearched = ({ isOpened, canHide }: Scene['things'][number]) => isOpened || !canHide;
@@ -483,9 +481,6 @@ describe('companions at the hospital', () => {
     expect(Math.abs(mate.position.x - player.position.x) + Math.abs(mate.position.y - player.position.y)).toBeLessThanOrEqual(3);
   });
 });
-
-/** Look through the first thing in the room, which takes a short while. */
-const inspectAgain = (state: GameState): Action => ({ type: 'inspect', thing: sceneOf(state).things[0]?.id ?? 0 });
 
 describe('a run with the hospital', () => {
   it('starts with someone in any room, who can carry on from there', () => {

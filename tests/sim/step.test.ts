@@ -13,23 +13,26 @@ import { accept, deepFreeze, patchContestant, playerOf, roundTrip, soloGame } fr
 const REST: Action = { type: 'rest' };
 const HOUR = 3600;
 
-/** Every cache lies within sight of the player, so that several scans in a row draw on the RNG to find them. */
+/** On open ground with every cache beside the player, so that searching here draws on the RNG to find them. */
 function amongCaches(): GameState {
   const game = soloGame(3);
-  const { position } = game.sites.find(({ kind }) => kind === 'lot') as Site;
-  const near = { ...position, x: position.x + 2 };
-  const sites = game.sites.map((site) => (site.kind === 'cache' ? { ...site, position: near } : site));
-  return patchContestant({ ...game, sites }, 0, { position });
+  const house = game.sites.find(({ kind }) => kind === 'lot') as Site;
+  const at = (east: number) => ({ ...house.position, x: house.position.x + east });
+  const sites = game.sites.map((site) => (site.kind === 'cache' ? { ...site, position: at(2) } : site));
+  return patchContestant({ ...game, sites }, 0, { position: at(1) });
 }
 
 /** Play a fixed mix of actions, skipping any that are rejected. */
 function playMixed(state: GameState, count: number): GameState {
   let current = state;
   const mix: Action[] = [
+    { type: 'enter' },
+    { type: 'inspect', thing: 0 },
+    { type: 'inspect', thing: 1 },
+    { type: 'leave' },
     { type: 'scan' },
     { type: 'move', direction: 'north' },
     { type: 'move', direction: 'south' },
-    { type: 'scan' },
     { type: 'sleep', hours: 3 },
     REST,
   ];
@@ -54,7 +57,7 @@ describe('step', () => {
   });
 
   it('continues identically after a JSON round trip mid-run', () => {
-    // Stop after one scan, so scans that draw on the RNG are still to come.
+    // Stop before the first search, so that draws on the RNG are still to come.
     const middle = playMixed(amongCaches(), 1);
     const restored = roundTrip(middle);
     expect(restored).toStrictEqual(middle);

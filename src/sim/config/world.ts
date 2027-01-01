@@ -91,9 +91,6 @@ export const locations = {
   thingsOutdoors: { min: 5, max: 7 },
   /** Placeholder: chance that a room has a window or back door to get out by. */
   secondExitPercent: 40,
-  /** Placeholder: chance that an item is well hidden, and the odds of finding it when it is. */
-  wellHiddenPercent: 50,
-  wellHiddenFindPercent: 70,
   /** Placeholder: odds of noticing each hidden site this close, each time something is inspected. */
   discoverPercent: 20,
   nearbyRange: 2,
@@ -166,12 +163,8 @@ export const hospital = {
 } as const;
 
 export const scan = {
-  /** Placeholder: tiles. */
-  range: 8,
-  /** Placeholder: chance of finding each hidden site in range. */
-  findPercent: 60,
-  /** Whether a hidden site on the contestant's own tile is always found, by scanning or inspecting. */
-  alwaysFindsOwnTile: true,
+  /** Placeholder: tiles from which a hidden site is noticed, drawn evenly for each. Scaled by perception. */
+  noticeableFrom: { min: 1, max: 10 },
 } as const;
 
 export const map = {

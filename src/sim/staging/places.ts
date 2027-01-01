@@ -158,7 +158,7 @@ export function restockHospital(draft: DraftState, loot: LootState): void {
   draft.traces = earlierTraces(draft);
 }
 
-/** Add an item to a building that nobody has touched, where it is not well hidden, and put the player in that room. */
+/** Add an item to a building that nobody has touched, and put the player in that room. */
 export function standByItem(draft: DraftState, rng: Rng, item: Item): void {
   // Bandages and ammunition make way, as there may be few buildings to choose from.
   const choices = draft.sites
@@ -169,7 +169,7 @@ export function standByItem(draft: DraftState, rng: Rng, item: Item): void {
       const place = describePlace(draft, placeOfSite(site));
       const hoard = hoardsIn(draft, { ...place, site }).at(-1);
       const room = hoard && place.things[hoard.thing]?.room;
-      return room === undefined || hoard?.isWellHidden ? [] : [{ site, location: { place: place.id, room } }];
+      return room === undefined ? [] : [{ site, location: { place: place.id, room } }];
     });
   const position = quietest(draft, rng, choices.map(({ site }) => site.position));
   const { site, location } = required(choices.find((one) => one.site.position === position), `No building for ${item.type}`);

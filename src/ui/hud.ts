@@ -262,7 +262,7 @@ function drawHelp(context: Context, clicks: Clicks, { state, player, place, walk
   const outside: readonly Line[] = [
     ['Arrows, WASD', 'Walk', cost({ type: 'move', direction: 'north' })],
     ['E', 'Go in and search', cost({ type: 'enter' })],
-    ['F', 'Look around', cost({ type: 'scan' })],
+    ['F', 'Look around', 'no time'],
   ];
   const inside: readonly Line[] = [
     ['Mouse, arrows', 'Point at things', 'no time'],

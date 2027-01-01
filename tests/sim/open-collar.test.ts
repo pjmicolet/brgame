@@ -159,8 +159,8 @@ describe('an open collar', () => {
 
   it('is safe in a danger zone', () => {
     const zones = { active: [quadrantAt(HERE)], announced: [] };
-    expect(accept(step({ ...tryCodes(group(), 0, RIGHT).state, zones }, { type: 'scan' })).outcome).toBeNull();
-    expect(accept(step({ ...group(), zones }, { type: 'scan' })).outcome).toBe('died');
+    expect(accept(step({ ...tryCodes(group(), 0, RIGHT).state, zones }, { type: 'rest' })).outcome).toBeNull();
+    expect(accept(step({ ...group(), zones }, { type: 'rest' })).outcome).toBe('died');
   });
 
   it('does not go off at the end of the last day', () => {
@@ -363,14 +363,13 @@ describe('the tool', () => {
           const hoards = hoardsIn(state, place);
           return hoards
             .filter(({ item }) => item.type === 'collar-tool')
-            .map(({ thing, isWellHidden }) => ({
+            .map(({ thing }) => ({
               kind: site.kind,
-              isWellHidden,
               isShut: shut.includes(place.rooms[place.things[thing]?.room as number]?.kind),
               sharedWith: hoards.filter((one) => one.thing === thing).length - 1,
             }));
         });
-        expect(tools, `seed ${seed}, ${loot}`).toEqual([{ kind: 'power-station', isWellHidden: false, isShut: false, sharedWith: 0 }]);
+        expect(tools, `seed ${seed}, ${loot}`).toEqual([{ kind: 'power-station', isShut: false, sharedWith: 0 }]);
       }
     }
   });

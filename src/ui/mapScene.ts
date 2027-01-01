@@ -93,7 +93,8 @@ import { claim, download, type Startup } from './startup.ts';
 import { writeOpening } from './story.ts';
 import { ANNOUNCEMENT_WIDTH, END_CHOICES } from './storyScreens.ts';
 import { describeLocked } from './lockedDoor.ts';
-import { describeAhead, isFacingLocked } from './walkScreen.ts';
+import { describeAhead } from './thingLabel.ts';
+import { isFacingLocked } from './walkScreen.ts';
 import { wasteOf } from './waste.ts';
 import type { Aftermath, Witness } from './watch.ts';
 import { drawWorld, FOOTING, type Walker, type World } from './worldView.ts';
@@ -1028,7 +1029,11 @@ export class MapScene extends Phaser.Scene implements Witness {
   private search(): void {
     const view = this.walked;
     if (!view) return;
-    if (view.facedThing !== null) this.attempt({ type: 'inspect', thing: view.facedThing });
+    if (view.facedThing !== null) {
+      this.attempt({ type: 'inspect', thing: view.facedThing });
+      // Turning away drops the answer for what was searched before.
+      if (view.things.some(({ id, isSearched }) => id === view.facedThing && isSearched)) this.isAboutAhead = true;
+    }
     else if (lockedDoorView(this.state)) this.openMenu({ type: 'locked-door', choice: 0 });
     // What they hear behind them matters more.
     else if (!view.isFacingExit && !this.memory.run) {
@@ -1715,7 +1720,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     else this.spendTime(action);
   }
 
-  /** Take an action that lasts hours, hiding the jump in time behind a fade. */
+  /** Take an action that is not a step, hiding any jump in time behind a fade. */
   private spendTime(action: Action): void {
     const result = this.session.act(action);
     if (!result.ok) {
@@ -1733,6 +1738,12 @@ export class MapScene extends Phaser.Scene implements Witness {
       if (action.type === 'open-door') this.isAboutAhead = this.message.length <= this.linesShown();
     };
     const finish = () => this.setBusy(false);
+    // No time passes, so there is no jump to hide.
+    if (action.type === 'scan') {
+      show();
+      finish();
+      return;
+    }
     if (action.type === 'inspect' || action.type === 'search-around') {
       this.time.delayedCall(INSPECT_MS, () => {
         show();

@@ -82,8 +82,7 @@ export function readText(draft: DraftState, placeId: PlaceId, thingId: number): 
   const text = placeTexts(draft.seed, kind, things).get(thingId);
   if (!text) return null;
   const reading: Reading = { text: text.id, room: roomOf(kind, thing) };
-  const earlier = draft.readings ?? [];
-  if (!earlier.some((one) => one.text === text.id)) draft.readings = [...earlier, reading];
+  draft.readings = [...(draft.readings ?? []), reading];
   return viewOf(draft.seed, reading);
 }
 

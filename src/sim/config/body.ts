@@ -1,6 +1,5 @@
 export const actions = {
   walkTilesPerHour: 8,
-  scanHours: 1,
   restHours: 1,
   /** Placeholder. */
   eatHours: 1 / 6,
@@ -16,8 +15,10 @@ export const injury = {
 } as const;
 
 export const forage = {
-  /** Placeholder: chance that there is food somewhere on a tile. It is always well hidden. */
+  /** Placeholder: chance that there is food somewhere on a tile. */
   presentPercent: { forest: 50, field: 29 },
+  /** Placeholder: odds of finding it when searching the right thing. */
+  findPercent: 70,
   /** Placeholder: tiles around a find that are used up along with it. */
   spotRange: 3,
   /** Placeholder: hours before used-up ground has food again. */

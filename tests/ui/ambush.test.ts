@@ -4,7 +4,7 @@ import { ambusherAfter, ambusherAtStart, isAmbushOn } from '../../src/ui/ambush.
 import { rememberAction, rememberStart } from '../../src/ui/memory.ts';
 import { firstSeed, startWithFew } from '../firstSeed.ts';
 
-const start = (scenario: ScenarioId, seed = 4) => createGame(seed, { scenario });
+const start = (scenario: ScenarioId, seed = 6) => createGame(seed, { scenario });
 const otherIn = ({ encounter }: GameState) => encounter?.other as number;
 
 /** Take these actions, and give back where that leads, with whom the player then remembers as ambushing them. */
