@@ -2,6 +2,7 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
     "src/ui/main.ts",
+    "src/workshop/main.ts",
     "scripts/*.ts",
     "tests/scripts/events/*.ts",
     "vite/*.ts"

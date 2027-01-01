@@ -22,6 +22,7 @@ import {
   type ContestantEvent,
   type Direction,
   type GameEvent,
+  type GameOptions,
   type GameState,
   type PlaceId,
   type Position,
@@ -99,6 +100,7 @@ import { describeLocked } from './lockedDoor.ts';
 import { describeAhead } from './thingLabel.ts';
 import { isFacingLocked } from './walkScreen.ts';
 import { wasteOf } from './waste.ts';
+import { linkWorkshop, readWorkshopLink } from './workshopLink.ts';
 import type { Aftermath, Witness } from './watch.ts';
 import { FOOTING } from './mapCamera.ts';
 import { drawWorld, type Walker, type World } from './worldView.ts';
@@ -361,6 +363,23 @@ export class MapScene extends Phaser.Scene implements Witness {
     canvas.addEventListener('pointerdown', (event) => this.onPointerDown(event));
     this.game.events.on(Phaser.Core.Events.BLUR, () => this.letGo());
 
+    // The workshop. All of it has to be in this block, which a build leaves out.
+    if (import.meta.env.DEV) {
+      const link = readWorkshopLink();
+      if (link) {
+        linkWorkshop(link, {
+          start: ({ seed, scene }) => {
+            this.createRun(seed, { scene });
+            this.show(this.session.state, rememberStart(this.session.state));
+          },
+          session: () => this.session,
+          isBusy: () => this.busy,
+          follow: (step) => this.follow(step),
+          showAfter: (step) => this.showAfter(step),
+        });
+        return;
+      }
+    }
     const asked = readAsked(window.location.search);
     if (asked.type === 'menu') {
       const { unknown } = asked;
@@ -380,7 +399,7 @@ export class MapScene extends Phaser.Scene implements Witness {
       return;
     }
     const { replay, ui } = unfinished;
-    this.begin(replay.seed);
+    this.begin(replay.seed, replay.options);
     const stage = { type: 'offer', choice: choice === 'start-again' ? 1 : 0 } as const;
     const { length: actions } = replay.actions;
     const menu: ResumeMenu = { type: 'resume', seed: replay.seed, actions, time: ui.time, stage };
@@ -389,17 +408,18 @@ export class MapScene extends Phaser.Scene implements Witness {
   }
 
   /** Start a run from the very beginning. */
-  private begin(seed: number): void {
-    this.createRun(seed, null);
+  private begin(seed: number, options: GameOptions = {}): void {
+    this.createRun(seed, options);
     this.show(this.session.state, rememberStart(this.session.state));
     this.openMenu({ type: 'opening', pages: writeOpening(this.state), page: 0 });
   }
 
-  private createRun(seed: number, scenario: ScenarioId | null): void {
+  private createRun(seed: number, given: GameOptions): void {
     const contestants = chooseContestants(window.location.search);
     const { build, recorder } = this.startup;
     const id = crypto.randomUUID();
-    const options = { ...(contestants && { contestants }), ...(scenario && { scenario }) };
+    // A scene has its own people.
+    const options = { ...(contestants && !given.scene && { contestants }), ...given };
     this.session = new Session(build, seed, options, recorder, id);
     void claim(id);
   }
@@ -428,7 +448,7 @@ export class MapScene extends Phaser.Scene implements Witness {
       this.listScenarios(id, 'That one needs more contestants.');
       return;
     }
-    this.createRun(seed, id);
+    this.createRun(seed, { scenario: id });
     this.scenarios = null;
     const { state } = this.session;
     this.show(state, rememberStart(state));
@@ -519,7 +539,8 @@ export class MapScene extends Phaser.Scene implements Witness {
   /** Leave for another run, keeping its seed in the address so that it can be shared or reloaded. */
   private restart(seed: number): void {
     window.history.replaceState(null, '', withSeed(window.location.search, seed));
-    this.begin(seed);
+    const { scene } = this.session.replay.options;
+    this.begin(seed, scene ? { scene } : {});
   }
 
   override update(time: number, delta: number): void {
@@ -964,22 +985,29 @@ export class MapScene extends Phaser.Scene implements Witness {
       return;
     }
     this.session = resumed.session;
-    const { facing, memory } = this;
-    this.show(last?.before ?? this.session.state, memory);
-    this.facing = facing;
     if (last) {
-      this.openMenu(null);
-      if (last.action.type === 'move') this.facing = last.action.direction;
-      // The last step is shown like any other, with whatever it said and opened.
-      this.accept(last.action, last.result);
+      this.showAfter(last);
     } else {
+      const { facing, memory } = this;
+      this.show(this.session.state, memory);
+      this.facing = facing;
       this.openMenu({ type: 'opening', pages: writeOpening(this.state), page: 0 });
     }
-    this.night = this.isNight() ? 1 : 0;
     let { notes } = this.memory;
     for (const note of this.session.notes) notes = putNote(notes, note);
     this.memory = { ...this.memory, notes };
     this.session.save();
+  }
+
+  /** Catch the screen up with steps that it did not show, except for the last. */
+  private showAfter({ action, before, result }: PlayedStep): void {
+    const { facing, memory } = this;
+    this.show(before, memory);
+    this.facing = action.type === 'move' ? action.direction : facing;
+    this.openMenu(null);
+    // The last step is shown like any other, with whatever it said and opened.
+    this.accept(action, result);
+    this.night = this.isNight() ? 1 : 0;
   }
 
   /** Keys that mean something else inside a place. Returns whether this was one. */

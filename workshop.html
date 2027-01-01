@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>brgame workshop</title>
+    <style>
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; font: 13px system-ui, sans-serif; }
+      body { display: grid; grid-template: minmax(480px, 2fr) minmax(0, 1fr) / 340px minmax(0, 1fr); }
+      #people { grid-row: 1 / 3; overflow: auto; padding: 8px; border-right: 1px solid #ccc; }
+      main { display: flex; flex-direction: column; min-height: 0; }
+      nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px; }
+      nav input[type='number'] { width: 7em; }
+      #message.wrong { color: #a00; }
+      iframe { flex: 1; width: 100%; min-height: 0; border: 0; background: #000; }
+      #told { overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 12px; align-items: start; padding: 8px; border-top: 1px solid #ccc; }
+      pre { margin: 0; white-space: pre-wrap; font-size: 12px; }
+      fieldset { display: flex; flex-direction: column; gap: 5px; margin: 0 0 8px; }
+      label, .row, .trait { display: flex; gap: 6px; align-items: center; }
+      label > span, .trait > span { width: 6.5em; }
+      .trait input[type='range'] { flex: 1; min-width: 0; }
+      .trait output { width: 3.5em; text-align: right; }
+      .name { flex: 1; font-weight: bold; }
+      .ticks, .items { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+    </style>
+  </head>
+  <body>
+    <div id="people"></div>
+    <main>
+      <nav>
+        <button type="button" id="run">Run</button>
+        <label>seed <input type="number" id="seed" value="1" min="0" /></label>
+        <button type="button" id="pass">Let hours pass</button>
+        <input type="number" id="hours" value="6" min="1" />
+        <button type="button" id="save">Save scene</button>
+        <label>Load scene <input type="file" id="load" accept=".json" /></label>
+        <span id="message"></span>
+      </nav>
+      <iframe id="game" title="The game"></iframe>
+    </main>
+    <div id="told"></div>
+    <script type="module" src="/src/workshop/main.ts"></script>
+  </body>
+</html>

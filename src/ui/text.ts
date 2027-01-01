@@ -50,7 +50,7 @@ export function formatDuration(ticks: Ticks): string {
 }
 
 /** Each kind of item on its own in a list, and in a sentence. */
-const ITEMS: Readonly<Record<string, readonly [label: string, phrase: string]>> = {
+export const ITEMS: Readonly<Record<string, readonly [label: string, phrase: string]>> = {
   bread: ['Bread', 'some bread'],
   'tinned-food': ['Tinned food', 'a tin of food'],
   fruit: ['Fruit', 'some fruit'],
