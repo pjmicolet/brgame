@@ -726,6 +726,27 @@ Agreed on 1 January 2027: seven goals, which replace the eight that are built no
   - Proposed: the pacifist steps in by themselves, without asking, and that puts the player in the encounter too. What the player does then is up to them:
     help to calm it, take a side, or get away and leave the pacifist there, who remembers it if they live.
 
+##### The hidden triggers
+
+Agreed on 1 January 2027: six to start with.
+
+| Trigger | What sets it off | Mostly |
+|---|---|---|
+| A gun | One turns up in the group | hothead, opportunist, frightened |
+| The collar | Their own collar comes off, so they no longer need the player | opportunist, obsessive |
+| The way out | The player has the full code, or finds a boat | opportunist, obsessive |
+| Supplies | The player has plenty while they are hungry | opportunist, frightened, ordinary |
+| Weakness | The player is badly hurt or asleep, with nobody else around | opportunist, hothead |
+| Time running out | Day 6 begins and they are still on the island | frightened, ordinary |
+
+- About a third of people have one (tune), never more than one each: most opportunists, hardly any protectors or pacifists. An ordinary person starts
+  without one, but hardship or betrayal can give them one.
+- **What they do follows from their traits.** Low aggression: wait until night, take it and slip away. High aggression: threaten or attack. High empathy:
+  hesitate, take only half, or admit what they almost did. Temptation decides how likely they are to give in, and kindness lowers it, so treating
+  someone well can prevent it.
+- **There is one small sign beforehand**, such as "Mara keeps looking at the gun." Afterwards something shows the reason: a note, what they say when they
+  meet the player again, or what others tell.
+
 Rules for the code:
 - Bases, modifiers, characteristics, goals and triggers are tables of data in the config. A new one is a new entry, not a new branch in the rules.
 - Decisions ask for a trait or characteristic through one function, and never read the stored values themselves.
