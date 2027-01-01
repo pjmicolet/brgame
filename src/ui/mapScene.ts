@@ -1652,7 +1652,7 @@ export class MapScene extends Phaser.Scene implements Witness {
     else this.spendTime(action);
   }
 
-  /** Take an action that lasts hours, hiding the jump in time behind a fade. */
+  /** Take an action that is not a step, hiding any jump in time behind a fade. */
   private spendTime(action: Action): void {
     const result = this.session.act(action);
     if (!result.ok) {
@@ -1670,6 +1670,12 @@ export class MapScene extends Phaser.Scene implements Witness {
       if (action.type === 'open-door') this.isAboutAhead = this.message.length <= this.linesShown();
     };
     const finish = () => this.setBusy(false);
+    // No time passes, so there is no jump to hide.
+    if (action.type === 'scan') {
+      show();
+      finish();
+      return;
+    }
     if (action.type === 'inspect' || action.type === 'search-around') {
       this.time.delayedCall(INSPECT_MS, () => {
         show();

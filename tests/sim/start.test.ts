@@ -162,7 +162,7 @@ describe('the base', () => {
   it('is locked', () => {
     const game = setUpGame(42, { contestants: 1 });
     expect(step(game, { type: 'enter' })).toEqual({ ok: false, state: game, reason: 'locked' });
-    expect(accept(step(game, { type: 'scan' })).time).toBe(HOUR);
+    expect(accept(step(game, { type: 'rest' })).time).toBe(HOUR);
   });
 
   it('is announced on day 1, so nobody can stay', () => {

@@ -83,9 +83,9 @@ describe('healing sleep', () => {
   });
 
   it('comes with a collapse as well', () => {
-    const result = step(patch({ health: 50, fatigue: CONFIG.sleep.exhaustedAfterHours * HOUR }), { type: 'scan' });
+    const result = step(patch({ health: 50, fatigue: CONFIG.sleep.exhaustedAfterHours * HOUR }), { type: 'rest' });
     expect(eventsOf(result).slice(1)).toMatchObject([{ type: 'collapsed' }, { type: 'slept', healed: 40 }]);
-    expect(playerOf(accept(result)).health).toBe(90);
+    expect(playerOf(accept(result)).health).toBe(50 + CONFIG.rest.healing + 40);
   });
 });
 

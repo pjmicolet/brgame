@@ -4,6 +4,7 @@ import {
   CONFIG,
   createContestant,
   createGame,
+  encounterChoices,
   quadrantAt,
   simulateGame,
   step,
@@ -28,15 +29,16 @@ import { setUpGame } from '../../src/sim/game.ts';
 import { createMind, decide, viewOf } from '../../src/sim/npc.ts';
 import { createRng } from '../../src/sim/rng.ts';
 import { playNpcs } from '../../src/sim/step.ts';
-import { NO_PAST, accept, deepFreeze, playerOf, roundTrip, soloGame, WELL_FED } from './helpers.ts';
+import { NO_PAST, accept, deepFreeze, playerOf, roundTrip, soloGame, FOOD, WELL_FED } from './helpers.ts';
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
 const REST: Action = { type: 'rest' };
+const LEAVING: ReadonlySet<Action['type']> = new Set(['slip-away', 'walk-away', 'flee']);
 const gap = (a: Position, b: Position) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 const game = deepFreeze(createGame(42));
 
-/** The player only rests, and is kept alive, while the others get on with it. */
+/** The player only rests, gets away from whoever turns up and is kept alive, while the others get on with it. */
 function wait(start: GameState, hours: number, onStep: (state: GameState) => GameState): GameState {
   const until = start.time + hours * HOUR;
   let state = start;
@@ -44,7 +46,8 @@ function wait(start: GameState, hours: number, onStep: (state: GameState) => Gam
     const contestants = state.contestants.map((c) =>
       c.id === 0 ? { ...c, ...WELL_FED, fatigue: 0, collar: 'disarmed' as const } : c,
     );
-    state = onStep(accept(step({ ...state, contestants }, REST)));
+    const away = state.encounter && encounterChoices(state).find(({ type }) => LEAVING.has(type));
+    state = onStep(accept(step({ ...state, contestants }, away ?? REST)));
   }
   return state;
 }
@@ -206,6 +209,19 @@ describe('behaviour', () => {
       expect(end.contestants[1]?.death, temperament).toBeNull();
       expect(quadrantAt(end.contestants[1]?.position as Position)).not.toEqual(quadrantAt(at));
     }
+  });
+
+  it('looks around only once before spending an hour', () => {
+    const food = Array.from({ length: 5 }, () => FOOD);
+    const start = meadow([{ position: { x: 40, y: 40 } }, { position: { x: 20, y: 20 }, items: food, mind: mindOf('cautious') }]);
+    let looks = 0;
+    for (let seed = 0; seed < 50; seed++) {
+      const first = decide(viewOf(start, 1), mindOf('cautious'), createRng(seed, 0));
+      if (first.action.type !== 'scan') continue;
+      looks++;
+      expect(decide(viewOf(start, 1), first.mind, createRng(seed, 1)).action).toEqual(REST);
+    }
+    expect(looks).toBeGreaterThan(0);
   });
 
   it('never steps into an active zone', () => {

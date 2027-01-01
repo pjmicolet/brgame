@@ -80,8 +80,8 @@ describe('noticing someone', () => {
     const healed = Math.floor(CONFIG.rest.healing / 2);
     expect(rest.event).toMatchObject({ action: 'rest', healed });
     expect(rest.me).toMatchObject({ health: 50 + healed, fatigue: 100, activity: null });
-    const search = during({ type: 'scan' }, { fatigue: 100 });
-    expect(search.event).toMatchObject({ action: 'scan', healed: 0 });
+    const search = during({ type: 'inspect', thing: 0 }, { fatigue: 100 });
+    expect(search.event).toMatchObject({ action: 'inspect', healed: 0 });
     expect(search.me).toMatchObject({ fatigue: 1900, activity: null });
   });
 

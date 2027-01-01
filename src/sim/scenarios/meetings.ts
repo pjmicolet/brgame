@@ -42,7 +42,7 @@ export const MEETINGS = {
     isRight: isFaceOff,
   }),
   'meet-unaware': seenFirst('Meet: has not seen you', RULES.dayHours, { strangerDoes: { type: 'rest' } }),
-  'seen-first-outdoors': seenFirst('Seen first: outdoors', RULES.dayHours, { strangerDoes: { type: 'scan' } }),
+  'seen-first-outdoors': seenFirst('Seen first: outdoors', RULES.dayHours, { strangerDoes: { type: 'rest' } }),
   'seen-first-busy': seenFirst('Seen first: busy', RULES.dayHours, { strangerNeeds: 'bread', strangerDoes: { type: 'eat' } }),
   'seen-first-hospital': seenFirst('Seen first: hospital', RULES.dayHours, { strangerDoes: { type: 'rest' }, room: 'stairs' }),
   'seen-first-asleep': seenFirst('Seen first: asleep', RULES.asleepHours, { strangerDoes: { type: 'sleep', hours: CONFIG.sleep.collapseHours } }),

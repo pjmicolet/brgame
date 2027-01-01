@@ -51,7 +51,7 @@ const canWalk = (at: Position) => isWalkable(terrainAt(game.map, at));
 describe('costs at full health', () => {
   it.each<[Action, number]>([
     [{ type: 'move', direction: 'north' }, HOUR / 8],
-    [{ type: 'scan' }, HOUR],
+    [{ type: 'scan' }, 0],
     [{ type: 'rest' }, HOUR],
     [{ type: 'sleep', hours: 1 }, HOUR],
     [{ type: 'sleep', hours: 8 }, 8 * HOUR],
@@ -99,7 +99,7 @@ describe('injury slowdown', () => {
     expect(stepAt(65, 130)).toBe(stepAt(50, 100));
   });
 
-  it.each<Action>([{ type: 'scan' }, { type: 'rest' }, { type: 'sleep', hours: 1 }])(
+  it.each<Action>([{ type: 'rest' }, { type: 'sleep', hours: 1 }])(
     'doubles %j at very low health',
     (action) => {
       expect(accept(step(patch({ health: 10 }), action)).time).toBe(2 * HOUR);
@@ -160,8 +160,10 @@ describe('rest', () => {
 
 describe('sleep and fatigue', () => {
   it('builds up fatigue with the time spent awake', () => {
-    expect(playerOf(accept(step(game, { type: 'scan' }))).fatigue).toBe(HOUR);
-    expect(playerOf(accept(step(patch({ health: 10 }), { type: 'scan' }))).fatigue).toBe(2 * HOUR);
+    const position = tileBeside('east', canWalk);
+    const walk: Action = { type: 'move', direction: 'east' };
+    expect(playerOf(accept(step(patch({ position }), walk))).fatigue).toBe(STEP);
+    expect(playerOf(accept(step(patch({ position, health: 10 }), walk))).fatigue).toBe(2 * STEP);
   });
 
   it('makes up for 16 hours awake with 8 hours of sleep', () => {
@@ -179,7 +181,7 @@ describe('a longer run', () => {
     let state = patch({ collar: 'disarmed', ...WELL_FED });
     for (let day = 1; day <= 7; day++) {
       expect(clockAt(state.time)).toMatchObject({ day, hour: 6, minute: 0, second: 0 });
-      for (let hour = 0; hour < 16; hour++) state = accept(step(state, { type: 'scan' }));
+      for (let hour = 0; hour < 16; hour++) state = accept(step(state, { type: 'rest' }));
       expect(clockAt(state.time)).toMatchObject({ day, hour: 22, isNight: true });
       state = accept(step(state, { type: 'sleep', hours: 8 }));
     }

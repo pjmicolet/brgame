@@ -94,10 +94,12 @@ The game never states that escape is possible. It is only hinted at in the world
 - Hunger builds over time and slowly drains health. Eating stops it and helps healing.
 - Buildings are always visible on the map. Caches and food stay hidden until found by scanning or searching nearby.
 - Walking onto a hidden cache gives the player a small hint, not the cache itself (agreed on 30 December 2026). Searching or
-  scanning on that very tile then always finds it. From further away it stays a matter of chance.
+  scanning on that very tile then always finds it.
 - Scanning reveals more, and from further away, with higher Survival. Tiredness and night reduce it.
-- **Looking around (F) will take no time** (the user, 1 January 2027, not built yet: it still costs an hour). It only shows what the eyes see already.
-  Proposed: pressing it again on the same spot then finds nothing new, as a free look would otherwise find everything in the end.
+- **Looking around (F) takes no time** (the user, 1 January 2027). It only shows what the eyes see already.
+  Every hidden place has its own distance from which it is noticed (1 to 10 tiles with full sight, tune). Looking again from the same spot finds
+  nothing new, but going nearer does, and so can coming back rested or by day.
+  Other people look once and then rest for an hour, so that they don't look around forever.
 - Forests and fields can be foraged for small amounts of food, with odds based on Survival. A spot runs out for a while.
 - Finding food is a matter of judgement, not of clicking everything. Places show honest signs of whether they are worth
   the time, and higher Survival reads them better. Target: about 10 clicks per food found, indoors or out.

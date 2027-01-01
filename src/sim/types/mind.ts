@@ -109,6 +109,8 @@ export interface Mind {
   newsDay: number;
   /** Quadrants where they have looked for the person they want to find. */
   looked: readonly Position[];
+  /** When they last looked around for hidden sites, which takes no time. */
+  lookedAroundAt?: Ticks;
   /** Steps left to where they are going, one letter each: n, e, s or w. */
   route: string;
   /** Whether they missed which areas close next, and the dawn until which that holds. */

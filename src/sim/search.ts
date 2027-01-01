@@ -5,8 +5,8 @@ import { isEscapeItem } from './items.ts';
 import { isHidden, isPickedClean, isVisibleTo } from './knowledge.ts';
 import { distance } from './map.ts';
 import { describePlace, hoardsIn, traceOf, visibleScene } from './places.ts';
-import { nextInt } from './rng.ts';
-import type { Contestant, DraftState, GameState, Item, PlaceId, Position, Trace } from './types.ts';
+import { between, deriveRng, nextInt, RNG_STREAM } from './rng.ts';
+import type { Contestant, DraftState, GameEvent, GameState, Item, PlaceId, Position, Trace } from './types.ts';
 
 /** Scale odds in percent by how well the contestant notices things right now, then try them. */
 function notices(draft: DraftState, contestant: Contestant, percent: number): boolean {
@@ -29,16 +29,26 @@ function discover(
       // Draws even when the find is certain: skipping it would shift every later draw and break more recordings.
       const isNoticed = notices(draft, contestant, percent);
       const isOnOwnTile = distance(site.position, contestant.position) === 0;
-      return isNoticed || (CONFIG.scan.alwaysFindsOwnTile && isOnOwnTile);
+      return isNoticed || isOnOwnTile;
     })
     .map(({ id }) => id);
 }
 
-/** Look around from a distance. Better perception reaches further as well as missing less. */
-export function scan(draft: DraftState, contestant: Contestant): number[] {
-  const { range, findPercent } = CONFIG.scan;
-  const reach = Math.round((range * perception(contestant, draft.time)) / 100);
-  return discover(draft, contestant, reach, findPercent);
+/** From how many tiles away someone with a perception of 100 notices a hidden site. Always the same for one site. */
+function noticeableFrom(seed: number, site: number): number {
+  const { min, max } = CONFIG.scan.noticeableFrom;
+  return between(deriveRng(seed, RNG_STREAM.siteNoticeability, site), min, max);
+}
+
+/** See the hidden sites that stand out from here. It takes no time, so it draws nothing: looking again must not help. */
+export function scan(draft: DraftState, contestant: Contestant): GameEvent[] {
+  const sharpness = perception(contestant, draft.time);
+  const discovered = draft.sites
+    .filter((site) => isHidden(site) && !isVisibleTo(contestant, site))
+    .filter(({ id, position }) => 100 * distance(position, contestant.position) <= sharpness * noticeableFrom(draft.seed, id))
+    .map(({ id }) => id);
+  draft.contestants[contestant.id] = { ...contestant, discovered: [...contestant.discovered, ...discovered] };
+  return [{ type: 'scanned', contestantId: contestant.id, discovered }];
 }
 
 export interface SearchResult {

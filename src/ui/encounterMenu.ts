@@ -753,7 +753,6 @@ const INTERRUPTED: Readonly<Partial<Record<Action['type'], string>>> = {
   sleep: 'Something wakes you.',
   rest: 'Your rest is cut short.',
   inspect: 'You stop searching.',
-  scan: 'You stop looking around.',
   eat: 'You stop eating.',
   enter: 'You stop on your way in.',
   go: 'You stop at the door.',

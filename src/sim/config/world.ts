@@ -166,12 +166,8 @@ export const hospital = {
 } as const;
 
 export const scan = {
-  /** Placeholder: tiles. */
-  range: 8,
-  /** Placeholder: chance of finding each hidden site in range. */
-  findPercent: 60,
-  /** Whether a hidden site on the contestant's own tile is always found, by scanning or inspecting. */
-  alwaysFindsOwnTile: true,
+  /** Placeholder: tiles from which a hidden site is noticed, drawn evenly for each. Scaled by perception. */
+  noticeableFrom: { min: 1, max: 10 },
 } as const;
 
 export const map = {

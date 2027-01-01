@@ -150,10 +150,10 @@ suite('divergence', () => {
   const replay = record(REST, SCAN, REST, REST, SCAN);
   const withAction = (at: number, action: unknown) =>
     parsed({ ...replay, actions: replay.actions.map((a, i) => (i === at - 1 ? action : a)) });
-  const original = CONFIG.actions.scanHours;
-  const rules = CONFIG.actions as { scanHours: number };
+  const original = CONFIG.actions.eatHours;
+  const rules = CONFIG.actions as { eatHours: number };
   afterEach(() => {
-    rules.scanHours = original;
+    rules.eatHours = original;
   });
 
   it('is found at an action that was changed', () => {
@@ -174,8 +174,9 @@ suite('divergence', () => {
   });
 
   it('is found at the first action that a change of rules affects', () => {
-    rules.scanHours = original * 2;
-    expect(playReplay(replay).divergence).toEqual({ lastGood: 1, firstBad: 2, rejected: null });
+    const fed = record(REST, EAT, REST);
+    rules.eatHours = original * 2;
+    expect(playReplay(fed).divergence).toEqual({ lastGood: 1, firstBad: 2, rejected: null });
   });
 
   it('is found at the start if the island or cast is different', () => {
@@ -268,7 +269,7 @@ suite('the replay report', () => {
   it('describes the moment, without letting the file control the terminal', () => {
     const summary = describe(replay, 2, playReplay(replay, 2), []);
     const text = toText(summary);
-    expect(text).toContain('Action 2 of 3, day 1 08:00');
+    expect(text).toContain('Action 2 of 3, day 1 07:00');
     expect(text).toContain(`Player: ${playerOf(createGame(7)).name.given}`);
     expect(text).toContain('2. scan');
     expect(text).toContain('action 2: odd');

@@ -21,6 +21,7 @@ What `main` can do as of 30 December 2026, and what it can't do yet. `doc/design
 - Houses, shops, clinics and other buildings to search in first person, thing by thing. Outdoor places and forage in forests and fields.
   Outdoors, one action can search a whole spot until something turns up.
 - Hidden caches. Walking over one gives a hint, and searching or looking around on that very spot always finds it.
+  Looking around takes no time. Looking again from the same spot shows nothing new (#131).
   A cache is a single crate, and opening it gives everything inside at once.
 - Tombstones where people died, with name, time and cause.
 - Weapons from a fork to an automatic, bandages and medicine kits, ammunition, and radars that show where the large places are.
