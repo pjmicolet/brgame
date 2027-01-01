@@ -2,6 +2,7 @@ import {
   actionCost,
   encounterView,
   visibleScene,
+  walkView,
   visibleSites,
   type Action,
   type Contestant,
@@ -15,6 +16,7 @@ import {
   type Scene,
   type SiteKind,
   type Ticks,
+  type WalkView,
   type VisibleSite,
 } from '../sim/index.ts';
 import { ambusherAfter, ambusherAtStart } from './ambush.ts';
@@ -51,6 +53,8 @@ export interface Moment {
   sites: readonly VisibleSite[];
   /** From the sim's `visibleScene`. Null out on the map. */
   scene: Scene | null;
+  /** Where the things of the room are, from the sim's `walkView`, in a place that is walked through. */
+  standing?: WalkView['things'] | undefined;
 }
 
 /**
@@ -64,7 +68,7 @@ export function remember(
   moment: Moment,
 ): Memory {
   const { scene, sites, time } = moment;
-  if (scene) visits = rememberScene(visits, scene, events.flatMap((event) => (event.type === 'inspected' ? [event.thing] : [])));
+  if (scene) visits = rememberScene(visits, scene, events.flatMap((event) => (event.type === 'inspected' ? [event.thing] : [])), moment.standing);
   for (const event of events) {
     if (event.type === 'entered' || event.type === 'changed-room') notes = noteVisit(notes, visits, moment);
     if (event.type === 'told-seen' && event.seen.kind === 'hidden-place') {
@@ -100,6 +104,7 @@ export function rememberAction(
     time: before.time + timeSpent(player, action, own),
     sites: visibleSites(state, playerId),
     scene: visibleScene(state, playerId),
+    standing: walkView(state)?.things,
   });
 }
 
@@ -121,18 +126,20 @@ export function rememberStart(state: GameState): Memory {
   if (!scene) return { ...NO_MEMORY, graves, ambusher };
   const { position: place } = state.contestants[playerId] as Contestant;
   const from = cameFrom(state);
-  const past = from === null ? null : sceneIn(state, from);
-  const visits = rememberScene(past ? rememberScene(NO_VISITS, past, []) : NO_VISITS, scene, []);
+  const past = from === null ? null : roomOf(state, from);
+  const before = past?.scene ? rememberScene(NO_VISITS, past.scene, [], past.standing) : NO_VISITS;
+  const visits = rememberScene(before, scene, [], walkView(state)?.things);
   const run = past && encounterView(state) === null ? { hasReached: true, isHeard: false, from: [] } : null;
   const notes = noteVisit(NO_NOTES, visits, { place, time, sites: [], scene });
   return { ...NO_MEMORY, visits, notes, run, seen: lookAround(NO_MEMORY.seen, state), graves, ambusher };
 }
 
 /** What the player saw in another room of the place they are in. */
-function sceneIn(state: GameState, room: number): Scene | null {
+function roomOf(state: GameState, room: number): Pick<Moment, 'scene' | 'standing'> {
   const { playerId } = state;
   const contestants = state.contestants.map((one) => (one.id === playerId && one.location ? { ...one, location: { ...one.location, room } } : one));
-  return visibleScene({ ...state, contestants }, playerId);
+  const there = { ...state, contestants };
+  return { scene: visibleScene(there, playerId), standing: walkView(there)?.things };
 }
 
 /** What each sort of place is on the map. Anywhere else is open ground. */

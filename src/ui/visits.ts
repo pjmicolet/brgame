@@ -1,4 +1,4 @@
-import type { PlaceId, RoomKind, Scene, ThingKind } from '../sim/index.ts';
+import { spotKey, type PlaceId, type RoomKind, type Scene, type ThingKind, type WalkView } from '../sim/index.ts';
 
 /**
  * What the player remembers of the places they have been in. It is built only from scenes they saw
@@ -13,6 +13,8 @@ export interface Visit {
   disturbed: readonly number[];
   /** Rooms the player has stood in, by number. */
   rooms: Readonly<Record<number, SeenRoom>>;
+  /** In a place that is walked through, the tile of each thing they have been near, as a `spotKey`. */
+  spots?: Readonly<Record<number, string>>;
 }
 
 export interface SeenRoom {
@@ -31,8 +33,11 @@ export const isWayOut = (kind: ThingKind): boolean => WAYS_OUT.has(kind);
 
 export const visitTo = (visits: Visits, place: PlaceId): Visit => visits[place] ?? NEVER;
 
-/** Remember a room as it looks now, and the things the player just went through. */
-export function rememberScene(visits: Visits, scene: Scene, searched: readonly number[]): Visits {
+/**
+ * Remember a room as it looks now, and the things the player just went through. `standing` is where its things
+ * are, in a place that is walked through.
+ */
+export function rememberScene(visits: Visits, scene: Scene, searched: readonly number[], standing: WalkView['things'] = []): Visits {
   const before = visitTo(visits, scene.place);
   const here = scene.things.map(({ id }) => id);
   const opened = scene.things.filter(({ isOpened }) => isOpened).map(({ id }) => id);
@@ -55,7 +60,19 @@ export function rememberScene(visits: Visits, scene: Scene, searched: readonly n
       },
     },
   };
+  if (standing.length > 0) visit.spots = { ...before.spots, ...Object.fromEntries(standing.map(({ id, at }) => [id, spotKey(at)])) };
+  else if (before.spots) visit.spots = before.spots;
   return { ...visits, [scene.place]: visit };
+}
+
+/**
+ * The tiles of the furniture that looks searched. In the room the player is in, whose things are `here`, that is
+ * what has been opened. Anywhere else it is only what they remember, whatever has happened since.
+ */
+export function openedSpots({ searched, disturbed, spots = {} }: Visit, here: WalkView['things']): ReadonlySet<string> {
+  const inSight = new Set(here.map(({ id }) => id));
+  const remembered = [...searched, ...disturbed].flatMap((id) => (inSight.has(id) ? [] : (spots[id] ?? [])));
+  return new Set([...remembered, ...here.flatMap(({ isOpened, at }) => (isOpened ? [spotKey(at)] : []))]);
 }
 
 /** What the state of a room tells the player about other people. */
