@@ -11,7 +11,7 @@ import { createMind } from './npc.ts';
 import { createRng, RNG_STREAM, shuffle } from './rng.ts';
 import { playNpcs } from './step.ts';
 import { checkScenario, setScene, type ScenarioId } from './scenarios.ts';
-import { drawZones, permanentZones, sparedZones } from './zones.ts';
+import { drawZones } from './zones.ts';
 import type { Contestant, ContestantId, GameState, Past, Position } from './types.ts';
 
 const PLAYER_ID: ContestantId = 0;
@@ -88,7 +88,7 @@ export function setUpGame(seed: number, options: GameOptions = {}): GameState {
   const { map, sites, start } = generateIsland(seed);
   const rng = createRng(seed, RNG_STREAM.play);
   const everyone = createContestants(seed, count, start);
-  const announced = drawZones(rng, map, [], 2, permanentZones(sites), sparedZones(sites, 2));
+  const announced = drawZones({ seed, map, sites }, [], 2);
   const state: GameState = {
     seed,
     rng,

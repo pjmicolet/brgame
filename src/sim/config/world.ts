@@ -64,8 +64,14 @@ export const zones = {
    * out of a closing zone. In hours at full health, so it takes that person twice as long.
    */
   escapeSleepHours: 8,
-  /** Placeholder: full draws to try before settling for fewer zones. */
-  drawAttempts: 20,
+  /** To tune: how many areas around the middle of the island can be the one that the land closes in on. */
+  lastAreaChoices: 9,
+  pull: {
+    /** To tune: how many areas nearer one can lie and still close before another, by chance. Less is a stronger pull. */
+    wobbleAreas: 2,
+    /** To tune: how likely an area is to close at any time, however far it is. */
+    strayPercent: 10,
+  },
   /** Areas with a large place never close on the days up to this one, so that all of them can be visited in one run. */
   largePlaceOpenDays: 5,
 } as const;
@@ -203,6 +209,8 @@ export const sites = {
   ammunition: { cache: { min: 3, max: 5 }, lot: { min: 1, max: 2 }, rounds: { min: 3, max: 6 } },
   /** Placeholder: preferred least distance between two large places. From 31 on, no two are in the same quadrant. */
   largeSpacing: 32,
+  /** To tune: of the land that suits a large place, the share nearest to the middle of the island, where it goes if there is room. */
+  largeInnerPercent: 30,
   /** Placeholder: tiles from which a large place can be seen. */
   largeSeenFrom: 8,
 } as const;

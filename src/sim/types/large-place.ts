@@ -18,6 +18,8 @@ export interface LargePlace {
   look: LargeLook;
   /** Where it stands, if there is room. */
   terrain: readonly Terrain[] | 'any';
+  /** It may stand anywhere on that terrain. The others stand where it is nearest to the middle of the island. */
+  isOutlying?: true;
   /** A link that looks like a `back-door` is only there on some islands. */
   plan: LargePlan;
   backDoorPercent: number;
