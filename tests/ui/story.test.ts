@@ -11,6 +11,8 @@ import {
 import { PAGE_LINES, writeAnnouncement, type Dawn } from '../../src/ui/announcement.ts';
 import { hasGlyph, textWidth } from '../../src/ui/glyphs.ts';
 import { describeSurvival, writeEnding, writeOpening } from '../../src/ui/story.ts';
+import { wrapText } from '../../src/ui/glyphs.ts';
+import { TEXT_WIDTH } from '../../src/ui/style.ts';
 
 const WIDTH = 224;
 const game = createGame(3);
@@ -117,6 +119,47 @@ describe('the end', () => {
     expect(endings[3]?.title).toBe('The last one alive');
     expect(endings.at(-1)?.text).not.toMatch(/escape|collar/i);
     expect(writeEnding(game)).toBeNull();
+  });
+
+  describe('as the collars go off', () => {
+    /** So many others died of their collars, this long before the end. */
+    const afterCollars = (outcome: Outcome, dead: number, before = 0): GameState => {
+      const state = ended(outcome);
+      const death = { cause: 'detonation' as const, time: state.time - before };
+      return {
+        ...state,
+        contestants: state.contestants.map((c) =>
+          c.id !== state.playerId && c.id <= dead ? { ...c, death, health: 0 } : c,
+        ),
+      };
+    };
+    const textOf = (state: GameState) => writeEnding(state)?.text ?? '';
+
+    it('tells how many died at once, and reads out no name', () => {
+      const text = textOf(afterCollars('sole-survivor', 13));
+      expect(text).toContain('13 people');
+      expect(text).toContain('Nobody else is left');
+      expect(text).not.toMatch(/loudspeakers/i);
+      expect(textOf(afterCollars('sole-survivor', 1))).toContain('1 person.');
+    });
+
+    it('does not call the player the only one while others live', () => {
+      const text = textOf(afterCollars('time-up', 13));
+      expect(text).toContain('13 people');
+      expect(text).not.toMatch(/nobody|only/i);
+    });
+
+    it('does not count a collar that went off before', () => {
+      for (const outcome of ['sole-survivor', 'time-up'] as const) {
+        expect(textOf(afterCollars(outcome, 3, 1))).toBe(textOf(ended(outcome)));
+      }
+    });
+
+    it('fits in three lines', () => {
+      for (const outcome of ['sole-survivor', 'time-up'] as const) {
+        expect(wrapText(textOf(afterCollars(outcome, 48)), TEXT_WIDTH).length).toBeLessThanOrEqual(3);
+      }
+    });
   });
 
   it('names those who came along in the boat', () => {

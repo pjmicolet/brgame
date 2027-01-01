@@ -46,6 +46,26 @@ const event = (what: object): ContestantEvent =>
 const say = (...events: ContestantEvent[]) => describeStep(game(), game(), events, NO_VISITS);
 
 describe('messages', () => {
+  it('tells how many collars went off as the run ended', () => {
+    const end = (outcome: 'sole-survivor' | 'time-up', dead: number, before = 0) => {
+      const base = game({}, { time: 100 * HOUR, outcome });
+      const player = base.contestants[base.playerId] as Contestant;
+      const death = { cause: 'detonation' as const, time: base.time - before };
+      const others = Array.from({ length: dead }, (_, i) => ({ ...player, id: i + 1, health: 0, death }));
+      const after = { ...base, contestants: [player, ...others] };
+      return describeStep(base, after, [{ type: 'ended', outcome }], NO_VISITS);
+    };
+    expect(end('sole-survivor', 13)).toBe(
+      'Time is up. Screams and explosions all around you, then silence. 13 people died at once. You are the only one left.',
+    );
+    expect(end('time-up', 13)).toContain('13 people died at once.');
+    expect(end('time-up', 13)).not.toMatch(/only one/);
+    expect(end('time-up', 1)).toContain('1 person died');
+    expect(end('sole-survivor', 0)).toBe('You are the last one left alive.');
+    expect(end('sole-survivor', 3, 1)).toBe('You are the last one left alive.');
+    expect(end('time-up', 0)).toBe('The last day is over, and you are alive.');
+  });
+
   it('tells a row of fruitless searches as one, and then what stopped it', () => {
     const look = (changes: object = {}) =>
       event({ type: 'inspected', thing: 1, thingKind: 'bush', found: [], wasOpened: false, discovered: [], pickedClean: false, ...changes });

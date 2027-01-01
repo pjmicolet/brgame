@@ -9,6 +9,8 @@ export const scenarios = {
   /** How long before the dawn of day 2, and how long the player has been up by then. */
   beforeDawnMinutes: 10,
   beforeDawnAwakeHours: 2,
+  /** How long before the end of the last day, and how many others, at most, still wear a collar that works then. */
+  lastDay: { minutes: 5, others: 13 },
   /** Health of someone who carries medicine or came for it, in percent. */
   woundedPercent: 40,
   /** How far the graves are from the player, in steps, and how long ago each person in them died. */
