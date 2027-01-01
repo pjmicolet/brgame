@@ -598,7 +598,7 @@ Two halves, each solvable by exploring, by skill, or by recruiting the right per
 
 Every contestant is a person with their own reasons, in the spirit of Dwarf Fortress. Nobody is just "a friend".
 
-- **Personality**: a few traits on a scale, such as loyal, selfish, bold, calm, trusting, honest, ruthless.
+- **Personality**: a few traits on a scale, now loyal, generous, bold, calm, trusting and honest. Alpha 2 replaces them.
 - **Values**: what they won't easily betray, such as family, fairness, refusing to kill, or their own life.
 - **A goal**: one main thing they want. Examples: get home to a child, protect a particular person, survive at any
   cost, refuse to play, find out who runs this, get off the island, settle a score, spend the last days with someone.
@@ -609,7 +609,8 @@ Every contestant is a person with their own reasons, in the spirit of Dwarf Fort
 ### Characters in alpha 2 (being worked out)
 
 Alpha 2 is about characters and how they deal with each other (the user, 1 January 2027): people are too predictable, and don't seem to want
-anything for themselves. Only what is listed here is agreed. The rest is still being discussed.
+anything for themselves. Everything listed here is agreed, unless it says "proposed". **None of it is built yet**: until then the sections around
+this one apply.
 
 - **Everyone has a goal that they act on**, with or without the player. Goals come from a short list that people share, such as survive, leave
   the island, kill someone, find someone or recover something. Most are plain. Nobody needs a goal or a story that is theirs alone.
@@ -641,7 +642,7 @@ anything for themselves. Only what is listed here is agreed. The rest is still b
 
 #### How a character is built
 
-Agreed on 1 January 2027: four base traits replace the six old ones (loyal, generous, bold, calm, trusting, honest), with named modifiers on
+Agreed on 1 January 2027: in alpha 2 four base traits replace the six that are built now (loyal, generous, bold, calm, trusting, honest), with named modifiers on
 top, and the code is laid out so that characters are easy to define, tune and extend. The model is Dwarf Fortress: simple shared parts, and a
 story that comes from what happened to someone and is remembered with its cause. The details below are proposed.
 
