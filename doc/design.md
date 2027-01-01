@@ -147,6 +147,10 @@ The game never states that escape is possible. It is only hinted at in the world
   time, odds and finds as one at a time. It stops as soon as anything turns up or happens, such as food, a hidden place, ground picked
   clean, dawn or someone coming, and before staying would be deadly in a closing area. It also stops once the player loses health,
   is starving or gets tired enough for a warning, so while starving it searches one thing at a time. Single things can still be searched.
+- **Once is enough** (agreed with the user on 1 January 2027, not built yet): where the game says how long a search takes, it says "already seen" for
+  whatever the player has searched themselves, and it can't be searched again.
+  - So that this is true, one search finds all there is, not one item at a time, and nothing is missed. Foraging in forests and fields keeps its odds.
+  - Things that only others have opened are not "already seen": a text may still be there. Ground that has recovered can be searched again.
 - NPCs search by the same rules and costs, without the view.
 - Opened drawers and taken items stay that way. The player can notice that someone was here before, and so can others.
 - People rarely search a place completely. They often leave once they have found something, depending on their character
