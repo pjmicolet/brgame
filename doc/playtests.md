@@ -3,6 +3,25 @@
 History, newest first. Not a list of tasks: open work and questions are GitHub issues, and what is said here about "next" or "being fixed" was
 true on that day. Read it only when a task needs the background. Add a section after each game the user talks about.
 
+## First win, and a look back at nine games (31 December, last three on `827e550`)
+
+**What the user said**
+- Won for the first time, "just by taking the collar off and everyone else died". Has not tried the boat or fighting everyone off.
+- The game has a decent core, and milestone 1 is looking good. Fun things happen by themselves: a woman of about 60 beat them to death with
+  her bare hands after they had emptied their pistol.
+- "People still stay alive way too long."
+
+**From the recordings**
+- The win (seed 137691293): found all four parts of the code by day 6, noted each on the map, and opened the collar at the first try. So the
+  trail as far as the collar works for someone who plays normally. They never hit anyone, and were starving for most of the last two days.
+- It was lonely: 14 meetings on day 1, 3 on day 2, 2 on day 3, and none from day 3, 05:28, to the end, with 37 down to 17 alive.
+- 14 were alive two minutes before the end. The win only says "You are the last one left alive", without a word about the collars going off.
+- Alive at the end of day 6 in the four games that got there: 28, 17, 13 and 17.
+- A man looking for his girlfriend agreed to come along and left at the next step (action 1388). He had left another group for the same reason
+  an hour before.
+- Much furniture in the hospital was searched two or three times, at about 10 minutes each.
+- Two deaths came after hitting 2 of 7 times with an axe (seeds 477514727 and 1150004961). Too few blows to call it a fault.
+
 ## On guns, killers and the hospital, after a few games (30 December)
 
 - Killers are a good addition. Never found a gun lying about. Calling the bluff is a good concept that will work well in the long run.
