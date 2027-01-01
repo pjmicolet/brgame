@@ -209,8 +209,8 @@ it('is suspicious of a player who may have killed a companion, however much they
 
 describe('about to turn on the player', () => {
   it('is aggressive from a certain score on, even if afraid', () => {
-    const seen = Array.from({ length: 100 }, (_, generous) => {
-      const state = facing(ruthless(generous));
+    const seen = Array.from({ length: 100 }, (_, empathy) => {
+      const state = facing(ruthless(empathy));
       const isNear = weighAttacking(state, state.contestants[1] as Npc, playerOf(state)).score >= RULES.aggressiveFrom;
       expect(moodIn(state)).toBe(isNear ? 'aggressive' : 'scared');
       return isNear;

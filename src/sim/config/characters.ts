@@ -1,4 +1,4 @@
-import type { BaseKind, Characteristic, DrawnModifier, FormerTrait, GoalKind, ModifierKind, Quality, Trait } from '../types.ts';
+import type { BaseKind, Characteristic, DrawnModifier, GoalKind, ModifierKind, Quality, Trait } from '../types.ts';
 
 /** Placeholder: the kinds of people there are, and what makes them differ from their kind. */
 
@@ -118,18 +118,7 @@ const drawn: Readonly<Record<DrawnModifier, Range>> = {
 
 export const modifiers = { kinds, drawn };
 
-interface Formula extends Range {
-  /** For each point that these are above ordinary. */
-  readonly weights: Readonly<Partial<Record<Quality, number>>>;
-}
-
-/** What follows from other qualities. Each is 50 for someone ordinary. */
-export const formulas: Readonly<Record<Characteristic | FormerTrait, Formula>> = {
-  honesty: { min: 0, max: 100, weights: { empathy: 0.6, temptation: -0.7 } },
-  loyal: { min: 5, max: 95, weights: { empathy: 0.5, determinism: 0.4, temptation: -0.6 } },
-  generous: { min: 5, max: 95, weights: { empathy: 1, temptation: -0.3 } },
-  bold: { min: 5, max: 95, weights: { aggression: 1, determinism: 0.3 } },
-  calm: { min: 5, max: 95, weights: { determinism: 0.8, aggression: -0.5 } },
-  trusting: { min: 5, max: 95, weights: { empathy: 0.7, aggression: -0.5 } },
-  honest: { min: 5, max: 95, weights: { honesty: 1 } },
+/** What follows from the traits: what each point that they are above ordinary adds to 50. */
+export const formulas: Readonly<Record<Characteristic, Readonly<Partial<Record<Trait, number>>>>> = {
+  honesty: { empathy: 0.6, temptation: -0.7 },
 };

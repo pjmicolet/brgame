@@ -9,7 +9,7 @@ import { fromFeelings, isAsleep, npcOf, type Npc } from './factors.ts';
 import { areaOf, knowledgeOf, lastPlaceOf, looksOf, relationFor, relationOf, soughtBy, whatBecameOf, whenOf, WORDS } from './facts.ts';
 import { isFondOf } from './feelings.ts';
 import { areCompanions, companionsOf, partyOf, record, updateMind } from './groups.ts';
-import { because, fromTrait, judge } from './judge.ts';
+import { because, fromTraits, judge } from './judge.ts';
 import { changeGoal, undergo } from './lives.ts';
 import { distance, quadrantAt } from './map.ts';
 import { isWalledOff } from './noticing.ts';
@@ -278,12 +278,11 @@ function hearOut(draft: DraftState, goal: PlayerGoal): GameEvent[] {
 function askToWait(draft: DraftState, goal: PlayerGoal): GameEvent[] {
   const { playerId, time } = draft;
   const me = npcOf(draft, goal.asker) as Npc;
-  const { ready, calmPercent, trustingPercent } = RULES.wait;
+  const rules = RULES.wait;
   const { isYes, reasons } = judge([
-    { points: ready, reason: because('no-harm-in-it', playerId) },
+    { points: rules.ready, reason: because('no-harm-in-it', playerId) },
     ...fromFeelings(me, [personIn(draft, playerId)], time),
-    fromTrait(me.mind, 'calm', calmPercent),
-    fromTrait(me.mind, 'trusting', trustingPercent),
+    ...fromTraits(me.mind, rules),
   ]);
   record(draft, me.id, isYes ? 'agreed-to-wait' : 'would-not-wait', [playerId, goal.target], reasons);
   if (!isYes) return [];
@@ -337,8 +336,7 @@ function takeIn(draft: DraftState, { asker, target }: PlayerGoal, news: 'glad' |
   const { isYes, reasons } = judge([
     { points: RULES.news[news], reason: because(situation, situation === 'what-was-said' ? playerId : target) },
     ...fromFeelings(me, [personIn(draft, playerId)], time),
-    fromTrait(me.mind, 'calm', RULES.news.calmPercent),
-    fromTrait(me.mind, 'trusting', RULES.news.trustingPercent),
+    ...fromTraits(me.mind, RULES.news),
   ]);
   record(draft, asker, isYes ? 'took-well' : 'took-badly', [playerId, target], reasons, { news: news === 'known-dead' ? 'dead' : news });
   if (!isYes) undergo(draft, asker, 'let-down', playerId);

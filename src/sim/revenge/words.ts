@@ -3,7 +3,7 @@ import { isAlive } from '../condition.ts';
 import { CONFIG } from '../config.ts';
 import { fromFeelings, type Npc, npcOf, someone } from '../factors.ts';
 import { record } from '../groups.ts';
-import { because, type Factor, fromTrait, fromValue, judge, REFUSES_TO_KILL, type Verdict } from '../judge.ts';
+import { because, type Factor, fromTraits, fromValue, judge, REFUSES_TO_KILL, type Verdict } from '../judge.ts';
 import { refusesToKill } from '../qualities.ts';
 import { undergo } from '../lives.ts';
 import { lastTime } from '../memories.ts';
@@ -27,10 +27,7 @@ function weighHearingOut(me: Npc, playerId: ContestantId): Verdict {
   const rules = RULES.hearOut;
   return judge([
     situation(rules.ready, 'no-harm-in-it', playerId),
-    fromTrait(mind, 'calm', rules.calmPercent),
-    fromTrait(mind, 'honest', rules.honestPercent),
-    fromTrait(mind, 'trusting', rules.trustingPercent),
-    fromTrait(mind, 'bold', rules.boldPercent),
+    ...fromTraits(mind, rules),
     fromValue(mind, rules),
     { points: rules.kinds[wrong.kind], reason: grudgeOf(me) },
     ...(hasStarted(wrong) ? [situation(rules.startedIt, 'started-it', playerId)] : []),
@@ -68,9 +65,7 @@ export function weighPeace(state: GameState, me: Npc, said: Feeling): Verdict {
     ...fromFeelings(me, [player], time),
     fromWords(said, rules.saidPercent, playerId),
     situation((player.stats.conversation - 5) * rules.perConversation, 'talked-round', playerId),
-    fromTrait(mind, 'generous', rules.generousPercent),
-    fromTrait(mind, 'calm', rules.calmPercent),
-    fromTrait(mind, 'bold', rules.boldPercent),
+    ...fromTraits(mind, rules),
     fromValue(mind, rules),
     ...(hasStarted(wrong) ? [situation(rules.startedIt, 'started-it', playerId)] : []),
     ...fromWeariness(state, me, 100),
@@ -85,10 +80,7 @@ export function weighFighting(state: GameState, me: Npc, said: Feeling): Verdict
   return judge([
     { points: rules.ready + rules.kinds[(mind.revenge as Revenge).wrong.kind], reason: grudgeOf(me) },
     fromWords(said, rules.saidPercent, state.playerId),
-    fromTrait(mind, 'bold', rules.boldPercent),
-    fromTrait(mind, 'trusting', rules.trustingPercent),
-    fromTrait(mind, 'calm', rules.calmPercent),
-    fromTrait(mind, 'generous', rules.generousPercent),
+    ...fromTraits(mind, rules),
     ...fromWeariness(state, me, rules.wearyPercent),
   ]);
 }

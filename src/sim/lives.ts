@@ -6,7 +6,7 @@ import { addExperience, type Happening } from './experiences.ts';
 import { feelingToward, isFondOf } from './feelings.ts';
 import { THINGS } from './furniture.ts';
 import { companionsOf, groupOf, record, updateMind, type Details } from './groups.ts';
-import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
+import { because, fromTraits, judge, type Factor, type Verdict } from './judge.ts';
 import { qualityOf, refusesToKill } from './qualities.ts';
 import { distance, quadrantAt, terrainAt } from './map.ts';
 import { isBelievedAlive, isKnownAlive, lastTime, memoriesAbout, memoriesOf, recall, strengthOf } from './memories.ts';
@@ -146,14 +146,14 @@ export function rethinkGoal(
 ): void {
   const { mind, isKiller } = npcIn(draft, id);
   if (!mind || isKiller || mind.goal.kind === 'protect' || mind.goal.kind === 'home') return;
-  const { avengeFromBold, repayFromLoyal } = RULES;
+  const { avengeFromAggression, repayFromEmpathy } = RULES;
   const reason: Reason = { type: 'memory', memory: kind, of: who, time: draft.time };
   const isWrong = kind === 'stole-food' || kind === 'robbed-by' || kind === 'killed-companion';
-  if (isWrong && qualityOf(mind, 'bold') >= avengeFromBold && !refusesToKill(mind)) {
+  if (isWrong && qualityOf(mind, 'aggression') >= avengeFromAggression && !refusesToKill(mind)) {
     if (CONFIG.revenge.isOn) avengeTheft(draft, id, who, reason);
     else changeGoal(draft, id, { kind: 'score', target: who }, [reason]);
   }
-  if (kind === 'gave-last-food' && qualityOf(mind, 'loyal') >= repayFromLoyal) {
+  if (kind === 'gave-last-food' && qualityOf(mind, 'empathy') >= repayFromEmpathy) {
     changeGoal(draft, id, { kind: 'protect', target: who }, [reason]);
   }
 }
@@ -261,9 +261,9 @@ function noticeSolitude(draft: DraftState, id: ContestantId): void {
   }
   if (draft.time - mind.aloneSince < hoursToTicks(RULES.aloneHours)) return;
   updateMind(draft, id, (current) => ({ ...current, aloneSince: draft.time }));
-  const sociability = qualityOf(mind, 'trusting') + qualityOf(mind, 'loyal');
+  const isSociable = qualityOf(mind, 'empathy') >= RULES.lonelyFromEmpathy;
   const isMissing = mind.goal.kind === 'company' || mind.goal.kind === 'protect';
-  goThrough(draft, id, isMissing || sociability >= 2 * RULES.sociableFrom ? 'lonely' : 'at-peace');
+  goThrough(draft, id, isMissing || isSociable ? 'lonely' : 'at-peace');
 }
 
 /** Note that they got out of someone's way, and why. */
@@ -289,7 +289,7 @@ export const weighHope = (me: Npc, isAlone: boolean, now: number, threshold = 0)
   judge(hopeFactors(me, isAlone, now), threshold);
 
 export function hopeFactors({ mind }: Npc, isAlone: boolean, now: number): Factor[] {
-  const { calmPercent, deathPercent, company, days, hungry } = RULES.hope;
+  const { deathPercent, company, days, hungry } = RULES.hope;
   const memories = memoriesOf(mind).map((memory): Factor => {
     const { hope } = CONFIG.experiences.kinds[memory.kind];
     // Losing someone they could not stand is no loss.
@@ -298,7 +298,7 @@ export function hopeFactors({ mind }: Npc, isAlone: boolean, now: number): Facto
     return { points: effect * strengthOf(memory, now), reason: reasonOf(memory) };
   });
   const factors: Factor[] = [
-    fromTrait(mind, 'calm', calmPercent),
+    ...fromTraits(mind, RULES.hope),
     ...memories,
     { points: days * pressureAt(now), reason: because('days-running-out') },
   ];
@@ -335,20 +335,20 @@ function takeHeart(draft: DraftState, id: ContestantId): void {
 /** What someone does without hope depends on who they are. */
 function turnTo({ mind }: Npc, isAlone: boolean): { outlook: Outlook; reason: Reason | null } {
   const isNeeded = mind.goal.kind === 'protect' || mind.goal.kind === 'home';
-  const { needed, company } = RULES.turnTo;
+  const { needed, company, traits } = RULES.turnTo;
   const options: { outlook: Outlook; bonus: number; traits: Factor[] }[] = [
-    { outlook: 'take-risks', bonus: 0, traits: [fromTrait(mind, 'bold', 100)] },
+    { outlook: 'take-risks', bonus: 0, traits: fromTraits(mind, traits['take-risks']) },
     {
       outlook: 'give-up',
       bonus: isNeeded ? needed : 0,
-      traits: [fromTrait(mind, 'bold', -50), fromTrait(mind, 'calm', -50)],
+      traits: fromTraits(mind, traits['give-up']),
     },
   ];
   if (isAlone) {
     options.push({
       outlook: 'seek-company',
       bonus: mind.goal.kind === 'company' ? company : 0,
-      traits: [fromTrait(mind, 'trusting', 50), fromTrait(mind, 'loyal', 50)],
+      traits: fromTraits(mind, traits['seek-company']),
     });
   }
   const pointsOf = ({ bonus, traits }: (typeof options)[number]) =>

@@ -38,8 +38,8 @@ export const cast = {
 
 /** Placeholder: everything about who NPCs are. */
 export const character = {
-  /** Bold enough, or else not calm enough, makes for a temperament. The rest are cautious. */
-  temperament: { boldFrom: 62, restlessBelow: 50 },
+  /** Checked in this order. The rest are cautious. */
+  temperament: { boldFromAggression: 58, restlessBelowDeterminism: 45 },
   values: [
     { type: 'family', weight: 3 },
     { type: 'fairness', weight: 3 },
@@ -62,7 +62,10 @@ export const character = {
   looseSpread: 60,
   /** Who can be waiting at home. */
   home: { oldestChild: 14, childAgeGap: 20, grandchildFrom: 56 },
-  /** First impressions of a stranger vary this much either way. */
+  /** First impressions of a stranger. Only those with points above zero for fear feel any. */
+  strangerTrust: { empathyPercent: 35, aggressionPercent: -25 },
+  strangerFear: { aggressionPercent: -50, determinismPercent: -15 },
+  /** They vary this much either way. */
   strangerSpread: 20,
   /** Most strangers whose first impression they keep. */
   strangersRemembered: 12,
@@ -74,7 +77,8 @@ export const lives = {
   hope: {
     lostBelow: -42,
     foundFrom: -26,
-    calmPercent: 30,
+    aggressionPercent: -15,
+    determinismPercent: 25,
     /** Of their affection for whoever died. */
     deathPercent: 45,
     company: 8,
@@ -82,17 +86,25 @@ export const lives = {
     days: -18,
     hungry: -8,
   },
-  /** What tips someone without hope one way or another, besides traits. */
-  turnTo: { needed: -25, company: 25 },
+  /** What tips someone without hope one way or another. */
+  turnTo: {
+    needed: -25,
+    company: 25,
+    traits: {
+      'take-risks': { aggressionPercent: 100, determinismPercent: 30 },
+      'give-up': { aggressionPercent: -25, determinismPercent: -55 },
+      'seek-company': { empathyPercent: 60, aggressionPercent: -25, determinismPercent: 20, temptationPercent: -30 },
+    },
+  },
   /** Goals that losing hope takes away, and what comes instead. */
   goalAfter: {
     'seek-company': { from: ['survive', 'refuse', 'truth'], to: 'company' },
     'take-risks': { from: ['refuse', 'survive'], to: 'escape' },
     'give-up': { from: ['escape', 'truth'], to: 'refuse' },
   },
-  /** How bold to want to get even with a thief, and how loyal to want to repay a life. */
-  avengeFromBold: 55,
-  repayFromLoyal: 60,
+  /** To want to get even with a thief, and to want to repay a life. */
+  avengeFromAggression: 52,
+  repayFromEmpathy: 60,
   /** Items of food that feel like plenty. */
   stockedUp: 4,
   /** Hours of losing health to hunger before it is more than a missed meal. */
@@ -104,8 +116,8 @@ export const lives = {
   pursueAfterHours: 12,
   /** Areas gone through without finding someone before it is worth telling. */
   areasPerSearch: 4,
-  /** Hours by themselves that people notice, and how trusting and loyal those are who mind. */
+  /** Hours by themselves that people notice, and from how much empathy on they mind. */
   aloneHours: 48,
-  sociableFrom: 45,
+  lonelyFromEmpathy: 42,
   hidingEveryHours: 24,
 } as const;

@@ -14,7 +14,7 @@ import {
 } from '../factors.ts';
 import { feelingToward, recentDeath, suspects } from '../feelings.ts';
 import { companionsInSight, companionsOf, record, separate, tellPlayer, updateMind } from '../groups.ts';
-import { because, type Factor, fromTrait, judge, type Verdict } from '../judge.ts';
+import { because, type Factor, fromTraits, judge, sumOf, type Verdict } from '../judge.ts';
 import { qualityOf } from '../qualities.ts';
 import { rethinkGoal, undergo } from '../lives.ts';
 import { distance } from '../map.ts';
@@ -33,7 +33,7 @@ export function weighStaying(me: Npc, others: readonly Contestant[], now: number
     ...fromFeelings(me, others, now),
     fromGoal(me, others, 'stay'),
     ...fromFamily(me, others),
-    fromTrait(mind, 'loyal', rules.loyalPercent),
+    ...fromTraits(mind, rules),
     fromTimidity(mind, rules.timidPercent),
     fromPressure(me, now),
     ...fromBadBlood(me, others, 'stay'),
@@ -45,12 +45,12 @@ export function weighStaying(me: Npc, others: readonly Contestant[], now: number
   const loss = recentDeath(mind, now);
   if (loss?.who != null) {
     factors.push({
-      points: ((qualityOf(mind, 'trusting') - 50) * rules.deathPercent) / 100,
+      points: sumOf(fromTraits(mind, rules.death)),
       reason: { type: 'memory', memory: 'death', of: loss.who, time: loss.time },
     });
   }
   if (mind.clash) {
-    const points = (rules.clash * (150 - qualityOf(mind, 'calm'))) / 100;
+    const points = rules.clash.base + sumOf(fromTraits(mind, rules.clash));
     factors.push({ points, reason: because(mind.clash, mind.goal.target) });
   }
   return judge(factors);
@@ -58,7 +58,8 @@ export function weighStaying(me: Npc, others: readonly Contestant[], now: number
 
 /** The wounded hold the others up. */
 function fromSlowness({ mind }: Npc, others: readonly Contestant[]): Factor[] {
-  const points = (RULES.stay.slowedDown * (100 - qualityOf(mind, 'generous'))) / 50 / others.length;
+  const { slowedDown } = RULES.stay;
+  const points = Math.min(0, slowedDown.base + sumOf(fromTraits(mind, slowedDown))) / others.length;
   return others
     .filter((other) => isSlow(other) && other.id !== mind.goal.target)
     .map(({ id }) => ({ points, reason: because('slowed-down', id) }));
@@ -76,14 +77,14 @@ function fromTemptation(me: Npc, others: readonly Contestant[], now: number): Fa
 const isSlow = ({ health, maxHealth }: Contestant): boolean =>
   health * 100 < maxHealth * RULES.slowBelowHealthPercent;
 
-/** Dishonest and selfish enough, not one for fairness, and not too fond of any of them. */
+/** Easily tempted and selfish enough, not one for fairness, and not too fond of any of them. */
 function wouldSteal({ mind }: Npc, others: readonly Contestant[], now: number): boolean {
-  const { honest, generous, affection } = RULES.stealBelow;
+  const { fromTemptation, belowEmpathy, belowAffection } = RULES.steal;
   return (
-    qualityOf(mind, 'honest') < honest &&
-    qualityOf(mind, 'generous') < generous &&
+    qualityOf(mind, 'temptation') >= fromTemptation &&
+    qualityOf(mind, 'empathy') < belowEmpathy &&
     mind.value !== 'fairness' &&
-    others.every(({ id }) => feelingToward(mind, id, now).affection < affection)
+    others.every(({ id }) => feelingToward(mind, id, now).affection < belowAffection)
   );
 }
 
@@ -96,11 +97,10 @@ export function wayToLeave(
   now: number,
 ): { type: Departure; reasons: Reason[] } {
   const { mind } = me;
-  const { openFromHonest, slipAwayFromFear } = RULES;
-  const isDishonest: Reason = { type: 'trait', trait: 'honest', isHigh: false };
+  const { openFromHonesty, slipAwayFromFear } = RULES;
   const feelings = others.map(({ id }) => ({ id, ...feelingToward(mind, id, now) }));
-  if (wouldSteal(me, others, now)) return { type: 'stole-food', reasons: [isDishonest] };
-  if (qualityOf(mind, 'honest') < openFromHonest) return { type: 'slipped-away', reasons: [isDishonest] };
+  if (wouldSteal(me, others, now)) return { type: 'stole-food', reasons: [{ type: 'trait', trait: 'temptation', isHigh: true }] };
+  if (qualityOf(mind, 'honesty') < openFromHonesty) return { type: 'slipped-away', reasons: [{ type: 'trait', trait: 'honesty', isHigh: false }] };
   const feared = feelings.find(({ fear }) => fear >= slipAwayFromFear);
   if (!feared) return { type: 'parted', reasons: [] };
   const reason: Reason = { type: 'feeling', feeling: 'fear', isHigh: true, toward: feared.id };

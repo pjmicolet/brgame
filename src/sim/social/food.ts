@@ -3,7 +3,7 @@ import { isStarving } from '../condition.ts';
 import { CONFIG } from '../config.ts';
 import { foodOf, fromFamily, fromFeelings, fromGoal, isAsleep, isHungry, type Npc, npcOf } from '../factors.ts';
 import { companionsInSight, record, tellPlayer, updateMind } from '../groups.ts';
-import { because, type Factor, fromTrait, judge, type Verdict } from '../judge.ts';
+import { because, type Factor, fromTraits, judge, type Verdict } from '../judge.ts';
 import { rethinkGoal, undergo } from '../lives.ts';
 import { distance } from '../map.ts';
 import { memoriesAbout } from '../memories.ts';
@@ -19,13 +19,13 @@ export function weighSharing(
   now: number,
   isOutsider = false,
 ): Verdict {
-  const { stranger, companion, generousPercent, plenty, last, hungry, fairness, ownLife } = RULES.share;
+  const { stranger, companion, plenty, last, hungry, fairness, ownLife } = RULES.share;
   const { outlook } = me.mind;
   const factors: Factor[] = [
     ...fromFeelings(me, [other], now),
     fromGoal(me, [other], 'share'),
     ...fromFamily(me, [other]),
-    fromTrait(me.mind, 'generous', generousPercent),
+    ...fromTraits(me.mind, RULES.share),
     { points: RULES.outlook[outlook].share, reason: { type: 'outlook', outlook } },
   ];
   factors.push(
@@ -52,8 +52,7 @@ export function weighRobbing(me: Npc, other: Contestant, now: number): Verdict {
   const factors: Factor[] = [
     { points: rules.stranger, reason: because('stranger', other.id) },
     ...fromFeelings(me, [other], now).map(({ points, reason }) => ({ points: -points, reason })),
-    fromTrait(mind, 'honest', -rules.honestPercent),
-    fromTrait(mind, 'generous', -rules.generousPercent),
+    ...fromTraits(mind, rules),
   ];
   if (foodOf(me) === 0) factors.push({ points: rules.noFood, reason: { type: 'need', need: 'no-food' } });
   if (isHungry(me, now)) factors.push({ points: rules.hungry, reason: { type: 'need', need: 'hungry' } });

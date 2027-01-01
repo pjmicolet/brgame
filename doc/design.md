@@ -624,7 +624,7 @@ Two halves, each solvable by exploring, by skill, or by recruiting the right per
 
 Every contestant is a person with their own reasons, in the spirit of Dwarf Fortress. Nobody is just "a friend".
 
-- **Personality**: a few traits on a scale, now loyal, generous, bold, calm, trusting and honest. Alpha 2 replaces them.
+- **Personality**: four traits on a scale: empathy, aggression, determinism and temptation. See "How a character is built".
 - **Values**: what they won't easily betray, such as family, fairness, refusing to kill, or their own life.
 - **A goal**: one main thing they want. Examples: get home to a child, protect a particular person, survive at any
   cost, refuse to play, find out who runs this, get off the island, settle a score, spend the last days with someone.
@@ -673,7 +673,7 @@ this one apply.
 
 #### How a character is built
 
-Agreed on 1 January 2027: in alpha 2 four base traits replace the six that are built now (loyal, generous, bold, calm, trusting, honest), with named modifiers on
+Agreed on 1 January 2027: in alpha 2 four base traits replace the six of before (loyal, generous, bold, calm, trusting, honest), with named modifiers on
 top, and the code is laid out so that characters are easy to define, tune and extend. The model is Dwarf Fortress: simple shared parts, and a
 story that comes from what happened to someone and is remembered with its cause. The parts below are agreed, unless they say "proposed".
 

@@ -129,6 +129,18 @@ describe('an ending in one\'s sleep', () => {
     expect(describeMotive({ type: 'situation', situation: 'days-running-out', about: null }, 0, he)).not.toBe('');
     expect(describeMotive({ type: 'feeling', feeling: 'trust', isHigh: false, toward: 0 }, 0, he)).toBe('He did not trust you.');
   });
+
+  it.each([
+    ['empathy', false, 'He felt nothing for you.'],
+    ['aggression', true, 'Violence came easily to him.'],
+    ['determinism', true, 'Nothing could change his mind.'],
+    ['temptation', true, 'The chance was too good for him to let go.'],
+    ['honesty', false, 'Lying came easily to him.'],
+  ] as const)('has words for a character that speaks for a killing, and none for the opposite: %s', (trait, isHigh, words) => {
+    const he = { who: 'the man', he: 'he', him: 'him', his: 'his' };
+    expect(describeMotive({ type: 'trait', trait, isHigh }, 0, he)).toBe(words);
+    expect(describeMotive({ type: 'trait', trait, isHigh: !isHigh }, 0, he)).toBe('');
+  });
 });
 
 describe('guns', () => {

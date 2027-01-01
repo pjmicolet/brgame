@@ -2,7 +2,7 @@ import { clockAt } from '../clock.ts';
 import { CONFIG } from '../config.ts';
 import { areKin, foodOf, fromBadBlood, fromFamily, fromFeelings, fromGoal, fromPressure, type Npc } from '../factors.ts';
 import { companionsInSight, record, unite, updateMind } from '../groups.ts';
-import { because, type Factor, fromTrait, judge, type Verdict } from '../judge.ts';
+import { because, type Factor, fromTraits, judge, type Verdict } from '../judge.ts';
 import { qualityOf } from '../qualities.ts';
 import type { Contestant, ContestantId, DraftState, GameState, Mind, Reason } from '../types.ts';
 import { refusal } from '../violence.ts';
@@ -14,7 +14,7 @@ export function weighJoining(me: Npc, others: readonly Contestant[], now: number
   if (me.isKiller) return refusal(because('out-to-kill', me.id));
   const killer = others.find(({ isKiller }) => isKiller);
   if (killer) return refusal(because('known-killer', killer.id));
-  const { stranger, familiar, trustingPercent, timidPercent, noFood } = RULES.join;
+  const { stranger, familiar, timidPercent, noFood } = RULES.join;
   const { outlook } = me.mind;
   const strangers = others.filter(({ id }) => !me.ties.some((tie) => tie.with === id));
   return judge([
@@ -22,7 +22,7 @@ export function weighJoining(me: Npc, others: readonly Contestant[], now: number
     ...fromFeelings(me, others, now),
     fromGoal(me, others, 'join'),
     ...fromFamily(me, others),
-    fromTrait(me.mind, 'trusting', trustingPercent),
+    ...fromTraits(me.mind, RULES.join),
     fromTimidity(me.mind, timidPercent),
     fromPressure(me, now),
     ...fromBadBlood(me, others, 'join'),
@@ -36,8 +36,8 @@ export function weighJoining(me: Npc, others: readonly Contestant[], now: number
 
 /** Being on their own frightens the timid. */
 export function fromTimidity(mind: Mind, percent: number): Factor {
-  const points = (Math.max(0, 50 - qualityOf(mind, 'bold')) * percent) / 100;
-  return { points, reason: { type: 'trait', trait: 'bold', isHigh: false } };
+  const points = (Math.max(0, 50 - qualityOf(mind, 'aggression')) * percent) / 100;
+  return { points, reason: { type: 'trait', trait: 'aggression', isHigh: false } };
 }
 
 /** Whether someone wants to be found by a person who is looking for them. */

@@ -19,9 +19,11 @@ const TREES = { stranger: STRANGER, companion: COMPANION, hunter: HUNTER, 'hunte
 
 /** Every value that a condition can ask for. */
 const VALUES: { readonly [K in keyof Facts]: readonly Facts[K][] } = {
-  ...(Object.fromEntries(
-    ['loyal', 'generous', 'bold', 'calm', 'trusting', 'honest'].map((trait) => [trait, ['low', 'middle', 'high']]),
-  ) as unknown as Record<'loyal' | 'generous' | 'bold' | 'calm' | 'trusting' | 'honest', readonly Facts['bold'][]>),
+  empathy: ['low', 'middle', 'high'],
+  aggression: ['low', 'middle', 'high'],
+  determinism: ['low', 'middle', 'high'],
+  temptation: ['low', 'middle', 'high'],
+  honesty: ['low', 'middle', 'high'],
   manner: ['frightened', 'friendly', 'hard', 'grieving', 'plain'],
   value: ['family', 'fairness', 'own-life'],
   refusesToKill: [true, false],
@@ -158,7 +160,9 @@ describe('the dialogue as written', () => {
     expect(new Set(all).size).toBe(all.length);
 
     const about = { of: 0, time: 0 };
-    expect(unwillingFor([{ type: 'trait', trait: 'trusting', isHigh: false }, { type: 'goal', goal: 'survive', target: null }])).toBe('distrust');
+    expect(unwillingFor([{ type: 'trait', trait: 'empathy', isHigh: false }, { type: 'goal', goal: 'survive', target: null }])).toBe('uncaring');
+    expect(unwillingFor([{ type: 'trait', trait: 'aggression', isHigh: true }, { type: 'goal', goal: 'survive', target: null }])).toBe('aggressive');
+    expect(unwillingFor([{ type: 'feeling', feeling: 'trust', isHigh: false, toward: 0 }])).toBe('distrust');
     expect(unwillingFor([{ type: 'goal', goal: 'survive', target: null }])).toBe('survival');
     expect(unwillingFor([{ type: 'feeling', feeling: 'fear', isHigh: true, toward: 0 }])).toBe('fear');
     expect(unwillingFor([{ type: 'memory', memory: 'stole-food', ...about }])).toBe('wronged');

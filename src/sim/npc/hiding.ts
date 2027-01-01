@@ -73,7 +73,7 @@ function whyAvoid({ view, mind }: Context, { id, isDangerous }: Sighting): Reaso
   if (goal.kind === 'refuse' || goal.kind === 'home') {
     reasons.push({ type: 'goal', goal: goal.kind, target: null });
   }
-  if (qualityOf(mind, 'bold') < 50) reasons.push({ type: 'trait', trait: 'bold', isHigh: false });
+  if (qualityOf(mind, 'aggression') < 50) reasons.push({ type: 'trait', trait: 'aggression', isHigh: false });
   return [...reasons, { type: 'situation', situation: 'stranger', about: id }];
 }
 

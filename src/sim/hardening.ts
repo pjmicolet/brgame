@@ -1,7 +1,6 @@
 import { hoursToTicks } from './clock.ts';
 import { CONFIG } from './config.ts';
-import { because, type Factor } from './judge.ts';
-import { qualityOf } from './qualities.ts';
+import { because, type Factor, fromTraits, sumOf } from './judge.ts';
 import type { Experience, Mind, Ticks } from './types.ts';
 
 /** How what people live through makes them readier to attack anyone. */
@@ -14,8 +13,8 @@ type Event = Omit<Experience, 'hardening'>;
 export function hardeningBy(mind: Mind, event: Event): number {
   const { hardening = 0 } = kinds[event.kind];
   if (hasCounted(mind.experiences, event)) return 0;
-  const gentleness = RULES.gentle.reduce((sum, trait) => sum + qualityOf(mind, trait) - 50, 0);
-  return Math.round((hardening * (100 - (gentleness * RULES.gentlePercent) / 100)) / 100);
+  const gentleness = sumOf(fromTraits(mind, RULES.gentleness));
+  return Math.round((hardening * (100 - gentleness)) / 100);
 }
 
 const isWatched = ({ kind }: Event): boolean => kind === 'watched-attack' || kind === 'watched-killing';

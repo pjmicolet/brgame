@@ -260,7 +260,7 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
   'fight-timid-companion': (state) => {
     expectGroups(1, 1)(state);
     const mate = state.contestants[companionsView(state)[0]?.id as number] as Npc;
-    expect(qualityOf(mate.mind, 'bold')).toBeLessThan(20);
+    expect(qualityOf(mate.mind, 'aggression')).toBeLessThan(CONFIG.encounters.conversation.manners.frightened.belowAggression);
   },
   'attacked-guarded': (state) => {
     expectGroups(1, 1)(state);

@@ -9,7 +9,7 @@ import type { Facts, Line, Node, Tree } from './dialogue/types.ts';
 import { isAsleep, npcOf, type Npc } from './factors.ts';
 import { applies, bestFit, factsOf, fill, insistenceWith, mannerOf, preyOf, stateOf, word } from './facts.ts';
 import { areCompanions, partyOf, record, updateMind } from './groups.ts';
-import { because, fromTrait, type Factor, type Verdict } from './judge.ts';
+import { because, fromTraits, type Factor, type Verdict } from './judge.ts';
 import { answerOf, goalAbout, isNamed } from './player-goals.ts';
 import { nextInt } from './rng.ts';
 import { recentDeath } from './feelings.ts';
@@ -296,11 +296,11 @@ export function askToJoin(draft: DraftState, id: ContestantId, talk: Talk, more:
 /** After a warning, whether being asked yet again is enough for them to attack. */
 function weighLashingOut(state: GameState, me: Npc, talk: Talk): Verdict {
   const { playerId } = state;
-  const { attack, attackBoldPercent } = RULES.insisting;
+  const { attack, attackTraits } = RULES.insisting;
   return weighAttacking(state, me, state.contestants[playerId] as Contestant, [
     { points: provocation(talk), reason: because('what-was-said', playerId) },
     { points: attack[mannerOf(me, state.time)], reason: because('kept-asking', playerId) },
-    fromTrait(me.mind, 'bold', attackBoldPercent),
+    ...fromTraits(me.mind, attackTraits),
   ]);
 }
 

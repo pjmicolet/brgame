@@ -27,9 +27,9 @@ export const AGGRESSIVE = [10, 40, 70, 95].flatMap((empathy) =>
 
 /** Hard, but ready to talk. */
 export const TOUGH: readonly Persona[] = [
-  { base: 'ordinary', traits: { empathy: 50, aggression: 70, determinism: 70, temptation: 30 }, value: 'own-life', goal: { kind: 'truth', target: null } },
-  { base: 'ordinary', traits: { empathy: 50, aggression: 50, determinism: 70, temptation: 25 }, value: 'family', goal: { kind: 'truth', target: null } },
-  { base: 'ordinary', traits: { empathy: 55, aggression: 40, determinism: 75, temptation: 20 }, value: 'fairness', goal: { kind: 'company', target: null } },
+  { base: 'ordinary', traits: { empathy: 45, aggression: 70, determinism: 70, temptation: 30 }, value: 'own-life', goal: { kind: 'truth', target: null } },
+  { base: 'ordinary', traits: { empathy: 45, aggression: 50, determinism: 70, temptation: 20 }, value: 'family', goal: { kind: 'truth', target: null } },
+  { base: 'ordinary', traits: { empathy: 49, aggression: 43, determinism: 75, temptation: 15 }, value: 'fairness', goal: { kind: 'company', target: null } },
 ];
 
 export const LOYAL = { base: 'protector', traits: { empathy: 65, aggression: 60, determinism: 85, temptation: 30 }, value: 'fairness', goal: { kind: 'company', target: null } } as const;

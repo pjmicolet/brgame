@@ -1,5 +1,6 @@
 import { CONFIG } from './config.ts';
 import { drawWeighted } from './items.ts';
+import { fromTraits, sumOf } from './judge.ts';
 import { qualityOf } from './qualities.ts';
 import { between, nextInt, shuffle, type Rng } from './rng.ts';
 import type { Range } from './config/characters.ts';
@@ -80,19 +81,20 @@ function vary(rng: Rng, { affection, trust, fear }: Feeling, spread: number): Fe
   return { affection: around(affection, -100), trust: around(trust, -100), fear: around(fear, 0) };
 }
 
-/** What someone makes of a stranger. The trusting expect more of people, and the timid fear them. */
+/** What someone makes of a stranger. The kind expect more of people, and the timid fear them. */
 export function firstImpression(rng: Rng, mind: Pick<Mind, 'traits' | 'modifiers'>): Feeling {
+  const { strangerTrust, strangerFear, strangerSpread } = CONFIG.character;
   const typical = {
     affection: 0,
-    trust: Math.round((qualityOf(mind, 'trusting') - 50) / 2),
-    fear: Math.max(0, Math.round((50 - qualityOf(mind, 'bold')) / 2)),
+    trust: Math.round(sumOf(fromTraits(mind, strangerTrust))),
+    fear: Math.max(0, Math.round(sumOf(fromTraits(mind, strangerFear)))),
   };
-  return vary(rng, typical, CONFIG.character.strangerSpread);
+  return vary(rng, typical, strangerSpread);
 }
 
 /** How someone tends to act day to day, which follows from their personality. */
 export function temperamentOf(mind: Pick<Mind, 'traits' | 'modifiers'>): Temperament {
-  const { boldFrom, restlessBelow } = CONFIG.character.temperament;
-  if (qualityOf(mind, 'bold') >= boldFrom) return 'bold';
-  return qualityOf(mind, 'calm') < restlessBelow ? 'restless' : 'cautious';
+  const { boldFromAggression, restlessBelowDeterminism } = CONFIG.character.temperament;
+  if (qualityOf(mind, 'aggression') >= boldFromAggression) return 'bold';
+  return qualityOf(mind, 'determinism') < restlessBelowDeterminism ? 'restless' : 'cautious';
 }

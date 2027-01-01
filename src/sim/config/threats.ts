@@ -72,7 +72,7 @@ export const threats = {
     againAfterHours: 24,
   },
   /** How scared someone is of the person they threaten. */
-  dread: { boldPercent: 60, calmPercent: 60, fearPercent: 50, threatPercent: 50, uneasyFrom: 6, scaredFrom: 28 },
+  dread: { aggressionPercent: -30, determinismPercent: -65, fearPercent: 50, threatPercent: 50, uneasyFrom: 6, scaredFrom: 28 },
   /** Towards attacking the player, for what they did about a threat. */
   defied: { 'was-refused': 30, 'was-doubted': 20, 'kept-waiting': 45, 'ran-from-them': 0, 'not-believed': 0 },
   /** Towards attacking the player, who says that they have nothing. */
@@ -85,9 +85,10 @@ export const threats = {
   hurting: {
     reluctance: 45,
     mightFollow: 10,
-    generousPercent: -60,
-    honestPercent: -20,
-    boldPercent: 30,
+    empathyPercent: -70,
+    aggressionPercent: 30,
+    determinismPercent: 10,
+    temptationPercent: 30,
     values: { family: 0, fairness: -20, 'own-life': 12 },
     leastPercent: 40,
     mostPercent: 80,

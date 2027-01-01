@@ -2,7 +2,7 @@ import { conditionOf } from './appearance.ts';
 import { isStarving } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { foodOf, isHungry, type Npc } from './factors.ts';
-import { fromTrait, fromValue, judge, REFUSES_TO_KILL, type Verdict } from './judge.ts';
+import { fromTraits, fromValue, judge, REFUSES_TO_KILL, type Verdict } from './judge.ts';
 import { refusesToKill } from './qualities.ts';
 import { fromFear, gunShownTo, loadedGunOf, threatShownTo } from './threats.ts';
 import type { Contestant, Demeanour, DemeanourReading, Dread, GameState } from './types.ts';
@@ -17,11 +17,10 @@ const isBluffing = (me: Contestant, victim: Contestant): boolean =>
 
 /** Nobody bluffs calmly, so whoever is calm and has a gun can fire it. */
 export function dreadOf(state: GameState, me: Npc, victim: Contestant): Dread {
-  const { boldPercent, calmPercent, fearPercent, threatPercent, uneasyFrom, scaredFrom } = RULES.dread;
+  const { fearPercent, threatPercent, uneasyFrom, scaredFrom } = RULES.dread;
   const threat = Math.max(0, threatShownTo(state, me, victim));
   const { score } = judge([
-    fromTrait(me.mind, 'bold', -boldPercent),
-    fromTrait(me.mind, 'calm', -calmPercent),
+    ...fromTraits(me.mind, RULES.dread),
     fromFear(me, victim.id, state.time, fearPercent),
     situation((threat * threatPercent) / 100, 'outmatched', victim.id),
   ]);
@@ -38,9 +37,7 @@ export function weighHurting(state: GameState, me: Npc, victim: Contestant): Ver
   return judge([
     situation(-rules.reluctance, 'no-harm-in-it', victim.id),
     situation(rules.mightFollow, 'might-follow', victim.id),
-    fromTrait(me.mind, 'generous', rules.generousPercent),
-    fromTrait(me.mind, 'honest', rules.honestPercent),
-    fromTrait(me.mind, 'bold', rules.boldPercent),
+    ...fromTraits(me.mind, rules),
     fromValue(me.mind, rules),
     ...fromHostility(me, victim, state.time),
   ]);
