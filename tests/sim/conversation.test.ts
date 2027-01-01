@@ -541,7 +541,10 @@ describe('replays', () => {
   it('hold for whole runs of a player who talks to everyone', { timeout: 100_000 }, () => {
     const seen = new Set<string>();
     const outcomes = ['joins', 'not-yet', 'refuses', 'argued'];
-    for (let seed = 1; seed <= 7 || (seed <= 80 && !outcomes.every((outcome) => seen.has(outcome))); seed++) {
+    // Arguments are rare, so after the first few it goes on at a seed that had one when this was written.
+    const seeds = [1, 2, 3, 4, 5, 6, 7, ...Array.from({ length: 40 }, (_, i) => 48 + i)];
+    for (const seed of seeds) {
+      if (seed > 7 && outcomes.every((outcome) => seen.has(outcome))) break;
       const steps = [...playRun(seed, { policy: talkingPolicy })];
       for (const { before, action, after, events } of steps) {
         expect(after.companionNews).toEqual([]);

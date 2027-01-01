@@ -47,7 +47,7 @@ function record(...actions: Action[]): Replay {
 /** A run in which the player lasts for days and there is a group fight, so that it covers most of what can happen. */
 function longRun(): ReturnType<typeof playThrough> {
   // Few seeds give such a run and the search is slow, so it starts at one that did when this was written.
-  for (let seed = 19; seed < 60; seed++) {
+  for (let seed = 6; seed < 60; seed++) {
     const run = playThrough(seed, CONFIG.cast.size);
     const isLong = run.state.time > 5 * 24 * 3600 && run.replay.actions.length > 200;
     if (isLong && run.state.fights.some(({ sides }) => sides)) return run;
