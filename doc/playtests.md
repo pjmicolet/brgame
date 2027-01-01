@@ -14,7 +14,7 @@ true on that day. Read it only when a task needs the background. Add a section a
 **From the recordings**
 - The win (seed 137691293): found all four parts of the code by day 6, noted each on the map, and opened the collar at the first try. So the
   trail as far as the collar works for someone who plays normally. They never hit anyone, and were starving for most of the last two days.
-- It was lonely: 14 meetings on day 1, 3 on day 2, 2 on day 3, and none from day 3, 05:28, to the end, with 37 down to 17 alive.
+- It was lonely: 14 meetings on day 1, 3 on day 2, 2 on day 3, and none from day 3, 05:28, to the end. 37 were alive when day 3 closed, 17 when day 6 did.
 - 14 were alive two minutes before the end. The win only says "You are the last one left alive", without a word about the collars going off.
 - Alive at the end of day 6 in the four games that got there: 28, 17, 13 and 17.
 - A man looking for his girlfriend agreed to come along and left at the next step (action 1388). He had left another group for the same reason
