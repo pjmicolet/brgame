@@ -22,6 +22,7 @@ import { generateIsland } from '../../src/sim/island.ts';
 import { createItem } from '../../src/sim/items.ts';
 import { stockLargePlace } from '../../src/sim/large-loot.ts';
 import { isLarge, LARGE_PLACES, largeKinds } from '../../src/sim/large-places.ts';
+import { placeLargePlaces } from '../../src/sim/large-sites.ts';
 import { createKeys } from '../../src/sim/locks.ts';
 import { distance } from '../../src/sim/map.ts';
 import { soundBreakIn } from '../../src/sim/noises.ts';
@@ -216,4 +217,17 @@ describe('an NPC', () => {
     soundBreakIn(draft, 1, action, [{ type: 'tried-door', contestantId: 1, room: action.room, way: 'break', outcome: 'failed', broke: null }]);
     expect(draft.contestants[2]?.mind?.noise).toBeUndefined();
   });
+});
+
+it('stand in sight of the base only on an island that has no other room', () => {
+  const { map } = generateIsland(SEED);
+  const base = { x: 15, y: 40 };
+  const row = (from: number, to: number) => Array.from({ length: to - from }, (_, i) => base.y * map.width + from + i);
+  const { largeSeenFrom } = CONFIG.sites;
+  const gapsOn = (tiles: readonly number[]) => placeLargePlaces(SEED, map, tiles, [], base).map(({ position }) => distance(position, base));
+  const roomy = gapsOn(row(16, 16 + largeSeenFrom + 10));
+  expect(Math.min(...roomy)).toBeGreaterThan(largeSeenFrom);
+  const cramped = gapsOn(row(16, 15 + largeSeenFrom));
+  expect(cramped).toHaveLength(largeKinds().length);
+  expect(Math.max(...cramped)).toBeLessThanOrEqual(largeSeenFrom);
 });

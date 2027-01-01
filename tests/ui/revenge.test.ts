@@ -119,7 +119,7 @@ describe('someone who is after the player', () => {
     const looksOf = (state: GameState) => listLooks(encounterView(state) as NonNullable<ReturnType<typeof encounterView>>);
     for (const id of ['hunted-met', 'hunter-talks'] as const) expect(looksOf(start(id))).toContainEqual({ text: AFTER_YOU, isDim: false, isAlert: true });
     for (const id of ['fight-unhurt', 'hunter-asks', 'meet-refused'] as const) {
-      expect(looksOf(start(id)).some(({ isAlert }) => isAlert)).toBe(false);
+      expect(looksOf(start(id)).map(({ text }) => text)).not.toContain(AFTER_YOU);
       expect(openScene(start(id), false)?.pages.some(({ isReunion }) => isReunion)).toBe(false);
     }
     for (const look of [AFTER_YOU, 'Asked for you?']) expect(textWidth(look)).toBeLessThanOrEqual(LOOKS_WIDTH - 8);

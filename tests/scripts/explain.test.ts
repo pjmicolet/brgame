@@ -1,22 +1,34 @@
 import { describe, expect, it } from 'vitest';
 import { explain, findPerson } from '../../scripts/explain.ts';
 import { explainText } from '../../scripts/explain-text.ts';
-import { playRun, talkingPolicy } from '../../scripts/player.ts';
+import { playRun, talkingPolicy, type PlayedStep } from '../../scripts/player.ts';
 import { createGame, type Contestant, type Experience, type Feeling, type GameState, type Mind } from '../../src/sim/index.ts';
 import { feelingToward } from '../../src/sim/feelings.ts';
 import { companionsOf } from '../../src/sim/groups.ts';
 import { fromHardening } from '../../src/sim/hardening.ts';
 import { weighHope } from '../../src/sim/lives.ts';
+import { firstSeed } from '../firstSeed.ts';
 import { lived, patchContestant } from '../sim/helpers.ts';
 
 type Person = Contestant & { mind: Mind };
 
 const HOUR = 3600;
-const steps = [...playRun(11, { policy: talkingPolicy })];
+const peopleIn = (state: GameState) => state.contestants.filter((one): one is Person => one.mind !== null);
+const isKilled = ({ death }: Contestant) => death?.cause === 'killed';
+/** Each death of someone who had companions, with the step it happened in. */
+const lossesIn = (steps: readonly PlayedStep[]) =>
+  steps.flatMap(({ before, after }) =>
+    peopleIn(after)
+      .filter(({ id, death }) => death && !before.contestants[id]?.death && companionsOf(before, id).length > 0)
+      .map((me) => ({ me, before, after })),
+  );
+const steps = firstSeed('a run in which someone with companions is killed', (seed) => {
+  const run = [...playRun(seed, { policy: talkingPolicy })];
+  return lossesIn(run).some(({ me }) => isKilled(me)) ? run : null;
+}, 10);
 const MIDDLE = steps[Math.floor(steps.length / 2)]?.after as GameState;
 const END = steps.at(-1)?.after as GameState;
 
-const peopleIn = (state: GameState) => state.contestants.filter((one): one is Person => one.mind !== null);
 const nowFor = (state: GameState, { death }: Person) => death?.time ?? state.time;
 const sum = (points: readonly number[]) => points.reduce((total, one) => total + one, 0);
 
@@ -84,7 +96,7 @@ describe('what became of an experience', () => {
 
 describe('the text', () => {
   const [dead] = peopleIn(END)
-    .filter(({ death }) => death?.cause === 'killed')
+    .filter(isKilled)
     .sort((a, b) => b.mind.experiences.length - a.mind.experiences.length) as [Person];
 
   it('says what violence someone saw', () => {
@@ -103,12 +115,7 @@ describe('the text', () => {
   });
 
   it('has the companions of the dead as they were just before', () => {
-    const losses = steps.flatMap(({ before, after }) =>
-      peopleIn(after)
-        .filter(({ id, death }) => death && !before.contestants[id]?.death && companionsOf(before, id).length > 0)
-        .map((me) => ({ me, before, after })),
-    );
-    const { me, before, after } = losses[0] as (typeof losses)[number];
+    const { me, before, after } = lossesIn(steps).find(({ me }) => isKilled(me)) as ReturnType<typeof lossesIn>[number];
     expect(explain(after, me).companions).toEqual(companionsOf(before, me.id).map(({ id }) => id));
   });
 
