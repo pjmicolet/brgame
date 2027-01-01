@@ -19,8 +19,12 @@ true on that day. Read it only when a task needs the background. Add a section a
 - Alive at the end of day 6 in the four games that got there: 28, 17, 13 and 17.
 - A man looking for his girlfriend agreed to come along and left at the next step (action 1388). He had left another group for the same reason
   an hour before.
-- Much furniture in the hospital was searched two or three times, at about 10 minutes each.
+- Of 136 searches in the win, 53 were of things already opened and gave nothing, and 11 gave a text already read. Each takes about 10 minutes.
 - Two deaths came after hitting 2 of 7 times with an axe (seeds 477514727 and 1150004961). Too few blows to call it a fault.
+
+**From the tester**, 20 scripted runs on the same code (seeds 3100 to 3119), no crash
+- Meetings per run still going, days 1 to 7: 1.9, 1.8, 1.3, 1.2, 0.9, 0.6, 0.3. Only 3 runs reached day 7, so the last figures are rough.
+- None of the 3 companions who joined left at once.
 
 ## On guns, killers and the hospital, after a few games (30 December)
 
