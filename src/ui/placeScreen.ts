@@ -1,4 +1,4 @@
-import { actionCost, type Contestant, type GameState, type Scene, type SearchAroundView } from '../sim/index.ts';
+import { type Contestant, type GameState, type Scene, type SearchAroundView } from '../sim/index.ts';
 import type { Clicks } from './clicks.ts';
 import type { Mark } from './placeView.ts';
 import { WAY_OUT } from './doors.ts';
@@ -12,7 +12,7 @@ import { sceneName } from './placeText.ts';
 import { HINT_Y, TEXT_PANEL, WINDOW } from './screen.ts';
 import { drawStrip } from './strip.ts';
 import { LEFT, PANEL, UI } from './style.ts';
-import { formatDuration } from './text.ts';
+import { choiceNote } from './thingLabel.ts';
 
 type Context = CanvasRenderingContext2D;
 
@@ -83,8 +83,9 @@ function drawBackMark(context: Context, { point }: Mark): void {
 }
 
 /** The name of what is pointed at and the time it takes, just above it. */
-function drawLabel(context: Context, player: Contestant, { label, action, mark }: Choice, ceiling: number): void {
-  const cost = formatDuration(actionCost(player, action));
+function drawLabel(context: Context, player: Contestant, choice: Choice, ceiling: number): void {
+  const { label, mark } = choice;
+  const cost = choiceNote(player, choice);
   const width = textWidth(label) + textWidth(cost) + 14;
   const { left, top } = WINDOW;
   const x = left + clamp(Math.round(mark.point.x - width / 2), 1, WINDOW.width - width - 1);

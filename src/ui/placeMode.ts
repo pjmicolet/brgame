@@ -43,6 +43,8 @@ export interface Choice {
   action: Action;
   /** Where to put the label. In pixels of the window. */
   mark: Mark;
+  /** The player has been through it themselves, so it can't be searched again. */
+  isSearched?: boolean;
 }
 
 const EXIT_MARK: Mark = {
@@ -177,7 +179,7 @@ export class PlaceMode {
     }
     const { kind, id } = target.thing;
     if (isWayOut(kind)) return { label: `${thingName(kind)}: go out`, action: { type: 'leave' }, mark };
-    return { label: thingName(kind), action: { type: 'inspect', thing: id }, mark };
+    return { label: thingName(kind), action: { type: 'inspect', thing: id }, mark, isSearched: target.thing.isSearched };
   }
 
   /** The door the player came in by, for a mark on it. */
