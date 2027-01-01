@@ -33,7 +33,6 @@ const HALFWAY = (TIRED + LIMIT) / 2;
 
 const game = deepFreeze(soloGame(42));
 const base = createContestant(0, { x: 0, y: 0 });
-const SCAN: Action = { type: 'scan' };
 const REST: Action = { type: 'rest' };
 const EAT: Action = { type: 'eat' };
 const EAST: Action = { type: 'move', direction: 'east' };
@@ -68,7 +67,7 @@ describe('tiredness', () => {
 
   it('slows everything but sleep, steadily worse', () => {
     const cost = (fatigue: number, action: Action) => actionCost({ ...base, fatigue }, action);
-    expect([0, TIRED, HALFWAY, LIMIT].map((f) => cost(f, SCAN))).toEqual([
+    expect([0, TIRED, HALFWAY, LIMIT].map((f) => cost(f, REST))).toEqual([
       HOUR, HOUR, 1.25 * HOUR, 1.5 * HOUR,
     ]);
     expect(cost(LIMIT, { type: 'sleep', hours: 8 })).toBe(8 * HOUR);
@@ -83,16 +82,15 @@ describe('tiredness', () => {
         expect(cost).toBeLessThanOrEqual(2 * STEP);
       }
     }
-    expect(actionCost({ ...base, health: 55, fatigue: HALFWAY }, SCAN)).toBe(1.75 * HOUR);
+    expect(actionCost({ ...base, health: 55, fatigue: HALFWAY }, REST)).toBe(1.75 * HOUR);
   });
 });
 
 describe('collapse', () => {
   it('comes with the activity that reaches the limit, not before', () => {
-    const cost = actionCost({ ...base, fatigue: LIMIT - 2 * HOUR }, SCAN);
-    const short = step(patch({ fatigue: LIMIT - 2 * HOUR }), SCAN);
-    expect(cost).toBeLessThan(2 * HOUR);
-    expect(typesOf(short)).toEqual(['scanned']);
+    const almost = { position: road, fatigue: LIMIT - 2 * STEP };
+    expect(actionCost({ ...base, ...almost }, EAST)).toBeLessThan(2 * STEP);
+    expect(typesOf(step(patch(almost), EAST))).toEqual(['moved']);
     expect(isExhausted({ ...base, fatigue: LIMIT - 1 })).toBe(false);
     expect(isExhausted({ ...base, fatigue: LIMIT })).toBe(true);
   });
@@ -113,12 +111,12 @@ describe('collapse', () => {
       ...game,
       contestants: [{ ...base, position: road, fatigue: LIMIT - 1 }, { ...base, id: 1, position: road }],
     };
-    let state = accept(takeTurn(two, 0, SCAN));
+    let state = accept(takeTurn(two, 0, EAST));
     state = accept(takeTurn(state, 1, { type: 'sleep', hours: 2 }));
     expect(state.time).toBe(2 * HOUR);
     expect(playerOf(state).activity?.action).toEqual({ type: 'sleep', hours: 8 });
     expect(nextActor(state)).toBe(1);
-    expect(takeTurn(state, 0, SCAN)).toMatchObject({ reason: 'not-your-turn' });
+    expect(takeTurn(state, 0, REST)).toMatchObject({ reason: 'not-your-turn' });
     expect(roundTrip(state)).toStrictEqual(state);
   });
 
@@ -138,8 +136,8 @@ describe('collapse', () => {
 
   it('is woken by an announcement with time to act, however exhausted', () => {
     const start = patch({ position: doomed, fatigue: LIMIT + HOUR, health: 1, ...WELL_FED }, lateNight);
-    const result = step(start, SCAN);
-    expect(typesOf(result)).toEqual(['scanned', 'collapsed', 'dawn', 'woken']);
+    const result = step(start, REST);
+    expect(typesOf(result)).toEqual(['rested', 'collapsed', 'dawn', 'woken']);
     const player = playerOf(accept(result));
     expect(player.fatigue).toBe((exhaustedAfterHours - wokenGraceHours) * HOUR);
     expect(player.activity).toBeNull();
@@ -147,7 +145,7 @@ describe('collapse', () => {
 
   it('still leaves the slowest contestant the full walk out of a closing zone', () => {
     let state = accept(
-      step(patch({ position: doomed, fatigue: LIMIT + HOUR, health: 1, ...WELL_FED }, lateNight), SCAN),
+      step(patch({ position: doomed, fatigue: LIMIT + HOUR, health: 1, ...WELL_FED }, lateNight), REST),
     );
     expect(state.time).toBe(DAY);
     // Move the zones out of the way, to count steps rather than follow a real route.

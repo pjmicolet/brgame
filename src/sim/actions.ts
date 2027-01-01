@@ -15,7 +15,7 @@ import { describePlace, placeHere } from './places.ts';
 import { checkCollar } from './open-collar.ts';
 import { readText } from './readings.ts';
 import { isGun, isMedicine } from './items.ts';
-import { inspect, scan, unsearchedOutdoors, type SearchResult } from './search.ts';
+import { inspect, unsearchedOutdoors, type SearchResult } from './search.ts';
 import { signsFor } from './large-loot.ts';
 import { checkSoldierAction, movesBetween } from './soldiers.ts';
 import { weaponChoices } from './violence.ts';
@@ -203,7 +203,7 @@ export function slowestCost(action: Action): Ticks {
 }
 
 export function baseCost(action: Action): Ticks {
-  const { walkTilesPerHour, scanHours, restHours, eatHours } = CONFIG.actions;
+  const { walkTilesPerHour, restHours, eatHours } = CONFIG.actions;
   const { moveMinutes, stepSeconds, inspectMinutes } = CONFIG.locations;
   const { watchMinutes, hideMinutes, getAwaySteps } = CONFIG.encounters;
   switch (action.type) {
@@ -221,8 +221,6 @@ export function baseCost(action: Action): Ticks {
       return hoursToTicks(effortOf(action).minutes / 60);
     case 'move':
       return hoursToTicks(1) / walkTilesPerHour;
-    case 'scan':
-      return hoursToTicks(scanHours);
     case 'rest':
       return hoursToTicks(restHours);
     case 'eat':
@@ -252,7 +250,7 @@ export function baseCost(action: Action): Ticks {
       if (typeof action.room === 'number') return hoursToTicks(moveMinutes / 60);
       return (getAwaySteps * hoursToTicks(1)) / walkTilesPerHour;
     default:
-      // Words take no time worth counting.
+      // Words and looking around take no time worth counting.
       return 0;
   }
 }
@@ -313,11 +311,6 @@ export function completeAction(
       const { items, strain, event } = tryDoor(draft, contestant, action);
       update({ items, fatigue: fatigue + strain });
       return [event];
-    }
-    case 'scan': {
-      const discovered = scan(draft, { ...contestant, fatigue });
-      update({ discovered: [...contestant.discovered, ...discovered], fatigue });
-      return [{ type: 'scanned', contestantId, discovered }];
     }
     case 'rest': {
       const effect = restEffect(contestant, endsAt);

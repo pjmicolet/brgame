@@ -1,6 +1,5 @@
 export const actions = {
   walkTilesPerHour: 8,
-  scanHours: 1,
   restHours: 1,
   /** Placeholder. */
   eatHours: 1 / 6,

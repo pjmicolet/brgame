@@ -32,7 +32,7 @@ import { accept, deepFreeze, patchContestant, playerOf, roundTrip, soloGame, FOO
 const HOUR = 3600;
 const DAY = 24 * HOUR;
 const STEP = 450;
-const SCAN: Action = { type: 'scan' };
+const REST: Action = { type: 'rest' };
 const sleep = (hours: number): Action => ({ type: 'sleep', hours });
 
 const key = ({ x, y }: Position) => `${x},${y}`;
@@ -262,7 +262,7 @@ describe('deaths in kill zones', () => {
   it('kills someone who walks in, after the step', () => {
     const start = setUp([{ position: from }, {}], { active: [to] });
     const moving = accept(takeTurn(start, 0, EAST));
-    const result = takeTurn(moving, 1, SCAN);
+    const result = takeTurn(moving, 1, REST);
     expect(typesOf(eventsOf(result))).toEqual(['moved', 'died', 'ended']);
     const player = playerOf(accept(result));
     expect(player.position).toEqual(to);
@@ -290,16 +290,16 @@ describe('deaths in kill zones', () => {
       time: DAY - HOUR,
       announced: [from],
     });
-    let { state, events } = all(start, SCAN);
+    let { state, events } = all(start, REST);
     // Contestant 2 dies at this very dawn, but is not read out yet and so still counts.
     expect(events[0]).toMatchObject({ type: 'dawn', day: 2, dead: [1], remaining: 4 });
     expect(events[1]).toEqual({ type: 'died', contestantId: 2, cause: 'kill-zone' });
 
     state = { ...state, time: 2 * DAY - HOUR, zones: { active: [], announced: [] } };
-    ({ state, events } = all(state, SCAN));
+    ({ state, events } = all(state, REST));
     expect(events[0]).toMatchObject({ type: 'dawn', day: 3, dead: [2], remaining: 3 });
     state = { ...state, time: 3 * DAY - HOUR, zones: { active: [], announced: [] } };
-    expect(all(state, SCAN).events[0]).toMatchObject({ type: 'dawn', day: 4, dead: [] });
+    expect(all(state, REST).events[0]).toMatchObject({ type: 'dawn', day: 4, dead: [] });
   });
 });
 
@@ -390,7 +390,7 @@ describe('activities that end exactly at dawn', () => {
   it('is in time to leave one tick earlier', () => {
     const left = accept(walkAt(DAY - STEP - 1, { announced: [from] }));
     expect(left.time).toBe(DAY - 1);
-    expect(playerOf(accept(step(left, SCAN))).death).toBeNull();
+    expect(playerOf(accept(step(left, REST))).death).toBeNull();
   });
 
   it('judges a step by the new zones, not the old ones', () => {
@@ -402,8 +402,7 @@ describe('activities that end exactly at dawn', () => {
 });
 
 describe('wouldDieInZone', () => {
-  const REST: Action = { type: 'rest' };
-  const SCAN: Action = { type: 'scan' };
+  const EAT: Action = { type: 'eat' };
   const WEST: Action = { type: 'move', direction: 'west' };
 
   it.each<[string, Action, number, { active?: Position[]; announced?: Position[] }, boolean]>([
@@ -418,6 +417,7 @@ describe('wouldDieInZone', () => {
     ['sleeps and wakes in time', sleep(8), DAY - 8 * HOUR - 1, { announced: [from] }, false],
     ['sleeps elsewhere', sleep(8), DAY - 4 * HOUR, { announced: [to] }, false],
     ['rests until the closing', REST, DAY - HOUR, { announced: [from] }, true],
+    ['looks around just before the closing', { type: 'scan' }, DAY - 1, { announced: [from] }, false],
   ])('agrees with what happens to someone who %s', (_, action, time, zones, expected) => {
     const state = setUp([{ position: from }], { time, ...zones });
     expect(wouldDieInZone(state, playerOf(state), action)).toBe(expected);
@@ -434,9 +434,9 @@ describe('wouldDieInZone', () => {
       [limit - 1, DAY - 12 * HOUR, from, false],
     ];
     for (const [fatigue, time, announced, expected] of cases) {
-      const state = setUp([{ position: from, fatigue }], { time, announced: [announced] });
-      expect(wouldDieInZone(state, playerOf(state), SCAN)).toBe(expected);
-      const after = playerOf(accept(step(state, SCAN)));
+      const state = setUp([{ position: from, fatigue, items: [FOOD] }], { time, announced: [announced] });
+      expect(wouldDieInZone(state, playerOf(state), EAT)).toBe(expected);
+      const after = playerOf(accept(step(state, EAT)));
       expect(after.death?.cause === 'kill-zone').toBe(expected);
       // Resting is not tiring, so nobody collapses from it.
       expect(wouldDieInZone(state, playerOf(state), REST)).toBe(false);
@@ -506,18 +506,18 @@ describe('end of the run', () => {
   });
 
   it('does not detonate before the last day is over', () => {
-    const { state } = all(setUp([{}, {}], { time: 7 * DAY - HOUR - 1 }), SCAN);
+    const { state } = all(setUp([{}, {}], { time: 7 * DAY - HOUR - 1 }), REST);
     expect(state).toMatchObject({ time: 7 * DAY - 1, outcome: null });
   });
 
   it('spares disarmed collars from the detonation', () => {
-    const { state } = all(setUp([{ collar: 'disarmed' }, {}, {}], lastHour), SCAN);
+    const { state } = all(setUp([{ collar: 'disarmed' }, {}, {}], lastHour), REST);
     expect(state.contestants.map((c) => c.death?.cause)).toEqual([undefined, 'detonation', 'detonation']);
     expect(state.outcome).toBe('sole-survivor');
   });
 
   it('runs out of time without detonating for a single live collar', () => {
-    const { state, events } = all(setUp([{}, { collar: 'disarmed' }], lastHour), SCAN);
+    const { state, events } = all(setUp([{}, { collar: 'disarmed' }], lastHour), REST);
     expect(events).toEqual([{ type: 'ended', outcome: 'time-up' }]);
     expect(state.contestants.every((c) => c.death === null)).toBe(true);
   });
@@ -534,7 +534,7 @@ describe('end of the run', () => {
       time: DAY - HOUR,
       announced: [from],
     });
-    const { state } = all(start, SCAN);
+    const { state } = all(start, REST);
     expect(state.contestants[1]?.death).not.toBeNull();
     expect(state.outcome).toBeNull();
   });
@@ -559,12 +559,12 @@ describe('end of the run', () => {
 
   it('rejects everything afterwards', () => {
     const dead = all(setUp([{ position: from }, {}, {}], { active: [to] }), EAST).state;
-    const won = accept(step(setUp([{}], lastHour), SCAN));
+    const won = accept(step(setUp([{}], lastHour), REST));
     expect([dead.outcome, won.outcome]).toEqual(['died', 'sole-survivor']);
     for (const state of [dead, won]) {
       expect(nextActor(state)).toBeNull();
       for (const id of [0, 1, 99]) {
-        const result = takeTurn(state, id, SCAN);
+        const result = takeTurn(state, id, REST);
         expect(result).toEqual({ ok: false, state, reason: 'run-over' });
         expect(result.state).toBe(state);
       }
@@ -582,8 +582,8 @@ describe('determinism over a full run', () => {
       if (id === null) return current;
       const tired = (current.contestants[id]?.fatigue ?? 0) > 16 * HOUR;
       const walk: Action = { type: 'move', direction: directions[(turn * 7 + id) % 4] as Direction };
-      const result = takeTurn(current, id, tired ? sleep(8) : turn % 3 === 0 ? { type: 'scan' } : walk);
-      current = onTurn(result.ok ? result.state : accept(takeTurn(current, id, SCAN)));
+      const result = takeTurn(current, id, tired ? sleep(8) : turn % 3 === 0 ? REST : walk);
+      current = onTurn(result.ok ? result.state : accept(takeTurn(current, id, REST)));
     }
   }
 

@@ -159,8 +159,8 @@ describe('an open collar', () => {
 
   it('is safe in a danger zone', () => {
     const zones = { active: [quadrantAt(HERE)], announced: [] };
-    expect(accept(step({ ...tryCodes(group(), 0, RIGHT).state, zones }, { type: 'scan' })).outcome).toBeNull();
-    expect(accept(step({ ...group(), zones }, { type: 'scan' })).outcome).toBe('died');
+    expect(accept(step({ ...tryCodes(group(), 0, RIGHT).state, zones }, { type: 'rest' })).outcome).toBeNull();
+    expect(accept(step({ ...group(), zones }, { type: 'rest' })).outcome).toBe('died');
   });
 
   it('does not go off at the end of the last day', () => {

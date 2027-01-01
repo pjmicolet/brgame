@@ -117,8 +117,7 @@ describe('learning of a large place', () => {
   });
 
   it('does not come from looking around, however good the view', () => {
-    let state: GameState = meadow(largeSeenFrom + 1);
-    for (let i = 0; i < 20; i++) state = accept(step(state, { type: 'scan' }));
+    const state = accept(step(meadow(largeSeenFrom + 1), { type: 'scan' }));
     expect(knowers(state)).toEqual([]);
   });
 

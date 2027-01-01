@@ -48,7 +48,7 @@ describe('step', () => {
   });
 
   it('continues identically after a JSON round trip mid-run', () => {
-    // Stop after one scan, so scans that draw on the RNG are still to come.
+    // Stop early, so that draws on the RNG are still to come.
     const middle = playMixed(soloGame(3), 1);
     const restored = roundTrip(middle);
     expect(restored).toStrictEqual(middle);
