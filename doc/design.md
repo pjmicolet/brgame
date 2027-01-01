@@ -298,7 +298,7 @@ Asked for by the user on 29 December 2026.
 - **What they do** follows from that and from who they are: hand it over, refuse, run, or attack. Someone starving clings to food.
 - The player can tell beforehand how the other looks at them, in words and never in numbers.
 - It is remembered: they are afraid, don't trust the player, and may come for revenge. Companions who care about fairness mind too.
-- **Calling the bluff** (the user's idea, 29 December 2026): some, mostly the bold and calm, say that the gun isn't loaded. Then the player can:
+- **Calling the bluff** (the user's idea, 29 December 2026): some, mostly the determined, and the aggressive, say that the gun isn't loaded. Then the player can:
   - fire a round to prove it, which costs a shot, is heard from far away, and makes most people give in;
   - back down, which loses all respect;
   - or attack. With an empty gun there is nothing to prove it with, and the other may well strike.

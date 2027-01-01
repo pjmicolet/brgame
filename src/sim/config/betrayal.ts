@@ -13,20 +13,20 @@ export const betrayal = {
     reluctance: -110,
     /** What the days running out add, in even steps from no pressure to all of it, for someone ordinary. */
     byPressure: [0, 0, 0, 10, 40, 60, 80],
-    /** For each person fewer than this who is still alive. It moves the calm as well, who hardly feel the days running out. */
+    /** For each person fewer than this who is still alive. It moves the determined as well, who hardly feel the days running out. */
     fewLeft: { below: 40, each: 8 },
-    boldPercent: 35,
-    loyalPercent: -50,
-    generousPercent: -45,
-    honestPercent: -20,
+    empathyPercent: -80,
+    aggressionPercent: 35,
+    determinismPercent: -10,
+    temptationPercent: 60,
     /** Those who refuse to kill never plan it. */
     values: { family: -5, fairness: -18, 'own-life': 25 },
   },
   /**
    * They give it up if they have come to like the other this much more since, in points as above. The ruthless
-   * take more. Fear of the other counts as well, by as much as they are short of fully bold.
+   * take more. Fear of the other counts as well, by as much as they are short of full aggression.
    */
-  softened: { by: 3.5, loyalPercent: -3, generousPercent: -3, fearPercent: 60 },
+  softened: { by: 3.5, empathyPercent: -4.5, determinismPercent: -1, temptationPercent: 2.5, fearPercent: 60 },
   /** From this much pressure on, they may plan it once more against someone they had given it up for. */
   lastResortFrom: 5 / 6,
   /** How long they give nothing away after the player asked what is wrong. */
@@ -35,6 +35,6 @@ export const betrayal = {
   planHours: 6,
   warningHours: 1,
   hints: { most: 3, everyHours: 3 },
-  /** The calm stay afterwards and say nothing. The rest slip away. */
-  staysFromCalm: 55,
+  /** The determined stay afterwards and say nothing. The rest slip away. */
+  staysFromDeterminism: 50,
 } as const;

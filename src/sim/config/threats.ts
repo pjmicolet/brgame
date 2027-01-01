@@ -27,8 +27,8 @@ export const threats = {
   hints: { uneasyFrom: 15, frightenedFrom: 40 },
   givingIn: {
     reluctance: { food: 30, weapon: 38 },
-    boldPercent: 50,
-    calmPercent: 20,
+    aggressionPercent: -40,
+    determinismPercent: -30,
     fearPercent: 30,
     knownToKill: 15,
     starving: 28,
@@ -39,14 +39,14 @@ export const threats = {
     provedLoaded: 45,
   },
   /** The chance in percent that someone says a gun isn't loaded. */
-  bluff: { base: 6, boldPercent: 60, calmPercent: 60, most: 70 },
+  bluff: { base: 6, aggressionPercent: 30, determinismPercent: 65, most: 70 },
   /** Towards attacking the player at first sight, for someone who wants something badly enough to threaten for it. */
   wouldRatherDemand: -100,
   /** Towards attacking the player for it, and as much again as they were threatened before. */
   provoked: 12,
   /** Towards attacking someone whose gun has just clicked. */
   sawEmpty: 25,
-  running: { reluctance: 18, threatPercent: 50, boldPercent: 50, calmPercent: 40, fearPercent: 30 },
+  running: { reluctance: 18, threatPercent: 50, aggressionPercent: -30, determinismPercent: -45, fearPercent: 30 },
   /** Of their food, rounded up. */
   foodSharePercent: 50,
   /** Whether someone threatens another. */
@@ -58,9 +58,10 @@ export const threats = {
     badlyArmed: 15,
     /** Of what the days running out weigh, see `social.pressure`. */
     pressurePercent: 80,
-    generousPercent: -50,
-    honestPercent: -40,
-    boldPercent: 20,
+    empathyPercent: -75,
+    aggressionPercent: 20,
+    determinismPercent: 5,
+    temptationPercent: 45,
     values: { family: 0, fairness: -14, 'own-life': 12 },
     refusesToKill: -20,
     /** How they have to look at least, and how much less dangerous than the other at most. */
@@ -74,10 +75,10 @@ export const threats = {
   dread: { boldPercent: 60, calmPercent: 60, fearPercent: 50, threatPercent: 50, uneasyFrom: 6, scaredFrom: 28 },
   /** Towards attacking the player, for what they did about a threat. */
   defied: { 'was-refused': 30, 'was-doubted': 20, 'kept-waiting': 45, 'ran-from-them': 0, 'not-believed': 0 },
-  /** Of how little they trust people. */
-  disbeliefPercent: 60,
+  /** Towards attacking the player, who says that they have nothing. */
+  disbelief: { empathyPercent: -40, aggressionPercent: 30 },
   /** Whether someone fires a round to prove that their gun is loaded. */
-  proving: { reluctance: 5, wasDoubted: 20, boldPercent: 50 },
+  proving: { reluctance: 5, wasDoubted: 20, aggressionPercent: 50, determinismPercent: 15 },
   /** The chance in percent that someone has had enough of being analysed: the first time, more for each time before, and at most. */
   stallingPercent: { first: 5, each: 25, most: 90 },
   /** Whether someone hurts the player who has given in. The score adds to the least chance in percent. */
@@ -92,5 +93,5 @@ export const threats = {
     mostPercent: 80,
   },
   /** Whether a companion of the player minds. */
-  minding: { tolerance: 15, fairness: 25, generousPercent: 40, honestPercent: 40, caresAbout: 60 },
+  minding: { tolerance: 15, fairness: 25, empathyPercent: 65, temptationPercent: -40, caresAbout: 60 },
 } as const;

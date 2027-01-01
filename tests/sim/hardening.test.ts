@@ -96,7 +96,7 @@ describe('someone desperate who wants something but cannot threaten the player',
   });
 
   it('does not attack when they have a warning to give', () => {
-    const honest = person(1, { ...DESPERATE, traits: { ...DESPERATE.traits, empathy: 90, temptation: 0 } });
+    const honest = person(1, { ...DESPERATE, traits: { ...DESPERATE.traits, empathy: 80, temptation: 10 } });
     const heardSomeoneAsk = (draft: DraftState) => {
       const looks = { ...appearanceOf(npcIn(draft, 2)), condition: 'unhurt', weapon: null } as const;
       draft.inquiries = [{ by: 2, about: 0, asked: 1, time: HOUR, answer: 'nothing', position: HERE, hasTold: false, looks, heardBy: [] }];

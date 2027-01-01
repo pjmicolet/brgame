@@ -6,7 +6,7 @@ import { feelingToward, memoryStrength } from './feelings.ts';
 import { companionsInSight } from './groups.ts';
 import { asSeenBy } from './gun-looks.ts';
 import { isGun } from './items.ts';
-import { fromTrait, judge, type Factor, type Verdict } from './judge.ts';
+import { fromTraits, judge, type Factor, type Verdict } from './judge.ts';
 import { caresAbout } from './siding.ts';
 import type { Contestant, ContestantId, Demand, GameState, Impression, ItemType } from './types.ts';
 import { situation } from './violence.ts';
@@ -68,8 +68,7 @@ export function weighGivingIn(state: GameState, me: Npc, by: Contestant, demand:
   return judge([
     situation(-rules.reluctance[demand], 'stands-ground', by.id),
     situation(threat, threat > 0 ? 'outmatched' : 'not-impressed', by.id),
-    fromTrait(me.mind, 'bold', -rules.boldPercent),
-    fromTrait(me.mind, 'calm', -rules.calmPercent),
+    ...fromTraits(me.mind, rules),
     fromFear(me, by.id, time, rules.fearPercent),
     situation(isKnownToKill ? rules.knownToKill : 0, 'known-to-kill', by.id),
     { points: demand === 'food' ? -hunger : 0, reason: { type: 'need', need: 'hungry' } },
@@ -87,35 +86,28 @@ export const fromProvocation = (me: Npc, by: ContestantId, now: number): Factor 
 
 /** The score is the chance in percent that they say the gun isn't loaded. */
 export function weighCallingBluff({ mind }: Npc, by: ContestantId): Verdict {
-  const { base, boldPercent, calmPercent } = RULES.bluff;
-  return judge([
-    situation(base, 'doubts-the-gun', by),
-    fromTrait(mind, 'bold', boldPercent),
-    fromTrait(mind, 'calm', calmPercent),
-  ]);
+  return judge([situation(RULES.bluff.base, 'doubts-the-gun', by), ...fromTraits(mind, RULES.bluff)]);
 }
 
 /** Whether someone who won't give in gets away rather than stand there. */
 export function weighRunningOff(state: GameState, me: Npc, by: Contestant): Verdict {
-  const { reluctance, threatPercent, boldPercent, calmPercent, fearPercent } = RULES.running;
+  const rules = RULES.running;
   return judge([
-    situation(-reluctance, 'stands-ground', by.id),
-    situation((threatTo(state, me, by) * threatPercent) / 100, 'outmatched', by.id),
-    fromTrait(me.mind, 'bold', -boldPercent),
-    fromTrait(me.mind, 'calm', -calmPercent),
-    fromFear(me, by.id, state.time, fearPercent),
+    situation(-rules.reluctance, 'stands-ground', by.id),
+    situation((threatTo(state, me, by) * rules.threatPercent) / 100, 'outmatched', by.id),
+    ...fromTraits(me.mind, rules),
+    fromFear(me, by.id, state.time, rules.fearPercent),
   ]);
 }
 
 /** Whether a companion of `by` holds it against them that they threatened someone. */
 export function weighMinding(state: GameState, me: Npc, by: ContestantId, victimId: ContestantId): Verdict {
-  const { tolerance, fairness, generousPercent, honestPercent, caresAbout: cares } = RULES.minding;
+  const rules = RULES.minding;
   const { value } = me.mind;
   return judge([
-    situation(-tolerance, 'used-to-company', by),
-    { points: value === 'fairness' ? fairness : 0, reason: { type: 'value', value } },
-    fromTrait(me.mind, 'generous', generousPercent),
-    fromTrait(me.mind, 'honest', honestPercent),
-    situation(caresAbout(me, victimId, state.time) ? cares : 0, 'cares-about', victimId),
+    situation(-rules.tolerance, 'used-to-company', by),
+    { points: value === 'fairness' ? rules.fairness : 0, reason: { type: 'value', value } },
+    ...fromTraits(me.mind, rules),
+    situation(caresAbout(me, victimId, state.time) ? rules.caresAbout : 0, 'cares-about', victimId),
   ]);
 }

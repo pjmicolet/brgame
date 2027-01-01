@@ -68,7 +68,7 @@ function tellOfAttacker(draft: DraftState, me: Npc): Testimony | null {
 }
 
 function showHiddenPlace(draft: DraftState, me: Npc): Testimony | null {
-  if (qualityOf(me.mind, 'generous') < RULES.talk.placesFromGenerous) return null;
+  if (qualityOf(me.mind, 'empathy') < RULES.talk.placesFromEmpathy) return null;
   const player = playerIn(draft);
   const place = draft.sites.find(
     (site) => me.discovered.includes(site.id) && !me.mind.finishedSites.includes(site.id) && !isVisibleTo(player, site),

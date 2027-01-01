@@ -90,6 +90,7 @@ export function describeReason(state: GameState, reason: Reason): string {
   const about = (id: ContestantId | null) => (id === null ? '' : ` ${nameOf(state, id)}`);
   switch (reason.type) {
     case 'trait':
+      if (TRAITS.some((trait) => trait === reason.trait)) return `character: ${reason.isHigh ? 'high' : 'low'} ${reason.trait}`;
       return `character: ${reason.isHigh ? '' : 'not '}${reason.trait}`;
     case 'value':
       return `value: ${reason.value}`;

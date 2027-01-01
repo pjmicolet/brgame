@@ -5,7 +5,7 @@ import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { isAsleep, npcOf, type Npc } from './factors.ts';
 import { areCompanions, companionsOf, groupOf, record, updateMind } from './groups.ts';
-import { because, fromTrait, judge, type Verdict } from './judge.ts';
+import { because, fromTraits, judge, type Verdict } from './judge.ts';
 import { describePlace, type Place } from './places.ts';
 import { isFacingPlayer } from './sides.ts';
 import type { Contestant, ContestantId, DraftState, GameEvent, HeardNoise, Location, OpenDoorAction } from './types.ts';
@@ -80,7 +80,7 @@ function weighNoise(npc: Npc, hasCompany: boolean): { response: HeardNoise['resp
   const visit = mind.visit?.stage === 'inside' ? mind.visit.kind : null;
   const looking = judge([
     { points: look.danger, reason: because('heard-break-in') },
-    fromTrait(mind, 'bold', look.boldPercent),
+    ...fromTraits(mind, look),
     { points: visit === 'ambush' ? look.ambush : 0, reason: because('others-will-come') },
     { points: npc.isKiller ? look.killer : 0, reason: because('out-to-kill') },
     { points: isArmed ? look.armed : 0, reason: because('well-armed') },
@@ -91,7 +91,7 @@ function weighNoise(npc: Npc, hasCompany: boolean): { response: HeardNoise['resp
   const leaving = judge(
     [
       { points: leave.danger, reason: because('heard-break-in') },
-      fromTrait(mind, 'bold', leave.boldPercent),
+      ...fromTraits(mind, leave),
       { points: isArmed ? leave.armed : 0, reason: because('well-armed') },
       { points: visit === 'medicine' ? leave.needsMedicine : 0, reason: { type: 'need', need: 'healing' } },
     ],

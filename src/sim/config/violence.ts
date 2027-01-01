@@ -67,10 +67,10 @@ export const violence = {
   feelingPercent: 60,
   attack: {
     reluctance: -44,
-    boldPercent: 35,
-    generousPercent: -45,
-    honestPercent: -15,
-    trustingPercent: -25,
+    empathyPercent: -70,
+    aggressionPercent: 50,
+    determinismPercent: 10,
+    temptationPercent: 25,
     values: { family: -5, fairness: -18, 'own-life': 18 },
     /** They never attack, but judge the attacks of companions by these numbers too. */
     refusesToKill: 0,
@@ -101,7 +101,8 @@ export const violence = {
     hurtPercent: 150,
     perDoubling: 12,
     mostFromStrength: 24,
-    boldPercent: -40,
+    aggressionPercent: -40,
+    determinismPercent: -10,
     values: { family: 0, fairness: 0, 'own-life': 10 },
     refusesToKill: 18,
     goals: { survive: 0, home: 8, refuse: 25, protect: 0, company: 8, escape: 6, truth: 4, score: -10 },
@@ -110,7 +111,7 @@ export const violence = {
     outlook: { steady: 0, 'seek-company': 10, 'give-up': 0, 'take-risks': -18 },
   },
   /** They spare someone hurt below this share of full health, if kind enough or loath to kill. */
-  spare: { belowPercent: 40, fromGenerous: 70 },
+  spare: { belowPercent: 40, fromEmpathy: 65 },
   /** What they expect from asking to stop, in percent, to weigh against running. */
   plea: { percent: 10, perConversation: 6, food: 15, giveFoodBelowPercent: 50 },
   /** Whether to stop when asked to. */
@@ -119,8 +120,10 @@ export const violence = {
     perConversation: 6,
     food: 22,
     foodWhenHungry: 22,
-    generousPercent: 35,
-    boldPercent: -20,
+    empathyPercent: 35,
+    aggressionPercent: -20,
+    determinismPercent: -5,
+    temptationPercent: -10,
     values: { family: 0, fairness: 12, 'own-life': 0 },
     refusesToKill: 60,
     target: { score: -90, protect: 200 },
@@ -134,10 +137,10 @@ export const violence = {
     /** Whether to strike at someone on the other side. */
     strike: {
       reluctance: -14,
-      loyalPercent: 60,
-      boldPercent: 80,
-      /** Only for those with the attacker. */
-      generousPercent: -30,
+      aggressionPercent: 80,
+      determinismPercent: 50,
+      defending: { empathyPercent: 30, temptationPercent: -35 },
+      attacking: { temptationPercent: -25 },
       values: { family: 0, fairness: 0, 'own-life': -12 },
       refusesToKill: -30,
       goals: { survive: -8, home: -4, refuse: -25, protect: 0, company: 8, escape: 0, truth: 0, score: 0 },
@@ -152,9 +155,8 @@ export const violence = {
       /** Of the health that they, or the companion worst off, have lost below `stop.hurtBelow`. */
       hurtPercent: -80,
       inDangerPercent: 40,
-      /** For each companion who is out of the fight, and for how bold they are. */
-      companionDown: 8,
-      companionDownBoldPercent: 50,
+      /** For each companion who is out of the fight. */
+      companionDown: { base: 8, aggressionPercent: 50, determinismPercent: 15 },
       /** For staying with whoever they are up against already. */
       sticking: 10,
       outlook: { steady: 0, 'seek-company': 0, 'give-up': -15, 'take-risks': 14 },
@@ -162,9 +164,10 @@ export const violence = {
     /** Whether to run. */
     run: {
       reluctance: -30,
-      loyalPercent: -60,
-      boldPercent: -95,
-      calmPercent: -25,
+      empathyPercent: -30,
+      aggressionPercent: -85,
+      determinismPercent: -75,
+      temptationPercent: 35,
       values: { family: 0, fairness: 0, 'own-life': 14 },
       refusesToKill: 0,
       goals: { survive: 8, home: 6, refuse: 8, protect: 0, company: -8, escape: 4, truth: 0, score: -6 },
@@ -181,8 +184,10 @@ export const violence = {
     /** Whether to step in front of a companion. */
     protect: {
       reluctance: -34,
-      loyalPercent: 50,
-      boldPercent: 30,
+      empathyPercent: 25,
+      aggressionPercent: 30,
+      determinismPercent: 30,
+      temptationPercent: -30,
       values: { family: 4, fairness: 4, 'own-life': -20 },
       refusesToKill: 18,
       target: 70,
@@ -193,8 +198,10 @@ export const violence = {
     /** Whether to ask the others to stop. */
     plead: {
       reluctance: -26,
-      generousPercent: 40,
-      boldPercent: -20,
+      empathyPercent: 40,
+      aggressionPercent: -20,
+      determinismPercent: -5,
+      temptationPercent: -10,
       perConversation: 4,
       values: { family: 0, fairness: 8, 'own-life': 0 },
       refusesToKill: 50,
@@ -208,6 +215,6 @@ export const violence = {
     /** What numbers and losses add to `stop`, for those the fight began with. */
     stop: { perPerson: -8, companionDown: 10 },
     /** Whether to mind that nothing was left of what the others carried. */
-    cheated: { readiness: 6, generousPercent: -60, noFood: 16, fairness: 14 },
+    cheated: { readiness: 6, empathyPercent: -60, temptationPercent: 20, noFood: 16, fairness: 14 },
   },
 } as const;

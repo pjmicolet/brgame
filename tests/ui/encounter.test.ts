@@ -64,6 +64,12 @@ function collect(): PlayedStep[] {
       before = result.state;
     }
   }
+  for (let seed = 1; seed <= 4; seed++) {
+    const before = createGame(seed, { contestants: 12, scenario: 'meet-wary' });
+    const result = step(before, { type: 'talk' });
+    if (!result.ok) throw new Error(result.reason);
+    steps.push({ before, action: { type: 'talk' }, after: result.state, events: result.events });
+  }
   return steps;
 }
 const steps = collect();
