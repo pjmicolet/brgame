@@ -747,6 +747,27 @@ Agreed on 1 January 2027: six to start with.
 - **There is one small sign beforehand**, such as "Mara keeps looking at the gun." Afterwards something shows the reason: a note, what they say when they
   meet the player again, or what others tell.
 
+##### Breaking
+
+Agreed on 1 January 2027. Someone breaks when the modifiers from what happened add up to more than their determinism can take.
+
+| They | What the player sees | Who and when | What the player can do |
+|---|---|---|---|
+| Rage | They attack whoever caused it, or whoever is closest | high aggression, after violence or betrayal | Confront them. Kind words don't end it |
+| Flee | They run from everyone, even friends, and leave things behind | low aggression, after violence | Proposed: let them go, and look for them once it is over |
+| Give up | They sit down, stop eating and won't come along | high empathy, after a loss or long hardship | Calm them and talk them round |
+| Turn cold | They go quiet, and think only of themselves | low empathy or high temptation, after betrayal or hardship | Calm them and get through to them |
+| Cling | A breakdown: they can't cope alone and won't leave one person's side | low determinism, after a loss | Nothing ends it: carry on with them, or abandon them |
+
+- What the player can do differs for each (the user, 1 January 2027). Calming works by the bond they have with the person.
+- Proposed for rage: stand up to them, hold them down, threaten or fight. It ends when they are stopped, worn out or have hurt someone.
+- Proposed for clinging: they slow the player down, make noise and are no help in a fight. Whoever is abandoned remembers it if they live, and companions
+  judge the player for it.
+- The break lasts a few hours (tune). A permanent mark stays, for every base. Calming someone shortens the break and softens the mark.
+- It can be seen coming: they sleep badly, snap or stop talking. Talking, food and rest lower the pressure, so it can be prevented.
+- At most once for each person, and about one in four people over a run (tune). Killers and the joker don't break.
+- A pacifist who breaks can kill, usually whoever murdered the person they were protecting.
+
 ##### Companions among themselves
 
 Agreed on 1 January 2027, to be built after the foundation. It extends "Turning on companions" and "Lying". Once it is built, someone awake nearby no longer
