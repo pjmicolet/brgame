@@ -121,7 +121,7 @@ describe('the rest of the island', () => {
     // `simulateGame` for each seed, from the commit before a cache became a single crate, but with nobody readier to attack as the days run out, and with danger zones that close in. Caches are food sources here, which have not changed since.
     const BEFORE = { 1: '672e37df0b3cd666', 2: '0448a00f68b1d107' };
     // Food lasted less long and sleep did not heal anyone then, there were no killers, anyone could tell an empty gun, nobody was out for revenge or killed a sleeping companion, nothing hardened anyone, a hidden site underfoot could be missed, being unaware made no difference beyond the free first blow, and failing to run did not make it easier.
-    const { sleep, hunger, npc, revenge, killers, threats, fighting, encounters, betrayal, scan, experiences: { kinds } } = CONFIG;
+    const { sleep, hunger, npc, revenge, killers, threats, fighting, encounters, betrayal, experiences: { kinds } } = CONFIG;
     const hardening = Object.values(kinds).map((effect) => ({ effect, before: effect.hardening }));
     const { hoursPerFood } = hunger;
     const [critical, flee, startled] = [fighting.critical, fighting.flee, encounters.alarm.startled];
@@ -132,7 +132,6 @@ describe('the rest of the island', () => {
       Object.assign(killers, { isOn: true });
       Object.assign(betrayal, { isOn: true });
       Object.assign(threats, { hidesEmptyGuns: true });
-      Object.assign(scan, { alwaysFindsOwnTile: true });
       Object.assign(fighting, { critical, flee });
       Object.assign(encounters.alarm, { startled });
       Object.assign(sleep, { healing });
@@ -144,7 +143,6 @@ describe('the rest of the island', () => {
     Object.assign(killers, { isOn: false });
     Object.assign(betrayal, { isOn: false });
     Object.assign(threats, { hidesEmptyGuns: false });
-    Object.assign(scan, { alwaysFindsOwnTile: false });
     Object.assign(fighting, {
       critical: { damagePercent: 100, mostDamagePercent: fighting.mostDamagePercent },
       flee: { ...flee, percent: 40, least: 20, perFailedTry: 0 },
