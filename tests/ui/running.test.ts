@@ -22,6 +22,7 @@ import { NO_MEMORY, rememberAction, rememberStart, type Memory } from '../../src
 import { describeCompany, describeRunning, type OnTheRun } from '../../src/ui/onTheRun.ts';
 import { TEXT_WIDTH, textLines } from '../../src/ui/style.ts';
 import { NO_VISITS } from '../../src/ui/visits.ts';
+import { firstSeed, startWithFew } from '../firstSeed.ts';
 
 const press = (code: string, repeat = false): KeyPress => ({ code, key: code, repeat, shiftKey: false });
 const playerOf = (state: GameState) => state.contestants[state.playerId] as Contestant;
@@ -193,7 +194,7 @@ describe('getting away and walking on', () => {
 });
 
 describe('someone who runs from the player', () => {
-  const starts = SEEDS.map((seed) => createGame(seed, { contestants: 12, scenario: 'hospital-pursuit' }));
+  const starts = SEEDS.map((seed) => startWithFew('hospital-pursuit', seed));
 
   function chase(state: GameState): Played[] {
     const steps: Played[] = [];
@@ -207,7 +208,7 @@ describe('someone who runs from the player', () => {
   }
   const chases = starts.map(chase);
   const steps = chases.flat();
-  const endOf = (how: string) => steps.filter(({ events }) => events.some((event) => event.type === 'encounter-over' && event.how === how));
+  const isEnd = ({ events }: Played, how: 'lost-them' | 'they-got-out') => events.some((event) => event.type === 'encounter-over' && event.how === how);
 
   it('opens with nothing selected, so that one more key press goes after nobody', () => {
     const [state] = starts as [GameState];
@@ -232,17 +233,21 @@ describe('someone who runs from the player', () => {
 
   it('says what came of it', () => {
     const caughtUp = steps.filter((one) => one.events.some((event) => event.type === 'encounter' && event.how === 'you-caught-up'));
-    const [lost, out] = [endOf('lost-them'), endOf('they-got-out')];
-    for (const list of [caughtUp, lost, out]) expect(list.length).toBeGreaterThan(0);
+    const out = steps.filter((one) => isEnd(one, 'they-got-out'));
+    for (const list of [caughtUp, out]) expect(list.length).toBeGreaterThan(0);
     for (const one of caughtUp) {
       expect(textOf(one.written)).toMatch(/^You catch up with .*\. The first move is yours\./);
       expect(textOf(one.written)).not.toMatch(/You attack/);
       expect(one.written.screens).toHaveLength(1);
     }
-    for (const one of lost) expect(textOf(one.written)).toMatch(/You have lost (him|her)\./);
     for (const one of out) expect(textOf(one.written)).toMatch(/(He|She) is out of the building\. You are too late\./);
     const let_ = act(starts[0] as GameState, { type: 'let-go' }, NO_MEMORY);
     expect(textOf(let_.written)).toMatch(/You let (him|her) go\./);
+  });
+
+  it('says that the player lost them', () => {
+    const lost = firstSeed('someone the player loses', (seed) => chase(startWithFew('hospital-pursuit', seed)).find((one) => isEnd(one, 'lost-them')) ?? null);
+    expect(textOf(lost.written)).toMatch(/You have lost (him|her)\./);
   });
 });
 

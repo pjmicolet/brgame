@@ -95,6 +95,8 @@ function approach(draft: DraftState, id: ContestantId, otherId: ContestantId, fi
   const me = npcOf(draft, id);
   const other = npcOf(draft, otherId);
   if (!me || !other || me.isKiller) return null;
+  // A companion who met them a moment ago may have brought the two together.
+  if (areCompanions(draft, id, otherId)) return null;
   if (other.isKiller) {
     keepAway(draft, id, otherId, [because('known-killer', otherId)]);
     return null;
