@@ -71,8 +71,9 @@ export const violence = {
     generousPercent: -45,
     honestPercent: -15,
     trustingPercent: -25,
-    /** Those who refuse to kill never attack anyone. */
     values: { family: -5, fairness: -18, 'own-life': 18 },
+    /** They never attack, but judge the attacks of companions by these numbers too. */
+    refusesToKill: 0,
     goals: { survive: 24, home: 4, refuse: -60, protect: 0, company: -30, escape: -6, truth: -10, score: 0 },
     /** The person they want to get even with, or to protect. */
     target: { score: 90, protect: -200 },

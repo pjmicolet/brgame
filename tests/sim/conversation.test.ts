@@ -465,6 +465,12 @@ describe('travelling with a companion', () => {
     expect(three.companionNews).toEqual([]);
   });
 
+  it('gives the player no modifiers, as they have no mind', () => {
+    const draft = group([person(1)], ASLEEP);
+    leave(draft, 1, 'slipped-away', []);
+    expect(draft.history.map(({ who, type }) => `${who} ${type}`)).toEqual(['1 slipped-away']);
+  });
+
   it('can end in theft at night, by the rules that hold for anyone', () => {
     const plan = { type: 'stole-food', reasons: [] } as const;
     const draft = group([person(1, { mind: { plan } })], { ...ASLEEP, items: [FOOD, FOOD] });
