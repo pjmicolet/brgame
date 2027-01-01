@@ -3,7 +3,7 @@ import { CONFIG } from '../config.ts';
 import { areKin, type Npc, npcOf, someone } from '../factors.ts';
 import { feelingToward } from '../feelings.ts';
 import { areCompanions, record, updateMind } from '../groups.ts';
-import { because, type Factor, fromTrait, judge, type Verdict } from '../judge.ts';
+import { because, type Factor, fromTrait, judge, traitOf, type Verdict } from '../judge.ts';
 import { changeGoal } from '../lives.ts';
 import { lastTime } from '../memories.ts';
 import { partyIn } from '../sides.ts';
@@ -21,7 +21,7 @@ export function weighRevenge(me: Npc, target: ContestantId, wrong: Wrong, now: n
   const { mind } = me;
   const { value, goal, outlook } = mind;
   const rules = RULES.takeUp;
-  if (mind.traits.bold < RULES.timidBelow) return refusal({ type: 'trait', trait: 'bold', isHigh: false });
+  if (traitOf(mind, 'bold') < RULES.timidBelow) return refusal({ type: 'trait', trait: 'bold', isHigh: false });
   const { victim } = wrong;
   const factors: Factor[] = [
     fromTrait(mind, 'bold', rules.boldPercent),

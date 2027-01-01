@@ -4,10 +4,11 @@ import { CONFIG } from './config.ts';
 import { foodOf, isAsleep, isHungry, npcOf, type Npc } from './factors.ts';
 import { feelingToward } from './feelings.ts';
 import { areCompanions, companionsInSight, partyOf, record, tellPlayer, updateMind } from './groups.ts';
-import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
+import { because, fromTrait, judge, REFUSES_TO_KILL, refusesToKill, traitOf, type Factor, type Verdict } from './judge.ts';
 import { distance } from './map.ts';
 import { effectOf, memoriesAbout } from './memories.ts';
 import { isInOtherRoom } from './places.ts';
+import { pressureAt } from './pressure.ts';
 import { nextInt } from './rng.ts';
 import { caresAbout } from './siding.ts';
 import type { CompanionHappening, Contestant, ContestantId, DraftState, GameState, Memory, MemoryKind, Mind, Plot, Reason, Ticks } from './types.ts';
@@ -64,7 +65,7 @@ function isFreeToPlan(mind: Mind, victim: ContestantId): boolean {
 }
 
 const mayPlan = (mind: Mind, victim: ContestantId, now: Ticks): boolean =>
-  isFreeToPlan(mind, victim) || (clockAt(now).day >= RULES.lastResortDay && !givenUpFor(mind, victim)?.hadLastResort);
+  isFreeToPlan(mind, victim) || (pressureAt(now) >= RULES.lastResortFrom && !givenUpFor(mind, victim)?.hadLastResort);
 
 /** What feelings and hunger say for it. */
 function fromHeartAndHunger(me: Npc, other: Contestant, now: Ticks): Factor[] {
@@ -79,7 +80,7 @@ export function weighPlot(state: GameState, me: Npc, other: Contestant, firm?: P
   const { value, goal } = mind;
   const { time } = state;
   const rules = RULES.plot;
-  if (value === 'no-killing') return refusal({ type: 'value', value });
+  if (refusesToKill(mind)) return refusal(REFUSES_TO_KILL);
   const isGrave = memoriesAbout(mind, other.id, GRAVE).length > 0;
   const isProtected = isAbout(mind, other.id) && goal.kind === 'protect';
   const isDear = !firm && !isGrave && caresAbout(me, other.id, time);
@@ -95,7 +96,7 @@ export function weighPlot(state: GameState, me: Npc, other: Contestant, firm?: P
     { points: rules.values[value], reason: { type: 'value', value } },
     { points: goalPoints, reason: { type: 'goal', goal: goal.kind, target: goal.target } },
     ...(firm ?? fromHeartAndHunger(me, other, time)),
-    fromTime(me, time, rules.byDay),
+    fromTime(me, time, rules.byPressure),
     { points: fewer * rules.fewLeft.each, reason: because('few-left') },
     ...me.ties.filter((tie) => tie.with === other.id).map(({ kind }) =>
       situation(ATTACK.ties[kind], ATTACK.ties[kind] > 0 ? 'bad-blood' : 'familiar-face', other.id)),
@@ -105,7 +106,7 @@ export function weighPlot(state: GameState, me: Npc, other: Contestant, firm?: P
 /** Less the more they fear the other, unless they are bold. */
 export function hostilityTo(me: Npc, other: Contestant, now: Ticks): number {
   const { fear } = feelingToward(me.mind, other.id, now);
-  const deterred = (fear * RULES.softened.fearPercent * (100 - me.mind.traits.bold)) / 10_000;
+  const deterred = (fear * RULES.softened.fearPercent * (100 - traitOf(me.mind, 'bold'))) / 10_000;
   return fromHostility(me, other, now).reduce((sum, { points }) => sum + points, 0) - deterred;
 }
 

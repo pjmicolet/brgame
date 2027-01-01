@@ -6,10 +6,11 @@ import { addExperience, type Happening } from './experiences.ts';
 import { feelingToward, isFondOf } from './feelings.ts';
 import { THINGS } from './furniture.ts';
 import { companionsOf, groupOf, record, updateMind, type Details } from './groups.ts';
-import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
+import { because, fromTrait, judge, refusesToKill, traitOf, type Factor, type Verdict } from './judge.ts';
 import { distance, quadrantAt, terrainAt } from './map.ts';
 import { isBelievedAlive, isKnownAlive, lastTime, memoriesAbout, memoriesOf, recall, strengthOf } from './memories.ts';
 import { buildingOf, visibleScene } from './places.ts';
+import { pressureAt } from './pressure.ts';
 import { avengeTheft } from './revenge/taking-up.ts';
 import { isInAnnouncedZone } from './in-zone.ts';
 import type {
@@ -105,7 +106,7 @@ function hearNews(draft: DraftState, id: ContestantId): void {
   const { target } = now.goal;
   const loss = recall(now, 'death', target);
   if (target === null || !loss) return;
-  const goal = drawOwnGoal(draft.rng, now.traits);
+  const goal = drawOwnGoal(draft.rng, now);
   changeGoal(draft, id, goal, [{ type: 'memory', memory: 'death', of: target, time: loss.time }], target);
 }
 
@@ -142,13 +143,12 @@ export function rethinkGoal(
   if (!mind || isKiller || mind.goal.kind === 'protect' || mind.goal.kind === 'home') return;
   const { avengeFromBold, repayFromLoyal } = RULES;
   const reason: Reason = { type: 'memory', memory: kind, of: who, time: draft.time };
-  const { bold, loyal } = mind.traits;
   const isWrong = kind === 'stole-food' || kind === 'robbed-by' || kind === 'killed-companion';
-  if (isWrong && bold >= avengeFromBold && mind.value !== 'no-killing') {
+  if (isWrong && traitOf(mind, 'bold') >= avengeFromBold && !refusesToKill(mind)) {
     if (CONFIG.revenge.isOn) avengeTheft(draft, id, who, reason);
     else changeGoal(draft, id, { kind: 'score', target: who }, [reason]);
   }
-  if (kind === 'gave-last-food' && loyal >= repayFromLoyal) {
+  if (kind === 'gave-last-food' && traitOf(mind, 'loyal') >= repayFromLoyal) {
     changeGoal(draft, id, { kind: 'protect', target: who }, [reason]);
   }
 }
@@ -256,9 +256,9 @@ function noticeSolitude(draft: DraftState, id: ContestantId): void {
   }
   if (draft.time - mind.aloneSince < hoursToTicks(RULES.aloneHours)) return;
   updateMind(draft, id, (current) => ({ ...current, aloneSince: draft.time }));
-  const { trusting, loyal } = mind.traits;
+  const sociability = traitOf(mind, 'trusting') + traitOf(mind, 'loyal');
   const isMissing = mind.goal.kind === 'company' || mind.goal.kind === 'protect';
-  goThrough(draft, id, isMissing || trusting + loyal >= 2 * RULES.sociableFrom ? 'lonely' : 'at-peace');
+  goThrough(draft, id, isMissing || sociability >= 2 * RULES.sociableFrom ? 'lonely' : 'at-peace');
 }
 
 /** Note that they got out of someone's way, and why. */
@@ -292,11 +292,10 @@ export function hopeFactors({ mind }: Npc, isAlone: boolean, now: number): Facto
     const effect = memory.kind === 'death' ? -(love * deathPercent) / 100 : hope;
     return { points: effect * strengthOf(memory, now), reason: reasonOf(memory) };
   });
-  const { day } = clockAt(now);
   const factors: Factor[] = [
     fromTrait(mind, 'calm', calmPercent),
     ...memories,
-    { points: (days * (day - 1)) / (CONFIG.run.days - 1), reason: because('days-running-out') },
+    { points: days * pressureAt(now), reason: because('days-running-out') },
   ];
   if (!isAlone) factors.push({ points: company, reason: because('used-to-company') });
   if (mind.isStarving) factors.push({ points: hungry, reason: { type: 'need', need: 'hungry' } });

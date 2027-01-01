@@ -1,4 +1,5 @@
 import { CONFIG } from '../config.ts';
+import { firstDayWith } from '../pressure.ts';
 import type { MemoryKind, Reason } from '../types.ts';
 import type { Says, VariedSays } from './types.ts';
 
@@ -30,7 +31,7 @@ export const VAGUE_HINTS: Readonly<Record<'well' | 'unsure' | 'badly', readonly 
 /** Low Conversation: nothing to go by. */
 export const NO_HINT = "You can't tell what {they} is thinking.";
 
-const LAST_DAYS = { from: CONFIG.betrayal.lastResortDay } as const;
+const LAST_DAYS = { from: firstDayWith(CONFIG.betrayal.lastResortFrom) } as const;
 
 /** What the player notices about companions. `{who}` is their name, or such as "the woman". */
 export const HAPPENINGS = {

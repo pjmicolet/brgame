@@ -1,5 +1,6 @@
 import { CONFIG } from '../config.ts';
 import { mannerOf } from '../facts.ts';
+import { refusesToKill } from '../judge.ts';
 import { wantsToAsk } from '../revenge/asking.ts';
 import { wantsWords } from '../revenge/words.ts';
 import { playerIn, type Persona } from '../staging/basics.ts';
@@ -76,8 +77,8 @@ export const REVENGE = {
     characters: HONOURABLE,
     isRight: ({ encounter }) => encounter?.stage === 'face-off' && encounter.cameToTalk,
   }),
-  'hunter-returns': returns('Hunted: talks again', HESITANT, (mind) => mind.value !== 'no-killing'),
-  'hunter-returns-harmless': returns('Hunted: again, harmless', GENTLE, (mind) => mind.value === 'no-killing'),
+  'hunter-returns': returns('Hunted: talks again', HESITANT, (mind) => !refusesToKill(mind)),
+  'hunter-returns-harmless': returns('Hunted: again, harmless', GENTLE, refusesToKill),
   'hunter-asks': {
     ...encounter('Asked about someone', RULES.grudge.hours, {
       healthPercent: 100,

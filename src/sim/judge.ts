@@ -41,8 +41,16 @@ function reasonsFor(factors: readonly Factor[], isYes: boolean): Reason[] {
 export const because = (situation: Situation, about: ContestantId | null = null): Reason =>
   ({ type: 'situation', situation, about });
 
+/** From 0 to 100, where 50 is ordinary. */
+export const traitOf = ({ traits }: Pick<Mind, 'traits'>, trait: Trait): number => traits[trait];
+
 /** Points for how far a trait is from ordinary: for a high one, or against a low one. */
-export function fromTrait({ traits }: Pick<Mind, 'traits'>, trait: Trait, percent: number): Factor {
-  const points = ((traits[trait] - 50) * percent) / 100;
-  return { points, reason: { type: 'trait', trait, isHigh: traits[trait] >= 50 } };
+export function fromTrait(mind: Pick<Mind, 'traits'>, trait: Trait, percent: number): Factor {
+  const level = traitOf(mind, trait);
+  return { points: ((level - 50) * percent) / 100, reason: { type: 'trait', trait, isHigh: level >= 50 } };
 }
+
+export const refusesToKill = ({ value }: Pick<Mind, 'value'>): boolean => value === 'no-killing';
+
+/** The reason to record for what someone does, or won't do, because they refuse to kill. */
+export const REFUSES_TO_KILL: Reason = { type: 'value', value: 'no-killing' };

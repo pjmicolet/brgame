@@ -125,11 +125,11 @@ export function createContext(view: View, current: Mind, rng: Rng): Context {
   };
 }
 
-function temperOf({ traits, outlook }: Mind) {
-  const usual = CONFIG.npc.temperaments[temperamentOf(traits)];
+function temperOf(mind: Mind) {
+  const usual = CONFIG.npc.temperaments[temperamentOf(mind)];
   const { reckless, seekingWanderPercent } = CONFIG.npc;
-  const isReckless = outlook === 'take-risks';
-  const isSeeking = outlook === 'seek-company';
+  const isReckless = mind.outlook === 'take-risks';
+  const isSeeking = mind.outlook === 'seek-company';
   // Without hope, people are not quite themselves.
   return {
     ...usual,

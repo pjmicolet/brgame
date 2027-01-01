@@ -31,5 +31,5 @@ export function grudgeOf({ mind }: Npc): Reason {
 /** Let go of it, for these reasons, and find something else to live for. */
 export function giveUp(draft: DraftState, id: ContestantId, reasons: readonly Reason[]): void {
   const { mind } = npcOf(draft, id) as Npc;
-  changeGoal(draft, id, drawOwnGoal(draft.rng, mind.traits), reasons, mind.goal.target);
+  changeGoal(draft, id, drawOwnGoal(draft.rng, mind), reasons, mind.goal.target);
 }

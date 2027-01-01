@@ -1,4 +1,5 @@
 import { appearanceOf, conditionOf } from './appearance.ts';
+import { TRAITS } from './character.ts';
 import { clockAt, hoursToTicks } from './clock.ts';
 import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
@@ -9,6 +10,7 @@ import { CALLS_OUT, WARNINGS } from './dialogue/warnings.ts';
 import { foodOf, isHungry, npcOf, type Npc } from './factors.ts';
 import { feelingToward, recentDeath, suspects } from './feelings.ts';
 import { areCompanions, companionsInSight, companionsOf, partyOf } from './groups.ts';
+import { refusesToKill, traitOf } from './judge.ts';
 import { distance, quadrantAt } from './map.ts';
 import { isBelievedAlive, lastTime, memoriesOfKind } from './memories.ts';
 import { hasRelented, isCagey } from './plotting.ts';
@@ -46,12 +48,12 @@ const levelOf = (value: number, { low, high }: { low: number; high: number }): L
 
 /** How someone comes across. It follows from who they are, and from whom they have lost. */
 export function mannerOf({ mind }: Pick<Npc, 'mind'>, now: Ticks): Manner {
-  const { bold, calm, trusting, generous } = mind.traits;
+  const level = (trait: Trait) => traitOf(mind, trait);
   const { frightened, hard, friendly } = RULES.manners;
   if (mind.outlook === 'give-up' || recentDeath(mind, now)) return 'grieving';
-  if (bold < frightened.boldBelow || (bold < frightened.nervousBoldBelow && calm < frightened.calmBelow)) return 'frightened';
-  if (trusting < hard.trustingBelow && bold >= hard.boldFrom) return 'hard';
-  if (trusting >= friendly.trustingFrom && generous >= friendly.generousFrom) return 'friendly';
+  if (level('bold') < frightened.boldBelow || (level('bold') < frightened.nervousBoldBelow && level('calm') < frightened.calmBelow)) return 'frightened';
+  if (level('trusting') < hard.trustingBelow && level('bold') >= hard.boldFrom) return 'hard';
+  if (level('trusting') >= friendly.trustingFrom && level('generous') >= friendly.generousFrom) return 'friendly';
   return 'plain';
 }
 
@@ -262,7 +264,7 @@ export function factsOf(state: GameState, id: ContestantId, talk: Talk | null, r
   const isHere = encounter?.other === id;
   const feelings = feelingToward(mind, playerId, time);
   const levels = Object.fromEntries(
-    Object.entries(mind.traits).map(([trait, value]) => [trait, levelOf(value, RULES.traits)]),
+    TRAITS.map((trait) => [trait, levelOf(traitOf(mind, trait), RULES.traits)]),
   ) as Record<Trait, Level>;
   const { day, isNight } = clockAt(time);
   const known = state.acquaintances.find((one) => one.id === id);
@@ -276,6 +278,7 @@ export function factsOf(state: GameState, id: ContestantId, talk: Talk | null, r
     ...levels,
     manner: mannerOf(me, time),
     value: mind.value,
+    refusesToKill: refusesToKill(mind),
     goal: mind.goal.kind,
     outlook: mind.outlook,
     likes: levelOf(feelings.affection, RULES.feelings.affection),

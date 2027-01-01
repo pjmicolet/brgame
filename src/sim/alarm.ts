@@ -3,7 +3,7 @@ import { fromFeelings, fromPressure, type Npc } from './factors.ts';
 import { isFondOf } from './feelings.ts';
 import { getAway, takeMatesAlong } from './getaway.ts';
 import { record } from './groups.ts';
-import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
+import { because, fromTrait, judge, refusesToKill, type Factor, type Verdict } from './judge.ts';
 import type { Contestant, ContestantId, DecisionKind, DraftState, Reason, Startled } from './types.ts';
 import { advantageOver, bestWeapon, situation, weaponSeenOn, within } from './violence.ts';
 
@@ -56,7 +56,7 @@ function weighAlarm(me: Npc, { by, how, wasAsleep }: Approach, now: number): Ver
 /** Null if it is out of the question. */
 function weighRaising(me: Npc, { by, isWithKin }: Approach, now: number): Verdict | null {
   const { reluctance, boldPercent, perDoubling, mostFromStrength } = RULES.raise;
-  const isPeaceful = isWithKin || isFriendly(me, by.id, now) || me.mind.value === 'no-killing';
+  const isPeaceful = isWithKin || isFriendly(me, by.id, now) || refusesToKill(me.mind);
   if (isPeaceful || bestWeapon(me) === null) return null;
   const edge = within(perDoubling * advantageOver(me, by), mostFromStrength);
   return judge([

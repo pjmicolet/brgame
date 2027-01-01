@@ -11,23 +11,24 @@ export const betrayal = {
   /** Whether an NPC plans it. Feelings, goals, ties and hunger count as in `violence.attack`. */
   plot: {
     reluctance: -110,
-    /** What the days running out add on each day, for someone ordinary. */
-    byDay: [0, 0, 0, 10, 40, 60, 80],
+    /** What the days running out add, in even steps from no pressure to all of it, for someone ordinary. */
+    byPressure: [0, 0, 0, 10, 40, 60, 80],
     /** For each person fewer than this who is still alive. It moves the calm as well, who hardly feel the days running out. */
     fewLeft: { below: 40, each: 8 },
     boldPercent: 35,
     loyalPercent: -50,
     generousPercent: -45,
     honestPercent: -20,
-    values: { family: -5, fairness: -18, 'own-life': 25 },
+    /** Those who refuse to kill never plan it. */
+    values: { family: -5, fairness: -18, 'no-killing': 0, 'own-life': 25 },
   },
   /**
    * They give it up if they have come to like the other this much more since, in points as above. The ruthless
    * take more. Fear of the other counts as well, by as much as they are short of fully bold.
    */
   softened: { by: 3.5, loyalPercent: -3, generousPercent: -3, fearPercent: 60 },
-  /** From this day on they may plan it once more against someone they had given it up for. */
-  lastResortDay: 6,
+  /** From this much pressure on, they may plan it once more against someone they had given it up for. */
+  lastResortFrom: 5 / 6,
   /** How long they give nothing away after the player asked what is wrong. */
   cageyHours: 24,
   /** From the plan to the deed at least, and from a hint to the deed. */

@@ -72,7 +72,7 @@ export const HUNTER_AGAIN: Tree = {
       end: 'peace',
       says: [
         { if: { wrong: ['killed-companion', 'killed-kin'] }, text: "{VictimHe}'s gone, and I'm still here. ...So are you. Let's leave it there." },
-        { if: { value: 'no-killing' }, text: "...That's enough. I can live with that. Go in peace." },
+        { if: { refusesToKill: true }, text: "...That's enough. I can live with that. Go in peace." },
         { if: { manner: 'hard' }, text: "All right. That's an end to it. Don't make me come back." },
         { if: { manner: 'grieving' }, text: "Then it's done. I can stop now." },
         { if: { manner: 'friendly' }, text: "Good. ...Good. I'm glad it ends like this." },
@@ -83,8 +83,8 @@ export const HUNTER_AGAIN: Tree = {
     'gives-up': {
       end: 'gives-up',
       says: [
-        { if: { value: 'no-killing', manner: 'hard' }, text: "I could shout at you all day. It's no use. I'm done with you." },
-        { if: { value: 'no-killing' }, text: "There's nothing I could do to you and live with. ...I'm done. Goodbye." },
+        { if: { refusesToKill: true, manner: 'hard' }, text: "I could shout at you all day. It's no use. I'm done with you." },
+        { if: { refusesToKill: true }, text: "There's nothing I could do to you and live with. ...I'm done. Goodbye." },
         { if: { manner: 'hard' }, text: "You aren't worth dying for. I'm done with you." },
         { if: { manner: 'grieving' }, text: "It won't change anything. ...I'm going. Don't follow me." },
         { if: { manner: 'frightened' }, text: "I can't do this any more. I give up. Just leave me alone." },

@@ -24,6 +24,7 @@ const VALUES: { readonly [K in keyof Facts]: readonly Facts[K][] } = {
   ) as unknown as Record<'loyal' | 'generous' | 'bold' | 'calm' | 'trusting' | 'honest', readonly Facts['bold'][]>),
   manner: ['frightened', 'friendly', 'hard', 'grieving', 'plain'],
   value: ['family', 'fairness', 'no-killing', 'own-life'],
+  refusesToKill: [true, false],
   goal: ['survive', 'home', 'refuse', 'protect', 'company', 'escape', 'truth', 'score'],
   outlook: ['steady', 'seek-company', 'give-up', 'take-risks'],
   likes: ['low', 'middle', 'high'],

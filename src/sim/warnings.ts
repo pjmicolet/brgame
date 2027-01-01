@@ -5,7 +5,7 @@ import { hoursToTicks } from './clock.ts';
 import { fromFeelings, isAsleep, npcOf, readiness, type Npc } from './factors.ts';
 import { feelingToward, isFondOf } from './feelings.ts';
 import { areCompanions, companionsInSight, updateMind } from './groups.ts';
-import { fromTrait, judge } from './judge.ts';
+import { fromTrait, judge, traitOf } from './judge.ts';
 import { distance } from './map.ts';
 import { isBelievedAlive } from './memories.ts';
 import { buildingOf } from './places.ts';
@@ -168,7 +168,8 @@ export function admissionOf(state: GameState, { inquiry, from, isHearsay }: Warn
   if (asked !== from) return hasTold ? 'other-told' : 'other-did-not';
   if (answer === 'refused') return 'kept-quiet';
   if (!hasTold) return 'knew-nothing';
-  return (npcOf(state, from)?.mind.traits.honest ?? 0) >= CONFIG.revenge.admitFromHonest ? 'told' : null;
+  const warner = npcOf(state, from);
+  return warner && traitOf(warner.mind, 'honest') >= CONFIG.revenge.admitFromHonest ? 'told' : null;
 }
 
 export function admit(draft: DraftState, id: number): void {

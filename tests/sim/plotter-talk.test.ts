@@ -6,6 +6,7 @@ import { HAPPENINGS } from '../../src/sim/dialogue/remarks.ts';
 import { separate, unite, updateMind } from '../../src/sim/groups.ts';
 import { undergo } from '../../src/sim/lives.ts';
 import { considerPlot } from '../../src/sim/plotting.ts';
+import { firstDayWith } from '../../src/sim/pressure.ts';
 import { accept, playerOf, roundTrip } from './helpers.ts';
 import { HOUR, linesOf, person, replyOf, say, STILL } from './people.ts';
 
@@ -135,7 +136,7 @@ describe('what they say about it', () => {
     frightened: { calm: 10, trusting: 50, bold: 50 },
     hard: { calm: 90, trusting: 10, bold: 90 },
   } as const satisfies Partial<Record<Manner, object>>;
-  const days = [START.time, (RULES.lastResortDay - 1) * DAY + 2 * HOUR];
+  const days = [START.time, (firstDayWith(RULES.lastResortFrom) - 1) * DAY + 2 * HOUR];
 
   it('never repeats the last answer when the player asks again', () => {
     for (const start of [WON, LOST]) {

@@ -3,7 +3,7 @@ import { isAlive } from '../condition.ts';
 import { CONFIG } from '../config.ts';
 import { fromFeelings, type Npc, npcOf, someone } from '../factors.ts';
 import { record } from '../groups.ts';
-import { because, type Factor, fromTrait, judge, type Verdict } from '../judge.ts';
+import { because, type Factor, fromTrait, judge, REFUSES_TO_KILL, refusesToKill, type Verdict } from '../judge.ts';
 import { undergo } from '../lives.ts';
 import { lastTime } from '../memories.ts';
 import type { ContestantId, DraftState, Feeling, GameState, Reason, Revenge, TalkRecord, Wrong } from '../types.ts';
@@ -16,7 +16,7 @@ const RULES = CONFIG.revenge;
 /** Whether someone who refuses to kill has come to tell this person what they did. */
 export function wantsToConfront(state: GameState, id: ContestantId, otherId: ContestantId): boolean {
   const mind = npcOf(state, id)?.mind;
-  return mind?.value === 'no-killing' && mind.revenge?.stage === 'hunting' && mind.goal.target === otherId;
+  return mind !== undefined && refusesToKill(mind) && mind.revenge?.stage === 'hunting' && mind.goal.target === otherId;
 }
 
 /** Whether someone who would kill wants to hear the player out first. */
@@ -79,7 +79,7 @@ export function weighPeace(state: GameState, me: Npc, said: Feeling): Verdict {
 /** Whether a second talk without peace has them attack rather than give up. */
 export function weighFighting(state: GameState, me: Npc, said: Feeling): Verdict {
   const { mind } = me;
-  if (mind.value === 'no-killing') return refusal({ type: 'value', value: mind.value });
+  if (refusesToKill(mind)) return refusal(REFUSES_TO_KILL);
   const rules = RULES.fight;
   return judge([
     { points: rules.ready + rules.kinds[(mind.revenge as Revenge).wrong.kind], reason: grudgeOf(me) },
@@ -117,7 +117,7 @@ export function makePeace(draft: DraftState, id: ContestantId, reasons: readonly
 export function goOnHunting(draft: DraftState, id: ContestantId): void {
   const me = npcOf(draft, id);
   if (!me?.mind.revenge || me.mind.goal.target !== draft.playerId) return;
-  if (me.mind.value === 'no-killing' && hasHadWords(draft, me)) return;
+  if (refusesToKill(me.mind) && hasHadWords(draft, me)) return;
   updateRevenge(draft, id, { isConfronting: false });
 }
 
@@ -132,8 +132,8 @@ export function accuse(draft: DraftState, id: ContestantId): boolean {
 
 export function confront(draft: DraftState, id: ContestantId, otherId: ContestantId): void {
   const me = npcOf(draft, id) as Npc;
-  const { value, revenge } = me.mind;
-  const why: readonly Reason[] = value === 'no-killing' ? [{ type: 'value', value }] : weighHearingOut(me, otherId).reasons.slice(0, 1);
+  const { revenge } = me.mind;
+  const why: readonly Reason[] = refusesToKill(me.mind) ? [REFUSES_TO_KILL] : weighHearingOut(me, otherId).reasons.slice(0, 1);
   record(draft, id, 'confronted', [otherId], [grudgeOf(me), ...why], { wrong: (revenge as Revenge).wrong.kind });
   updateRevenge(draft, id, { isConfronting: true });
 }
@@ -145,6 +145,6 @@ export function haveHadItOut(draft: DraftState, id: ContestantId): void {
   if (!me?.mind.revenge?.isConfronting || target === undefined) return;
   const isCutShort = lastTime(me.mind, 'attacked', target) === draft.time && !hasHadWords(draft, me);
   // Only those who refuse to kill leave it at that.
-  if (isCutShort || !isAlive(me) || me.mind.value !== 'no-killing') updateRevenge(draft, id, { isConfronting: false });
+  if (isCutShort || !isAlive(me) || !refusesToKill(me.mind)) updateRevenge(draft, id, { isConfronting: false });
   else giveUp(draft, id, [because('had-it-out', target)]);
 }

@@ -5,6 +5,7 @@ import { CONFIG } from '../config.ts';
 import { memoriesOfKind } from '../memories.ts';
 import type { Npc } from '../factors.ts';
 import { companionsInSight, record } from '../groups.ts';
+import { traitOf } from '../judge.ts';
 import { isVisibleTo, learnOf } from '../knowledge.ts';
 import { goalToAskAbout, personIn } from '../player-goals.ts';
 import { weighAnswering } from '../talking.ts';
@@ -67,7 +68,7 @@ function tellOfAttacker(draft: DraftState, me: Npc): Testimony | null {
 }
 
 function showHiddenPlace(draft: DraftState, me: Npc): Testimony | null {
-  if (me.mind.traits.generous < RULES.talk.placesFromGenerous) return null;
+  if (traitOf(me.mind, 'generous') < RULES.talk.placesFromGenerous) return null;
   const player = playerIn(draft);
   const place = draft.sites.find(
     (site) => me.discovered.includes(site.id) && !me.mind.finishedSites.includes(site.id) && !isVisibleTo(player, site),

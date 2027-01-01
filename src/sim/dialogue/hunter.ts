@@ -21,7 +21,7 @@ export const ACCUSATIONS: Readonly<Record<WrongKind, readonly Says[]>> = {
     { if: { harm: 'grave', manner: 'hard' }, text: "Look at me. You left me for dead. Do I look dead?" },
     { if: { harm: 'grave' }, text: "You left me for dead. I didn't die." },
     { if: { blame: 'them' }, text: "I know who started it. But you hurt me, and I can't let that go." },
-    { if: { blame: 'you', value: 'no-killing' }, text: '{WrongArea}, {wrongWhen}. You started it, and you hurt me. You are going to hear me out.' },
+    { if: { blame: 'you', refusesToKill: true }, text: '{WrongArea}, {wrongWhen}. You started it, and you hurt me. You are going to hear me out.' },
     { if: { blame: 'you', manner: 'hard' }, text: '{WrongArea}, {wrongWhen}. You started it. I came to finish it.' },
     { if: { blame: 'you' }, text: 'You remember me. {WrongArea}, {wrongWhen}. You started it, and you hurt me.' },
     { text: "You hurt me. You didn't think you'd see me again." },
@@ -43,7 +43,7 @@ export const ACCUSATIONS: Readonly<Record<WrongKind, readonly Says[]>> = {
 /** The same when they have said it before. */
 export const AGAIN: readonly Says[] = [
   { if: { wrong: ['killed-companion', 'killed-kin'] }, text: "There you are. {VictimName} is still dead, and I'm still here." },
-  { if: { value: 'no-killing' }, text: "It's me again. We weren't finished, you and I." },
+  { if: { refusesToKill: true }, text: "It's me again. We weren't finished, you and I." },
   { if: { manner: 'hard' }, text: "There you are. We aren't done." },
   { text: "There you are. I told you what you did. It isn't over." },
 ];
@@ -58,8 +58,8 @@ export const HUNTER: Tree = {
     // 1. They have said what was done to them, and wait for an answer.
     opening: {
       says: [
-        { if: { value: 'no-killing', manner: 'hard' }, text: "I won't lay a hand on you. But you'll look at me and answer. Why?" },
-        { if: { value: 'no-killing' }, text: "I won't hurt you. I don't do that. I only want to hear it from you. Why?" },
+        { if: { refusesToKill: true, manner: 'hard' }, text: "I won't lay a hand on you. But you'll look at me and answer. Why?" },
+        { if: { refusesToKill: true }, text: "I won't hurt you. I don't do that. I only want to hear it from you. Why?" },
         { if: { manner: 'frightened' }, text: "Don't move. ...Say something. Say anything." },
         { if: { manner: 'friendly' }, text: "I don't want to be like this. So talk. Tell me why." },
         { if: { manner: 'hard' }, text: 'Well? Talk. It had better be good.' },
@@ -84,7 +84,7 @@ export const HUNTER: Tree = {
         { if: { said: 'they-began', manner: 'hard' }, text: 'So I did. Do you think that makes us even?' },
         { if: { said: 'they-began' }, text: "...I know. I know I did. That doesn't make it go away." },
         { if: { said: 'victim-began', blame: 'victim' }, text: '{VictimHe} attacked you? ...{VictimHe}\'s still dead. And you are still here.' },
-        { if: { said: 'own-up', value: 'no-killing' }, text: 'You just say it. Like that. ...All right. At least you say it.' },
+        { if: { said: 'own-up', refusesToKill: true }, text: 'You just say it. Like that. ...All right. At least you say it.' },
         { if: { said: 'own-up' }, text: "At least you don't lie about it. ...And now?" },
         { if: { said: 'say-sorry', wrong: ['killed-companion', 'killed-kin'] }, text: "{VictimName} is dead, and you're sorry." },
         { if: { said: 'say-sorry', manner: 'hard' }, text: 'Everyone is sorry, once I am standing in front of them.' },
@@ -119,7 +119,7 @@ export const HUNTER: Tree = {
     // 3. What they want.
     demand: {
       says: [
-        { if: { value: 'no-killing' }, text: "Stay away from people. Don't do it to anyone else. I want to hear you say it." },
+        { if: { refusesToKill: true }, text: "Stay away from people. Don't do it to anyone else. I want to hear you say it." },
         { if: { said: 'offer-hunter-weapon', manner: 'hard' }, text: 'You give me this and stand there. ...Brave or stupid. Give me one more reason.' },
         { if: { said: 'offer-hunter-weapon' }, text: "You'd just hand it to me? ...Why should I let you walk away?" },
         { if: { said: 'offer-hunter-food', manner: 'hard' }, text: 'You think you can buy me with that? Give me a better reason.' },
@@ -131,9 +131,9 @@ export const HUNTER: Tree = {
         { text: 'I want one reason to let you walk away. Just one.' },
       ],
       lines: [
-        { id: 'give-my-word', if: { value: 'no-killing' }, text: "I'll keep away from people. You have my word.", feels: { affection: 6, trust: 8 }, to: PEACE },
+        { id: 'give-my-word', if: { refusesToKill: true }, text: "I'll keep away from people. You have my word.", feels: { affection: 6, trust: 8 }, to: PEACE },
         { id: 'both-worn-out', if: { health: ['hurt', 'badly-hurt', 'barely-standing'] }, text: "You're hurt. Go on, and it only gets worse.", feels: [{ affection: 3, trust: 3 }, { if: { manner: 'hard' }, affection: 0, trust: 3 }], to: PEACE },
-        { id: 'undoes-nothing', if: { value: ['family', 'fairness', 'own-life'] }, text: "Killing me won't undo it.", feels: [{ trust: 3 }, { if: { manner: 'hard' }, trust: 5 }, { if: { value: 'own-life' }, trust: 0 }], to: PEACE },
+        { id: 'undoes-nothing', if: { refusesToKill: false }, text: "Killing me won't undo it.", feels: [{ trust: 3 }, { if: { manner: 'hard' }, trust: 5 }, { if: { value: 'own-life' }, trust: 0 }], to: PEACE },
         { id: 'let-it-end', text: 'Let it end here. For both of us.', feels: [{ affection: 4, trust: 3 }, { if: { manner: 'hard' }, trust: 1 }, { if: { manner: 'grieving' }, affection: 7, trust: 3 }], to: PEACE },
         { id: 'owe-you-nothing', text: "I don't owe you anything.", feels: { affection: -16, trust: -8 }, to: 'leaves' },
       ],
@@ -143,7 +143,7 @@ export const HUNTER: Tree = {
     peace: {
       end: 'peace',
       says: [
-        { if: { said: 'give-my-word', value: 'no-killing' }, text: "Then keep it. ...That's all I wanted. Go." },
+        { if: { said: 'give-my-word', refusesToKill: true }, text: "Then keep it. ...That's all I wanted. Go." },
         { if: { wrong: ['killed-companion', 'killed-kin'] }, text: "It won't bring {victimHim} back. Nothing will. ...Go. Before I change my mind." },
         { if: { manner: 'hard' }, text: "...Fine. It's settled. Don't make me regret it." },
         { if: { manner: 'grieving' }, text: "...I'm so tired of this. Go. Just go." },
@@ -155,8 +155,8 @@ export const HUNTER: Tree = {
     leaves: {
       end: 'leaves',
       says: [
-        { if: { value: 'no-killing', manner: 'hard' }, text: "That isn't an answer. We're not finished." },
-        { if: { value: 'no-killing' }, text: "That isn't what I came to hear. ...This isn't over." },
+        { if: { refusesToKill: true, manner: 'hard' }, text: "That isn't an answer. We're not finished." },
+        { if: { refusesToKill: true }, text: "That isn't what I came to hear. ...This isn't over." },
         { if: { manner: 'frightened' }, text: "I can't do this now. But I won't forget it. I won't." },
         { if: { manner: 'hard' }, text: "Not today, then. But it isn't settled." },
         { text: "This isn't over. Not for me." },

@@ -13,6 +13,7 @@ export type OwnAnswer = 'admitted' | 'denied';
 export interface Facts extends Readonly<Record<Trait, Level>> {
   manner: Manner;
   value: Value;
+  refusesToKill: boolean;
   goal: GoalKind;
   outlook: Outlook;
   /** What they feel about the player. */

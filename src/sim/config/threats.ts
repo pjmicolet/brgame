@@ -86,7 +86,7 @@ export const threats = {
     generousPercent: -60,
     honestPercent: -20,
     boldPercent: 30,
-    values: { family: 0, fairness: -20, 'own-life': 12 },
+    values: { family: 0, fairness: -20, 'no-killing': 0, 'own-life': 12 },
     leastPercent: 40,
     mostPercent: 80,
   },
