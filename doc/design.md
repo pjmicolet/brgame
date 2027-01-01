@@ -118,6 +118,15 @@ The game never states that escape is possible. It is only hinted at in the world
   someone who always walks to the nearest one left visits all four on 196 of 200 islands. With days 1 to 3 it was 138.
 - From anywhere safe today, tomorrow's safe land must be reachable without crossing an active zone.
 - Each dawn announcement also reads out the names of the dead.
+- **They close in** (agreed with the user on 1 January 2027, not built yet): somewhat random, but pushing people closer together, like the circle
+  in PUBG or Fortnite. It replaces drawing the whole island afresh every dawn.
+  - Each run has its own last area, drawn from around the middle of the island. The player isn't told where it is, and can only read it from
+    what closes.
+  - Areas far from it are the likeliest to close, but not certain to. Now and then one nearer by closes early, or one far out stays open for a while.
+  - Proposed: what has closed stays closed, and what is still open holds together as one piece in the last days.
+  - The shares above may need to rise towards the end. The day's warning and the way out to safe land stay as they are.
+- **The large places lie nearer the middle** (agreed at the same time, not built yet), so that they don't close too early. The harbour stays on the
+  coast: whoever leaves from there has an open collar, and the zones don't touch them.
 
 ## Searching a place (milestone 1)
 
