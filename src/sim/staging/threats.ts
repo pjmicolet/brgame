@@ -20,7 +20,8 @@ export function faceWithWeapon(draft: DraftState, rng: Rng, weapon: Item, meetin
   const met = meetStranger(draft, rng, {
     ...meeting,
     healthPercent: 100,
-    suits: (state, stranger) => weighGivingIn(state, stocked(stranger), playerIn(state), 'food', false).isYes,
+    suits: (state, stranger) =>
+      weighGivingIn(state, stocked(stranger), playerIn(state), 'food', false).isYes && !weighAttacking(state, stranger, playerIn(state)).isYes,
     isRight: isFaceOff,
   });
   return stock(met);
