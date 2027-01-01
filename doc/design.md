@@ -703,6 +703,29 @@ Agreed on 1 January 2027, as a start. Every event belongs to one of seven catego
 - **It sticks only for ordinary people.** They keep each change, and it makes the next of its kind easier, so they can end up much like a protector, an
   opportunist or nearly a killer. For the other bases most changes fade, and they drift back to who they were.
 
+##### The goals
+
+Agreed on 1 January 2027: seven goals, which replace the eight that are built now. Each shows in what people do, with or without the player.
+
+| Goal | What they do about it | Mostly |
+|---|---|---|
+| Survive | Find food and a safe place, avoid people, take what they need when desperate | ordinary, frightened, opportunist |
+| Leave the island | Visit the large places, collect parts of the code and tools, look for a boat | opportunist, obsessive, ordinary |
+| Find someone | Ask around, follow leads, then stay with them and protect them | protector, ordinary |
+| Kill someone | Arm themselves, ask where the person is, hunt them. See "Revenge" | hothead, obsessive |
+| Recover something | Go after an object that was taken from them or that they need: trade, steal or fight for it | obsessive, opportunist |
+| Not be alone | Seek company, share, keep a group together | frightened, ordinary, protector |
+| Stop the killing | Warn people, make peace, tend the hurt, hide those in danger | pacifist, protector |
+
+- Getting home is now a reason to survive or to leave, and finding out who is behind this a reason to visit the large places. Whoever refused to play now
+  tries to stop the killing, instead of only hiding.
+- Events can change a goal: if the person someone was looking for is murdered, "find someone" can become "kill someone".
+- Killers hunt everyone, and the joker has no goal.
+- **Stepping in** (the user, 1 January 2027): some of the encounters with more than one person are other people fighting each other. With a pacifist
+  along, the player is forced to intervene, which puts everyone at risk.
+  - Proposed: the pacifist steps in by themselves, without asking, and that puts the player in the encounter too. What the player does then is up to them:
+    help to calm it, take a side, or get away and leave the pacifist there, who remembers it if they live.
+
 Rules for the code:
 - Bases, modifiers, characteristics, goals and triggers are tables of data in the config. A new one is a new entry, not a new branch in the rules.
 - Decisions ask for a trait or characteristic through one function, and never read the stored values themselves.
