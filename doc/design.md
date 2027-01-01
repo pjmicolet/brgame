@@ -661,6 +661,27 @@ story that comes from what happened to someone and is remembered with its cause.
 6. **History**: each modifier gained or lost, each change of goal and each trigger that went off is recorded with its cause. What people say, the
    full story and debugging all read from it.
 
+##### The bases
+
+Agreed on 1 January 2027: nine bases, for the 49 NPCs. The numbers are to be tuned, and vary a little from run to run, so that the player can't count who is
+left. The ranges of the traits overlap, and the player is never told someone's base.
+
+| Base | About | Empathy | Aggression | Determinism | Temptation | In play |
+|---|---|---|---|---|---|---|
+| Ordinary | 13 | middle | low to middle | middle | middle | The most adaptable: what they go through decides who they become |
+| Protector | 7 | high | middle | high | low | Good company, dangerous to whoever hurts someone they care for |
+| Opportunist | 7 | low | low to middle | middle | high | Pleasant and useful until something better turns up |
+| Hothead | 6 | middle | high | low | middle | Quick to fight, and quick to calm down or be won over |
+| Frightened | 6 | middle | low | low | middle to high | Runs, hides and promises anything. Breaks first |
+| Obsessive | 4 | low to middle | middle | very high | low | Only their goal counts. Hardly anything changes their mind |
+| Pacifist | 3 | high | very low | high | low | Won't kill, unless they break |
+| Killer | 1 to 3 | very low | very high | very high | low | See "The killers" |
+| Joker | 1 | any | any | any | any | Ignores the traits |
+
+- "Refuses to kill" is no longer a value that anyone can have. It comes with the pacifist, or as a modifier from someone's past.
+- **Ordinary people have no fixed end** (the user, 1 January 2027): who they are at the end follows from the random events they meet during the run. Events are
+  sorted into categories, and each category changes the traits in its own way. The categories are still to be agreed.
+
 Rules for the code:
 - Bases, modifiers, characteristics, goals and triggers are tables of data in the config. A new one is a new entry, not a new branch in the rules.
 - Decisions ask for a trait or characteristic through one function, and never read the stored values themselves.
