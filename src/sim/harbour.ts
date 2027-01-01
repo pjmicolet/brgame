@@ -8,6 +8,7 @@ const RULES = CONFIG.harbour;
 export const HARBOUR_PLACE: LargePlace = {
   look: 'power-station',
   terrain: ['beach'],
+  isOutlying: true,
   plan: HARBOUR,
   backDoorPercent: 0,
   furniture: LARGE_FURNITURE,

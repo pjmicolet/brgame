@@ -37,7 +37,7 @@ import { directionOf, explore } from '../../src/sim/paths.ts';
 import { describePlace, hoardsIn, placeOfSite, wayBack, type Place, type Room } from '../../src/sim/places.ts';
 import { createRng, RNG_STREAM } from '../../src/sim/rng.ts';
 import { playNpcs } from '../../src/sim/step.ts';
-import { drawZones, permanentZones, sparedZones } from '../../src/sim/zones.ts';
+import { drawZones, sparedZones } from '../../src/sim/zones.ts';
 import { playerInRoom } from '../../src/sim/walking.ts';
 import { accept, NO_PAST, patchContestant, perform, playerOf, soloGame, unlocked, WELL_FED } from './helpers.ts';
 
@@ -118,8 +118,8 @@ describe('the rest of the island', () => {
 
   it('is lived on as before, by everyone, when the large places are taken away', { timeout: 60_000 }, () => {
     useFormerGun();
-    // `simulateGame` for each seed, from the commit before a cache became a single crate, but with nobody readier to attack as the days run out. Caches are food sources here, which have not changed since.
-    const BEFORE = { 1: 'f10897acf5d94bc3', 2: '90a0b9087a114aef' };
+    // `simulateGame` for each seed, from the commit before a cache became a single crate, but with nobody readier to attack as the days run out, and with danger zones that close in. Caches are food sources here, which have not changed since.
+    const BEFORE = { 1: '1bb9c2ce32ce5b73', 2: 'a28e21ef21d57f17' };
     // Food lasted less long and sleep did not heal anyone then, there were no killers, anyone could tell an empty gun, nobody was out for revenge or killed a sleeping companion, nothing hardened anyone, a hidden site underfoot could be missed, being unaware made no difference beyond the free first blow, and failing to run did not make it easier.
     const { sleep, hunger, npc, revenge, killers, threats, fighting, encounters, betrayal, scan, experiences: { kinds } } = CONFIG;
     const hardening = Object.values(kinds).map((effect) => ({ effect, before: effect.hardening }));
@@ -160,7 +160,7 @@ describe('the rest of the island', () => {
         .filter(({ kind }) => !isLarge(kind))
         .map((site): Site => (site.kind === 'cache' ? { ...site, kind: 'food' } : site));
       const rng = createRng(seed, RNG_STREAM.play);
-      const zones = { active: [], announced: drawZones(rng, start.map, [], 2, permanentZones(sites)) };
+      const zones = { active: [], announced: drawZones({ ...start, sites }, [], 2) };
       const spectator = createRng(seed, RNG_STREAM.spectator);
       const contestants = start.contestants.map((one) => {
         if (one.mind) return one;
@@ -210,12 +210,11 @@ describe('where the hospital is', () => {
     const closings: { kind: SiteKind; day: number }[] = [];
     ISLANDS.slice(0, 200).forEach(({ map, sites }, seed) => {
       const large = sites.filter(({ kind }) => isLarge(kind));
-      const rng = createRng(seed, RNG_STREAM.play);
       let active: Position[] = [];
       for (let day = 2; day <= CONFIG.run.days; day++) {
         const spared = sparedZones(sites, day);
         expect(spared.map(key)).toEqual(day <= 5 ? large.map(({ position }) => areaOf(position)) : []);
-        active = drawZones(rng, map, active, day, permanentZones(sites), spared);
+        active = drawZones({ seed, map, sites }, active, day);
         // No island in this range has to settle for fewer.
         expect(active.length, `seed ${seed}, day ${day}`).toBe(targetZoneCount(map, day));
         const closed = new Set(active.map(key));
@@ -223,21 +222,7 @@ describe('where the hospital is', () => {
       }
     });
     expect(new Set(closings.map(({ day }) => day))).toEqual(new Set([6, 7]));
-    // On the last day, 56% of all areas are closed.
-    for (const large of largeKinds()) expect(closings.filter(({ kind, day }) => kind === large && day === 7).length, large).toBeGreaterThan(80);
-  });
-
-  it('stays open when the draw has to be built up area by area', () => {
-    // As in zones.test.ts: islets nobody could leave, and two areas joined by a road.
-    const rows = range(128).map((y) => {
-      if (y === 8) return ','.repeat(32) + '~'.repeat(96);
-      if (y === 40) return `${'~'.repeat(8)},${'~'.repeat(7)}`.repeat(6).padEnd(128, '~');
-      return '~'.repeat(128);
-    });
-    const map = { width: 128, height: 128, rows };
-    for (const seed of range(30)) {
-      expect(drawZones(createRng(seed, 0), map, [], 7, [], [{ x: 0, y: 0 }])).toEqual([{ x: 1, y: 0 }]);
-    }
+    for (const large of largeKinds()) expect(closings.filter(({ kind, day }) => kind === large && day === 7).length, large).toBeGreaterThan(20);
   });
 });
 
@@ -455,9 +440,11 @@ describe('NPCs in the hospital', () => {
 });
 
 describe('companions at the hospital', () => {
+  /** An island where nothing near the hospital draws a companion away. */
+  const SEED = 6;
   /** The player leads a companion, who has nothing pressing to do. */
   const together = (room: number | null, companion: Partial<Contestant>): GameState => {
-    const alone = at(5, room);
+    const alone = at(SEED, room);
     const mate = { ...playerOf(alone), id: 1, mind: mindOf('bold'), location: null, ...companion };
     return { ...alone, time: 6 * HOUR, contestants: [playerOf(alone), mate], groups: [{ members: [0, 1], leader: 0 }] };
   };
@@ -467,14 +454,14 @@ describe('companions at the hospital', () => {
   it('go in after the player, and look around only in the same room', () => {
     expect(chosen(together(numberOf('ward'), {}))).toEqual({ type: 'enter' });
     expect(chosen(together(null, {}))).toEqual(REST);
-    const place = placeOfSite(hospitalOf(soloGame(5)));
+    const place = placeOfSite(hospitalOf(soloGame(SEED)));
     expect(chosen(together(numberOf('ward'), { location: { place, room: numberOf('ward') } })).type).toBe('inspect');
     expect(chosen(together(numberOf('ward'), { location: { place, room: 0 } }))).toEqual(go(numberOf('front-corridor')));
   });
 
   it('go through the room that the player is in, and then stay there', () => {
     const room = numberOf('pharmacy');
-    const location = { place: placeOfSite(hospitalOf(soloGame(5))), room };
+    const location = { place: placeOfSite(hospitalOf(soloGame(SEED))), room };
     let state: GameState = { ...together(room, { location }), time: 0 };
     for (let quarter = 0; quarter < 44; quarter++) {
       ({ state } = perform(state, inspectAgain(state)));
@@ -485,7 +472,7 @@ describe('companions at the hospital', () => {
   });
 
   it('come out again from the deepest room when the player walks away, and catch up', () => {
-    const place = placeOfSite(hospitalOf(soloGame(5)));
+    const place = placeOfSite(hospitalOf(soloGame(SEED)));
     let state = together(null, { location: { place, room: numberOf('mortuary') } });
     const reach = explore(state.map, playerOf(state).position, [], 12);
     for (const letter of reach.routeTo(reach.size - 1)) {

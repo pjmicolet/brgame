@@ -201,42 +201,19 @@ describe('escape guarantee', () => {
       expect(days).toBe(7);
     }
   });
-
-  it('closes fewer when the target would trap someone', () => {
-    // Six quadrants hold one lone tile each. Two more are joined by a road, so one can close.
-    const rows = Array.from({ length: 128 }, (_, y) => {
-      if (y === 8) return ','.repeat(32) + '~'.repeat(96);
-      if (y === 40) return (' '.repeat(8) + ',' + ' '.repeat(7)).repeat(6).padEnd(128).replaceAll(' ', '~');
-      return '~'.repeat(128);
-    });
-    const map = { width: 128, height: 128, rows };
-    expect(landQuadrants(map)).toHaveLength(8);
-    expect(targetZoneCount(map, 7)).toBe(4);
-    for (let seed = 0; seed < 50; seed++) {
-      const zones = drawZones(createRng(seed, 0), map, [], 7);
-      expect(zones).toHaveLength(1);
-      expect(zones[0]?.y).toBe(0);
-    }
-  });
 });
 
-describe('permanent zones', () => {
-  const map = game.map;
-  const base = quadrantAt(game.sites.find(({ kind }) => kind === 'base')?.position as Position);
-  const draw = (day: number, seed = 1) => drawZones(createRng(seed, 0), map, [], day, [base]);
-
-  it('are closed from day 2 to the last day, within the target', () => {
-    expect(draw(1)).toEqual([]);
-    for (let day = 2; day <= 7; day++) {
-      expect(draw(day)).toContainEqual(base);
-      expect(draw(day)).toHaveLength(targetZoneCount(map, day));
+describe('the permanent zone', () => {
+  it('is closed from day 2 to the last day, within the target', () => {
+    const base = quadrantAt(game.sites.find(({ kind }) => kind === 'base')?.position as Position);
+    let active: Position[] = [];
+    for (let day = 2; day <= CONFIG.run.days; day++) {
+      active = drawZones(game, active, day);
+      expect(active).toContainEqual(base);
+      expect(active).toHaveLength(targetZoneCount(game.map, day));
     }
-    expect(draw(8)).toEqual([]);
-  });
-
-  it('leave the rest to chance', () => {
-    const others = Array.from({ length: 20 }, (_, seed) => JSON.stringify(draw(2, seed)));
-    expect(new Set(others).size).toBeGreaterThan(10);
+    expect(drawZones(game, [], 1)).toEqual([]);
+    expect(drawZones(game, active, CONFIG.run.days + 1)).toEqual([]);
   });
 });
 

@@ -121,23 +121,23 @@ The game never states that escape is possible. It is only hinted at in the world
 ## Kill zones
 
 - The game always calls these **danger zones** in text the player sees. Code and docs may say zone or kill zone.
-- Whole quadrants, redrawn every dawn. Announced one full day ahead. None on day 1.
+- Whole quadrants. More close every dawn, announced one full day ahead. None on day 1.
 - Being inside an active zone with a live collar is fatal.
 - Share of land quadrants closed grows daily: 0, 6, 12, 22, 31, 44, 56% (tune). All-sea quadrants don't count.
 - The starting building's quadrant is always closed from day 2 and counts towards the share.
-- The areas of the four large places stay open on days 1 to 5 (tune), so that all of them can be visited in one run. With 4 hours for each,
-  someone who always walks to the nearest one left visits all four on 196 of 200 islands. With days 1 to 3 it was 138.
+- The areas of the four large places stay open on days 1 to 5 (tune), so that all of them can be visited in one run. With 4 hours for each
+  and 12 hours of walking a day, someone who always walks to the nearest one left visits all four on 200 of 200 islands.
 - From anywhere safe today, tomorrow's safe land must be reachable without crossing an active zone.
 - Each dawn announcement also reads out the names of the dead.
-- **They close in** (agreed with the user on 1 January 2027, not built yet): somewhat random, but pushing people closer together, like the circle
-  in PUBG or Fortnite. It replaces drawing the whole island afresh every dawn.
-  - Each run has its own last area, drawn from around the middle of the island. The player isn't told where it is, and can only read it from
-    what closes.
+- **They close in** (agreed with the user on 1 January 2027): somewhat random, but pushing people closer together, like the circle in PUBG or Fortnite.
+  - Each run has its own last area, drawn from the nine nearest to the middle of the island. It never closes. The player isn't told where it is, and
+    can only read it from what closes.
   - Areas far from it are the likeliest to close, but not certain to. Now and then one nearer by closes early, or one far out stays open for a while.
-  - Proposed: what has closed stays closed, and what is still open holds together as one piece in the last days.
-  - The shares above may need to rise towards the end. The day's warning and the way out to safe land stay as they are.
-- **The large places lie nearer the middle** (agreed at the same time, not built yet), so that they don't close too early. The harbour stays on the
-  coast: whoever leaves from there has an open collar, and the zones don't touch them.
+  - What has closed stays closed, and what is still open holds together as one piece on every day. A piece that was cut off could never close
+    without trapping whoever is on it.
+  - The strength of the pull and of chance are in `zones.pull` in the config. The shares above may still need to rise towards the end.
+- **The large places lie nearer the middle** (agreed at the same time), so that they don't close too early, and still apart from each other. The
+  lighthouse needs a beach, so it lies further out. The harbour stays on the coast: whoever leaves from there has an open collar, and the zones don't touch them.
 
 ## Searching a place (milestone 1)
 

@@ -4,6 +4,7 @@ import { neighbours, SIZE, tilesWhere, toPosition } from './grid.ts';
 import { createItem, drawWeighted } from './items.ts';
 import { placeLargePlaces } from './large-sites.ts';
 import { distance, isSameQuadrant, isWalkable, TERRAIN_CODES } from './map.ts';
+import { isOnePiece, largestRegion, maskOf, takeRegion, type TileMask } from './regions.ts';
 import { between, createRng, nextFloat, nextInt, RNG_STREAM, shuffle, type Rng } from './rng.ts';
 import type { IslandMap, Item, LargeKind, Position, Site, SiteKind, Terrain } from './types.ts';
 import { escapeCheck, quadrantOfTile } from './zones.ts';
@@ -64,7 +65,7 @@ function placeBase(rng: Rng, terrain: readonly Terrain[], shuffledTiles: readonl
   const canEscape = escapeCheck(shuffledTiles, new Set());
   const chosen = quadrants.find((quadrant) => {
     const rest = shuffledTiles.filter((tile) => quadrantOfTile(tile) !== quadrant);
-    return canEscape(new Set([quadrant])) && largestRegion(rest).length === rest.length;
+    return canEscape(new Set([quadrant])) && isOnePiece(rest);
   });
   const tile = shuffledTiles.find((tile) => quadrantOfTile(tile) === chosen);
   if (tile === undefined) throw new Error('No quadrant is suitable for the base');
@@ -144,42 +145,6 @@ function noiseField(rng: Rng): number[] {
 
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
-
-/** A set of tiles, with a 1 at the index of each tile in it. */
-type TileMask = Uint8Array;
-
-function maskOf(tiles: readonly number[]): TileMask {
-  const mask = new Uint8Array(SIZE * SIZE);
-  for (const tile of tiles) mask[tile] = 1;
-  return mask;
-}
-
-/** Take everything that can be walked to from `start` out of `mask`, and return it. */
-function takeRegion(start: number, mask: TileMask): number[] {
-  const region = [start];
-  mask[start] = 0;
-  // The loop also visits the tiles added during it, so it covers the whole region.
-  for (const tile of region) {
-    for (const next of neighbours(tile)) {
-      if (mask[next] === 0) continue;
-      mask[next] = 0;
-      region.push(next);
-    }
-  }
-  return region;
-}
-
-/** Of regions of the same size, the one that comes first in `tiles`. */
-function largestRegion(tiles: readonly number[]): number[] {
-  const left = maskOf(tiles);
-  let largest: number[] = [];
-  for (const tile of tiles) {
-    if (left[tile] === 0) continue;
-    const region = takeRegion(tile, left);
-    if (region.length > largest.length) largest = region;
-  }
-  return largest;
-}
 
 /** Turn water that is cut off from the open sea into land. */
 function fillLakes(land: TileMask): void {
