@@ -606,7 +606,7 @@ Every contestant is a person with their own reasons, in the spirit of Dwarf Fort
 - **Feelings are one-way**: each person has their own affection, trust and fear towards another. A may love B while B
   is planning to leave.
 
-### Characters in alpha 2 (being worked out)
+### Characters in alpha 2
 
 Alpha 2 is about characters and how they deal with each other (the user, 1 January 2027): people are too predictable, and don't seem to want
 anything for themselves. Everything listed here is agreed, unless it says "proposed". **None of it is built yet**: until then the sections around
@@ -621,8 +621,13 @@ this one apply.
     off, and prepare for it. Nobody leaves with the player's things for no reason.
 - **The joker**: one person on the island is the exception, and does things for no reason at all. They can help, rob, follow or attack, and the next
   time do the opposite.
-  - Proposed: the joker isn't pointed out at the start, unlike the killers. The player finds out by meeting them, or from what others say, whose
-    stories about them don't fit together.
+  - **They stay secret** (the user, 1 January 2027). Nobody points them out or mentions that there is one. The player never really knows that it was them, only
+    begins to wonder once something happens that makes no sense.
+  - Examples: they join the player, then leave them with nothing but the tin can that they gave them. Or they tell lies about the other
+    companions, and never act on them.
+  - **It has to feel like them.** What they do is chaotic in a way that nobody else is, so that the player comes to suspect it over time. Everyone else
+    always has a reason that can be found, and the joker's deeds have an odd detail instead, such as the tin can.
+  - Proposed: the game doesn't name them after the run either. The full story tells what they did, without a reason.
 
 - **Only characters.** The guards who hunt whoever opened a collar wait for alpha 3. How people deal with the player decides much of the
   escape, and companions who are no use make it less fun.
@@ -644,7 +649,7 @@ this one apply.
 
 Agreed on 1 January 2027: in alpha 2 four base traits replace the six that are built now (loyal, generous, bold, calm, trusting, honest), with named modifiers on
 top, and the code is laid out so that characters are easy to define, tune and extend. The model is Dwarf Fortress: simple shared parts, and a
-story that comes from what happened to someone and is remembered with its cause. The details below are proposed.
+story that comes from what happened to someone and is remembered with its cause. The parts below are agreed, unless they say "proposed".
 
 1. **Base traits**, from 0 to 100: **empathy**, **aggression**, **determinism** (how much it takes to change them) and **temptation** (how easily
    something turns them).
