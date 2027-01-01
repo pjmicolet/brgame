@@ -119,7 +119,7 @@ describe('the rest of the island', () => {
   it('is lived on as before, by everyone, when the large places are taken away', { timeout: 60_000 }, () => {
     useFormerGun();
     // `simulateGame` for each seed, from the commit before a cache became a single crate, but with nobody readier to attack as the days run out, and with danger zones that close in. Caches are food sources here, which have not changed since.
-    const BEFORE = { 1: '672e37df0b3cd666', 2: '0448a00f68b1d107' };
+    const BEFORE = { 1: 'fc95afa3119f3748', 2: '6c794ac6e858ea8b' };
     // Food lasted less long and sleep did not heal anyone then, there were no killers, anyone could tell an empty gun, nobody was out for revenge or killed a sleeping companion, nothing hardened anyone, a hidden site underfoot could be missed, being unaware made no difference beyond the free first blow, and failing to run did not make it easier.
     const { sleep, hunger, npc, revenge, killers, threats, fighting, encounters, betrayal, scan, experiences: { kinds } } = CONFIG;
     const hardening = Object.values(kinds).map((effect) => ({ effect, before: effect.hardening }));

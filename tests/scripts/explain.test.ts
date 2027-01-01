@@ -15,11 +15,13 @@ type Person = Contestant & { mind: Mind };
 const HOUR = 3600;
 const peopleIn = (state: GameState) => state.contestants.filter((one): one is Person => one.mind !== null);
 const isKilled = ({ death }: Contestant) => death?.cause === 'killed';
-/** Each death of someone who had companions, with the step it happened in. */
+const outlivedBy = (companions: readonly Contestant[], { contestants }: GameState) =>
+  companions.length > 0 && companions.every(({ id }) => !contestants[id]?.death);
+/** Each death of someone whose companions all outlive the step it happened in, with that step. */
 const lossesIn = (steps: readonly PlayedStep[]) =>
   steps.flatMap(({ before, after }) =>
     peopleIn(after)
-      .filter(({ id, death }) => death && !before.contestants[id]?.death && companionsOf(before, id).length > 0)
+      .filter(({ id, death }) => death && !before.contestants[id]?.death && outlivedBy(companionsOf(before, id), after))
       .map((me) => ({ me, before, after })),
   );
 const steps = firstSeed('a run in which someone with companions is killed', (seed) => {
