@@ -19,15 +19,15 @@ const gunWith = (shots: number) => ({ items: [{ ...createItem('pistol'), shots }
 const STARVING = { nourishedUntil: 0 };
 const FED_PLAYER = carrying('bread', 'bread', 'bread', 'knife');
 /** Neither afraid nor willing to attack anyone. */
-const STEADY: Changes = { ...STILL, ...STARVING, traits: { bold: 60, calm: 80, generous: 40, honest: 40 }, mind: { value: 'no-killing' } };
+const STEADY: Changes = { ...STILL, ...STARVING, traits: { empathy: 40, determinism: 85, temptation: 55 }, mind: { base: 'pacifist' } };
 const RECKLESS: Changes = {
   ...STILL, ...STARVING,
-  traits: { bold: 95, calm: 80, generous: 0, trusting: 0, honest: 0 },
+  traits: { empathy: 5, aggression: 80, determinism: 100, temptation: 75 },
   mind: { value: 'own-life', goal: { kind: 'survive', target: null } },
 };
 /** Would not start a fight, but hurts whoever gives in. */
 const COLD: Changes = { ...RECKLESS, mind: { value: 'family', goal: { kind: 'refuse', target: null } } };
-const FEARFUL: Changes = { ...STEADY, traits: { bold: 5, calm: 5 } };
+const FEARFUL: Changes = { ...STEADY, traits: { aggression: 30, determinism: 0 } };
 
 const planOf = (me: Npc, player: Partial<Contestant> = FED_PLAYER, setUp: (draft: DraftState) => void = () => {}) => {
   const draft = scene([me, person(2), person(3)], player);
@@ -64,7 +64,7 @@ describe('who threatens someone', () => {
   });
 
   it('is decent people only when they are desperate, which the days make them sooner', () => {
-    const decent = { ...STILL, ...carrying('knife'), traits: { generous: 80, honest: 70 }, mind: { value: 'family' } } as const;
+    const decent = { ...STILL, ...carrying('knife'), traits: { empathy: 80 }, mind: { value: 'family' } } as const;
     const onDay = (day: number, needs: Changes = {}) =>
       planOf(person(1, { ...decent, ...needs }), FED_PLAYER, (draft) => { draft.time = (day - 1) * DAY + 2 * HOUR; });
     const hungryOn = (day: number) => onDay(day, { nourishedUntil: (day - 1) * DAY + 3 * HOUR });
@@ -143,7 +143,7 @@ describe('meeting someone who threatens the player', () => {
 describe('walking up to someone who would threaten the player', () => {
   const COMPOSED: Changes = {
     ...STEADY, ...carrying('knife'),
-    traits: { bold: 60, calm: 100, trusting: 100, generous: 30, honest: 30 },
+    traits: { empathy: 70, aggression: 25, determinism: 100, temptation: 100 },
     mind: { value: 'family', goal: { kind: 'refuse', target: null } },
   };
   const speakTo = (type: 'approach' | 'talk', me: Changes, player: Partial<Contestant> = FED_PLAYER) => {
@@ -166,7 +166,7 @@ describe('walking up to someone who would threaten the player', () => {
   });
 
   it('brings on none from someone it startles', () => {
-    const { events } = speakTo('approach', { ...COMPOSED, traits: { bold: 60, calm: 5, trusting: 5, generous: 30, honest: 30 } });
+    const { events } = speakTo('approach', { ...COMPOSED, traits: { empathy: 20, aggression: 85, determinism: 0, temptation: 45 } });
     expect(startledIn(events)).not.toBe('calms-down');
     expect(momentsOf(events)).toEqual([]);
   });
@@ -272,7 +272,7 @@ describe('how they speak', () => {
   const ACTIONS = ['analyse', 'refuse', 'call-bluff', 'flee', 'hand-over'] as const;
   const anyone = (i: number, shots: number): Changes => ({
     ...STILL, ...STARVING, ...gunWith(shots),
-    traits: { bold: (i * 37) % 100, calm: (i * 61) % 100, generous: (i * 17) % 100, honest: (i * 43) % 100 },
+    traits: { aggression: (i * 37) % 100, determinism: (i * 61) % 100, empathy: (i * 17) % 100, temptation: (i * 43) % 100 },
     mind: { value: i % 2 === 0 ? 'own-life' : 'family', goal: { kind: i % 3 === 0 ? 'survive' : 'refuse', target: null } },
   });
   /** Everything said in 400 threats, with whether the gun was loaded as it was said. */

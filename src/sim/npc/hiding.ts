@@ -1,6 +1,7 @@
 import { CONFIG } from '../config.ts';
 import { feelingToward, firstFeeling, scariestMemory, worstMemory } from '../feelings.ts';
-import { because, traitOf } from '../judge.ts';
+import { because } from '../judge.ts';
+import { qualityOf } from '../qualities.ts';
 import { isLarge } from '../large-places.ts';
 import { distance, siteAt, terrainAt } from '../map.ts';
 import { nearest } from '../paths.ts';
@@ -72,7 +73,7 @@ function whyAvoid({ view, mind }: Context, { id, isDangerous }: Sighting): Reaso
   if (goal.kind === 'refuse' || goal.kind === 'home') {
     reasons.push({ type: 'goal', goal: goal.kind, target: null });
   }
-  if (traitOf(mind, 'bold') < 50) reasons.push({ type: 'trait', trait: 'bold', isHigh: false });
+  if (qualityOf(mind, 'bold') < 50) reasons.push({ type: 'trait', trait: 'bold', isHigh: false });
   return [...reasons, { type: 'situation', situation: 'stranger', about: id }];
 }
 

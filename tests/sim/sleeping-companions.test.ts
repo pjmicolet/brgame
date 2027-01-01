@@ -163,7 +163,7 @@ describe('waking them', () => {
 describe('staying up once woken', () => {
   const { staysUpAfterWakingHours } = CONFIG.npc;
   const REST: Action = { type: 'rest' };
-  const SEEDS = [1, 2, 3, 4, 5];
+  const SEEDS = [2, 4, 6, 8, 10];
 
   const companionsOf = (state: GameState) => required(groupOf(state, state.playerId), 'No group').members.filter((id) => id !== state.playerId);
   const sleepersIn = (state: GameState, ids: number[]) => ids.filter((id) => isAsleep(state, id));

@@ -42,7 +42,7 @@ const NOTHING = { affection: 0, trust: 0, fear: 0 };
 const mindOf = (state: GameState, id: ContestantId) => state.contestants[id]?.mind as Mind;
 const typesOf = ({ history }: GameState, who: ContestantId) => history.filter((one) => one.who === who).map(({ type }) => type);
 
-const KIND: Changes = { traits: { trusting: 90, generous: 85, honest: 90, loyal: 90 } };
+const KIND: Changes = { traits: { empathy: 95, aggression: 35, determinism: 65, temptation: 35 } };
 const inquiry = (changes: Partial<Inquiry> = {}): Inquiry => ({
   by: 2, about: 0, asked: 1, time: HOUR, answer: 'refused', hasTold: false, position: { x: 2 * 16 + 3, y: 3 * 16 + 3 }, heardBy: [],
   looks: { sex: 'male', apparentAge: 40, condition: 'unhurt', weapon: null }, ...changes,
@@ -67,7 +67,7 @@ describe('a warning', () => {
   });
 
   it('comes from others when they are asked what they have seen', () => {
-    const plain: Changes = { traits: { trusting: 54, honest: 80 } };
+    const plain: Changes = { traits: { empathy: 55, temptation: 10 } };
     const { state } = say(warned(plain), 'just-talk');
     expect(state.encounter?.talk?.node).toBe('know');
     const told = say(state, 'ask-their-news');
@@ -87,7 +87,7 @@ describe('a warning', () => {
 
   it.each<[string, Changes, Partial<Inquiry>, string | null, RegExp]>([
     ['the honest admit it', KIND, { answer: 'lead', hasTold: true }, 'told', /told him where I saw you/],
-    ['others leave it out', { traits: { ...KIND.traits, honest: CONFIG.revenge.admitFromHonest - 1 } }, { answer: 'lead', hasTold: true }, null, /What matters is that you know/],
+    ['others leave it out', { traits: { ...KIND.traits, empathy: 85, temptation: 90 } }, { answer: 'lead', hasTold: true }, null, /What matters is that you know/],
     ['those who kept quiet', KIND, { answer: 'refused' }, 'kept-quiet', /didn't tell him anything/],
     ['those who knew nothing', KIND, { answer: 'nothing' }, 'knew-nothing', /hadn't seen you/],
     ['old news was still told', KIND, { answer: 'nothing', hasTold: true }, 'told', /told him where I saw you/],
@@ -167,7 +167,7 @@ describe('a warning called out', () => {
     expect(calls(passing(feels(warn.dislikedBelow + 1, warn.fearedFrom - 1)).events)).toHaveLength(1);
     expect(calls(passing(feels(warn.dislikedBelow, 0)).events)).toEqual([]);
     expect(calls(passing(feels(20, warn.fearedFrom)).events)).toEqual([]);
-    expect(calls(passing({ traits: { honest: 5, generous: 5, trusting: 30 }, mind: { value: 'own-life' } }).events)).toEqual([]);
+    expect(calls(passing({ traits: { empathy: 15, aggression: 40, determinism: 65, temptation: 85 }, mind: { value: 'own-life' } }).events)).toEqual([]);
   });
 
   it('does not repeat what someone else has said already, and never comes from someone the player fought', () => {
@@ -323,7 +323,7 @@ describe('the first words of someone who is after the player', () => {
 
   it('are never about the player as if they were someone else', () => {
     const says = (target: ContestantId) => {
-      const me = person(1, { traits: { trusting: 54 }, mind: { goal: { kind: 'score', target } } });
+      const me = person(1, { traits: { empathy: 55 }, mind: { goal: { kind: 'score', target } } });
       return replyOf(say(talking([me, person(2)]), 'just-talk', 'ask-goal'));
     };
     expect(says(0)).toMatch(/^You and I have something to settle/);
@@ -355,7 +355,7 @@ describe('hearing the player out', () => {
 });
 
 describe('talking them down', () => {
-  const EASY = hunter(1, { wasAttacked: false }, { ...CALM, traits: { bold: 40, calm: 95, honest: 95, generous: 95 } });
+  const EASY = hunter(1, { wasAttacked: false }, { ...CALM, traits: { empathy: 80, aggression: 25, determinism: 100, temptation: 0 } });
   const GOOD = ['they-began', 'offer-hunter-food', 'let-it-end'];
 
   it('ends their revenge as made peace, and never has them join', () => {
@@ -423,7 +423,7 @@ describe('talking them down', () => {
 
   it('has the shares in the right order, over people of many kinds', () => {
     const levels = [15, 50, 85];
-    const people = levels.flatMap((bold) => levels.flatMap((calm) => levels.flatMap((honest) => levels.map((generous) => ({ bold, calm, honest, generous })))));
+    const people = levels.flatMap((empathy) => levels.flatMap((aggression) => levels.flatMap((determinism) => levels.map((temptation) => ({ empathy, aggression, determinism, temptation })))));
     const WAYS = {
       good: ['they-began', 'own-up', 'offer-hunter-food', 'let-it-end'],
       middling: ['say-sorry', 'what-do-you-want', 'let-it-end'],
@@ -559,7 +559,7 @@ describe('someone who has told the player what they did', () => {
   });
 
   it('is over once there is peace', () => {
-    const { state } = say(facing(hunter(1, { wasAttacked: false }, { traits: { bold: 40, calm: 95, honest: 95, generous: 95 } }), undefined, [], (draft) => {
+    const { state } = say(facing(hunter(1, { wasAttacked: false }, { traits: { empathy: 80, aggression: 25, determinism: 100, temptation: 0 } }), undefined, [], (draft) => {
       draft.accusations = draft.accusations.map((one) => ({ ...one, seen: { condition: null, weapon: null, position: HERE, time: draft.time } }));
     }), 'they-began', 'offer-hunter-food', 'let-it-end');
     expect(accusersView(state)).toMatchObject([{ isOver: true, ending: 'peace' }]);

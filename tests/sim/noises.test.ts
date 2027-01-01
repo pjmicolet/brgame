@@ -91,9 +91,9 @@ describe('what the player hears', () => {
 });
 
 describe('what others do about it', () => {
-  const BOLD: Changes = { traits: { bold: 95 }, items: [...FOODS, createItem('axe')] };
-  const TIMID: Changes = { traits: { bold: 0 }, items: FOODS };
-  const PLAIN: Changes = { traits: { bold: 50 }, items: FOODS };
+  const BOLD: Changes = { traits: { aggression: 90, determinism: 70 }, items: [...FOODS, createItem('axe')] };
+  const TIMID: Changes = { traits: { aggression: 10, determinism: 30 }, items: FOODS };
+  const PLAIN: Changes = { traits: {  }, items: FOODS };
   /** Person 2 has heard it from the ward. */
   const after = (changes: Changes) => {
     const draft = building([AT_DOOR, within('ward', changes)]);
@@ -112,7 +112,7 @@ describe('what others do about it', () => {
   });
 
   it('depends on their condition', () => {
-    const bold = { ...BOLD, traits: { bold: 60 } };
+    const bold = { ...BOLD, traits: { aggression: 60 } };
     expect(mindOf(after(bold), 2).noise?.response).toBe('went-to-look');
     expect(mindOf(after({ ...bold, health: 20 }), 2).noise?.response).not.toBe('went-to-look');
   });
@@ -242,7 +242,7 @@ describe('those who come for medicine', () => {
   });
 
   it('leave the door alone if they are only looking around', () => {
-    const draft = building([within('front-corridor', { items: FOODS, traits: { bold: 90 }, mind: visiting('look-around') })]);
+    const draft = building([within('front-corridor', { items: FOODS, traits: { aggression: 85, determinism: 65 }, mind: visiting('look-around') })]);
     expect(triesIn(playNpcs(draft).events)).toEqual([]);
   });
 

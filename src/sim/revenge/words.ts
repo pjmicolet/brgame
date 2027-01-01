@@ -3,7 +3,8 @@ import { isAlive } from '../condition.ts';
 import { CONFIG } from '../config.ts';
 import { fromFeelings, type Npc, npcOf, someone } from '../factors.ts';
 import { record } from '../groups.ts';
-import { because, type Factor, fromTrait, judge, REFUSES_TO_KILL, refusesToKill, type Verdict } from '../judge.ts';
+import { because, type Factor, fromTrait, fromValue, judge, REFUSES_TO_KILL, type Verdict } from '../judge.ts';
+import { refusesToKill } from '../qualities.ts';
 import { undergo } from '../lives.ts';
 import { lastTime } from '../memories.ts';
 import type { ContestantId, DraftState, Feeling, GameState, Reason, Revenge, TalkRecord, Wrong } from '../types.ts';
@@ -30,7 +31,7 @@ function weighHearingOut(me: Npc, playerId: ContestantId): Verdict {
     fromTrait(mind, 'honest', rules.honestPercent),
     fromTrait(mind, 'trusting', rules.trustingPercent),
     fromTrait(mind, 'bold', rules.boldPercent),
-    { points: rules.values[mind.value], reason: { type: 'value', value: mind.value } },
+    fromValue(mind, rules),
     { points: rules.kinds[wrong.kind], reason: grudgeOf(me) },
     ...(hasStarted(wrong) ? [situation(rules.startedIt, 'started-it', playerId)] : []),
   ]);
@@ -70,7 +71,7 @@ export function weighPeace(state: GameState, me: Npc, said: Feeling): Verdict {
     fromTrait(mind, 'generous', rules.generousPercent),
     fromTrait(mind, 'calm', rules.calmPercent),
     fromTrait(mind, 'bold', rules.boldPercent),
-    { points: rules.values[mind.value], reason: { type: 'value', value: mind.value } },
+    fromValue(mind, rules),
     ...(hasStarted(wrong) ? [situation(rules.startedIt, 'started-it', playerId)] : []),
     ...fromWeariness(state, me, 100),
   ]);

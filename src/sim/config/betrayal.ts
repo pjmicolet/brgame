@@ -20,7 +20,7 @@ export const betrayal = {
     generousPercent: -45,
     honestPercent: -20,
     /** Those who refuse to kill never plan it. */
-    values: { family: -5, fairness: -18, 'no-killing': 0, 'own-life': 25 },
+    values: { family: -5, fairness: -18, 'own-life': 25 },
   },
   /**
    * They give it up if they have come to like the other this much more since, in points as above. The ruthless

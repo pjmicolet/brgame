@@ -171,7 +171,7 @@ describe('finding out more', () => {
 
   it('comes from what others have seen', () => {
     const asked = (id: ContestantId, noticedBy: ContestantId[]) => {
-      const draft = searching([...everyone().slice(0, 3), other({ traits: { trusting: 95, honest: 95 } })]);
+      const draft = searching([...everyone().slice(0, 3), other({ traits: { empathy: 100, aggression: 30, determinism: 30, temptation: 30 } })]);
       draft.contacts.push({ between: [id, 4], noticedBy, position: AT, time: HOUR });
       return say(talkTo(draft, 4), 'just-talk', 'ask-missing');
     };
@@ -183,7 +183,7 @@ describe('finding out more', () => {
     expect(replyOf(none)).toBe('No. Nobody like that.');
     expect(goalEvents(none.events)).toEqual([]);
     // Someone who travels with them can hardly say they saw nobody.
-    const draft = searching([...everyone().slice(0, 3), other({ traits: { trusting: 95, honest: 95 } })]);
+    const draft = searching([...everyone().slice(0, 3), other({ traits: { empathy: 100, aggression: 30, determinism: 30, temptation: 30 } })]);
     draft.contestants[2] = { ...(draft.contestants[2] as Npc), position: HERE };
     unite(draft, [2, 4]);
     expect(replyOf(say(talkTo(draft, 4), 'just-talk', 'ask-missing'))).toMatch(/^Someone like that/);
@@ -307,17 +307,17 @@ describe('how a goal ends', () => {
       expect(known(draft).at(-1)).toBe('Given2 is dead. You were there.');
       return report(draft, 'tell-dead');
     };
-    const calm = tell({ traits: { calm: 80, trusting: 80 } });
+    const calm = tell({ traits: { empathy: 80, aggression: 30, determinism: 75, temptation: 90 } });
     expect(goalOf(calm.state)).toMatchObject({ status: 'fulfilled', ending: { how: 'told-dead' } });
     expect(memoriesIn((calm.state.contestants[1] as Npc).mind).map(({ kind, who }) => [kind, who])).toEqual([['death', 2], ['helped', 0]]);
-    const bitter = tell({ traits: { calm: 10, trusting: 20, bold: 50 } });
+    const bitter = tell({ traits: { empathy: 20, aggression: 65, determinism: 10, temptation: 5 } });
     expect(memoriesOf(bitter.state, 1)).toEqual(['let-down']);
     expect(bitter.state.history.at(-1)).toMatchObject({ type: 'took-badly', news: 'dead' });
     expect(replyOf(bitter)).not.toBe(replyOf(calm));
   });
 
   it('failed: the player has to say that they killed them', () => {
-    const draft = searching(everyone({ mind: { value: 'no-killing' } }), (one) => nameOf(one, 2));
+    const draft = searching(everyone({ mind: { base: 'pacifist' } }), (one) => nameOf(one, 2));
     follow(draft);
     die(draft, 2, draft.time, 0);
     follow(draft, [{ type: 'you-killed', contestantId: 0, otherId: 2, weapon: null }]);
@@ -406,7 +406,7 @@ describe('how a goal ends', () => {
   });
 
   it('dropped: to their face', () => {
-    const trusting = report(searching(everyone({ traits: { trusting: 90, calm: 90 } })), 'give-up-looking');
+    const trusting = report(searching(everyone({ traits: { empathy: 90, aggression: 25, determinism: 85, temptation: 100 } })), 'give-up-looking');
     expect(goalOf(trusting.state).ending).toMatchObject({ how: 'dropped' });
     expect(memoriesOf(trusting.state, 1)).toEqual([]);
     const bitter = report(searching(), 'give-up-looking');
@@ -484,7 +484,7 @@ describe('bringing them together', () => {
   });
 
   it('leaves it to them who goes with whom', () => {
-    const draft = reunion({ traits: { trusting: 80 } });
+    const draft = reunion({ traits: { empathy: 85, aggression: 40, temptation: 90 } });
     follow(draft);
     const { state, events } = ((): { state: GameState; events: GameEvent[] } => {
       const result = step(roundTrip(draft), { type: 'flee' });
@@ -514,10 +514,10 @@ describe('bringing them together', () => {
 describe('waiting for word', () => {
   it('is something only some can do, and they do stay around', () => {
     const ask = (more: Changes) => say(talking(everyone(more)), ...ASK, 'take-favour', 'wait-for-word');
-    const restless = ask({ traits: { calm: 5 } });
+    const restless = ask({ traits: { aggression: 60, determinism: 0 } });
     expect(replyOf(restless)).toMatch(/can't just sit here/);
     expect(restless.state.history.some(({ type, reasons }) => type === 'would-not-wait' && reasons.length > 0)).toBe(true);
-    const calm = ask({ traits: { calm: 90, trusting: 70 }, items: [FOOD, FOOD, FOOD, FOOD, FOOD] });
+    const calm = ask({ traits: { empathy: 60, aggression: 25, determinism: 85, temptation: 70 }, items: [FOOD, FOOD, FOOD, FOOD, FOOD] });
     expect(replyOf(calm)).toMatch(/for a day/);
     expect(goalOf(calm.state).told[2]).toBe('Given1 said she would stay around F6 until day 2.'.replace('F6', areaOfHere));
 

@@ -1,10 +1,12 @@
 import { appearanceOf } from './appearance.ts';
+import { drawTraits } from './character.ts';
 import { CONFIG } from './config.ts';
 import { isAsleep, type Npc } from './factors.ts';
 import { companionsInSight } from './groups.ts';
 import { hoursToTicks } from './clock.ts';
 import { createItem, drawWeighted } from './items.ts';
 import { because, judge, type Verdict } from './judge.ts';
+import { refusesToKill } from './qualities.ts';
 import { between, createRng, RNG_STREAM, shuffle, type Rng } from './rng.ts';
 import type { Contestant, GameState, KnownKiller } from './types.ts';
 import { advantageOver, isAtBase, refusal, situation } from './violence.ts';
@@ -20,13 +22,16 @@ const hasKin = ({ ties }: Contestant): boolean => ties.some(({ kind }) => kind =
 export function appointKillers(seed: number, contestants: readonly Contestant[]): readonly Contestant[] {
   if (!RULES.isOn) return contestants;
   const rng = createRng(seed, RNG_STREAM.killers);
-  const candidates = contestants.filter((one) => one.mind && !hasKin(one)).map(({ id }) => id);
+  const candidates = contestants.filter((one): one is Npc => one.mind !== null && !refusesToKill(one.mind) && !hasKin(one));
   shuffle(rng, candidates);
-  const chosen = new Set(candidates.slice(0, drawWeighted(rng, RULES.number)));
+  // Anyone else only if the ordinary run out, so that the other bases keep their numbers.
+  const isOrdinary = ({ mind }: Npc) => mind.base === 'ordinary';
+  const inOrder = [...candidates.filter(isOrdinary), ...candidates.filter((one) => !isOrdinary(one))].map(({ id }) => id);
+  const chosen = new Set(inOrder.slice(0, drawWeighted(rng, RULES.number)));
   return contestants.map((one) => (chosen.has(one.id) ? makeKiller(one as Npc, rng) : one));
 }
 
-/** Draws their weapon and strength. */
+/** Draws their traits, weapon and strength. */
 export function makeKiller(one: Npc, rng: Rng): Contestant {
   const { stats, mind, items, id } = one;
   const maxHealth = between(rng, RULES.maxHealth.min, RULES.maxHealth.max);
@@ -39,7 +44,8 @@ export function makeKiller(one: Npc, rng: Rng): Contestant {
     items: [...items.filter(({ kind }) => kind === 'food'), createItem(drawWeighted(rng, RULES.weapons), id)],
     mind: {
       ...mind,
-      traits: { ...mind.traits, bold: Math.max(mind.traits.bold, RULES.bold) },
+      base: 'killer',
+      traits: drawTraits(rng, 'killer'),
       value: 'own-life',
       goal: { kind: 'survive', target: null },
       prowl: { heading: null, cameBy: null, lead: null, areas: [], spots: [] },

@@ -43,7 +43,7 @@ describe('threatening', () => {
   });
 
   it('tells what was demanded and what came of it', () => {
-    expect(textOf(demandWeapon(start('threat-gun')).screens)).toMatch(/You demand the knife\..*He runs\./);
+    expect(textOf(demandWeapon(start('threat-gun', 4)).screens)).toMatch(/You demand the knife\..*S?[Hh]e runs\./);
     expect(textOf(take(start('threat-group'), { type: 'demand-food' }).screens)).toMatch(/You demand food\..*You get /);
   });
 
@@ -153,11 +153,11 @@ describe('being threatened', () => {
     const pages = linesOf(screens);
     expect(pages.every(({ screen, isAttack }) => screen !== 'fight' && !isAttack)).toBe(true);
     expect(pages.map(({ headline }) => headline)).toContain('Parting blow!');
-    expect(textOf(screens)).toMatch(/Before leaving, the woman .* health lost\..*turns and goes\./);
+    expect(textOf(screens)).toMatch(/Before leaving, the (?:wo)?man .* health lost\..*turns and goes\./);
   });
 
   it('is not called unseen when they strike after all', () => {
-    const { after, screens } = take(start('threat-from-ruthless'), { type: 'refuse' });
+    const { after, screens } = take(start('threat-from-blade'), { type: 'refuse' });
     expect(encounterView(after)?.stage).toBe('fight');
     expect(textOf(screens)).toContain('The woman attacks you!');
     expect(textOf(screens)).not.toContain('before you see it coming');

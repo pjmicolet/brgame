@@ -17,6 +17,7 @@ import {
   type Melee,
   type ScenarioId,
   type SocialKind,
+  type Value,
 } from '../../src/sim/index.ts';
 import { memoriesOf as memoriesIn } from '../../src/sim/memories.ts';
 import { shareSpoils } from '../../src/sim/aftermath.ts';
@@ -39,13 +40,13 @@ const carrying = (...types: Parameters<typeof createItem>[0][]) => ({ items: typ
 const TRUTH = { kind: 'truth', target: null } as const;
 /** Attacks anyone, and does not let go. */
 const KILLER: Changes = {
-  traits: { bold: 95, generous: 5, honest: 5, trusting: 5 },
+  traits: { empathy: 10, aggression: 100, determinism: 95, temptation: 80 },
   mind: { value: 'own-life', goal: { kind: 'survive', target: null } },
   ...carrying('axe'),
 };
-const LOYAL: Changes = { traits: { loyal: 90, bold: 65 }, mind: { value: 'fairness', goal: TRUTH }, ...carrying('bat') };
-const TIMID: Changes = { traits: { loyal: 30, bold: 5, calm: 20 }, mind: { value: 'own-life', goal: { kind: 'home', target: null } }, ...carrying('bat') };
-const PEACEFUL: Changes = { traits: { loyal: 75, generous: 80, bold: 50 }, mind: { value: 'no-killing', goal: TRUTH }, ...carrying('bat') };
+const LOYAL: Changes = { traits: { aggression: 55, determinism: 80, temptation: 5 }, mind: { value: 'fairness', goal: TRUTH }, ...carrying('bat') };
+const TIMID: Changes = { traits: { aggression: 20, determinism: 0 }, mind: { value: 'own-life', goal: { kind: 'home', target: null } }, ...carrying('bat') };
+const PEACEFUL: Changes = { traits: { empathy: 75, temptation: 30 }, mind: { base: 'pacifist', goal: TRUTH }, ...carrying('bat') };
 
 const fondOf = (changes: Changes, ...ids: ContestantId[]): Changes => ({
   ...changes,
@@ -137,12 +138,12 @@ describe('what a companion does', () => {
   it('is never the first blow for someone who will not kill, who speaks up or shields them', () => {
     const before = choose(PEACEFUL);
     expect(['plead', 'protect']).toContain(before.does);
-    expect(before.reasons).toContainEqual({ type: 'value', value: 'no-killing' });
+    expect(before.reasons).toContainEqual({ type: 'refuses-to-kill' });
     // Words are only tried once.
     const asked = choose(PEACEFUL, { victim: { health: 40 }, change: (fight) => patchFighter(fight, 3, { hasPleaded: true }) });
     expect(asked).toMatchObject({ does: 'protect', whom: 2 });
     // Someone hard enough hits back once the others have started.
-    const hard: Changes = { ...PEACEFUL, traits: { loyal: 95, bold: 90, generous: 10 } };
+    const hard: Changes = { ...PEACEFUL, traits: { empathy: 5, aggression: 75, determinism: 100, temptation: 0 } };
     const change = (fight: Fight) => patchFighter(fight, 3, { hasPleaded: true });
     expect(choose(hard, { change }).does).not.toBe('strike');
     expect(choose(hard, { change: (fight) => afterFirstBlood(change(fight)) }).does).toBe('strike');
@@ -156,16 +157,16 @@ describe('what a companion does', () => {
     }
     const { draft, fight } = melee([person(1, KILLER), person(4, KILLER)], [person(2), person(3, { ...LOYAL, ties: [{ kind: 'friend', with: 1 }] })]);
     expect(chooseSide(draft, fight, 3)).toMatchObject({ does: 'strike', whom: 4 });
-    const alone = melee([person(1, KILLER)], [person(2), person(3, { ...LOYAL, ties: [{ kind: 'friend', with: 1 }], traits: { generous: 5 }, stats: { conversation: 1, fighting: 5, survival: 5 } })]);
+    const alone = melee([person(1, KILLER)], [person(2), person(3, { ...LOYAL, ties: [{ kind: 'friend', with: 1 }], traits: { empathy: 0, aggression: 40, temptation: 30 }, stats: { conversation: 1, fighting: 5, survival: 5 } })]);
     const { does, reasons } = chooseSide(alone.draft, alone.fight, 3);
     expect([does, reasons]).toEqual(['hold-back', [{ type: 'situation', situation: 'cares-about', about: 1 }]]);
   });
 
   it('changes with wounds, losses and numbers', () => {
-    const ordinary: Changes = { traits: { loyal: 55, bold: 45 }, mind: { value: 'family', goal: TRUTH } };
+    const ordinary: Changes = { traits: { aggression: 45, temptation: 40 }, mind: { value: 'family', goal: TRUTH } };
     expect(choose(ordinary).does).toBe('strike');
     expect(choose({ ...ordinary, health: 12 }).does).toBe('run');
-    const { draft, fight } = melee([person(1, KILLER)], [person(2), person(3, { ...ordinary, traits: { loyal: 45, bold: 28 } }), person(4)]);
+    const { draft, fight } = melee([person(1, KILLER)], [person(2), person(3, { ...ordinary, traits: { aggression: 30, determinism: 40 } }), person(4)]);
     expect(chooseSide(draft, fight, 3).does).not.toBe('run');
     const down = [2, 4].reduce((now, id) => patchFighter(now, id, { out: { how: 'died', at: 3 } }), fight);
     const alone = chooseSide(draft, down, 3);
@@ -221,6 +222,14 @@ describe('a companion who attacks someone', () => {
     expect(memoriesOf(result.state, 2)).toContain('needless-attack 0');
     expect(weighApproval(draft, person(2, KILLER), 0, 1).isYes).toBe(true);
   });
+
+  it('is judged by those who refuse to kill without regard to their value', () => {
+    const scoreOf = (value: Value) => {
+      const judging = person(3, { mind: { base: 'pacifist', value } });
+      return weighApproval(scene([person(1), person(2), judging]), judging, 1, 2).score;
+    };
+    expect(scoreOf('own-life')).toBe(scoreOf('fairness'));
+  });
 });
 
 describe('a turn in a fight of several people', () => {
@@ -264,13 +273,13 @@ describe('a turn in a fight of several people', () => {
   });
 
   it('can end it for all with words from the one it began with', () => {
-    const willing: Changes = { ...PEACEFUL, traits: { generous: 95 }, health: 45 };
+    const willing: Changes = { ...PEACEFUL, traits: { empathy: 100, aggression: 60, temptation: 70 }, health: 45 };
     const two = melee([person(1, willing), person(4, willing)], [person(2), person(3)]);
     expect(act(two, 2, { type: 'talk' }).ending).toEqual({ end: 'truce', by: 2 });
   });
 
   it('can be words that only some listen to', () => {
-    const willing: Changes = { ...PEACEFUL, traits: { generous: 95 }, health: 45 };
+    const willing: Changes = { ...PEACEFUL, traits: { empathy: 100, aggression: 60, temptation: 70 }, health: 45 };
     const some = melee([person(1, KILLER), person(4, willing)], [person(2), person(3)]);
     const { fight, ending } = act(some, 2, { type: 'talk' });
     expect(ending).toBeNull();
@@ -282,7 +291,7 @@ describe('a turn in a fight of several people', () => {
   });
 
   it('cannot speak for companions who mean to go on', () => {
-    const out = melee([person(1, { ...PEACEFUL, traits: { generous: 95 }, health: 45 })], [person(2, KILLER), person(3)]);
+    const out = melee([person(1, { ...PEACEFUL, traits: { empathy: 100, aggression: 60, temptation: 70 }, health: 45 })], [person(2, KILLER), person(3)]);
     // Person 2 gets even with them, whatever a companion says.
     out.draft.contestants[2] = person(2, { ...KILLER, mind: { value: 'own-life', goal: { kind: 'score', target: 1 } } });
     const { fight, ending } = act(out, 3, { type: 'talk' });
@@ -339,11 +348,11 @@ describe('looking back on a fight', () => {
       const shares = shareSpoils(draft, { dead: [1], next: 1, hasTaken, companions: [], helpers: [2] });
       return { shares, memories: memoriesOf(draft, 2), left: draft.contestants[1]?.items.length };
     };
-    const greedy: Changes = { traits: { generous: 10 } };
+    const greedy: Changes = { traits: { empathy: 0, aggression: 40, temptation: 15 } };
     expect(share(greedy, [createItem('rope'), createItem('bat'), FOOD], true)).toMatchObject({ shares: [{ by: 2, took: { type: 'bat' } }], left: 2, memories: [] });
     expect(share(greedy, [createItem('rope')], true)).toMatchObject({ shares: [{ by: 2, took: null }], memories: ['left-with-nothing 0'] });
     expect(share(greedy, [createItem('rope')], false).shares).toEqual([]);
-    expect(share({ traits: { generous: 95 } }, [], true).shares).toEqual([]);
+    expect(share({ traits: { empathy: 100, aggression: 60, temptation: 70 } }, [], true).shares).toEqual([]);
   });
 });
 
@@ -407,7 +416,7 @@ describe('the player and a companion', () => {
   });
 
   it('ask for peace, but the player has the last word', () => {
-    const { draft, fight } = melee([person(1, { ...PEACEFUL, traits: { generous: 95 }, health: 45 })], [person(2), person(3, PEACEFUL)]);
+    const { draft, fight } = melee([person(1, { ...PEACEFUL, traits: { empathy: 100, aggression: 60, temptation: 70 }, health: 45 })], [person(2), person(3, PEACEFUL)]);
     unite(draft, [0, 2, 3]);
     draft.contestants[0] = { ...playerOf(draft), position: HERE };
     draft.encounter = { other: 1, stage: 'fight', isWatched: true, cameToTalk: false, asked: [], fight: null };

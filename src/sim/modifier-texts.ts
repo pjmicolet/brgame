@@ -1,0 +1,70 @@
+import type { Text } from './past-texts.ts';
+import type { DrawnModifier } from './types.ts';
+
+/** What someone's past says of a modifier that comes with it. Written like the texts in past-texts.ts. */
+export const MODIFIER_TEXTS: Readonly<Record<DrawnModifier, readonly Text[]>> = {
+  liar: [
+    { text: 'has told {their} life story four ways and likes the third best' },
+    { text: 'talked {their} way through a job interview with an invented degree' },
+    { text: 'told everyone at home that {they} had stopped smoking' },
+    { text: 'kept up a false name for a whole summer' },
+    { text: 'lies about small things, to stay in practice' },
+  ],
+  'refuses-to-kill': [
+    { text: 'hit a cyclist on a wet road and hears it still', from: 20 },
+    { text: 'carries spiders outside' },
+    { text: 'could not finish a hunting trip and was laughed at' },
+    { text: 'has washed the dead, and knows what is lost', from: 22 },
+    { text: 'found a body in the snow as a child' },
+    { text: 'was taught that every life is a whole world' },
+    { text: 'fired once in anger and missed, thank God', from: 21 },
+    { text: 'gave blood fifty times', from: 34 },
+    { text: 'talked a man with a knife into sitting down' },
+    { text: 'trained as a paramedic and did not finish', from: 20 },
+    { text: 'has buried a friend killed in a stupid fight' },
+    { text: 'left the army over one order', from: 23 },
+    { text: 'cannot stand the sound of breaking bone' },
+    { text: 'was spared once by someone who had every reason' },
+    { text: 'sat up all night with a dying dog and has not forgotten it' },
+    { text: 'has a brother who did kill someone, and visits him', from: 20 },
+    { text: 'once pulled a burglar out of a frozen pond' },
+    { text: 'fainted in the first week at an abattoir and never went back' },
+    { text: 'keeps a promise made at a graveside' },
+    { text: 'believes that nobody comes back from doing it' },
+  ],
+  brawler: [
+    { text: 'is no longer served in two pubs' },
+    { text: 'broke a knuckle on a parking machine' },
+    { text: 'has never walked away from a shouting match' },
+    { text: 'was sent off in every season {they} played' },
+    { text: 'settled most things at school behind the bins' },
+  ],
+  gambler: [
+    { text: 'sold a car to pay for one night of cards' },
+    { text: 'has borrowed from everyone who would still lend' },
+    { text: 'always means to stop after the next win' },
+    { text: 'took the till money once and nearly put it back' },
+    { text: 'has never left the last one in the box' },
+  ],
+  betrayed: [
+    { text: 'lost {their} savings to a friend with a plan' },
+    { text: 'took the blame for something a friend had done' },
+    { text: 'found out about the affair from a neighbour' },
+    { text: 'helped someone off the street and came home to an empty flat' },
+    { text: 'gave up on people after the trial' },
+  ],
+  steeled: [
+    { text: 'spent three days in a collapsed cellar and sang' },
+    { text: 'learned to walk twice' },
+    { text: 'gave up drink on a Tuesday and has not touched it since' },
+    { text: 'rowed home through a storm with one oar' },
+    { text: 'nursed both parents to the end without a day off' },
+  ],
+  shaken: [
+    { text: 'has not slept through a night since the crash' },
+    { text: 'still looks up at every loud noise' },
+    { text: 'left a good job after a bad winter and never said why' },
+    { text: 'keeps the radio on so as not to hear the stairs' },
+    { text: 'was in the building when the roof came down' },
+  ],
+};

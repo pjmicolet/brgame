@@ -5,7 +5,8 @@ import { companionsInSight } from './groups.ts';
 import { asSeenBy } from './gun-looks.ts';
 import { fromHardening } from './hardening.ts';
 import { isGun, isShooter } from './items.ts';
-import { because, fromTrait, judge, REFUSES_TO_KILL, refusesToKill, traitOf, type Factor, type Verdict } from './judge.ts';
+import { because, fromTrait, fromValue, judge, REFUSES_TO_KILL, type Factor, type Verdict } from './judge.ts';
+import { qualityOf, refusesToKill } from './qualities.ts';
 import { weighBreakingOff, weighKilling } from './killers.ts';
 import { distance } from './map.ts';
 import { byPressureAt } from './pressure.ts';
@@ -130,7 +131,7 @@ const isPrecious = (me: Npc, id: ContestantId): boolean =>
 /** Everything about someone that speaks for or against attacking them. */
 export function attackFactors(state: GameState, me: Npc, other: Contestant): Factor[] {
   const { mind } = me;
-  const { value, goal, outlook } = mind;
+  const { goal, outlook } = mind;
   const rules = RULES.attack;
   const { time } = state;
   const isAboutThem = isAbout(mind, other.id);
@@ -142,7 +143,7 @@ export function attackFactors(state: GameState, me: Npc, other: Contestant): Fac
     fromTrait(mind, 'generous', rules.generousPercent),
     fromTrait(mind, 'honest', rules.honestPercent),
     fromTrait(mind, 'trusting', rules.trustingPercent),
-    { points: rules.values[value], reason: { type: 'value', value } },
+    fromValue(mind, rules),
     { points: goalPoints, reason: { type: 'goal', goal: goal.kind, target: goal.target } },
     { points: rules.outlook[outlook], reason: { type: 'outlook', outlook } },
     ...fromHostility(me, other, time),
@@ -174,7 +175,7 @@ export const lossOf = ({ health, maxHealth }: Contestant): number =>
 export function weighStopping(me: Npc, other: Contestant, fight: Fight, now: number, more: readonly Factor[] = []): Verdict {
   if (me.isKiller) return weighBreakingOff(me, other);
   const { mind } = me;
-  const { value, goal, outlook } = mind;
+  const { goal, outlook } = mind;
   const rules = RULES.stop;
   const side = sideOf(fight, me.id);
   const edge = advantageOver(me, other, handOf(fight, me.id), handOf(fight, other.id));
@@ -187,7 +188,7 @@ export function weighStopping(me: Npc, other: Contestant, fight: Fight, now: num
     situation((lost * rules.hurtPercent) / 100, 'badly-hurt', other.id),
     situation(danger, danger > 0 ? 'outmatched' : 'easy-target', other.id),
     fromTrait(mind, 'bold', rules.boldPercent),
-    { points: rules.values[value], reason: { type: 'value', value } },
+    fromValue(mind, rules),
     {
       points: targetPoints(me, other, rules.target) ?? rules.goals[goal.kind],
       reason: { type: 'goal', goal: goal.kind, target: goal.target },
@@ -230,7 +231,7 @@ export function weighSparing(me: Npc, other: Contestant): Verdict {
   const isAfterThem = (targetPoints(me, other, { score: 1, protect: 0 }) ?? 0) > 0;
   const reasons = [
     ...(refusesToKill(me.mind) ? [REFUSES_TO_KILL] : []),
-    ...(traitOf(me.mind, 'generous') >= fromGenerous ? [{ type: 'trait', trait: 'generous', isHigh: true } as const] : []),
+    ...(qualityOf(me.mind, 'generous') >= fromGenerous ? [{ type: 'trait', trait: 'generous', isHigh: true } as const] : []),
   ];
   const isYes = isBeaten && !isAfterThem && reasons.length > 0;
   return { score: isYes ? 1 : -1, isYes, reasons };
@@ -240,7 +241,6 @@ export function weighSparing(me: Npc, other: Contestant): Verdict {
 export function weighTruce(me: Npc, other: Contestant, fight: Fight, withFood: boolean, now: number): Verdict {
   if (me.isKiller) return refusal(because('out-to-kill', me.id));
   const { mind } = me;
-  const { value } = mind;
   const rules = RULES.truce;
   const words = (other.stats.conversation - 5) * rules.perConversation;
   const isNeedy = foodOf(me) === 0 || isHungry(me, now);
@@ -253,7 +253,7 @@ export function weighTruce(me: Npc, other: Contestant, fight: Fight, withFood: b
     situation(wishes, wishes > 0 ? 'badly-hurt' : 'easy-target', other.id),
     fromTrait(mind, 'generous', rules.generousPercent),
     fromTrait(mind, 'bold', rules.boldPercent),
-    { points: rules.values[value], reason: { type: 'value', value } },
+    fromValue(mind, rules),
     ...(forTarget === null
       ? []
       : [{ points: forTarget, reason: { type: 'goal', goal: mind.goal.kind, target: mind.goal.target } } as const]),

@@ -6,9 +6,11 @@ import { addExperience, type Happening } from './experiences.ts';
 import { feelingToward, isFondOf } from './feelings.ts';
 import { THINGS } from './furniture.ts';
 import { companionsOf, groupOf, record, updateMind, type Details } from './groups.ts';
-import { because, fromTrait, judge, refusesToKill, traitOf, type Factor, type Verdict } from './judge.ts';
+import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
+import { qualityOf, refusesToKill } from './qualities.ts';
 import { distance, quadrantAt, terrainAt } from './map.ts';
 import { isBelievedAlive, isKnownAlive, lastTime, memoriesAbout, memoriesOf, recall, strengthOf } from './memories.ts';
+import { gainModifier, loseModifiers } from './modifiers.ts';
 import { buildingOf, visibleScene } from './places.ts';
 import { pressureAt } from './pressure.ts';
 import { avengeTheft } from './revenge/taking-up.ts';
@@ -53,19 +55,22 @@ export function undergo(
   known: Pick<Happening, 'to' | 'how'> = {},
 ): void {
   updateMind(draft, id, (mind) => addExperience(mind, { kind, who, time: draft.time, ...known }));
+  const { shift } = CONFIG.experiences.kinds[kind];
+  if (shift) gainModifier(draft, id, shift.modifier, shift.percent, { type: 'experience', kind, who });
 }
 
 /** Remember and record something, unless much the same happened not long ago. */
 function goThrough(draft: DraftState, id: ContestantId, kind: SoloKind, details?: Details): void {
   const { againAfterHours = 0 } = CONFIG.experiences.kinds[kind];
   if (draft.time - lastTime(npcIn(draft, id).mind, kind, null) < hoursToTicks(againAfterHours)) return;
-  undergo(draft, id, kind);
   record(draft, id, kind, [], [], details);
+  undergo(draft, id, kind);
 }
 
 /** Take in what has happened since they were last free. */
 export function reflect(draft: DraftState, id: ContestantId): void {
   if (!draft.contestants[id]?.mind) return;
+  loseModifiers(draft, id);
   hearNews(draft, id);
   noticeTheft(draft, id);
   noticeFinds(draft, id);
@@ -144,11 +149,11 @@ export function rethinkGoal(
   const { avengeFromBold, repayFromLoyal } = RULES;
   const reason: Reason = { type: 'memory', memory: kind, of: who, time: draft.time };
   const isWrong = kind === 'stole-food' || kind === 'robbed-by' || kind === 'killed-companion';
-  if (isWrong && traitOf(mind, 'bold') >= avengeFromBold && !refusesToKill(mind)) {
+  if (isWrong && qualityOf(mind, 'bold') >= avengeFromBold && !refusesToKill(mind)) {
     if (CONFIG.revenge.isOn) avengeTheft(draft, id, who, reason);
     else changeGoal(draft, id, { kind: 'score', target: who }, [reason]);
   }
-  if (kind === 'gave-last-food' && traitOf(mind, 'loyal') >= repayFromLoyal) {
+  if (kind === 'gave-last-food' && qualityOf(mind, 'loyal') >= repayFromLoyal) {
     changeGoal(draft, id, { kind: 'protect', target: who }, [reason]);
   }
 }
@@ -256,7 +261,7 @@ function noticeSolitude(draft: DraftState, id: ContestantId): void {
   }
   if (draft.time - mind.aloneSince < hoursToTicks(RULES.aloneHours)) return;
   updateMind(draft, id, (current) => ({ ...current, aloneSince: draft.time }));
-  const sociability = traitOf(mind, 'trusting') + traitOf(mind, 'loyal');
+  const sociability = qualityOf(mind, 'trusting') + qualityOf(mind, 'loyal');
   const isMissing = mind.goal.kind === 'company' || mind.goal.kind === 'protect';
   goThrough(draft, id, isMissing || sociability >= 2 * RULES.sociableFrom ? 'lonely' : 'at-peace');
 }

@@ -1,6 +1,6 @@
 import { CONFIG } from '../config.ts';
 import { mannerOf } from '../facts.ts';
-import { refusesToKill } from '../judge.ts';
+import { refusesToKill } from '../qualities.ts';
 import { wantsToAsk } from '../revenge/asking.ts';
 import { wantsWords } from '../revenge/words.ts';
 import { playerIn, type Persona } from '../staging/basics.ts';
@@ -16,21 +16,21 @@ const RULES = CONFIG.scenarios;
 
 /** Bold enough to come after someone, and decent enough to talk first. */
 const HONOURABLE: readonly Persona[] = [
-  { traits: { loyal: 60, generous: 75, bold: 75, calm: 75, trusting: 65, honest: 85 }, value: 'fairness', goal: { kind: 'truth', target: null } },
-  { traits: { loyal: 60, generous: 75, bold: 90, calm: 85, trusting: 65, honest: 85 }, value: 'fairness', goal: { kind: 'truth', target: null } },
+  { base: 'ordinary', traits: { empathy: 75, aggression: 60, determinism: 80, temptation: 35 }, value: 'fairness', goal: { kind: 'truth', target: null } },
+  { base: 'ordinary', traits: { empathy: 75, aggression: 70, determinism: 100, temptation: 40 }, value: 'fairness', goal: { kind: 'truth', target: null } },
 ];
 
 /** Decent enough to talk first, and not bold enough to attack someone with a gun. But easily angered. */
 const HESITANT: readonly Persona[] = [
-  { traits: { loyal: 60, generous: 75, bold: 45, calm: 15, trusting: 65, honest: 100 }, value: 'fairness', goal: { kind: 'truth', target: null } },
-  { traits: { loyal: 60, generous: 90, bold: 35, calm: 15, trusting: 75, honest: 100 }, value: 'fairness', goal: { kind: 'truth', target: null } },
-  { traits: { loyal: 95, generous: 100, bold: 35, calm: 15, trusting: 95, honest: 100 }, value: 'fairness', goal: { kind: 'truth', target: null } },
+  { base: 'ordinary', traits: { empathy: 65, aggression: 50, determinism: 5, temptation: 5 }, value: 'fairness', goal: { kind: 'truth', target: null } },
+  { base: 'ordinary', traits: { empathy: 80, aggression: 50, determinism: 5, temptation: 15 }, value: 'fairness', goal: { kind: 'truth', target: null } },
+  { base: 'ordinary', traits: { empathy: 100, aggression: 50, determinism: 5, temptation: 0 }, value: 'fairness', goal: { kind: 'truth', target: null } },
 ];
 
 /** They want revenge, but not badly enough to refuse an apology for ever. */
 const GENTLE: readonly Persona[] = [
-  { traits: { loyal: 80, generous: 85, bold: 70, calm: 90, trusting: 75, honest: 85 }, value: 'no-killing', goal: { kind: 'truth', target: null } },
-  { traits: { loyal: 90, generous: 85, bold: 90, calm: 90, trusting: 75, honest: 85 }, value: 'no-killing', goal: { kind: 'truth', target: null } },
+  { base: 'pacifist', traits: { empathy: 85, aggression: 50, determinism: 95, temptation: 40 }, value: 'family', goal: { kind: 'truth', target: null } },
+  { base: 'pacifist', traits: { empathy: 100, aggression: 70, determinism: 100, temptation: 45 }, value: 'family', goal: { kind: 'truth', target: null } },
 ];
 
 /** Someone whom the player attacked and hurt earlier in the day, and who has come after them since. */
@@ -95,7 +95,7 @@ export const REVENGE = {
       wasAsked: true,
       suits: (state, stranger) =>
         isPeaceful(state, stranger) && talks(state, stranger) && mannerOf(stranger, state.time) === 'friendly',
-      characters: [{ traits: TRUSTING, value: 'fairness', goal: { kind: 'company', target: null } }],
+      characters: [{ base: 'protector', traits: TRUSTING, value: 'fairness', goal: { kind: 'company', target: null } }],
       isRight: ({ encounter }) => encounter?.stage === 'face-off',
     }),
     needs: 3,
@@ -108,8 +108,8 @@ export const REVENGE = {
       wasAsked: true,
       suits: (state, stranger) => isPeaceful(state, stranger) && wantsToWarn(state, stranger.id) !== null,
       characters: [
-        { traits: TRUSTING, value: 'fairness', goal: { kind: 'company', target: null } },
-        { traits: { ...TRUSTING, bold: 90, calm: 95, generous: 100, trusting: 100, honest: 100 }, value: 'no-killing', goal: { kind: 'company', target: null } },
+        { base: 'protector', traits: TRUSTING, value: 'fairness', goal: { kind: 'company', target: null } },
+        { base: 'pacifist', traits: { ...TRUSTING, aggression: 60, determinism: 100, temptation: 20 }, value: 'family', goal: { kind: 'company', target: null } },
       ],
       isRight: ({ encounter }) => encounter?.stage === 'face-off' && encounter.called !== undefined,
     }),

@@ -34,7 +34,7 @@ const carrying = (...types: PlainItemType[]) => ({ items: types.map((type) => cr
 const wants = (kind: Goal['kind'], target: ContestantId | null = null) => ({ kind, target });
 /** Attacks anyone, and does not let go. */
 const KILLER: Changes = {
-  traits: { bold: 95, generous: 5, honest: 5, trusting: 5 },
+  traits: { empathy: 10, aggression: 100, determinism: 95, temptation: 80 },
   mind: { value: 'own-life', goal: wants('survive') },
   ...carrying('axe'),
 };
@@ -61,8 +61,9 @@ describe('whether someone attacks', () => {
     expect(score(minded('fairness', wants('survive')))).toBeGreaterThan(score(minded('fairness', wants('refuse'))));
     expect(score(minded('fairness', wants('score', 2)))).toBeGreaterThan(score(minded('fairness', wants('score', 9))));
     expect(score({ mind: { value: 'fairness', outlook: 'take-risks' } })).toBeGreaterThan(score({}));
-    for (const trait of ['generous', 'honest', 'trusting'] as const) {
-      expect(score({ traits: { [trait]: 90 } })).toBeLessThan(score({ traits: { [trait]: 10 } }));
+    expect(score({ traits: { empathy: 90 } })).toBeLessThan(score({ traits: { empathy: 10 } }));
+    for (const trait of ['aggression', 'temptation'] as const) {
+      expect(score({ traits: { [trait]: 90 } })).toBeGreaterThan(score({ traits: { [trait]: 10 } }));
     }
   });
 
@@ -81,7 +82,7 @@ describe('whether someone attacks', () => {
 
   it('is ruled out by refusing to kill, whatever else', () => {
     const { mind: _, ...rest } = KILLER;
-    expect(score({ ...rest, nourishedUntil: 0, mind: { value: 'no-killing', goal: wants('score', 2) } }, ASLEEP, LATE)).toBe(-Infinity);
+    expect(score({ ...rest, nourishedUntil: 0, mind: { base: 'pacifist', goal: wants('score', 2) } }, ASLEEP, LATE)).toBe(-Infinity);
   });
 
   it('is less likely in front of everyone, and with friends', () => {
@@ -177,7 +178,7 @@ describe('ending a fight', () => {
     const { hurtBelow } = CONFIG.violence.stop;
     expect(stopping({ health: 20 })).toBeGreaterThan(stopping({ health: hurtBelow }));
     expect(stopping({ health: 20 })).toBeGreaterThan(0);
-    expect(stopping({ traits: { bold: 10 } })).toBeGreaterThan(stopping({ traits: { bold: 90 } }));
+    expect(stopping({ traits: { aggression: 15, determinism: 35 } })).toBeGreaterThan(stopping({ traits: { aggression: 85, determinism: 65 } }));
     expect(stopping({ mind: { goal: wants('score', 2) } })).toBeLessThan(stopping({ mind: { goal: wants('home') } }));
     expect(stopping({}, 2)).toBeGreaterThan(stopping({}, 1));
     expect(stopping({}, 1, LATE)).toBeLessThan(stopping({}));
@@ -192,7 +193,7 @@ describe('ending a fight', () => {
     expect(agreeing({}, true)).toBeGreaterThan(agreeing({}));
     expect(agreeing({}, false, 9)).toBeGreaterThan(agreeing({}, false, 2));
     // They never attack, so they are always the one who was attacked.
-    expect(agreeing({ mind: { value: 'no-killing' } }, false, 5, [2, 1])).toBeGreaterThan(0);
+    expect(agreeing({ mind: { base: 'pacifist' } }, false, 5, [2, 1])).toBeGreaterThan(0);
     expect(agreeing({ mind: { value: 'family', goal: wants('score', 2) } }, true, 10)).toBeLessThan(0);
     const gain = (changes: Changes) => agreeing(changes, true) - agreeing(changes);
     expect(gain({ items: [] })).toBeGreaterThan(gain({ items: [FOOD] }));
@@ -204,7 +205,7 @@ describe('ending a fight', () => {
     expect(spares({})).toBe(true);
     expect(spares({}, person(2, { health: CONFIG.violence.spare.belowPercent }))).toBe(false);
     expect(spares({ mind: { value: 'own-life' } })).toBe(false);
-    expect(spares({ mind: { value: 'own-life' }, traits: { generous: 90 } })).toBe(true);
+    expect(spares({ mind: { value: 'own-life' }, traits: { empathy: 100, aggression: 60, temptation: 85 } })).toBe(true);
     expect(spares({ mind: { goal: wants('score', 2) } })).toBe(false);
   });
 
@@ -261,7 +262,7 @@ describe('fights between others', () => {
   it('start with the attacker only if it is a surprise', () => {
     // Someone with no fight left in them runs at once if there is no talking to the attacker.
     const killer = { ...KILLER, isKiller: true } as const;
-    const timid = { health: 30, traits: { bold: 5 }, stats: { conversation: 1, fighting: 5, survival: 5 } };
+    const timid = { health: 30, traits: { aggression: 10, determinism: 30 }, stats: { conversation: 1, fighting: 5, survival: 5 } };
     const shortest = (isSurprise: boolean) => Math.min(...run(killer, timid, isSurprise).outcomes.map(({ record }) => record?.turns ?? 0));
     const untouched = (isSurprise: boolean) => run(killer, timid, isSurprise).outcomes.filter(({ draft, record }) => record?.turns === 1 && healthOf(draft, 2) === 30);
     expect(shortest(false)).toBe(1);
@@ -272,8 +273,8 @@ describe('fights between others', () => {
   it('are remembered by the victim and those with them, according to character', () => {
     // Near enough to see it, but not to take part.
     const position = { x: HERE.x + CONFIG.fighting.joinRange + 1, y: HERE.y };
-    const brave = person(3, { position, traits: { bold: 90 }, mind: { value: 'family' } });
-    const timid = person(4, { position, traits: { bold: 10 }, mind: { value: 'family' } });
+    const brave = person(3, { position, traits: { aggression: 85, determinism: 65 }, mind: { value: 'family' } });
+    const timid = person(4, { position, traits: { aggression: 15, determinism: 35 }, mind: { value: 'family' } });
     const asleep = person(5, { ...ASLEEP, position });
     const { killed: { draft } } = run(KILLER, { health: 40 }, false, [brave, timid, asleep]);
     for (const id of [3, 4]) {
@@ -390,7 +391,7 @@ describe('a fight with the player', () => {
 
   it('can be talked down, with food changing hands only if they agree', () => {
     const start = (goal: Goal, items = [FOOD]) => {
-      const draft = scene([person(1, { health: 50, traits: { generous: 80 }, mind: { value: 'family', goal } }), person(2)], { items });
+      const draft = scene([person(1, { health: 50, traits: { empathy: 85, temptation: 70 }, mind: { value: 'family', goal } }), person(2)], { items });
       const fight = startFight(draft, 1, 0, false);
       draft.encounter = { other: 1, stage: 'fight', isWatched: true, cameToTalk: false, asked: [], fight };
       return deepFreeze(draft) as GameState;
@@ -465,9 +466,9 @@ describe('news of a killing', () => {
   });
 
   it('is told by those who were attacked, if asked', () => {
-    const draft = scene([person(1, { traits: { trusting: 95 } }), person(2, { age: 61, sex: 'male' })]);
+    const draft = scene([person(1, { traits: { empathy: 100, aggression: 30, temptation: 100 } }), person(2, { age: 61, sex: 'male' })]);
     const experiences = [lived('killed-companion', HOUR, 2)];
-    draft.contestants[1] = person(1, { traits: { trusting: 95 }, mind: { experiences } });
+    draft.contestants[1] = person(1, { traits: { empathy: 100, aggression: 30, temptation: 100 }, mind: { experiences } });
     draft.encounter = { other: 1, stage: 'talk', isWatched: false, cameToTalk: false, asked: [], fight: null };
     const result = step(draft, { type: 'ask-seen' });
     expect(result.ok && result.events[0]).toMatchObject({

@@ -6,6 +6,7 @@ import {
   conversationView,
   createGame,
   encounterChoices,
+  type Mind,
   parseReplay,
   playReplay,
   recordAction,
@@ -32,9 +33,9 @@ import { copyState } from '../../src/sim/step.ts';
 import { accept, FOOD, lived, playerOf, roundTrip, WEAPON } from './helpers.ts';
 import { ASLEEP, arrive, HERE, HOUR, linesOf, noticed, outcomeOf, person, replyOf, say, scene, STILL, talking, type Changes, type Npc, type Said } from './people.ts';
 
-const WARM: Changes = { traits: { trusting: 90, generous: 85, honest: 90, loyal: 90 }, mind: { goal: { kind: 'company', target: null } } };
-const WARY: Changes = { traits: { trusting: 50 }, items: [FOOD], mind: { goal: { kind: 'truth', target: null } } };
-const COLD: Changes = { traits: { trusting: 5, bold: 60 }, items: [FOOD], mind: { goal: { kind: 'survive', target: null } } };
+const WARM: Changes = { traits: { empathy: 95, aggression: 35, determinism: 65, temptation: 35 }, mind: { goal: { kind: 'company', target: null } } };
+const WARY: Changes = { traits: {  }, items: [FOOD], mind: { goal: { kind: 'truth', target: null } } };
+const COLD: Changes = { traits: { empathy: 0, aggression: 65, determinism: 35, temptation: 0 }, items: [FOOD], mind: { goal: { kind: 'survive', target: null } } };
 
 const groupOf = (state: GameState) => state.groups.find(({ members }) => members.includes(0));
 
@@ -144,7 +145,7 @@ describe('what the player knows', () => {
   });
 
   it('comes from what others say, too', () => {
-    const teller = person(1, { traits: { trusting: 90, honest: 90 } });
+    const teller = person(1, { traits: { empathy: 100, aggression: 40, determinism: 35, temptation: 35 } });
     const state = talking([teller, sought], {}, (draft) => void draft.contacts.push({ between: [1, 2], noticedBy: [1], position: at, time: HOUR }));
     const told = say(state, 'just-talk', 'ask-their-news');
     expect(replyOf(told)).toBe("I saw a man of about 40 in C4, today. That's all I know.");
@@ -173,13 +174,13 @@ describe('what the player knows', () => {
 
   it('makes a killing hard to forgive', () => {
     const dead = { ...sought, health: 0, death: { cause: 'killed', time: HOUR, by: 0 } } as const;
-    const over = (value: 'no-killing' | 'family', traits: Changes['traits'] = {}) => {
+    const over = (mind: Partial<Mind>, traits: Changes['traits'] = {}) => {
       const one = seeker({ traits });
-      const state = talking([{ ...one, mind: { ...one.mind, value } }, dead]);
+      const state = talking([{ ...one, mind: { ...one.mind, ...mind } }, dead]);
       return say(say(state, 'just-talk', 'ask-goal').state, 'i-killed-them');
     };
-    expect(outcomeOf(over('no-killing'))).toBe('leaves');
-    const attack = over('family', { bold: 80, generous: 20 });
+    expect(outcomeOf(over({ base: 'pacifist' }))).toBe('leaves');
+    const attack = over({ base: 'ordinary' }, { empathy: 20, aggression: 75, determinism: 65 });
     expect(outcomeOf(attack)).toBe('attacks');
     expect(attack.events.map(({ type }) => type)).toEqual(['said', 'talk-over', 'encounter', 'fight-started']);
     expect(replyOf(attack)).toBe('You killed him. You killed him!');
@@ -324,7 +325,7 @@ describe('every way through', () => {
   });
 
   it('can end in an attack by someone hard who is pushed too far', () => {
-    const touchy = person(1, { traits: { trusting: 40, bold: 80, generous: 30, honest: 60 }, items: [FOOD], mind: { value: 'own-life', goal: { kind: 'home', target: null } } });
+    const touchy = person(1, { traits: { empathy: 30, aggression: 65, determinism: 95, temptation: 25 }, items: [FOOD], mind: { value: 'own-life', goal: { kind: 'home', target: null } } });
     const state = talking([touchy]);
     expect(factsOf(state, 1, null).manner).toBe('hard');
     expect(outcomeOf(say(state, 'show-hands'))).toBe('attacks');
@@ -464,6 +465,12 @@ describe('travelling with a companion', () => {
     expect(three.companionNews).toEqual([]);
   });
 
+  it('gives the player no modifiers, as they have no mind', () => {
+    const draft = group([person(1)], ASLEEP);
+    leave(draft, 1, 'slipped-away', []);
+    expect(draft.history.map(({ who, type }) => `${who} ${type}`)).toEqual(['1 slipped-away']);
+  });
+
   it('can end in theft at night, by the rules that hold for anyone', () => {
     const plan = { type: 'stole-food', reasons: [] } as const;
     const draft = group([person(1, { mind: { plan } })], { ...ASLEEP, items: [FOOD, FOOD] });
@@ -497,12 +504,12 @@ describe('travelling with a companion', () => {
 
   it('means a warning from whoever keeps watch', () => {
     const killer = person(2, {
-      traits: { bold: 95, generous: 5, trusting: 5, honest: 5 },
+      traits: { empathy: 10, aggression: 100, determinism: 95, temptation: 80 },
       items: [WEAPON],
       mind: { value: 'own-life', goal: { kind: 'survive', target: null } },
     });
     const attacked = (companion: Changes) => {
-      const draft = group([person(1, { ...companion, mind: { value: 'no-killing' } })], ASLEEP);
+      const draft = group([person(1, { ...companion, mind: { base: 'pacifist' } })], ASLEEP);
       draft.contestants.push(killer);
       draft.time = 5 * 24 * HOUR + 2 * HOUR;
       const always = ({ encounter, meetings }: DraftState) =>

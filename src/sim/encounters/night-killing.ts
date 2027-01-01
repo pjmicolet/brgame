@@ -2,7 +2,7 @@ import { someone, strike, type Blow } from '../blows.ts';
 import { isAsleep, npcOf } from '../factors.ts';
 import { concludeFight, startFight } from '../fight.ts';
 import { companionsInSight, partyOf, record, tellPlayer } from '../groups.ts';
-import { traitOf } from '../judge.ts';
+import { qualityOf } from '../qualities.ts';
 import { tellWitnesses } from '../melee.ts';
 import { forgetPlot, isReadyToKill } from '../plotting.ts';
 import { witnessKilling } from '../revenge/witnessing.ts';
@@ -46,7 +46,7 @@ function killSleeper(draft: DraftState, id: ContestantId, { victim, reasons }: P
   tellPlayer(draft, id, 'killed-sleeper', others);
   concludeFight(draft, { ...deadlyBlow(id, victim, weapon), turns: 1 }, { end: 'death', by: id });
   const isSeen = companionsInSight(draft, id).some((one) => !isAsleep(one));
-  const isCool = traitOf(npcIn(draft, id).mind, 'calm') >= CONFIG.betrayal.staysFromCalm;
+  const isCool = qualityOf(npcIn(draft, id).mind, 'calm') >= CONFIG.betrayal.staysFromCalm;
   if (isSeen || !isCool) leave(draft, id, 'slipped-away', reasons);
   return events;
 }

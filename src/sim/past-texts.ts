@@ -1,3 +1,5 @@
+import type { JobModifier } from './types.ts';
+
 /**
  * The words that pasts are made of. Except for jobs, each text follows a name: "Ada" + " beat an
  * illness last winter". {their}, {them} and {they} are the person; {name} is someone waiting at
@@ -11,37 +13,39 @@ export interface Text {
   to?: number;
   /** Does not suit someone whose partner is on the island, or who has a family at home. */
   isSingle?: boolean;
+  /** For a job: what it has made of them. */
+  gives?: JobModifier;
 }
 
 /** People tied as coworkers get jobs from the same line. */
 export const WORKPLACES: readonly (readonly Text[])[] = [
-  [{ text: 'night porter at a county hospital' }, { text: 'ward nurse at a county hospital', from: 22 }, { text: 'radiographer at a county hospital', from: 23 }],
+  [{ text: 'night porter at a county hospital' }, { text: 'ward nurse at a county hospital', from: 22, gives: 'nurse' }, { text: 'radiographer at a county hospital', from: 23 }],
   [{ text: 'bus driver', from: 22 }, { text: 'bus depot mechanic' }, { text: 'lost property clerk at a bus depot' }],
-  [{ text: 'primary school teacher', from: 23 }, { text: 'school caretaker', from: 25 }, { text: 'school cook' }],
+  [{ text: 'primary school teacher', from: 23, gives: 'teacher' }, { text: 'school caretaker', from: 25 }, { text: 'school cook' }],
   [{ text: 'baker' }, { text: 'bakery van driver' }, { text: 'bakery shop assistant', to: 45 }],
-  [{ text: 'trawler deckhand' }, { text: 'harbour pilot', from: 32 }, { text: 'fish market auctioneer', from: 24 }],
-  [{ text: 'tax inspector', from: 25 }, { text: 'town hall archivist', from: 24 }, { text: 'parking warden' }],
+  [{ text: 'trawler deckhand' }, { text: 'harbour pilot', from: 32 }, { text: 'fish market auctioneer', from: 24, gives: 'haggler' }],
+  [{ text: 'tax inspector', from: 25, gives: 'inspector' }, { text: 'town hall archivist', from: 24 }, { text: 'parking warden', gives: 'guard' }],
   [{ text: 'hotel receptionist' }, { text: 'hotel housekeeper' }, { text: 'hotel bar pianist', from: 21 }],
-  [{ text: 'crane operator', from: 22 }, { text: 'scaffolder' }, { text: 'site surveyor', from: 24 }],
+  [{ text: 'crane operator', from: 22 }, { text: 'scaffolder' }, { text: 'site surveyor', from: 24, gives: 'inspector' }],
   [{ text: 'local newspaper reporter', from: 22 }, { text: 'crossword setter', from: 28 }, { text: 'press photographer' }],
   [{ text: 'vineyard hand' }, { text: 'winemaker', from: 28 }, { text: 'cooper', from: 21 }],
   [{ text: 'dental hygienist', from: 21 }, { text: 'dentist', from: 27 }, { text: 'dental receptionist' }],
   [{ text: 'call centre operator' }, { text: 'call centre trainer', from: 24 }, { text: 'complaints handler at a call centre' }],
-  [{ text: 'railway signaller', from: 21 }, { text: 'train guard' }, { text: 'track welder' }],
+  [{ text: 'railway signaller', from: 21 }, { text: 'train guard', gives: 'guard' }, { text: 'track welder' }],
   [{ text: 'theatre set painter' }, { text: 'theatre prompter' }, { text: 'understudy at a small theatre', to: 50 }],
   [{ text: 'dairy farmer', from: 25 }, { text: 'farm vet', from: 27 }, { text: 'cheesemaker' }],
   [{ text: 'locksmith', from: 21 }, { text: 'key cutter' }, { text: 'safe engineer', from: 27 }],
-  [{ text: 'swimming instructor', to: 60 }, { text: 'pool lifeguard', to: 35 }, { text: 'leisure centre manager', from: 26 }],
+  [{ text: 'swimming instructor', to: 60, gives: 'teacher' }, { text: 'pool lifeguard', to: 35 }, { text: 'leisure centre manager', from: 26 }],
   [{ text: 'piano tuner', from: 22 }, { text: 'violin repairer', from: 24 }, { text: 'music shop assistant' }],
   [{ text: 'postal worker' }, { text: 'parcel sorter' }, { text: 'post office counter clerk' }],
-  [{ text: 'insurance assessor', from: 25 }, { text: 'actuary', from: 26 }, { text: 'insurance office temp', to: 40 }],
+  [{ text: 'insurance assessor', from: 25, gives: 'inspector' }, { text: 'actuary', from: 26 }, { text: 'insurance office temp', to: 40 }],
   [{ text: 'botanic garden keeper', from: 21 }, { text: 'tree surgeon' }, { text: 'seed bank technician', from: 23 }],
-  [{ text: 'market stall greengrocer' }, { text: 'market stall butcher', from: 20 }, { text: 'market superintendent', from: 34 }],
-  [{ text: 'court stenographer', from: 23 }, { text: 'probation officer', from: 25 }, { text: 'court usher', from: 30 }],
+  [{ text: 'market stall greengrocer', gives: 'haggler' }, { text: 'market stall butcher', from: 20 }, { text: 'market superintendent', from: 34 }],
+  [{ text: 'court stenographer', from: 23, gives: 'inspector' }, { text: 'probation officer', from: 25, gives: 'guard' }, { text: 'court usher', from: 30 }],
   [{ text: 'textile mill weaver' }, { text: 'pattern cutter' }, { text: 'textile mill supervisor', from: 32 }],
-  [{ text: 'lighthouse museum guide' }, { text: 'museum conservator', from: 26 }, { text: 'museum night guard', from: 21 }],
-  [{ text: 'taxi dispatcher' }, { text: 'taxi driver', from: 22 }, { text: 'car wash owner', from: 25 }],
-  [{ text: 'nursing student', to: 26 }, { text: 'geology student', to: 26 }, { text: 'philosophy student', to: 28 }],
+  [{ text: 'lighthouse museum guide' }, { text: 'museum conservator', from: 26 }, { text: 'museum night guard', from: 21, gives: 'guard' }],
+  [{ text: 'taxi dispatcher' }, { text: 'taxi driver', from: 22 }, { text: 'car wash owner', from: 25, gives: 'haggler' }],
+  [{ text: 'nursing student', to: 26, gives: 'nurse' }, { text: 'geology student', to: 26 }, { text: 'philosophy student', to: 28 }],
   [{ text: 'laundrette owner', from: 28 }, { text: 'dry cleaner' }, { text: 'tailor' }],
 ];
 
@@ -347,28 +351,6 @@ export const BELIEFS = {
     { text: 'has never haggled with anyone poorer' },
     { text: 'measures twice, for other people as well' },
     { text: 'walked out of a wedding over how the waiters were treated' },
-  ],
-  'no-killing': [
-    { text: 'hit a cyclist on a wet road and hears it still', from: 20 },
-    { text: 'carries spiders outside' },
-    { text: 'could not finish a hunting trip and was laughed at' },
-    { text: 'has washed the dead, and knows what is lost', from: 22 },
-    { text: 'found a body in the snow as a child' },
-    { text: 'was taught that every life is a whole world' },
-    { text: 'fired once in anger and missed, thank God', from: 21 },
-    { text: 'gave blood fifty times', from: 34 },
-    { text: 'talked a man with a knife into sitting down' },
-    { text: 'trained as a paramedic and did not finish', from: 20 },
-    { text: 'has buried a friend killed in a stupid fight' },
-    { text: 'left the army over one order', from: 23 },
-    { text: 'cannot stand the sound of breaking bone' },
-    { text: 'was spared once by someone who had every reason' },
-    { text: 'sat up all night with a dying dog and has not forgotten it' },
-    { text: 'has a brother who did kill someone, and visits him', from: 20 },
-    { text: 'once pulled a burglar out of a frozen pond' },
-    { text: 'fainted in the first week at an abattoir and never went back' },
-    { text: 'keeps a promise made at a graveside' },
-    { text: 'believes that nobody comes back from doing it' },
   ],
   'own-life': [
     { text: 'thinks that heroes are people who planned badly' },

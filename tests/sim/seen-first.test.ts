@@ -139,9 +139,9 @@ describe('a blow at someone unaware', () => {
   });
 });
 
-const BOLD_AND_ARMED: Changes = { traits: { bold: 95, calm: 10, trusting: 10 }, items: [WEAPON], mind: { value: 'own-life' } };
-const CALM: Changes = { traits: { calm: 95, trusting: 90 } };
-const NERVOUS: Changes = { traits: { bold: 10, calm: 5, trusting: 5 } };
+const BOLD_AND_ARMED: Changes = { traits: { empathy: 30, aggression: 100, determinism: 30, temptation: 25 }, items: [WEAPON], mind: { value: 'own-life' } };
+const CALM: Changes = { traits: { empathy: 85, aggression: 20, determinism: 100, temptation: 100 } };
+const NERVOUS: Changes = { traits: { empathy: 0, aggression: 40, determinism: 0, temptation: 0 } };
 
 describe('being spoken to while unaware', () => {
   const react = (me: Changes, approach: Partial<Approach> = {}) =>
@@ -150,7 +150,7 @@ describe('being spoken to while unaware', () => {
 
   it('depends on who they are', () => {
     expect(react(CALM).reaction).toBe('calms-down');
-    expect(react({ traits: { calm: 40, trusting: 45 } }).reaction).toBe('backs-off');
+    expect(react({ traits: { aggression: 60, determinism: 30 } }).reaction).toBe('backs-off');
     expect(react(NERVOUS).reaction).toBe('runs');
     expect(react(BOLD_AND_ARMED).reaction).toBe('raises-weapon');
   });
@@ -171,7 +171,7 @@ describe('being spoken to while unaware', () => {
   it.each<[string, Changes, Partial<Approach>]>([
     ['a friend', { ...BOLD_AND_ARMED, ties: [{ kind: 'friend', with: 0 }] }, {}],
     ['someone with their partner along', BOLD_AND_ARMED, { isWithKin: true }],
-    ['anyone, if they refuse to kill', { ...BOLD_AND_ARMED, mind: { value: 'no-killing' } }, {}],
+    ['anyone, if they refuse to kill', { ...BOLD_AND_ARMED, mind: { base: 'pacifist' } }, {}],
     ['anyone, with nothing to raise', { ...BOLD_AND_ARMED, items: [FOOD] }, {}],
   ])('never has them raise a weapon against %s', (_, me, approach) => {
     expect(react(me, { how: 'startled-close-by', wasAsleep: true, ...armed, ...approach }).reaction).not.toBe('raises-weapon');
@@ -194,7 +194,7 @@ describe('speaking to someone who has not noticed the player', () => {
   });
 
   it('waits for the player to go on after walking up', () => {
-    expect(stageOf(speak({ traits: { calm: 100, trusting: 100 } }, 'approach').state)).toBe('face-off');
+    expect(stageOf(speak({ traits: { empathy: 90, aggression: 15, determinism: 100, temptation: 100 } }, 'approach').state)).toBe('face-off');
   });
 
   it('makes someone nervous run, for a recorded reason', () => {
@@ -206,8 +206,13 @@ describe('speaking to someone who has not noticed the player', () => {
   });
 
   it('can end in blows with someone who raises a weapon', () => {
-    // Too decent to attack anyone unprovoked.
-    const { state, events } = speak({ ...BOLD_AND_ARMED, traits: { bold: 70, calm: 10, trusting: 10, generous: 95 } }, 'approach');
+    // Too decent to attack anyone unprovoked, and too distrustful to talk.
+    const me: Changes = {
+      ...BOLD_AND_ARMED,
+      traits: { empathy: 50, aggression: 100, determinism: 0, temptation: 0 },
+      mind: { value: 'family', feelings: [{ toward: 0, affection: 0, trust: -50, fear: 0 }] },
+    };
+    const { state, events } = speak(me, 'approach');
     expect(startledIn(events)).toBe('raises-weapon');
     expect(encounterView(state)).toMatchObject({ stage: 'face-off', startled: 'raises-weapon' });
     const insisted = accept(step(state, { type: 'talk' }));

@@ -111,6 +111,8 @@ export function describeMotive(reason: Reason, playerId: number, { he, his, him 
       return reason.trait === 'honest' ? `Lying came easily to ${him}.` : '';
     case 'value':
       return reason.value === 'own-life' ? `${His} own life came first.` : '';
+    case 'refuses-to-kill':
+      return '';
     case 'goal':
       if (reason.target === playerId) return `${He} was out to get you.`;
       if (reason.goal === 'home') return `${He} meant to get home.`;

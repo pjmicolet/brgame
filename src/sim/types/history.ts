@@ -1,13 +1,15 @@
+import type { Cause, FormerTrait, ModifierKind } from './character.ts';
 import type { GoalNews } from './goals.ts';
 import type { MemoryKind, Outlook, SoloKind } from './memories.ts';
-import type { Feeling, Goal, GoalKind, Trait, Value } from './people.ts';
+import type { Feeling, Goal, GoalKind, Value } from './people.ts';
 import type { WrongKind } from './revenge.ts';
 import type { ContestantId, ItemType, Position, Ticks } from './world.ts';
 
 /** One thing that weighed in a decision, and was true when it was made. */
 export type Reason =
-  | { type: 'trait'; trait: Trait; isHigh: boolean }
+  | { type: 'trait'; trait: FormerTrait; isHigh: boolean }
   | { type: 'value'; value: Value }
+  | { type: 'refuses-to-kill' }
   | { type: 'goal'; goal: GoalKind; target: ContestantId | null }
   | { type: 'feeling'; feeling: keyof Feeling; isHigh: boolean; toward: ContestantId }
   | { type: 'memory'; memory: MemoryKind; of: ContestantId | null; time: Ticks }
@@ -205,6 +207,9 @@ export interface HistoryEntry {
   site?: number;
   /** For `used-medicine`, `found-weapon`, and `killed` unless it was with bare hands. */
   item?: ItemType;
+  /** For `gained-modifier` and `lost-modifier`. If someone else caused it, they are in `with`. */
+  modifier?: ModifierKind;
+  cause?: Cause;
 }
 
 export type DecisionKind =
@@ -367,4 +372,7 @@ export type HappeningKind =
   | 'backed-down'
   /** Found `with`, the person they sought, and the player was there. */
   | 'found-each-other'
+  /** Something has changed them, or no longer does. */
+  | 'gained-modifier'
+  | 'lost-modifier'
   | SoloKind;

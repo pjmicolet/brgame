@@ -14,7 +14,7 @@ const revengeOf = (state: GameState) => state.contestants[1]?.mind?.revenge;
 const outcomes = ({ talks }: GameState) => talks.map(({ outcome }) => outcome);
 
 /** They would kill, but not someone with a gun. */
-const HESITANT: Changes = { traits: { bold: 35, calm: 15, honest: 100, trusting: 75, generous: 90 }, mind: { value: 'fairness' } };
+const HESITANT: Changes = { traits: { empathy: 80, aggression: 50, determinism: 5, temptation: 10 }, mind: { value: 'fairness' } };
 const agrees = (character: Changes, setUp?: (draft: DraftState) => void, player: Changes = {}): GameState =>
   accept(step(meets(hunter(1, {}, { items: [FOOD, WEAPON], ...character }), player, [0, 1], [], setUp).draft, { type: 'talk' }));
 const hadFirstTalk = (draft: DraftState) => {
@@ -83,7 +83,7 @@ describe.each(DEMANDS)('$type in the first talk', (demand) => {
   });
 
   it('still leaves room for a second one if the two talk on right after it', () => {
-    const goesOn = accept(step(demanded(PEACEFUL), { type: 'talk' }));
+    const goesOn = accept(step(demanded({ ...PEACEFUL, traits: { empathy: 80, aggression: 60 } }), { type: 'talk' }));
     const left = accept(step(goesOn, demand));
     expect(outcomes(left)).toEqual(['parted', 'parted']);
     expect(accept(step(meetsAgain(left), { type: 'talk' })).encounter?.talk?.tree).toBe('hunter-again');

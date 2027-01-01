@@ -17,7 +17,6 @@ export const killers = {
   ],
   fighting: 9,
   maxHealth: { min: 150, max: 160 },
-  bold: 90,
   /** For so long after the start they keep away from everyone and look for food. */
   cautiousHours: 6,
   /** They want to seem stronger by this many doublings. Each companion of the other who is awake calls for so many more. */

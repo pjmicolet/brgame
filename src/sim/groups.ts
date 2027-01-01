@@ -2,7 +2,7 @@ import { learnAlive } from './awareness.ts';
 import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { addExperience } from './experiences.ts';
-import { traitOf } from './judge.ts';
+import { qualityOf } from './qualities.ts';
 import { distance } from './map.ts';
 import type {
   CompanionHappening,
@@ -52,7 +52,7 @@ export function updateMind(draft: DraftState, id: ContestantId, change: (mind: M
 }
 
 /** The parts of an entry that only some kinds have. */
-export type Details = Pick<HistoryEntry, 'goal' | 'outlook' | 'item' | 'news' | 'wrong' | 'visit' | 'site'>;
+export type Details = Pick<HistoryEntry, 'goal' | 'outlook' | 'item' | 'news' | 'wrong' | 'visit' | 'site' | 'modifier' | 'cause'>;
 
 export function record(
   draft: DraftState,
@@ -71,7 +71,7 @@ function groupFrom(state: GameState, ids: readonly ContestantId[]): Group {
   const members = [...ids].sort((a, b) => a - b);
   const boldness = (id: ContestantId) => {
     const mind = state.contestants[id]?.mind;
-    return mind ? traitOf(mind, 'bold') : Number.POSITIVE_INFINITY;
+    return mind ? qualityOf(mind, 'bold') : Number.POSITIVE_INFINITY;
   };
   const [leader] = [...members].sort((a, b) => (boldness(b) > boldness(a) ? 1 : boldness(b) < boldness(a) ? -1 : a - b));
   return { members, leader: leader as ContestantId };

@@ -1,6 +1,7 @@
+import type { BaseKind, Modifier, Traits } from './character.ts';
 import type { Clash, Reason, VisitKind } from './history.ts';
 import type { Experience, Outlook } from './memories.ts';
-import type { Feeling, Goal, Past, Traits, Value } from './people.ts';
+import type { Feeling, Goal, Past, Value } from './people.ts';
 import type { Deed, Revenge, Search } from './revenge.ts';
 import type { ContestantId, Item, PlaceId, Position, Ticks } from './world.ts';
 
@@ -46,8 +47,11 @@ export interface GivenUpPlan {
 
 /** Who an NPC is, and what they remember and intend. Sim internal, and never for the UI. */
 export interface Mind {
-  /** What happens to them can shift these a little. See `CONFIG.experiences`. */
+  base: BaseKind;
+  /** As they were made, and never changed. Ask `qualityOf` what they are like by now. */
   traits: Traits;
+  /** Those in force, oldest first. Never changed in place: see `qualityOf`. */
+  modifiers: readonly Modifier[];
   value: Value;
   goal: Goal;
   /** Only while their goal is a `score` that they have taken up during the run. */

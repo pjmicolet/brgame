@@ -210,7 +210,7 @@ describe('two others', () => {
 
 describe('the scenarios', () => {
   it.each([
-    ['hunter-returns-harmless', 1, 'peace', ['again-was-wrong', 'again-leave-you-be']],
+    ['hunter-returns-harmless', 3, 'peace', ['again-was-wrong', 'again-leave-you-be']],
     ['hunter-returns', 1, 'gives-up', ['again-was-wrong', 'again-leave-you-be']],
     ['hunter-returns', 1, 'attacks', ['again-not-over-this', 'again-get-over-it']],
   ] as const)('%s on seed %i can end in %s, and plays back exactly', (scenario, seed, outcome, lines) => {

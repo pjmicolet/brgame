@@ -19,7 +19,6 @@ import {
   type Traits,
   type Position,
 } from '../../src/sim/index.ts';
-import { TRAITS } from '../../src/sim/character.ts';
 import { newTalk } from '../../src/sim/conversation.ts';
 import { addExperience } from '../../src/sim/experiences.ts';
 import { feelingToward } from '../../src/sim/feelings.ts';
@@ -33,11 +32,11 @@ import { weighSharing } from '../../src/sim/social/food.ts';
 import { weighJoining } from '../../src/sim/social/joining.ts';
 import { wayToLeave, weighStaying } from '../../src/sim/social/leaving.ts';
 import { meet } from '../../src/sim/social/meeting.ts';
+import { personality } from './people.ts';
 import { accept, FOOD, lived, NO_PAST, patchContestant, roundTrip, soloGame, WELL_FED } from './helpers.ts';
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
-const ORDINARY: Traits = { loyal: 50, generous: 50, bold: 50, calm: 50, trusting: 50, honest: 50 };
 const NOTHING: Goal = { kind: 'truth', target: null };
 
 type Changes = Partial<Omit<Contestant, 'mind'>> & {
@@ -46,9 +45,8 @@ type Changes = Partial<Omit<Contestant, 'mind'>> & {
 };
 type Npc = Contestant & { mind: Mind };
 
-/** Someone ordinary in every way, apart from the changes. */
 function person(id: ContestantId, { traits, mind, ...rest }: Changes = {}): Npc {
-  const character = { traits: { ...ORDINARY, ...traits }, value: 'no-killing', goal: NOTHING, feelings: [] } as const;
+  const character = { ...personality(mind, traits), goal: NOTHING };
   return {
     ...createContestant(id, { x: 40, y: 40 }),
     ...WELL_FED,
@@ -134,10 +132,10 @@ describe('one difference between two people', () => {
   const goal = (kind: Goal['kind'], target: ContestantId | null = null) => ({ mind: { goal: { kind, target } } });
 
   it('decides who stays', () => {
-    expect(staying({ traits: { loyal: 90 } })).toBeGreaterThan(staying({ traits: { loyal: 10 } }));
-    expect(staying({ traits: { calm: 90 } })).toBeGreaterThan(staying({ traits: { calm: 10 } }));
-    expect(staying({ traits: { bold: 10 } })).toBeGreaterThan(staying({ traits: { bold: 50 } }));
-    expect(staying({ mind: { value: 'no-killing' } })).toBeGreaterThan(staying({ mind: { value: 'own-life' } }));
+    expect(staying({ traits: { determinism: 75, temptation: 0 } })).toBeGreaterThan(staying({ traits: { determinism: 25, temptation: 100 } }));
+    expect(staying({ traits: { aggression: 35, determinism: 90 } })).toBeGreaterThan(staying({ traits: { aggression: 65, determinism: 10 } }));
+    expect(staying({ traits: { aggression: 15, determinism: 35 } })).toBeGreaterThan(staying({ traits: {  } }));
+    expect(staying({ mind: { base: 'pacifist' } })).toBeGreaterThan(staying({ mind: { value: 'own-life' } }));
     expect(staying(goal('company'))).toBeGreaterThan(staying(goal('survive')));
     expect(staying(goal('protect', 2))).toBeGreaterThan(staying(goal('protect', 9)));
     expect(staying(goal('score', 9))).toBeGreaterThan(staying(goal('score', 2)));
@@ -148,23 +146,23 @@ describe('one difference between two people', () => {
   it('decides who minds a companion who is hurt or hungry, a death or a clash', () => {
     const hurt = [person(2, { health: 40 })];
     const cost = (changes: Changes) => staying(changes, LATE) - staying(changes, LATE, hurt);
-    expect(cost({ traits: { generous: 10 } })).toBeGreaterThan(cost({ traits: { generous: 90 } }));
-    expect(cost({ traits: { generous: 90 } })).toBeGreaterThan(0);
+    expect(cost({ traits: { empathy: 0, aggression: 40, temptation: 15 } })).toBeGreaterThan(cost({ traits: { empathy: 100, aggression: 60, temptation: 85 } }));
+    expect(cost({ traits: { empathy: 100, aggression: 60, temptation: 85 } })).toBeGreaterThan(0);
     expect(cost(goal('protect', 2))).toBe(0);
     expect(staying({ nourishedUntil: LATE })).toBe(staying({}) + CONFIG.social.stay.hungry);
     const grieving = (trusting: number) =>
-      staying({ traits: { trusting }, mind: { ...liking(7, 60), experiences: [lived('death', LATE, 7)] } });
-    expect(grieving(90)).toBeGreaterThan(staying({ traits: { trusting: 90 } }));
-    expect(grieving(10)).toBeLessThan(staying({ traits: { trusting: 10 } }));
+      staying({ traits: { empathy: trusting }, mind: { ...liking(7, 60), experiences: [lived('death', LATE, 7)] } });
+    expect(grieving(90)).toBeGreaterThan(staying({ traits: { empathy: 95, aggression: 35, temptation: 100 } }));
+    expect(grieving(10)).toBeLessThan(staying({ traits: { empathy: 5, aggression: 65, temptation: 0 } }));
     // The death of someone they did not care about changes nothing.
     const experiences = [lived('death', LATE, 7)];
-    expect(staying({ traits: { trusting: 90 }, mind: { experiences } })).toBe(staying({ traits: { trusting: 90 } }));
+    expect(staying({ traits: { empathy: 95, aggression: 35, temptation: 100 }, mind: { experiences } })).toBe(staying({ traits: { empathy: 95, aggression: 35, temptation: 100 } }));
     expect(staying({ mind: { clash: 'wanted-to-look' } })).toBeLessThan(staying({}));
   });
 
   it('decides who joins a stranger', () => {
-    expect(joining({ traits: { trusting: 90 } })).toBeGreaterThan(0);
-    expect(joining({ traits: { trusting: 10 } })).toBeLessThan(0);
+    expect(joining({ traits: { empathy: 95, aggression: 35, temptation: 100 } })).toBeGreaterThan(0);
+    expect(joining({ traits: { empathy: 5, aggression: 65, temptation: 0 } })).toBeLessThan(0);
     expect(joining(goal('company'))).toBeGreaterThan(0);
     expect(joining(goal('survive'))).toBeLessThan(0);
     const tied = (kind: Tie['kind']) => ({ ties: [{ kind, with: 2 }] });
@@ -178,8 +176,8 @@ describe('one difference between two people', () => {
   });
 
   it('decides who shares food', () => {
-    expect(sharing({ traits: { generous: 90 } })).toBeGreaterThan(0);
-    expect(sharing({ traits: { generous: 10 } })).toBeLessThan(0);
+    expect(sharing({ traits: { empathy: 100, aggression: 60, temptation: 85 } })).toBeGreaterThan(0);
+    expect(sharing({ traits: { empathy: 0, aggression: 40, temptation: 15 } })).toBeLessThan(0);
     expect(sharing({ mind: { value: 'fairness' } })).toBeGreaterThan(sharing({ mind: { value: 'own-life' } }));
     expect(sharing(goal('protect', 2))).toBeGreaterThan(sharing(goal('survive')));
     expect(sharing({ items: [FOOD] })).toBeLessThan(sharing({}));
@@ -187,20 +185,20 @@ describe('one difference between two people', () => {
 
   it('decides how someone leaves', () => {
     const way = (changes: Changes) => wayToLeave(person(1, changes), [other], LATE).type;
-    const crook = { honest: 20, generous: 20 };
-    expect(way({ traits: { honest: 80 } })).toBe('parted');
-    expect(way({ traits: { honest: 20, generous: 80 } })).toBe('slipped-away');
-    expect(way({ traits: { honest: 80 }, mind: liking(2, 0, 0, 60) })).toBe('slipped-away');
+    const crook = { empathy: 25, temptation: 70 };
+    expect(way({ traits: { empathy: 40, temptation: 0 } })).toBe('parted');
+    expect(way({ traits: { empathy: 85, temptation: 100 } })).toBe('slipped-away');
+    expect(way({ traits: { empathy: 40, temptation: 0 }, mind: liking(2, 0, 0, 60) })).toBe('slipped-away');
     expect(way({ traits: crook })).toBe('stole-food');
     expect(way({ traits: crook, mind: { value: 'fairness' } })).toBe('slipped-away');
     expect(way({ traits: crook, mind: liking(2, 70) })).toBe('slipped-away');
   });
 
   it('is given as the reason, and only on the side that won', () => {
-    const loyal = weighStaying(person(1, { traits: { loyal: 95 } }), [other], DAY);
+    const loyal = weighStaying(person(1, { traits: { determinism: 85, temptation: 0 } }), [other], DAY);
     expect(loyal.isYes).toBe(true);
     expect(loyal.reasons[0]).toEqual({ type: 'trait', trait: 'loyal', isHigh: true });
-    const selfish = weighStaying(person(1, { traits: { loyal: 5 }, mind: { value: 'own-life' } }), [other], LATE);
+    const selfish = weighStaying(person(1, { traits: { determinism: 15, temptation: 100 }, mind: { value: 'own-life' } }), [other], LATE);
     expect(selfish.isYes).toBe(false);
     expect(selfish.reasons).toContainEqual({ type: 'situation', situation: 'days-running-out', about: null });
     expect(selfish.reasons).toContainEqual({ type: 'trait', trait: 'loyal', isHigh: false });
@@ -209,7 +207,7 @@ describe('one difference between two people', () => {
 });
 
 describe('meeting', () => {
-  const friendly = { traits: { trusting: 90 } };
+  const friendly = { traits: { empathy: 95, aggression: 35, temptation: 100 } };
   const friends = (id: ContestantId): Changes => ({
     ties: [{ kind: 'friend', with: id } as Tie],
     mind: liking(id, 60),
@@ -226,7 +224,7 @@ describe('meeting', () => {
   });
 
   it('comes to nothing if the other declines, and that is remembered', () => {
-    const draft = scene([person(1, friendly), person(2, { traits: { trusting: 5 }, items: [FOOD] })]);
+    const draft = scene([person(1, friendly), person(2, { traits: { empathy: 0, aggression: 70, temptation: 0 }, items: [FOOD] })]);
     meet(draft, [1, 2], [1, 2]);
     expect(draft.groups).toEqual([]);
     expect(typesOf(draft)).toEqual(['2 refused']);
@@ -240,7 +238,7 @@ describe('meeting', () => {
   });
 
   it('is avoided by those who do not want it, noted once for each main reason', () => {
-    const shy = { traits: { trusting: 5 }, items: [FOOD] };
+    const shy = { traits: { empathy: 0, aggression: 70, temptation: 0 }, items: [FOOD] };
     const draft = scene([person(1, shy), person(2, shy), person(3, shy)]);
     meet(draft, [1, 2], [1]);
     meet(draft, [1, 3], [1]);
@@ -248,7 +246,7 @@ describe('meeting', () => {
   });
 
   it('is no fight between people who became companions a moment ago', () => {
-    const killer = { traits: { bold: 100, generous: 0, trusting: 0, loyal: 0 }, mind: { value: 'own-life' as const, goal: { kind: 'score' as const, target: 2 } } };
+    const killer = { traits: { empathy: 0, aggression: 90, determinism: 75, temptation: 100 }, mind: { value: 'own-life' as const, goal: { kind: 'score' as const, target: 2 } } };
     const start = () => scene([person(1, killer), person(2, { health: 20 })]);
     const enemies = start();
     meet(enemies, [1, 2], [1]);
@@ -311,7 +309,7 @@ describe('living together', () => {
       considerOthers(draft, 1);
       return draft;
     };
-    const generous = { traits: { generous: 95 } };
+    const generous = { traits: { empathy: 100, aggression: 60, temptation: 70 } };
     const shared = ask({ ...generous, items: [FOOD, FOOD] });
     expect(typesOf(shared)).toContain('2 shared-food');
     expect([foodOf(shared, 1), foodOf(shared, 2)]).toEqual([1, 1]);
@@ -321,7 +319,7 @@ describe('living together', () => {
     expect(typesOf(last)).toContain('2 gave-last-food');
     expect([foodOf(last, 1), foodOf(last, 2)]).toEqual([1, 0]);
 
-    const refused = ask({ traits: { generous: 5 }, items: [FOOD] });
+    const refused = ask({ traits: { empathy: 0, aggression: 40, temptation: 30 }, items: [FOOD] });
     expect(typesOf(refused)).toContain('2 refused-food');
     expect([foodOf(refused, 1), foodOf(refused, 2)]).toEqual([0, 1]);
     // They do not ask again right away.
@@ -341,11 +339,11 @@ describe('living together', () => {
     expect(typesOf(draft)).toHaveLength(2);
   });
 
-  const unhappy = { traits: { loyal: 5, calm: 10 }, mind: { value: 'own-life' } } as const;
-  const crook = { ...unhappy, traits: { ...unhappy.traits, honest: 5, generous: 5 } };
+  const unhappy = { traits: { determinism: 0, temptation: 90 }, mind: { value: 'own-life' } } as const;
+  const crook = { ...unhappy, traits: { empathy: 5, determinism: 0, temptation: 100 } };
 
   it('ends openly with the honest', () => {
-    const draft = together([person(1, { ...unhappy, traits: { ...unhappy.traits, honest: 90 } }), person(2)], LATE);
+    const draft = together([person(1, { ...unhappy, traits: { empathy: 50, aggression: 100, determinism: 0, temptation: 50 } }), person(2)], LATE);
     considerOthers(draft, 1);
     expect(typesOf(draft)).toEqual(['1 parted']);
     expect(draft.groups).toEqual([]);
@@ -363,7 +361,7 @@ describe('living together', () => {
 
     draft.contestants[2] = { ...(draft.contestants[2] as Contestant), ...asleep };
     considerOthers(draft, 1);
-    expect(typesOf(draft)).toEqual(['1 planned-to-leave', '1 stole-food']);
+    expect(typesOf(draft)).toEqual(['1 planned-to-leave', '1 stole-food', '2 gained-modifier']);
     expect(draft.history[1]?.reasons).toEqual(draft.history[0]?.reasons);
     expect([foodOf(draft, 1), foodOf(draft, 2)]).toEqual([2, 0]);
     expect(draft.groups).toEqual([]);
@@ -376,7 +374,7 @@ describe('living together', () => {
     considerOthers(draft, 1);
     expect(mindOf(draft, 1).plan).not.toBeNull();
     const { mind, ...rest } = draft.contestants[1] as Npc;
-    draft.contestants[1] = { ...rest, mind: { ...mind, traits: { ...mind.traits, loyal: 95 }, goal: { kind: 'protect', target: 2 } } };
+    draft.contestants[1] = { ...rest, mind: { ...mind, traits: { ...mind.traits, determinism: 85, temptation: 0 }, goal: { kind: 'protect', target: 2 } } };
     draft.time = LATE + DAY;
     considerOthers(draft, 1);
     expect(mindOf(draft, 1).plan).toBeNull();
@@ -417,7 +415,7 @@ describe('living together', () => {
     // On the edge between two areas, with the nearest way out different for each.
     const items = [FOOD, FOOD, FOOD, FOOD, FOOD];
     const people = [
-      person(1, { position: { x: 40, y: 34 }, items, traits: { bold: 90 } }),
+      person(1, { position: { x: 40, y: 34 }, items, traits: { aggression: 85, determinism: 65 } }),
       person(2, { position: { x: 40, y: 45 }, items }),
     ];
     const start = together(people, 5 * HOUR);
@@ -431,7 +429,7 @@ describe('living together', () => {
   });
 
   it('is led by the boldest, and by the next when they go', () => {
-    const draft = together([person(1), person(2, { traits: { bold: 90 } }), person(3, { traits: { bold: 70 } })]);
+    const draft = together([person(1), person(2, { traits: { aggression: 85, determinism: 65 } }), person(3, { traits: { aggression: 70 } })]);
     expect(draft.groups[0]?.leader).toBe(2);
     separate(draft, 2);
     expect(draft.groups).toEqual([{ members: [1, 3], leader: 3 }]);
@@ -448,7 +446,7 @@ describe('looking for food together', () => {
 
   /** The boldest, 1, leads 2. Everything is forest, unless told otherwise. */
   function pair(leader: Changes, follower: Changes, announced: GameState['zones']['announced'] = [], time = 10 * HOUR) {
-    const people = [person(1, { traits: { bold: 60 }, ...leader }), person(2, follower)];
+    const people = [person(1, { traits: { aggression: 60 }, ...leader }), person(2, follower)];
     const state = scene(people, time);
     state.map = { ...state.map, rows: state.map.rows.map((row) => FOREST.repeat(row.length)) };
     state.zones = { active: [], announced };
@@ -731,7 +729,7 @@ describe('what the UI can see', () => {
     const state = sim.createGame(4);
     expect(state.contestants[0]?.mind).toBeNull();
     for (const { mind } of state.contestants.slice(1)) {
-      expect(Object.keys(mind?.traits ?? {}).sort()).toEqual([...TRAITS].sort());
+      expect(Object.keys(mind?.traits ?? {}).sort()).toEqual(['aggression', 'determinism', 'empathy', 'temptation']);
     }
   });
 });

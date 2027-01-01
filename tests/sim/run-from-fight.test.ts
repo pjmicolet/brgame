@@ -68,7 +68,7 @@ describe('a failed try to run', () => {
   });
 
   it('makes NPCs prefer running to asking for peace', () => {
-    const draft = draftOf({ health: 40, items: [], traits: { bold: 5 } });
+    const draft = draftOf({ health: 40, items: [], traits: { aggression: 10, determinism: 30 } });
     const choose = (fight: Fight) => chooseMove(draft, fight, 1).move.type;
     expect(choose(failedBy())).toBe('talk');
     expect(choose(failedBy(1, 1, 1))).toBe('flee');

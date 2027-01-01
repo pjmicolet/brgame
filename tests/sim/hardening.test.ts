@@ -26,12 +26,12 @@ const SINKS_IN = sinksInHours * HOUR;
 const carrying = (...types: PlainItemType[]) => ({ items: types.map((type) => createItem(type)) });
 const DESPERATE: Changes = {
   ...STILL, ...carrying('knife'), nourishedUntil: 0,
-  traits: { bold: 95, calm: 50, generous: 10, trusting: 30, honest: 0 },
+  traits: { empathy: 30, aggression: 85, determinism: 75, temptation: 100 },
   mind: { value: 'own-life', goal: { kind: 'survive', target: null } },
 };
 const ATTACK = lived('attacked', 0, 3, weightOf('attacked'));
 const ATTACKED_TWICE = person(1, { ...DESPERATE, mind: { ...DESPERATE.mind, experiences: [ATTACK, ATTACK] } });
-const GENTLE: Partial<Traits> = { generous: 90, trusting: 90, calm: 90 };
+const GENTLE: Partial<Traits> = { empathy: 100, aggression: 40, determinism: 95, temptation: 85 };
 
 const npcIn = (draft: DraftState, id = 1) => draft.contestants[id] as Npc;
 const ordealsOf = (draft: DraftState) => npcIn(draft).mind.experiences.filter(({ hardening }) => hardening > 0);
@@ -75,7 +75,7 @@ describe('someone desperate who meets the player', () => {
   });
 
   it('never attacks if they refuse to kill, however hardened', () => {
-    const hardened = person(1, { ...DESPERATE, mind: { value: 'no-killing', experiences: [lived('violent-past', -SINKS_IN, null, 10_000)] } });
+    const hardened = person(1, { ...DESPERATE, mind: { base: 'pacifist', experiences: [lived('violent-past', -SINKS_IN, null, 10_000)] } });
     expect(meeting(hardened)).toBe('threatened');
   });
 });
@@ -96,7 +96,7 @@ describe('someone desperate who wants something but cannot threaten the player',
   });
 
   it('does not attack when they have a warning to give', () => {
-    const honest = person(1, { ...DESPERATE, traits: { ...DESPERATE.traits, honest: 100, trusting: 100 } });
+    const honest = person(1, { ...DESPERATE, traits: { ...DESPERATE.traits, empathy: 90, temptation: 0 } });
     const heardSomeoneAsk = (draft: DraftState) => {
       const looks = { ...appearanceOf(npcIn(draft, 2)), condition: 'unhurt', weapon: null } as const;
       draft.inquiries = [{ by: 2, about: 0, asked: 1, time: HOUR, answer: 'nothing', position: HERE, hasTold: false, looks, heardBy: [] }];

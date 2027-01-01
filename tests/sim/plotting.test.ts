@@ -18,7 +18,7 @@ const LATE = 5 * DAY + 2 * HOUR;
 const range = (count: number) => Array.from({ length: count }, (_, i) => i);
 const carrying = (...types: PlainItemType[]) => ({ items: types.map((type) => createItem(type)) });
 const feeling = (toward: ContestantId, n: number) => ({ toward, affection: n, trust: n, fear: 0 });
-const RUTHLESS = { traits: { bold: 95, generous: 5, honest: 5, loyal: 5 }, mind: { value: 'own-life', goal: { kind: 'survive', target: null } } } as const satisfies Changes;
+const RUTHLESS = { traits: { empathy: 0, aggression: 90, determinism: 75, temptation: 100 }, mind: { value: 'own-life', goal: { kind: 'survive', target: null } } } as const satisfies Changes;
 const ruthless = (id: ContestantId, { mind, ...changes }: Changes = {}) => person(id, { ...RUTHLESS, ...STILL, ...changes, mind: { ...RUTHLESS.mind, ...mind } });
 
 /** Everyone travels together, late in the run, and nobody is hungry. */
@@ -65,7 +65,7 @@ describe('planning to kill a companion', () => {
   /** With others far away, so that this many are alive. */
   const planAmong = (alive: number, time: number) => {
     const others = range(alive - 2).map((i) => person(i + 2, { position: { x: 1, y: 1 } }));
-    const draft = camp([ruthless(1, { traits: { bold: 60, generous: 40, honest: 40, loyal: 40 } }), ...others], {}, time);
+    const draft = camp([ruthless(1, { traits: { empathy: 45, aggression: 60, temptation: 60 } }), ...others], {}, time);
     separate(draft, 0, others.map(({ id }) => id));
     unite(draft, [0, 1]);
     considerPlot(draft, 1);
@@ -85,7 +85,7 @@ describe('planning to kill a companion', () => {
   });
 
   it.each<[string, Changes]>([
-    ['refuse to kill', { mind: { value: 'no-killing' } }],
+    ['refuse to kill', { mind: { base: 'pacifist' } }],
     ['are fond of them', { mind: { feelings: [feeling(0, 90)] } }],
     ['are family', { ties: [{ with: 0, kind: 'family' }] as unknown as Npc['ties'] }],
     ['protect them', { mind: { goal: { kind: 'protect', target: 0 } } }],
@@ -151,8 +151,8 @@ describe('giving the plan up', () => {
       considerPlot(draft, 1);
       return plotOf(draft) === undefined;
     };
-    expect(isSwayed({ bold: 95, loyal: 50, generous: 50, honest: 5 })).toBe(true);
-    expect(isSwayed({ bold: 95, loyal: 5, generous: 5, honest: 5 })).toBe(false);
+    expect(isSwayed({ aggression: 90, determinism: 100, temptation: 100 })).toBe(true);
+    expect(isSwayed({ empathy: 0, aggression: 90, determinism: 75, temptation: 100 })).toBe(false);
   });
 });
 
@@ -310,7 +310,7 @@ describe('killing them in their sleep', () => {
   });
 
   it('may go unheard, and the calm stay and are suspected', () => {
-    const calm = { traits: { ...RUTHLESS.traits, calm: 90 } };
+    const calm = { traits: { ...RUTHLESS.traits, determinism: 100, aggression: 50 } };
     const start = camp([ruthless(1, { ...KNIFE, ...calm, ...plotting(2) }), person(2, ASLEEP), person(3, ASLEEP)], ASLEEP);
     const { draft } = untilDone(start, (one) => diedAsleep(one, 2) && !isUp(one, 0) && !isUp(one, 3));
     expect(draft.companionNews.map(({ what }) => what)).not.toContain('killed-sleeper');
@@ -325,7 +325,7 @@ describe('killing them in their sleep', () => {
   });
 
   it('makes those who are not calm slip away', () => {
-    const { draft } = untilDone(threesome({ traits: { ...RUTHLESS.traits, calm: RULES.staysFromCalm - 1 } }), (one) => diedAsleep(one, 2) && !isUp(one, 0));
+    const { draft } = untilDone(threesome({ traits: { ...RUTHLESS.traits, determinism: 75 } }), (one) => diedAsleep(one, 2) && !isUp(one, 0));
     expect(areCompanions(draft, 0, 1)).toBe(false);
     expect(entries(draft, 'slipped-away')).toMatchObject([{ who: 1 }]);
   });

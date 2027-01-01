@@ -9,12 +9,12 @@ import type { Scenario } from './scenario.ts';
 const RULES = CONFIG.scenarios;
 
 /** Not the kind to fight over a loaf of bread. */
-const WEARY = { traits: { loyal: 50, generous: 50, bold: 30, calm: 40, trusting: 50, honest: 60 }, value: 'no-killing', goal: { kind: 'truth', target: null } } as const;
+const WEARY = { base: 'pacifist', traits: { empathy: 40, aggression: 35, determinism: 30, temptation: 25 }, value: 'family', goal: { kind: 'truth', target: null } } as const;
 
 /** Driven to threaten people, but not to attack them out of the blue. */
-const STEADY = { traits: { loyal: 50, generous: 40, bold: 70, calm: 80, trusting: 60, honest: 40 }, value: 'family', goal: { kind: 'refuse', target: null } } as const;
-const FRIGHTENED = { ...STEADY, traits: { ...FEARFUL, generous: 20, honest: 20, trusting: 60 } } as const;
-const COLD = { traits: { loyal: 20, generous: 5, bold: 80, calm: 80, trusting: 60, honest: 10 }, value: 'family', goal: { kind: 'refuse', target: null } } as const;
+const STEADY = { base: 'ordinary', traits: { empathy: 55, aggression: 55, determinism: 90, temptation: 75 }, value: 'family', goal: { kind: 'refuse', target: null } } as const;
+const FRIGHTENED = { ...STEADY, base: 'frightened', traits: { ...FEARFUL, empathy: 40, temptation: 80 } } as const;
+const COLD = { base: 'opportunist', traits: { empathy: 25, aggression: 60, determinism: 95, temptation: 100 }, value: 'family', goal: { kind: 'refuse', target: null } } as const;
 
 export const THREATS = {
   'threat-gun': {

@@ -3,7 +3,8 @@ import { CONFIG } from '../config.ts';
 import { areKin, type Npc, npcOf, someone } from '../factors.ts';
 import { feelingToward } from '../feelings.ts';
 import { areCompanions, record, updateMind } from '../groups.ts';
-import { because, type Factor, fromTrait, judge, traitOf, type Verdict } from '../judge.ts';
+import { because, type Factor, fromTrait, fromValue, judge, type Verdict } from '../judge.ts';
+import { qualityOf } from '../qualities.ts';
 import { changeGoal } from '../lives.ts';
 import { lastTime } from '../memories.ts';
 import { partyIn } from '../sides.ts';
@@ -19,13 +20,13 @@ const GRAVITY: Readonly<Record<WrongKind, number>> = { 'stole-food': 0, hurt: 1,
 /** Whether to want revenge for something. What the other did must be in their memory already. */
 export function weighRevenge(me: Npc, target: ContestantId, wrong: Wrong, now: number): Verdict {
   const { mind } = me;
-  const { value, goal, outlook } = mind;
+  const { goal, outlook } = mind;
   const rules = RULES.takeUp;
-  if (traitOf(mind, 'bold') < RULES.timidBelow) return refusal({ type: 'trait', trait: 'bold', isHigh: false });
+  if (qualityOf(mind, 'bold') < RULES.timidBelow) return refusal({ type: 'trait', trait: 'bold', isHigh: false });
   const { victim } = wrong;
   const factors: Factor[] = [
     fromTrait(mind, 'bold', rules.boldPercent),
-    { points: rules.values[value], reason: { type: 'value', value } },
+    fromValue(mind, rules),
     { points: rules.goals[goal.kind], reason: { type: 'goal', goal: goal.kind, target: goal.target } },
     { points: rules.outlook[outlook], reason: { type: 'outlook', outlook } },
     ...fromHostility(me, { id: target } as Contestant, now),

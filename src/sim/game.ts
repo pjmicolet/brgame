@@ -1,11 +1,11 @@
 import { hoursToTicks } from './clock.ts';
-import { createCast } from './cast.ts';
+import { createCast, type Person } from './cast.ts';
 import { CONFIG } from './config.ts';
 import { earlierTraces } from './large-loot.ts';
 import { generateIsland } from './island.ts';
 import { appointKillers } from './killers.ts';
 import { createItem, drawWeighted } from './items.ts';
-import { createCharacter, type Character } from './character.ts';
+import { createCharacters, type Character } from './character.ts';
 import { createPasts } from './pasts.ts';
 import { createMind } from './npc.ts';
 import { createRng, RNG_STREAM, shuffle } from './rng.ts';
@@ -74,7 +74,7 @@ export function setUpSimulation(seed: number, options: Pick<GameOptions, 'contes
   const rng = createRng(seed, RNG_STREAM.spectator);
   const contestants = start.contestants.map((c) => {
     if (c.mind) return c;
-    const character = createCharacter(rng, []);
+    const character = createCharacters(rng, [c])[0] as Character;
     const [past] = createPasts(rng, [c], [character]) as [Past];
     return { ...c, mind: createMind(character, past, c.departsAt) };
   });
@@ -134,7 +134,9 @@ function createContestants(seed: number, count: number, base: Position): Contest
 
   const castRng = createRng(seed, RNG_STREAM.cast);
   const cast = createCast(castRng, count, PLAYER_ID);
-  const characters = cast.map(({ ties }) => createCharacter(castRng, ties));
+  const [player, ...others] = cast;
+  // Apart, because the player's goes unused and must not take up one of the numbers.
+  const characters = [...createCharacters(castRng, [player as Person]), ...createCharacters(castRng, others)];
   const pasts = createPasts(createRng(seed, RNG_STREAM.pasts), cast, characters);
   return cast.map((person, id) => {
     const departsAt = (places[id] as number) * hoursToTicks(departureGapMinutes / 60);

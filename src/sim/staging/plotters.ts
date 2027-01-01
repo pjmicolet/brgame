@@ -13,7 +13,8 @@ const RULES = CONFIG.scenarios.plotter;
 
 /** Has every reason to do it, so that it does not take until the last days, but is not beyond being talked out of it. */
 const PLOTTER = {
-  traits: { loyal: 45, generous: 45, bold: 100, calm: 70, trusting: 20, honest: 5 },
+  base: 'opportunist',
+  traits: { empathy: 60, aggression: 100, determinism: 100, temptation: 100 },
   value: 'own-life',
   goal: { kind: 'survive', target: null },
 } as const;

@@ -74,7 +74,7 @@ describe('seeing the danger', () => {
   });
 
   it('comes once on coming near, if someone told the player of the harbour', () => {
-    const start = meadow({}, [{ traits: { trusting: 90, honest: 95, generous: 90 }, discovered: [0] }]);
+    const start = meadow({}, [{ traits: { empathy: 95, aggression: 35, determinism: 50, temptation: 30 }, discovered: [0] }]);
     const encounter = { other: 1, stage: 'talk', isWatched: false, cameToTalk: false, asked: [], fight: null } as const;
     const { state, events } = perform({ ...start, encounter }, { type: 'ask-seen' });
     expect(events).toContainEqual(expect.objectContaining({ type: 'told-seen', seen: expect.objectContaining({ kind: 'hidden-place', site: 0 }) }));

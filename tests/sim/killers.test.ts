@@ -195,7 +195,7 @@ describe('what others make of them', () => {
 
   it('is to name the last killer they saw to a player who asks, over anyone seen since', () => {
     const elsewhere = { x: 50, y: 50 };
-    const state = talking([person(1, { traits: { trusting: 100, honest: 100 } }), killer(2, FAR_OFF), person(3, FAR_OFF)], {}, (draft) => {
+    const state = talking([person(1, { traits: { empathy: 100, aggression: 30, determinism: 30, temptation: 30 } }), killer(2, FAR_OFF), person(3, FAR_OFF)], {}, (draft) => {
       draft.contacts = [
         { between: [1, 2], noticedBy: [1], position: elsewhere, time: HOUR },
         { between: [1, 3], noticedBy: [1], position: HERE, time: HOUR + 60 },

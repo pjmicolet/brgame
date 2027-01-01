@@ -40,7 +40,7 @@ import { ASLEEP, HERE, HOUR, person, scene, type Changes, type Npc } from './peo
 const RULES = CONFIG.revenge;
 const SIZE = 16;
 const wants = (kind: Goal['kind'], target: ContestantId | null = null): Goal => ({ kind, target });
-const BOLD: Changes = { traits: { bold: 90 }, mind: { value: 'own-life', goal: wants('survive') } };
+const BOLD: Changes = { traits: { aggression: 85, determinism: 65 }, mind: { value: 'own-life', goal: wants('survive') } };
 const mindOf = (state: GameState, id: ContestantId) => state.contestants[id]?.mind as Mind;
 const typesOf = ({ history }: GameState, who?: ContestantId) =>
   history.filter((entry) => who === undefined || entry.who === who).map(({ type }) => type);
@@ -78,7 +78,7 @@ const after = (changes: Partial<Revenge> = {}): Revenge => ({
 });
 /** Someone who is after 2. */
 const hunter = (revenge: Partial<Revenge> = {}, { mind, ...rest }: Changes = {}, id = 1): Npc =>
-  person(id, { traits: { bold: 90 }, ...rest, mind: { value: 'own-life', goal: wants('score', 2), revenge: after(revenge), ...mind } });
+  person(id, { traits: { aggression: 85, determinism: 65 }, ...rest, mind: { value: 'own-life', goal: wants('score', 2), revenge: after(revenge), ...mind } });
 
 /** A fight that 2 had with 1, in which 1 lost so much health. */
 const fightOf = (health: number, between: [ContestantId, ContestantId] = [2, 1]): Fight => ({
@@ -103,7 +103,7 @@ describe('taking up revenge', () => {
   });
 
   it('is likelier for the bold, the worse it was, and if the other started it', () => {
-    const score = (bold: number, wrong: Partial<Wrong> = {}) => weighRevenge(person(1, { ...BOLD, traits: { bold } }), 2, wronged('hurt', wrong), HOUR).score;
+    const score = (bold: number, wrong: Partial<Wrong> = {}) => weighRevenge(person(1, { ...BOLD, traits: { aggression: bold } }), 2, wronged('hurt', wrong), HOUR).score;
     expect(score(80)).toBeGreaterThan(score(50));
     expect(score(80, { harm: 60 })).toBeGreaterThan(score(80, { harm: 40 }));
     expect(score(80)).toBeGreaterThan(score(80, { wasAttacked: false }));
@@ -111,10 +111,10 @@ describe('taking up revenge', () => {
 
   it('is not for the timid, who are afraid instead', () => {
     const wrong = wronged('hurt', { harm: 95 });
-    const by = (bold: number) => weighRevenge(person(1, { ...BOLD, traits: { bold } }), 2, wrong, HOUR);
+    const by = (bold: number) => weighRevenge(person(1, { ...BOLD, traits: { aggression: bold } }), 2, wrong, HOUR);
     expect(by(RULES.timidBelow - 1)).toMatchObject({ isYes: false, reasons: [{ trait: 'bold', isHigh: false }] });
     expect(by(RULES.timidBelow).reasons).not.toEqual(by(RULES.timidBelow - 1).reasons);
-    const draft = hurt(90, { ...BOLD, traits: { bold: 10 } });
+    const draft = hurt(90, { ...BOLD, traits: { aggression: 15, determinism: 35 } });
     expect(mindOf(draft, 1).revenge).toBeNull();
     expect(feelingToward(mindOf(draft, 1), 2, draft.time).fear).toBeGreaterThan(0);
   });
@@ -128,7 +128,7 @@ describe('taking up revenge', () => {
   });
 
   it('is taken up by those who refuse to kill as well', () => {
-    expect(mindOf(hurt(70, { ...BOLD, traits: { bold: 95 }, mind: { value: 'no-killing', goal: wants('truth') } }), 1).goal).toEqual(wants('score', 2));
+    expect(mindOf(hurt(70, { ...BOLD, traits: { aggression: 90, determinism: 70 }, mind: { base: 'pacifist', goal: wants('truth') } }), 1).goal).toEqual(wants('score', 2));
   });
 
   it('gives way to living for someone else, unless that was their own family', () => {
@@ -190,7 +190,7 @@ describe('knowing who did it', () => {
   });
 
   it('or being told by someone who has, and not just hearing of the death', () => {
-    const open: Changes = { traits: { trusting: 95, honest: 95, loyal: 50, generous: 90 }, position: near };
+    const open: Changes = { traits: { empathy: 95, aggression: 30, determinism: 40, temptation: 30 }, position: near };
     const draft = kill({ position: near }, false);
     undergo(draft, 1, 'death', 3);
     exchangeNews(draft, 1, 4);
@@ -225,7 +225,7 @@ describe('getting ready', () => {
     const { armHours } = RULES;
     const draft = pursue({});
     expect(mindOf(draft, 1).revenge).toMatchObject({ stage: 'arming', armUntil: draft.time + armHours * HOUR });
-    expect(mindOf(pursue({}, { mind: { value: 'no-killing' } }), 1).revenge?.stage).toBe('hunting');
+    expect(mindOf(pursue({}, { mind: { base: 'pacifist' } }), 1).revenge?.stage).toBe('hunting');
     const until = 5 * HOUR;
     expect(mindOf(pursue({ stage: 'arming', armUntil: until }, {}, until - 1), 1).revenge?.stage).toBe('arming');
     expect(entryOf(pursue({ stage: 'arming', armUntil: until }, {}, until), 'set-out')?.reasons).toContainEqual({ type: 'situation', situation: 'no-weapon-found', about: null });
@@ -340,7 +340,7 @@ describe('finding someone', () => {
 });
 
 describe('asking after someone', () => {
-  const OPEN: Changes = { traits: { trusting: 95, honest: 95, generous: 90, bold: 50 } };
+  const OPEN: Changes = { traits: { empathy: 100, aggression: 35, determinism: 85, temptation: 25 } };
   const seenAt = { x: 60, y: 44 };
   function ask(other: Changes = OPEN, setUp: (draft: DraftState) => void = () => {}, revenge: Partial<Revenge> = {}) {
     const draft = scene([hunter(revenge), person(2, { position: { x: 60, y: 60 } }), person(3, other)]);
@@ -378,7 +378,7 @@ describe('asking after someone', () => {
     const loyal = ask(OPEN, (draft) => void unite(draft, [2, 3]));
     expect(loyal.inquiries[0]?.answer).toBe('refused');
     expect(entryOf(loyal, 'kept-quiet')).toMatchObject({ who: 3, with: [1], reasons: [{ situation: 'cares-about', about: 2 }] });
-    expect(ask({ traits: { trusting: 2, honest: 5 } }).inquiries[0]?.answer).toBe('refused');
+    expect(ask({ traits: { empathy: 0, aggression: 70, determinism: 70, temptation: 70 } }).inquiries[0]?.answer).toBe('refused');
   });
 
   it('is only done close by, by those who have set out, and not again soon', () => {
@@ -436,10 +436,10 @@ describe('asking after someone', () => {
 });
 
 describe('those who refuse to kill', () => {
-  const peaceful: Changes = { mind: { value: 'no-killing' }, traits: { bold: 90, generous: 90 } };
+  const peaceful: Changes = { mind: { base: 'pacifist' }, traits: { empathy: 100, aggression: 85, determinism: 65, temptation: 85 } };
 
   it('have it out face to face, and leave it at that', () => {
-    const draft = scene([hunter({}, peaceful), person(2, { traits: { bold: 20, generous: 95, honest: 95 } })]);
+    const draft = scene([hunter({}, peaceful), person(2, { traits: { empathy: 85, aggression: 30, determinism: 15, temptation: 15 } })]);
     meet(draft, [1, 2], [1], fightItOut);
     expect(typesOf(draft, 1)).toEqual(['found-target', 'confronted', 'settled-score', 'changed-goal']);
     expect(draft.fights).toEqual([]);

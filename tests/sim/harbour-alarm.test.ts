@@ -154,7 +154,7 @@ it('plays back exactly from a replay, and survives saving', () => {
     state = accept(step(state, action));
     replay = recordAction(replay, action, state);
   }
-  if (harbourView(state)?.soldiers.some(({ id }) => id === 0)) {
+  if (!state.outcome && harbourView(state)?.soldiers.some(({ id }) => id === 0)) {
     state = accept(step(state, ATTACK));
     replay = recordAction(replay, ATTACK, state);
   }

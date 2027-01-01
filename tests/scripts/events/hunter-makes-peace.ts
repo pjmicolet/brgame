@@ -1,14 +1,16 @@
 import { CONFIG } from '../../../src/sim/config.ts';
+import { qualityOf, refusesToKill } from '../../../src/sim/qualities.ts';
 import { wantsWords } from '../../../src/sim/revenge/words.ts';
 import { encounter } from '../../../src/sim/scenarios/scenario.ts';
 
 /** Someone who is after the player, but hates killing and can be talked out of it. */
 export default encounter('Hunted: can be talked round', CONFIG.scenarios.grudge.hours, {
   hasGrudge: true,
-  suits: (state, stranger) => stranger.mind.value === 'no-killing' && stranger.mind.traits.generous >= 90 && wantsWords(state, stranger.id),
-  characters: [60, 75, 90].map((bold) => ({
-    traits: { loyal: 60, generous: 100, bold, calm: 100, trusting: 95, honest: 95 },
-    value: 'no-killing',
+  suits: (state, stranger) => refusesToKill(stranger.mind) && qualityOf(stranger.mind, 'generous') >= 90 && wantsWords(state, stranger.id),
+  characters: [35, 50, 65].map((aggression) => ({
+    base: 'pacifist',
+    traits: { empathy: 100, aggression, determinism: 100, temptation: 20 },
+    value: 'family',
     goal: { kind: 'truth', target: null },
   })),
   isRight: ({ encounter }) => encounter?.stage === 'face-off' && encounter.cameToTalk,

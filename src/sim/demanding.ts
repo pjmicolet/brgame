@@ -4,7 +4,7 @@ import { CONFIG } from './config.ts';
 import { foodOf, fromPressure, isHungry, type Npc } from './factors.ts';
 import { areCompanions } from './groups.ts';
 import { asSeenBy } from './gun-looks.ts';
-import { fromTrait, judge, type Factor } from './judge.ts';
+import { fromTrait, fromValue, judge, type Factor } from './judge.ts';
 import { kinAmong } from './social/joining.ts';
 import { lookOf, threatShownTo } from './threats.ts';
 import type { Contestant, ContestantId, Demand, GameState, Reason } from './types.ts';
@@ -59,7 +59,6 @@ function demandFor({ time }: GameState, me: Npc, other: Contestant): Demand | nu
 
 function needsAndNature(state: GameState, me: Npc, other: Contestant): Factor[] {
   const { time } = state;
-  const { value } = me.mind;
   const { points, reason } = fromPressure(me, time);
   const hunger = (isHungry(me, time) ? RULES.hungry : 0) + (isStarving(me, time) ? RULES.starving : 0);
   return [
@@ -71,7 +70,7 @@ function needsAndNature(state: GameState, me: Npc, other: Contestant): Factor[] 
     fromTrait(me.mind, 'generous', RULES.generousPercent),
     fromTrait(me.mind, 'honest', RULES.honestPercent),
     fromTrait(me.mind, 'bold', RULES.boldPercent),
-    { points: RULES.values[value], reason: { type: 'value', value } },
+    fromValue(me.mind, RULES),
     ...fromHostility(me, other, time),
   ];
 }

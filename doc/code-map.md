@@ -9,9 +9,9 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `createGame` and `simulateGame` in `game.ts`: start a run, or play a whole one with NPCs only. `index.ts` is all that the UI can use.
 
 **Shared**
-- `types/`: `world`, `actions`, `people`, `memories`, `history`, `revenge`, `mind`, `encounters`, `talk`, `goals`, `fights`, `views`, `state`, `events`. `types.ts` says what is in each.
-- `config/`: `world`, `large-places`, `harbour`, `body`, `people`, `experiences`, `encounters`, `violence`, `betrayal`, `revenge`, `killers`, `threats`, `npc`, `tools`, `locks`. `config.ts` says which has each section of `CONFIG`.
-- `rng.ts`: the seeded generator and its streams. `judge.ts`: adding up points and reasons in decisions of NPCs, how much someone has of a trait, and whether they refuse to kill.
+- `types/`: `world`, `actions`, `character`, `people`, `memories`, `history`, `revenge`, `mind`, `encounters`, `talk`, `goals`, `fights`, `views`, `state`, `events`. `types.ts` says what is in each.
+- `config/`: `world`, `large-places`, `harbour`, `body`, `characters`, `people`, `experiences`, `encounters`, `violence`, `betrayal`, `revenge`, `killers`, `threats`, `npc`, `tools`, `locks`. `config.ts` says which has each section of `CONFIG`.
+- `rng.ts`: the seeded generator and its streams. `judge.ts`: adding up points and reasons in decisions of NPCs.
 - `clock.ts`: hours, days and ticks. `pressure.ts`: how desperate the time that is left makes everyone. `fingerprint.ts`: a short code for equal data.
 - `assert.ts`: `assert` for what must never happen, and `required` for a value that can never be missing.
 
@@ -48,8 +48,9 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `graves.ts`: the graves the player can see, worked out from who is dead.
 
 **People**
-- `cast.ts`: names, ages, ties and stats. `names.ts`: the lists of names. `character.ts`: traits, goals and first impressions.
-- `pasts.ts`: giving everyone a past. `past-texts.ts`: its words.
+- `cast.ts`: names, ages, ties and stats. `names.ts`: the lists of names. `character.ts`: dealing out the bases, and drawing traits, goals and first impressions.
+- `qualities.ts`: how much someone has of a trait by now, and whether they refuse to kill. `modifiers.ts`: gaining and losing what makes them differ from their base.
+- `pasts.ts`: giving everyone a past. `past-texts.ts`: its words, and what a job has made of them. `modifier-texts.ts`: the words for each modifier from a past.
 - `experiences.ts`: adding to someone's history. `memories.ts`: what they still remember of it, how strongly, and the questions that decisions ask about it (when someone last did something, who is dead, who wronged them). `hardening.ts`: how it makes them readier to attack. `bystanders.ts`: who sees violence between others, and who finds a body later. What each kind of experience does is in `config/experiences.ts`.
 - `feelings.ts`: feelings from memories, and what those say of deaths and suspicion. `lives.ts`: what people go through, changing goals and losing hope.
 

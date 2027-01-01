@@ -8,6 +8,7 @@ import { newTalk } from '../src/sim/conversation.ts';
 import { npcOf, type Npc } from '../src/sim/factors.ts';
 import { undergo } from '../src/sim/lives.ts';
 import { CONFIG, conversationView, createGame, step, type ContestantId, type DraftState, type GameState, type Wrong } from '../src/sim/index.ts';
+import { refusesToKill } from '../src/sim/qualities.ts';
 import { weighRevenge } from '../src/sim/revenge/taking-up.ts';
 import { wantsWords } from '../src/sim/revenge/words.ts';
 import { impress } from '../src/sim/social/impressions.ts';
@@ -92,7 +93,8 @@ for (const [name, about] of Object.entries(WRONGS)) {
     for (let id = 1; id < CONFIG.cast.size; id++) {
       const state = stage(seed, id, about);
       if (!state) continue;
-      const isPeaceful = npcOf(state, id)?.mind.value === 'no-killing';
+      const npc = npcOf(state, id);
+      const isPeaceful = npc !== null && refusesToKill(npc.mind);
       if (isPeaceful) count.peaceful++;
       else count.all++;
       if (!state.encounter) continue;

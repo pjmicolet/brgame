@@ -22,7 +22,8 @@ import {
   type Tie,
   type Traits,
 } from '../../src/sim/index.ts';
-import { createCharacter } from '../../src/sim/character.ts';
+import { createCharacters, type Character } from '../../src/sim/character.ts';
+import { ORDINARY } from './people.ts';
 import { nearbyContestants, updateContacts } from '../../src/sim/contacts.ts';
 import { setUpGame } from '../../src/sim/game.ts';
 import { createMind, decide, viewOf } from '../../src/sim/npc.ts';
@@ -77,17 +78,16 @@ const draftOf = (state: GameState): DraftState => ({
   history: [],
 });
 
-const ORDINARY = { loyal: 50, generous: 50, bold: 50, calm: 50, trusting: 50, honest: 50 };
 const TRAITS_OF: Record<Temperament, Traits> = {
-  cautious: { ...ORDINARY, calm: 80 },
-  bold: { ...ORDINARY, bold: 80 },
-  restless: { ...ORDINARY, calm: 20 },
+  cautious: { ...ORDINARY, determinism: 90 },
+  bold: { ...ORDINARY, aggression: 80 },
+  restless: { ...ORDINARY, determinism: 10 },
 };
 /** One that changes nothing about where they go, with no base on the map. */
 const NO_GOAL = { kind: 'truth', target: null } as const;
 
 const mindOf = (temperament: Temperament) => ({
-  ...createMind({ traits: TRAITS_OF[temperament], value: 'fairness', goal: NO_GOAL, feelings: [] }, NO_PAST, 0),
+  ...createMind({ base: 'ordinary', modifiers: [], traits: TRAITS_OF[temperament], value: 'fairness', goal: NO_GOAL, feelings: [] }, NO_PAST, 0),
   lingerUntil: 0,
   hasScattered: true,
 });
@@ -164,7 +164,7 @@ describe('what an NPC knows', () => {
 
   it('is not changed by deciding', () => {
     const view = deepFreeze(viewOf(game, 7));
-    const mind = deepFreeze(createMind(createCharacter(createRng(3, 0), []), NO_PAST, 0));
+    const mind = deepFreeze(createMind(createCharacters(createRng(3, 0), [{ ties: [] }])[0] as Character, NO_PAST, 0));
     const first = decide(view, mind, createRng(1, 0));
     expect(decide(view, mind, createRng(1, 0))).toEqual(first);
   });

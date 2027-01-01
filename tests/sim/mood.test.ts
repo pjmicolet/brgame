@@ -24,9 +24,9 @@ const feeling = (feelings: { trust?: number; fear?: number }): Changes => ({
 });
 const TALKING = { stage: 'talk', talk: newTalk('stranger') } as const;
 const AFRAID = feeling({ fear: 100 });
-const ruthless = (generous: number): Changes => ({
+const ruthless = (empathy: number): Changes => ({
   ...AFRAID,
-  traits: { generous },
+  traits: { empathy },
   mind: { ...AFRAID.mind, value: 'own-life', goal: { kind: 'home', target: null } },
 });
 
@@ -174,7 +174,7 @@ describe.each([['face to face', {}], ['in a talk', TALKING], ['in a talk with a 
 );
 
 describe('a frightened manner', () => {
-  const TIMID: Changes = { traits: { bold: 5 } };
+  const TIMID: Changes = { traits: { aggression: 10, determinism: 30 } };
 
   it('is scared, face to face and in a talk', () => {
     expect(moodIn(facing(TIMID))).toBe('scared');
@@ -252,7 +252,7 @@ describe('someone who accuses the player', () => {
   };
 
   it('is suspicious if they would not attack', () => {
-    const calm = { value: 'no-killing', feelings: [{ toward: 0, affection: 100, trust: 100, fear: 0 }] } as const;
+    const calm = { base: 'pacifist', feelings: [{ toward: 0, affection: 100, trust: 100, fear: 0 }] } as const;
     expect(accusing(calm)).toMatchObject({ accusation: expect.any(String), mood: 'suspicious' });
   });
 

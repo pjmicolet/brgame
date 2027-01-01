@@ -17,7 +17,7 @@ import type { Action, Contestant, ContestantId, DraftState, Experience, GameStat
  * what character. Everything that then happens between people follows from the ordinary rules.
  */
 
-export type Persona = Pick<Character, 'traits' | 'value' | 'goal'> & { violentPast?: Experience };
+export type Persona = Pick<Character, 'base' | 'traits' | 'value' | 'goal'> & { violentPast?: Experience };
 
 export const playerIn = (state: GameState): Contestant => state.contestants[state.playerId] as Contestant;
 
@@ -90,10 +90,10 @@ export const arm = (draft: DraftState, weapon: Item): void =>
 export function giveCharacter(draft: DraftState, id: ContestantId, character: Persona): void {
   const npc = npcOf(draft, id) as Npc;
   const rng = deriveRng(draft.seed, RNG_STREAM.scenarios, 2, id);
-  const [past] = createPasts(rng, [{ ...npc, ties: [] }], [{ ...character, feelings: [] }]) as [Past];
+  const [past] = createPasts(rng, [{ ...npc, ties: [] }], [{ ...character, modifiers: [], feelings: [] }]) as [Past];
   const { job, home } = npc.mind.past;
   const { violentPast, ...changes } = character;
   // It stands for all that hardened them, in place of what the first hours happened to bring.
   const experiences = violentPast ? [violentPast, ...npc.mind.experiences.map((one) => ({ ...one, hardening: 0 }))] : npc.mind.experiences;
-  change(draft, id, { mind: { ...npc.mind, ...changes, experiences, past: { ...past, job, home } } });
+  change(draft, id, { mind: { ...npc.mind, ...changes, modifiers: [], experiences, past: { ...past, job, home } } });
 }

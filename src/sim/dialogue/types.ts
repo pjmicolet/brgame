@@ -1,4 +1,4 @@
-import type { Admission, EncounterView, Feeling, GoalKind, GoalNews, Outlook, TalkOutcome, Testimony, Trait, Value, WrongKind } from '../types.ts';
+import type { Admission, EncounterView, Feeling, FormerTrait, GoalKind, GoalNews, Outlook, TalkOutcome, Testimony, Value, WrongKind } from '../types.ts';
 
 /** What dialogue is made of. How to write it is in doc/dialogue.md. */
 
@@ -10,7 +10,7 @@ export type Level = 'low' | 'middle' | 'high';
 export type OwnAnswer = 'admitted' | 'denied';
 
 /** Everything a condition can ask about. "You" is the player, and the rest is the other person. */
-export interface Facts extends Readonly<Record<Trait, Level>> {
+export interface Facts extends Readonly<Record<FormerTrait, Level>> {
   manner: Manner;
   value: Value;
   refusesToKill: boolean;

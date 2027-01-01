@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG, type Contestant, type ContestantId, type HistoryEntry, type Mind, type Reason } from '../../../src/sim/index.ts';
+import { qualityOf, refusesToKill } from '../../../src/sim/qualities.ts';
 import { feelingToward } from '../../../src/sim/feelings.ts';
 import { memoriesOf } from '../../../src/sim/memories.ts';
 import { gameOf } from '../games.ts';
@@ -7,7 +8,7 @@ import type { WholeGame } from './play.ts';
 
 const HAPPENINGS = [
   'killed', 'broke-off', 'stood-up-for', 'left-alone', 'lost', 'died', 'found-body', 'missed-someone', 'heard-death', 'got-out', 'caught-up', 'lost-them', 'starving', 'saved-by-food', 'close-call', 'already-searched', 'robbed',
-  'lonely', 'at-peace', 'found-weapon', 'stocked-up', 'holed-up', 'searched-for', 'scouted-coast', 'watched-base',
+  'lonely', 'at-peace', 'found-weapon', 'stocked-up', 'holed-up', 'searched-for', 'scouted-coast', 'watched-base', 'gained-modifier', 'lost-modifier',
 ];
 /** Things that only concern whoever went through them. */
 const SOLO = [...HAPPENINGS.slice(HAPPENINGS.indexOf('starving')), 'lost-hope', 'found-hope', 'changed-goal', 'used-medicine', 'headed-for-large-place', 'left-large-place', 'went-to-look', 'kept-clear', 'made-off'];
@@ -24,7 +25,9 @@ export function checkHistories(games: readonly WholeGame[]): void {
           switch (reason.type) {
             case 'trait':
               // What happens to them can shift a trait a little, across the middle even.
-              return [mind, before.get(who) as Mind].some(({ traits }) => traits[reason.trait] >= 50 === reason.isHigh);
+              return [mind, before.get(who) as Mind].some((one) => qualityOf(one, reason.trait) >= 50 === reason.isHigh);
+            case 'refuses-to-kill':
+              return refusesToKill(mind);
             case 'value':
               return mind.value === reason.value;
             case 'goal': {

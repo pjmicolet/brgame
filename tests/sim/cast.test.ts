@@ -1,6 +1,6 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import { CONFIG, type Contestant, type GameState, type Mind, type TieKind } from '../../src/sim/index.ts';
-import { TRAITS, temperamentOf } from '../../src/sim/character.ts';
+import { CONFIG, type Contestant, type GameState, type Mind, type TieKind, type Trait } from '../../src/sim/index.ts';
+import { temperamentOf } from '../../src/sim/character.ts';
 import { setUpGame } from '../../src/sim/game.ts';
 import { FAMILY_NAMES, GIVEN_NAMES } from '../../src/sim/names.ts';
 import { seedsBelow } from './games.ts';
@@ -61,11 +61,11 @@ describe('the cast', () => {
       expect(rest.every(({ mind }) => mind !== null)).toBe(true);
     }
     const minds = npcs.map(({ mind }) => mind as Mind);
-    const { min, max } = CONFIG.character.traits;
-    for (const trait of TRAITS) {
-      const values = minds.map(({ traits }) => traits[trait]);
-      expect(Math.abs(mean(values) - (min + max) / 2), trait).toBeLessThan(2);
-      expect(values.every((v) => Number.isInteger(v) && v >= min && v <= max)).toBe(true);
+    for (const { base, traits } of minds) {
+      for (const [trait, level] of Object.entries(traits) as [Trait, number][]) {
+        const { min, max } = CONFIG.bases[base].traits[trait];
+        expect(Number.isInteger(level) && level >= min && level <= max, `${base} ${trait}`).toBe(true);
+      }
     }
     const share = <T>(pick: (mind: Mind) => T, least: number) => {
       const values = minds.map(pick);
@@ -74,7 +74,7 @@ describe('the cast', () => {
       }
       return new Set(values).size;
     };
-    expect(share(({ value }) => value, 0.2)).toBe(4);
+    expect(share(({ value }) => value, 0.2)).toBe(3);
     expect(share(temperamentOf, 0.2)).toBe(3);
     expect(share(({ goal }) => goal.kind, 0.01)).toBe(8);
   });
@@ -86,9 +86,9 @@ describe('the cast', () => {
       expect(target !== null).toBe(isAboutSomeone);
       if (target !== null) expect(ties.map((tie) => tie.with)).toContain(target);
     }
-    const generosity = (kind: string) =>
-      mean(npcs.filter(({ mind }) => mind?.goal.kind === kind).map(({ mind }) => mind?.traits.generous ?? 0));
-    expect(generosity('survive')).toBeLessThan(generosity('truth') - 10);
+    const empathy = (kind: string) =>
+      mean(npcs.filter(({ mind }) => mind?.goal.kind === kind).map(({ mind }) => mind?.traits.empathy ?? 0));
+    expect(empathy('refuse')).toBeGreaterThan(empathy('survive') + 10);
   });
 
   it('works with any smaller number', () => {

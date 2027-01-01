@@ -1,5 +1,6 @@
 import type { Character } from '../character.ts';
 import { CONFIG } from '../config.ts';
+import { fromJob } from '../pasts.ts';
 import { spotsRemembered } from '../groups.ts';
 import { quadrantAt, siteAt } from '../map.ts';
 import type { HeardNoise, Location, Mind, Past, Position, Ticks } from '../types.ts';
@@ -9,6 +10,7 @@ import type { View } from './view.ts';
 export function createMind(character: Character, past: Past, aloneSince: Ticks): Mind {
   return {
     ...character,
+    modifiers: [...fromJob(past), ...character.modifiers],
     past,
     outlook: 'steady',
     aloneSince,

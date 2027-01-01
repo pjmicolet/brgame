@@ -1,4 +1,4 @@
-import { createCharacter } from '../src/sim/character.ts';
+import { createCharacters, type Character } from '../src/sim/character.ts';
 import {
   createGame,
   conversationView,
@@ -123,7 +123,7 @@ function act(state: GameState, action: Action, seed: number): Extract<StepResult
 export function* playRun(seed: number, { contestants, scenario, policy = randomPolicy }: PlayOptions = {}): Generator<PlayedStep, GameState> {
   const rng = createRng(seed, 99);
   const past = { job: '', home: '', reason: '', belief: '' };
-  let mind: Mind = createMind(createCharacter(rng, []), past, 0);
+  let mind: Mind = createMind(createCharacters(rng, [{ ties: [] }])[0] as Character, past, 0);
   let before = createGame(seed, { ...(contestants !== undefined && { contestants }), ...(scenario !== undefined && { scenario }) });
   // What is left of the way through a large place that they have decided to walk.
   let walk: Action[] = [];
