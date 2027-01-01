@@ -603,6 +603,15 @@ Every contestant is a person with their own reasons, in the spirit of Dwarf Fort
 - **Feelings are one-way**: each person has their own affection, trust and fear towards another. A may love B while B
   is planning to leave.
 
+### Characters in alpha 2 (being worked out)
+
+Alpha 2 is about characters and how they deal with each other (the user, 1 January 2027): people are too predictable, and don't seem to want
+anything for themselves. Only what is listed here is agreed. The rest is still being discussed.
+
+- **Everyone has a goal that they act on**, with or without the player. Goals come from a short list that people share, such as survive, leave
+  the island, kill someone, find someone or recover something. Most are plain. Nobody needs a goal or a story that is theirs alone.
+- How strongly the goal drives them differs from person to person.
+
 ### Staying together
 
 - Finding each other is only the beginning. Each member keeps weighing the bond against their goal, their needs and
