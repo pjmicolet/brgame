@@ -689,6 +689,11 @@ story that comes from what happened to someone and is remembered with its cause.
 5. **Goal and trigger**, from the shared lists.
 6. **History**: each modifier gained or lost, each change of goal and each trigger that went off is recorded with its cause. What people say, the
    full story and debugging all read from it.
+7. **Pressure, not days left** (agreed on 1 January 2027): whatever makes people more desperate as the end comes closer reads one value, the
+   pressure on everyone, and never counts the days to the end of day 7 itself.
+   - The pressure is worked out in one place, with its numbers in the config. In a run of 7 days it rises as the days run out, as desperation does now.
+   - What people say may still name the days that are left.
+   - Why: a much longer run is being considered (#45, parked), and the same people should work in it without being rebuilt.
 
 ##### The bases
 
