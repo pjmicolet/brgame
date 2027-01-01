@@ -388,7 +388,7 @@ export const STRANGER: Tree = {
         { id: 'prey-heard', if: { prey: 'heard' }, text: 'I heard of someone like that. {PreyArea}, {preyWhen}.', feels: { affection: 6, trust: 7 }, does: 'tell-prey', to: 'question' },
         { id: 'prey-not-seen', if: { hunting: true, prey: 'unknown' }, text: "No. I haven't seen {preyHim}.", feels: { trust: 4 }, does: 'deny-prey', to: 'question' },
         { id: 'prey-wont-say', text: "I won't tell you that.", feels: [{ affection: -8, trust: -10 }, { if: { manner: 'hard' }, affection: -10, trust: -12 }], does: 'keep-prey', to: 'question' },
-        { id: 'prey-let-go', text: 'Whatever it is, let it go.', feels: [{ affection: -5, trust: -2 }, { if: { value: 'no-killing' }, trust: 4 }], does: 'keep-prey', to: 'question' },
+        { id: 'prey-let-go', text: 'Whatever it is, let it go.', feels: [{ affection: -5, trust: -2 }, { if: { refusesToKill: true }, trust: 4 }], does: 'keep-prey', to: 'question' },
       ],
     },
 
@@ -462,7 +462,7 @@ export const STRANGER: Tree = {
             { trust: 6, fear: 4 },
             { if: { manner: 'hard' }, trust: 11 },
             { if: { manner: 'frightened' }, trust: 3, fear: 9 },
-            { if: { value: 'no-killing', manner: ['plain', 'friendly', 'grieving'] }, trust: 1, fear: 6 },
+            { if: { refusesToKill: true, manner: ['plain', 'friendly', 'grieving'] }, trust: 1, fear: 6 },
           ],
           to: 'decide',
         },

@@ -79,8 +79,8 @@ export const social = {
     temptation: -20,
     temptingItems: 3,
   },
-  /** Pressure is nothing up to this day, and grows evenly to all of it on the last. */
-  pressure: { fromDay: 2, most: -62, ownLifePercent: 135, noKillingPercent: 60 },
+  /** Nothing up to this much pressure on everyone, and then evenly more, up to `most` on the last day. */
+  pressure: { from: 1 / 6, most: -62, ownLifePercent: 135, noKillingPercent: 60 },
   share: { stranger: -16, companion: 16, generousPercent: 80, plenty: 20, last: -24, hungry: -18, fairness: 18, ownLife: -10 },
   /** Above this, unhappiness only leads to an argument. */
   argueFrom: -14,

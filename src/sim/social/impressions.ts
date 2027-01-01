@@ -14,7 +14,7 @@ export function impress(draft: DraftState, id: ContestantId, other: ContestantId
   updateMind(draft, id, (mind) => {
     // Always the same for the same two people, even if they forget each other in between.
     const rng = () => deriveRng(draft.seed, RNG_STREAM.impressions, id, other);
-    const known = getToKnow(mind, other, () => firstImpression(rng(), mind.traits));
+    const known = getToKnow(mind, other, () => firstImpression(rng(), mind));
     if (known === mind) return mind;
     const ties = draft.contestants[id]?.ties ?? [];
     const isPassing = (stranger: ContestantId) =>

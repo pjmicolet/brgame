@@ -2,7 +2,7 @@ import { hoursToTicks } from '../clock.ts';
 import { CONFIG } from '../config.ts';
 import { type Npc, npcOf } from '../factors.ts';
 import { record } from '../groups.ts';
-import { because } from '../judge.ts';
+import { because, refusesToKill } from '../judge.ts';
 import type { Contestant, ContestantId, DraftState, Reason, Revenge } from '../types.ts';
 import { bestWeapon, profileOf } from '../violence.ts';
 import { giveUp, grudgeOf, updateRevenge } from './grudge.ts';
@@ -20,7 +20,7 @@ export function pursueRevenge(draft: DraftState, id: ContestantId): void {
   const isFit = me.health * 100 >= me.maxHealth * RULES.fitPercent;
   if (revenge.stage === 'recovering') {
     if (!isFit) return;
-    const isArming = me.mind.value !== 'no-killing' && !isReallyArmed(me);
+    const isArming = !refusesToKill(me.mind) && !isReallyArmed(me);
     if (!isArming) return setOut(draft, id, []);
     return updateRevenge(draft, id, { stage: 'arming', armUntil: draft.time + hoursToTicks(RULES.armHours) });
   }

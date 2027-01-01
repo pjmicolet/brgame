@@ -1,4 +1,3 @@
-import { clockAt } from './clock.ts';
 import { slowdown } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { areKin, foodOf, fromFeelings, isAsleep, isHungry, nervesOf, type Npc } from './factors.ts';
@@ -6,9 +5,10 @@ import { companionsInSight } from './groups.ts';
 import { asSeenBy } from './gun-looks.ts';
 import { fromHardening } from './hardening.ts';
 import { isGun, isShooter } from './items.ts';
-import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
+import { because, fromTrait, judge, REFUSES_TO_KILL, refusesToKill, traitOf, type Factor, type Verdict } from './judge.ts';
 import { weighBreakingOff, weighKilling } from './killers.ts';
 import { distance } from './map.ts';
+import { byPressureAt } from './pressure.ts';
 import { foesOf, handOf, isActive, matesNearby, matesOf, sideOf } from './sides.ts';
 import type { Contestant, ContestantId, Fight, GameState, Item, ItemType, Position, Reason, Situation } from './types.ts';
 
@@ -93,8 +93,8 @@ export const fromHostility = (me: Npc, other: Contestant, now: number): Factor[]
     .map(({ points, reason }) => ({ points: (-points * RULES.feelingPercent) / 100, reason }));
 
 /** Only one can live. */
-export const fromTime = (me: Npc, now: number, byDay: readonly number[]): Factor => ({
-  points: (byDay[clockAt(now).day - 1] ?? 0) * nervesOf(me),
+export const fromTime = (me: Npc, now: number, byPressure: readonly number[]): Factor => ({
+  points: byPressureAt(now, byPressure) * nervesOf(me),
   reason: because('days-running-out'),
 });
 
@@ -110,8 +110,7 @@ export function isAtBase({ sites }: GameState, position: Position): boolean {
 /** Whether to attack someone they have noticed. `more` is what else they have to go by. */
 export function weighAttacking(state: GameState, me: Npc, other: Contestant, more: readonly Factor[] = []): Verdict {
   if (me.isKiller) return weighKilling(state, me, other);
-  const { value } = me.mind;
-  if (value === 'no-killing') return refusal({ type: 'value', value });
+  if (refusesToKill(me.mind)) return refusal(REFUSES_TO_KILL);
   return judge([...more, ...attackFactors(state, me, other)]);
 }
 
@@ -143,7 +142,7 @@ export function attackFactors(state: GameState, me: Npc, other: Contestant): Fac
     fromTrait(mind, 'generous', rules.generousPercent),
     fromTrait(mind, 'honest', rules.honestPercent),
     fromTrait(mind, 'trusting', rules.trustingPercent),
-    { points: value === 'no-killing' ? 0 : rules.values[value], reason: { type: 'value', value } },
+    { points: rules.values[value], reason: { type: 'value', value } },
     { points: goalPoints, reason: { type: 'goal', goal: goal.kind, target: goal.target } },
     { points: rules.outlook[outlook], reason: { type: 'outlook', outlook } },
     ...fromHostility(me, other, time),
@@ -195,7 +194,7 @@ export function weighStopping(me: Npc, other: Contestant, fight: Fight, now: num
     },
     { points: rules.outlook[outlook], reason: { type: 'outlook', outlook } },
     ...(side === 1 ? [situation(rules.wasAttacked, 'was-attacked', other.id)] : []),
-    fromTime(me, now, rules.byDay),
+    fromTime(me, now, rules.byPressure),
     ...fromHostility(me, other, now).map(({ points, reason }) => ({ points: -points, reason })),
   ]);
 }
@@ -227,12 +226,11 @@ function oddsIn(fight: Fight, id: ContestantId): number {
 /** Whether to spare someone who is as good as beaten. */
 export function weighSparing(me: Npc, other: Contestant): Verdict {
   const { belowPercent, fromGenerous } = RULES.spare;
-  const { value, traits } = me.mind;
   const isBeaten = other.health * 100 < other.maxHealth * belowPercent;
   const isAfterThem = (targetPoints(me, other, { score: 1, protect: 0 }) ?? 0) > 0;
   const reasons = [
-    ...(value === 'no-killing' ? [{ type: 'value', value } as const] : []),
-    ...(traits.generous >= fromGenerous ? [{ type: 'trait', trait: 'generous', isHigh: true } as const] : []),
+    ...(refusesToKill(me.mind) ? [REFUSES_TO_KILL] : []),
+    ...(traitOf(me.mind, 'generous') >= fromGenerous ? [{ type: 'trait', trait: 'generous', isHigh: true } as const] : []),
   ];
   const isYes = isBeaten && !isAfterThem && reasons.length > 0;
   return { score: isYes ? 1 : -1, isYes, reasons };

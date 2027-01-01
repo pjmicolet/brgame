@@ -1,4 +1,5 @@
 import { CONFIG } from '../config.ts';
+import { firstDayWith } from '../pressure.ts';
 import type { Manner, VariedSays, When } from './types.ts';
 
 /**
@@ -10,7 +11,7 @@ type Ways = readonly [string, ...string[]];
 /** `late` is for the last days, when people grow desperate. */
 type InManners = Readonly<Record<Manner, { readonly early: Ways; readonly late: Ways }>>;
 
-const LATE = { from: CONFIG.betrayal.lastResortDay } as const;
+const LATE = { from: firstDayWith(CONFIG.betrayal.lastResortFrom) } as const;
 
 const varied = (when: When, [text, ...or]: Ways): VariedSays => ({ if: when, text, or });
 

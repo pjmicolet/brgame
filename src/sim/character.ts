@@ -1,5 +1,6 @@
 import { CONFIG } from './config.ts';
 import { drawWeighted } from './items.ts';
+import { traitOf } from './judge.ts';
 import { between, nextInt, type Rng } from './rng.ts';
 import type { Feeling, Goal, Mind, Temperament, Tie, Trait, Traits, Value } from './types.ts';
 
@@ -28,15 +29,15 @@ function drawGoal(rng: Rng, traits: Traits, ties: readonly Tie[]): Goal {
     if (roll < protectPercent[kind]) return { kind: 'protect', target };
     if (roll < protectPercent[kind] + scorePercent[kind]) return { kind: 'score', target };
   }
-  return drawOwnGoal(rng, traits);
+  return drawOwnGoal(rng, { traits });
 }
 
 /** A goal that is not about anyone else on the island. */
-export function drawOwnGoal(rng: Rng, traits: Traits): Goal {
-  const goals = CONFIG.character.goals.map(({ type, weight, trait, isHigh }) => ({
-    type,
-    weight: weight * (isHigh ? traits[trait] : 100 - traits[trait]),
-  }));
+export function drawOwnGoal(rng: Rng, mind: Pick<Mind, 'traits'>): Goal {
+  const goals = CONFIG.character.goals.map(({ type, weight, trait, isHigh }) => {
+    const level = traitOf(mind, trait);
+    return { type, weight: weight * (isHigh ? level : 100 - level) };
+  });
   return { kind: drawWeighted(rng, goals), target: null };
 }
 
@@ -47,18 +48,18 @@ function vary(rng: Rng, { affection, trust, fear }: Feeling, spread: number): Fe
 }
 
 /** What someone makes of a stranger. The trusting expect more of people, and the timid fear them. */
-export function firstImpression(rng: Rng, { trusting, bold }: Traits): Feeling {
+export function firstImpression(rng: Rng, mind: Pick<Mind, 'traits'>): Feeling {
   const typical = {
     affection: 0,
-    trust: Math.round((trusting - 50) / 2),
-    fear: Math.max(0, Math.round((50 - bold) / 2)),
+    trust: Math.round((traitOf(mind, 'trusting') - 50) / 2),
+    fear: Math.max(0, Math.round((50 - traitOf(mind, 'bold')) / 2)),
   };
   return vary(rng, typical, CONFIG.character.strangerSpread);
 }
 
 /** How someone tends to act day to day, which follows from their personality. */
-export function temperamentOf({ bold, calm }: Traits): Temperament {
+export function temperamentOf(mind: Pick<Mind, 'traits'>): Temperament {
   const { boldFrom, restlessBelow } = CONFIG.character.temperament;
-  if (bold >= boldFrom) return 'bold';
-  return calm < restlessBelow ? 'restless' : 'cautious';
+  if (traitOf(mind, 'bold') >= boldFrom) return 'bold';
+  return traitOf(mind, 'calm') < restlessBelow ? 'restless' : 'cautious';
 }

@@ -1,7 +1,7 @@
 import { CONFIG } from './config.ts';
 import { foodOf, fromFeelings, npcOf, type Npc } from './factors.ts';
 import { isFondOf } from './feelings.ts';
-import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
+import { because, fromTrait, judge, REFUSES_TO_KILL, refusesToKill, traitOf, type Factor, type Verdict } from './judge.ts';
 import { wrongBy } from './memories.ts';
 import { fighterIn, foesOf, handOf, isActive, isPrincipal, matesOf, opponentOf, sideOf } from './sides.ts';
 import type { Contestant, ContestantId, Fight, Fighter, GameState, Melee, Reason } from './types.ts';
@@ -40,7 +40,6 @@ function fromQuarrel(fight: Fight, me: Npc, points: number): Factor[] {
 /** Whether it was right of a companion to attack someone. */
 export function weighApproval(state: GameState, me: Npc, attackerId: ContestantId, victimId: ContestantId): Verdict {
   const { time } = state;
-  const { value } = me.mind;
   if (caresAbout(me, victimId, time)) return refusal(because('cares-about', victimId));
   const { tolerance, noKilling, wronged } = RULES.approve;
   const wrong = wrongBy(me.mind, victimId);
@@ -50,7 +49,7 @@ export function weighApproval(state: GameState, me: Npc, attackerId: ContestantI
     ...motives,
     situation(tolerance, 'used-to-company', attackerId),
     ...fromFeelings(me, [personIn(state, attackerId)], time),
-    ...(value === 'no-killing' ? [{ points: noKilling, reason: { type: 'value', value } } as const] : []),
+    ...(refusesToKill(me.mind) ? [{ points: noKilling, reason: REFUSES_TO_KILL }] : []),
     ...(wrong ? [{ points: wronged, reason: { type: 'memory', memory: wrong.kind, of: victimId, time: wrong.time } } as const] : []),
   ]);
 }
@@ -59,10 +58,9 @@ const ODDS: ReadonlySet<string> = new Set(['easy-target', 'outmatched', 'strengt
 
 /** Whether to strike at someone on the other side. */
 export function weighStriking(state: GameState, fight: Fight, me: Npc, targetId: ContestantId): Verdict {
-  const { value } = me.mind;
   if (caresAbout(me, targetId, state.time)) return refusal(because('cares-about', targetId));
   const isFirstBlow = !(fight.melee as Melee).hasStruck[sideOf(fight, me.id) === 0 ? 1 : 0];
-  if (value === 'no-killing' && isFirstBlow) return refusal({ type: 'value', value });
+  if (refusesToKill(me.mind) && isFirstBlow) return refusal(REFUSES_TO_KILL);
   return judge(strikeFactors(state, fight, me, targetId));
 }
 
@@ -97,7 +95,7 @@ function strikeFactors(state: GameState, fight: Fight, me: Npc, targetId: Contes
     situation((lossOf(me) * rules.hurtPercent) / 100, 'badly-hurt', targetId),
     ...(worstOff ? [situation((lossOf(worstOff) * rules.inDangerPercent) / 100, 'companion-in-danger', worstOff.id)] : []),
     ...downWith(fight, me).map((id) =>
-      situation(rules.companionDown + ((mind.traits.bold - 50) * rules.companionDownBoldPercent) / 100, 'companion-down', id)),
+      situation(rules.companionDown + ((traitOf(mind, 'bold') - 50) * rules.companionDownBoldPercent) / 100, 'companion-down', id)),
   ];
 }
 

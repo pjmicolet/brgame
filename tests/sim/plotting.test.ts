@@ -6,6 +6,7 @@ import { areCompanions, record, separate, unite, updateMind } from '../../src/si
 import { createItem, type PlainItemType } from '../../src/sim/items.ts';
 import { undergo } from '../../src/sim/lives.ts';
 import { considerPlot, isReadyToKill, whyKilledAsleep } from '../../src/sim/plotting.ts';
+import { firstDayWith } from '../../src/sim/pressure.ts';
 import { createRng } from '../../src/sim/rng.ts';
 import { noticeLosses } from '../../src/sim/suspicion.ts';
 import { accept, lived, playerOf, roundTrip } from './helpers.ts';
@@ -156,7 +157,7 @@ describe('giving the plan up', () => {
 });
 
 describe('planning it again after giving it up', () => {
-  const LAST_DAYS = (RULES.lastResortDay - 1) * DAY + 2 * HOUR;
+  const LAST_DAYS = (firstDayWith(RULES.lastResortFrom) - 1) * DAY + 2 * HOUR;
   const BEFORE = LAST_DAYS - DAY;
   /** They gave it up the day before, for the player or for another NPC. */
   const plansAgain = (time: number, { victim = 0, hadLastResort = false, mind = {} }: { victim?: ContestantId; hadLastResort?: boolean; mind?: NonNullable<Changes['mind']> } = {}) => {

@@ -72,7 +72,7 @@ export const violence = {
     honestPercent: -15,
     trustingPercent: -25,
     /** Those who refuse to kill never attack anyone. */
-    values: { family: -5, fairness: -18, 'own-life': 18 },
+    values: { family: -5, fairness: -18, 'no-killing': 0, 'own-life': 18 },
     goals: { survive: 24, home: 4, refuse: -60, protect: 0, company: -30, escape: -6, truth: -10, score: 0 },
     /** The person they want to get even with, or to protect. */
     target: { score: 90, protect: -200 },
@@ -93,8 +93,8 @@ export const violence = {
   /** When to stop fighting. */
   stop: {
     eagerness: -45,
-    /** What the days running out add on each day, for someone ordinary: few let go of a chance to be one of the last. */
-    byDay: [0, 0, -3.2, -11.2, -28, -52, -76],
+    /** What the days running out add, in even steps from no pressure to all of it, for someone ordinary: few let go of a chance to be one of the last. */
+    byPressure: [0, 0, -3.2, -11.2, -28, -52, -76],
     /** Hurt below this share of full health. Each percent less adds this much, in percent. */
     hurtBelow: 60,
     hurtPercent: 150,

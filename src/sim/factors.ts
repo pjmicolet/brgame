@@ -1,8 +1,9 @@
-import { clockAt, hoursToTicks } from './clock.ts';
+import { hoursToTicks } from './clock.ts';
 import { CONFIG } from './config.ts';
 import { firstFeeling } from './feelings.ts';
-import { because, type Factor } from './judge.ts';
+import { because, refusesToKill, traitOf, type Factor } from './judge.ts';
 import { effectOf, memoriesAbout } from './memories.ts';
+import { pressureAt } from './pressure.ts';
 import type { Contestant, ContestantId, Feeling, GameState, Mind, Tie } from './types.ts';
 
 /** What NPCs weigh in more than one kind of decision. See judge.ts for how. */
@@ -58,18 +59,22 @@ export function fromFeelings({ mind }: Npc, others: readonly Contestant[], now: 
 
 /** Only one can live. How much that presses on someone depends on who they are. */
 export function fromPressure({ mind }: Npc, now: number): Factor {
-  const { fromDay, most } = RULES.pressure;
-  const share = Math.max(0, clockAt(now).day - fromDay) / (CONFIG.run.days - fromDay);
+  const { from, most } = RULES.pressure;
+  const share = Math.max(0, pressureAt(now) - from) / (1 - from);
   return { points: most * share * nervesOf({ mind }), reason: because('days-running-out') };
 }
 
 /** How much someone lets time press on them. 1 is ordinary. */
 export function nervesOf({ mind }: Pick<Npc, 'mind'>): number {
-  const { ownLifePercent, noKillingPercent } = RULES.pressure;
-  const value =
-    mind.value === 'own-life' ? ownLifePercent : mind.value === 'no-killing' ? noKillingPercent : 100;
+  const value = valueNerves(mind);
   const goal = RULES.goals[mind.goal.kind].pressurePercent;
-  return (value * goal * (150 - mind.traits.calm)) / 1_000_000;
+  return (value * goal * (150 - traitOf(mind, 'calm'))) / 1_000_000;
+}
+
+function valueNerves(mind: Mind): number {
+  const { ownLifePercent, noKillingPercent } = RULES.pressure;
+  if (refusesToKill(mind)) return noKillingPercent;
+  return mind.value === 'own-life' ? ownLifePercent : 100;
 }
 
 export const isHungry = ({ nourishedUntil }: Contestant, now: number): boolean =>
@@ -80,8 +85,8 @@ export const areKin = ({ ties }: Contestant, id: ContestantId): boolean =>
   ties.some((tie) => tie.with === id && (tie.kind === 'family' || tie.kind === 'partner'));
 
 /** Being on their own frightens the timid. */
-export function fromTimidity({ traits }: Mind, percent: number): Factor {
-  const points = (Math.max(0, 50 - traits.bold) * percent) / 100;
+export function fromTimidity(mind: Mind, percent: number): Factor {
+  const points = (Math.max(0, 50 - traitOf(mind, 'bold')) * percent) / 100;
   return { points, reason: { type: 'trait', trait: 'bold', isHigh: false } };
 }
 

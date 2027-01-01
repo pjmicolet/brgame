@@ -5,7 +5,7 @@ import { CONFIG } from './config.ts';
 import { doorTaken, goThrough, nextDoor, wayDeeper, wayOut } from './doors.ts';
 import { fromFeelings, isAsleep, npcOf, type Npc } from './factors.ts';
 import { companionsOf, groupOf, record } from './groups.ts';
-import { because, judge, type Factor, type Verdict } from './judge.ts';
+import { because, judge, refusesToKill, type Factor, type Verdict } from './judge.ts';
 import { isLarge } from './large-places.ts';
 import { distance, siteAt } from './map.ts';
 import { explore } from './paths.ts';
@@ -174,7 +174,7 @@ export function giveChase(draft: DraftState, id: ContestantId, runner: Contestan
 export function weighChasing(state: GameState, me: Npc, other: Contestant, rooms: number, wasAttacker: boolean): Verdict {
   if (isClosingSoon(state, me)) return refusal(because('area-closing'));
   const attacking = weighAttacking(state, me, other);
-  if (me.mind.value === 'no-killing' || (!wasAttacker && !attacking.isYes)) return { ...attacking, isYes: false };
+  if (refusesToKill(me.mind) || (!wasAttacker && !attacking.isYes)) return { ...attacking, isYes: false };
   const { reluctance, hurtPercent, fearPercent, slowed, perRoom } = RULES.weigh;
   const edge = slowed * (slowdown(other) - slowdown(me));
   const fear = fromFeelings(me, [other], state.time)

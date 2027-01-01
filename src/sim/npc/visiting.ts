@@ -1,7 +1,7 @@
 import { roomKindsOf } from '../building.ts';
 import { hoursToTicks } from '../clock.ts';
 import { CONFIG } from '../config.ts';
-import { because, fromTrait, judge, type Factor } from '../judge.ts';
+import { because, fromTrait, judge, refusesToKill, type Factor } from '../judge.ts';
 import { isMedicine } from '../items.ts';
 import { isHeldBySoldiers, isLarge, largePlaceOf } from '../large-places.ts';
 import { siteAt } from '../map.ts';
@@ -68,7 +68,7 @@ export function seekMedicine(ctx: Context): Decision | null {
 
 /** Lie in wait in a large place, or see what is there. Only where they have never been. */
 export function lookForOthersOrAnswers(ctx: Context): Decision | null {
-  const mayAttack = ctx.mind.value !== 'no-killing' && ctx.mind.goal.kind !== 'refuse' && !ctx.isHurt;
+  const mayAttack = !refusesToKill(ctx.mind) && ctx.mind.goal.kind !== 'refuse' && !ctx.isHurt;
   return (mayAttack ? setOut(ctx, 'ambush', forAmbush(ctx)) : null) ?? setOut(ctx, 'look-around', forLookingAround(ctx));
 }
 

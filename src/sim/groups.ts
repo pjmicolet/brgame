@@ -2,6 +2,7 @@ import { learnAlive } from './awareness.ts';
 import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { addExperience } from './experiences.ts';
+import { traitOf } from './judge.ts';
 import { distance } from './map.ts';
 import type {
   CompanionHappening,
@@ -68,7 +69,10 @@ export function record(
 /** The player leads, or else the boldest, or the first of them. */
 function groupFrom(state: GameState, ids: readonly ContestantId[]): Group {
   const members = [...ids].sort((a, b) => a - b);
-  const boldness = (id: ContestantId) => state.contestants[id]?.mind?.traits.bold ?? Number.POSITIVE_INFINITY;
+  const boldness = (id: ContestantId) => {
+    const mind = state.contestants[id]?.mind;
+    return mind ? traitOf(mind, 'bold') : Number.POSITIVE_INFINITY;
+  };
   const [leader] = [...members].sort((a, b) => (boldness(b) > boldness(a) ? 1 : boldness(b) < boldness(a) ? -1 : a - b));
   return { members, leader: leader as ContestantId };
 }

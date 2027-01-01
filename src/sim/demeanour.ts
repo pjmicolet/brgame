@@ -2,7 +2,7 @@ import { conditionOf } from './appearance.ts';
 import { isStarving } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { foodOf, isHungry, type Npc } from './factors.ts';
-import { fromTrait, judge, type Verdict } from './judge.ts';
+import { fromTrait, judge, REFUSES_TO_KILL, refusesToKill, type Verdict } from './judge.ts';
 import { fromFear, gunShownTo, loadedGunOf, threatShownTo } from './threats.ts';
 import type { Contestant, Demeanour, DemeanourReading, Dread, GameState } from './types.ts';
 import { fromHostility, refusal, situation } from './violence.ts';
@@ -33,7 +33,7 @@ export const isHesitant = (state: GameState, me: Npc, victim: Contestant): boole
 /** Whether they are the kind to hurt someone who has given in. */
 export function weighHurting(state: GameState, me: Npc, victim: Contestant): Verdict {
   const { value } = me.mind;
-  if (value === 'no-killing') return refusal({ type: 'value', value });
+  if (refusesToKill(me.mind)) return refusal(REFUSES_TO_KILL);
   const rules = RULES.hurting;
   return judge([
     situation(-rules.reluctance, 'no-harm-in-it', victim.id),

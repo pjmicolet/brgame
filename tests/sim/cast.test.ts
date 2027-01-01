@@ -75,7 +75,7 @@ describe('the cast', () => {
       return new Set(values).size;
     };
     expect(share(({ value }) => value, 0.2)).toBe(4);
-    expect(share(({ traits }) => temperamentOf(traits), 0.2)).toBe(3);
+    expect(share(temperamentOf, 0.2)).toBe(3);
     expect(share(({ goal }) => goal.kind, 0.01)).toBe(8);
   });
 

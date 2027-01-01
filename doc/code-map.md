@@ -11,8 +11,8 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 **Shared**
 - `types/`: `world`, `actions`, `people`, `memories`, `history`, `revenge`, `mind`, `encounters`, `talk`, `goals`, `fights`, `views`, `state`, `events`. `types.ts` says what is in each.
 - `config/`: `world`, `large-places`, `harbour`, `body`, `people`, `experiences`, `encounters`, `violence`, `betrayal`, `revenge`, `killers`, `threats`, `npc`, `tools`, `locks`. `config.ts` says which has each section of `CONFIG`.
-- `rng.ts`: the seeded generator and its streams. `judge.ts`: adding up points and reasons in decisions of NPCs.
-- `clock.ts`: hours, days and ticks. `fingerprint.ts`: a short code for equal data.
+- `rng.ts`: the seeded generator and its streams. `judge.ts`: adding up points and reasons in decisions of NPCs, how much someone has of a trait, and whether they refuse to kill.
+- `clock.ts`: hours, days and ticks. `pressure.ts`: how desperate the time that is left makes everyone. `fingerprint.ts`: a short code for equal data.
 - `assert.ts`: `assert` for what must never happen, and `required` for a value that can never be missing.
 
 **Running a game**
