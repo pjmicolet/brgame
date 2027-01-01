@@ -3,33 +3,15 @@ import { isBesideClosed, isNearBoundary } from './closedZones.ts';
 import { openSeaInk, type Ground } from './ground.ts';
 import { hash } from './noise.ts';
 import { hazeLevel, INK, PALETTE_SIZE, type Palette } from './palette.ts';
-import { depthOfRow, lensThrough, scaleAtDepth, toScreen, type Camera, type Point } from './projection.ts';
+import { depthOfRow, scaleAtDepth, toScreen, type Camera, type Point } from './projection.ts';
 import type { Scenery } from './scenery.ts';
-import { SCREEN, STRIP_HEIGHT, TILE, VIEW_HEIGHT, WINDOW } from './screen.ts';
-import { pictureOfMember, placesBeside, withMark } from './partyArt.ts';
-import type { PartyMember } from './party.ts';
+import { SCREEN, TILE, VIEW_HEIGHT, WINDOW } from './screen.ts';
+import { pictureOfMember, withMark } from './partyArt.ts';
+import { peopleOnMap, sizeAt, type OnMap } from './partyWalk.ts';
+import { FOLLOW_DISTANCE, LENS, NEAREST_DEPTH, PLAYER_ROW } from './mapCamera.ts';
+import type { Party } from './party.ts';
 import { PLAYER, SCENERY, type Sprite } from './sprites.ts';
 
-/** Where on a tile someone stands, in ground pixels from its north-west corner. */
-export const FOOTING = { x: TILE / 2, y: 12 };
-
-/** In ground pixels, so that several on a tile are all seen. */
-const ON_ONE_TILE: readonly Point[] = [{ x: 0, y: 0 }, { x: -11, y: -6 }, { x: 11, y: -11 }];
-
-/** How far the camera stays behind the player, in ground pixels. */
-const FOLLOW_DISTANCE = 112;
-const PLAYER_ROW = 134;
-
-export const LENS = lensThrough({
-  centreX: SCREEN.width / 2,
-  horizonY: WINDOW.top + STRIP_HEIGHT + 24,
-  y: PLAYER_ROW,
-  depth: FOLLOW_DISTANCE,
-  scale: 1.35,
-});
-
-/** Nearest scenery worth drawing: anything closer is wholly below the screen. */
-const NEAREST_DEPTH = 45;
 /** Widest any scenery reaches either side of where it stands, in ground pixels. */
 const SCENERY_REACH = SCENERY.base.width / 2;
 
@@ -53,6 +35,8 @@ export interface Walker extends Point {
   frame: 0 | 1 | 2;
   /** Null while walking. */
   standing: Standing | null;
+  /** How far through the step, from 0 to 1. 1 when not walking. */
+  progress: number;
 }
 
 export interface World {
@@ -68,11 +52,11 @@ export function drawWorld(
   world: World,
   player: Walker,
   palette: Palette,
-  party: readonly PartyMember[] = [],
+  party?: Pick<Party, 'now' | 'before'>,
 ): void {
   const { closed } = world;
-  const beside = party.filter(({ isBeside }) => isBeside);
-  const scenery = withPeople(world.scenery, party.filter(({ isBeside }) => !isBeside));
+  const people = party ? peopleOnMap(party.now, party.before, player) : [];
+  const scenery = withPeople(world.scenery, people.filter(({ member }) => !member.isBeside));
   const camera = { x: player.x, y: player.y + FOLLOW_DISTANCE };
   drawSky(target, palette);
   drawGround(target, world, camera, palette);
@@ -90,38 +74,37 @@ export function drawWorld(
       const isAlarmed = prop.sprite === SCENERY.stake && isBesideClosed(closed, prop.x, prop.y);
       const shown = isAlarmed ? { ...prop, sprite: SCENERY.alarmStake } : prop;
       // People are never seen through.
-      drawProp(target, camera, shown, palette, playerDrawn && !('isPerson' in prop));
+      drawProp(target, camera, shown, palette, playerDrawn && !('isPerson' in prop), 'isPerson' in prop);
     }
   }
   if (player.standing && !player.isInside) drawTileMarks(target, camera, player.standing, palette);
+  if (!player.isInside) drawBeside(target, camera, people.filter(({ member }) => member.isBeside), palette);
   drawPlayer(target, player, palette, playerDrawn ? PLAYER_ALWAYS_VISIBLE_ROWS : Infinity);
-  if (!player.isInside) drawBeside(target, player, beside, palette);
 }
 
-/** The scenery with the companions who are a way off standing or lying among it, each on their own tile. */
-function withPeople(scenery: Scenery, away: readonly PartyMember[]): Scenery {
+/** The scenery with the companions who are a way off standing or lying among it. */
+function withPeople(scenery: Scenery, away: readonly OnMap[]): Scenery {
   if (away.length === 0) return scenery;
   const rows = [...scenery];
-  away.forEach((member, i) => {
-    const { x, y } = member.position;
-    const onTile = away.slice(0, i).filter(({ position }) => position.x === x && position.y === y).length;
-    const apart = ON_ONE_TILE[onTile % ON_ONE_TILE.length] as Point;
-    const foot = { x: x * TILE + FOOTING.x + apart.x, y: y * TILE + FOOTING.y + apart.y };
-    const { body, mark } = pictureOfMember(member, 'south', 0, 'west');
+  for (const { member, foot, facing, frame } of away) {
+    const { body, mark } = pictureOfMember(member, facing, frame, 'west');
     const prop = { ...foot, sprite: mark ? withMark(body, mark) : body, isPerson: true };
-    rows[y] = [...(rows[y] ?? []), prop].sort((a, b) => a.y - b.y);
-  });
+    const row = Math.floor(foot.y / TILE);
+    rows[row] = [...(rows[row] ?? []), prop].sort((a, b) => a.y - b.y);
+  }
   return rows;
 }
 
-/** Companions close by, in front of everything and to either side of the player. */
-function drawBeside(target: Uint32Array, player: Walker, beside: readonly PartyMember[], palette: Palette): void {
-  for (const { member, x, y } of placesBeside(beside)) {
-    const { body, mark } = pictureOfMember(member, player.facing, player.frame, x < 0 ? 'west' : 'east');
-    const foot = { x: LENS.centreX + x, y: PLAYER_ROW + y };
-    drawUpright(target, body, foot, 1, 0, palette);
+/** Companions close by, in front of all the scenery and to either side of the player. */
+function drawBeside(target: Uint32Array, camera: Camera, beside: readonly OnMap[], palette: Palette): void {
+  for (const { member, foot, facing, frame } of [...beside].sort((a, b) => a.foot.y - b.foot.y)) {
+    const at = toScreen(LENS, camera, foot);
+    if (!at) continue;
+    const head = foot.x < camera.x ? 'west' : 'east';
+    const { body, mark } = pictureOfMember(member, facing, frame, head);
+    drawUpright(target, body, at, 1, 0, palette);
     if (mark) {
-      const over = { x: foot.x + mark.x - body.width / 2 + mark.sprite.width / 2, y: foot.y - body.height + mark.y + mark.sprite.height };
+      const over = { x: at.x + mark.x - body.width / 2 + mark.sprite.width / 2, y: at.y - body.height + mark.y + mark.sprite.height };
       drawUpright(target, mark.sprite, over, 1, 0, palette);
     }
   }
@@ -184,6 +167,7 @@ function drawProp(
   { x, y, sprite }: Scenery[number][number],
   palette: Palette,
   inFront: boolean,
+  isPerson: boolean,
 ): void {
   const depth = camera.y - y;
   if (depth < NEAREST_DEPTH) return;
@@ -191,7 +175,9 @@ function drawProp(
   if (Math.abs(x - camera.x) > halfView + SCENERY_REACH) return;
   const haze = hazeLevel(palette, depth);
   const at = toScreen(LENS, camera, { x, y });
-  if (at) drawUpright(target, sprite, at, at.scale, haze * PALETTE_SIZE, palette, { clearing: inFront });
+  if (!at) return;
+  const scale = isPerson ? sizeAt(at.scale) : at.scale;
+  drawUpright(target, sprite, at, scale, haze * PALETTE_SIZE, palette, { clearing: inFront });
 }
 
 const CORNERS = {

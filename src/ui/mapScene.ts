@@ -97,7 +97,8 @@ import { describeAhead } from './thingLabel.ts';
 import { isFacingLocked } from './walkScreen.ts';
 import { wasteOf } from './waste.ts';
 import type { Aftermath, Witness } from './watch.ts';
-import { drawWorld, FOOTING, type Walker, type World } from './worldView.ts';
+import { FOOTING } from './mapCamera.ts';
+import { drawWorld, type Walker, type World } from './worldView.ts';
 import { isAtLargePlace } from './largeWords.ts';
 import { LARGE_ART } from './largeArt.ts';
 import { lookOf, type LargeLook } from '../sim/index.ts';
@@ -616,7 +617,8 @@ export class MapScene extends Phaser.Scene implements Witness {
       drawPartyInside(this.viewPixels, party, this.nightShown(), this.place.owners);
     } else {
       this.sightKey = '';
-      drawWorld(this.viewPixels, this.world, this.walker(), this.palette, this.party.of(this.state));
+      this.party.of(this.state);
+      drawWorld(this.viewPixels, this.world, this.walker(), this.palette, this.party);
     }
     this.view.context.putImageData(this.viewImage, 0, 0);
     this.view.refresh();
@@ -1946,6 +1948,7 @@ export class MapScene extends Phaser.Scene implements Witness {
       isInside: !hasDeparted(this.player, this.state.time),
       frame: walk && progress < 0.6 ? foot : 0,
       standing: walk ? null : { tile: to, blocked: this.blockedSides(to) },
+      progress: Math.min(1, progress),
     };
   }
 

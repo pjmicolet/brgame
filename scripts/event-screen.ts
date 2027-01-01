@@ -76,8 +76,9 @@ async function takeSteps(page: Page, steps: readonly string[], name: string): Pr
     else if (what === 'snap') savePicture(join(OUT, `${name}-${detail}.png`), await page.picture());
     else if (what === 'wait') await sleep(Number(detail));
     else if (what === 'click' || what === 'move') await point(page, detail, what === 'click');
-    else await page.press(codeOf(step));
-    if (what !== 'shot' && what !== 'snap') await sleep(150);
+    else await page.press(codeOf(what === 'tap' ? detail : step));
+    // A `tap` is not waited after, so that a `snap` catches what it starts.
+    if (what !== 'shot' && what !== 'snap' && what !== 'tap') await sleep(150);
   }
 }
 

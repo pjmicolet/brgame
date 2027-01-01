@@ -50,7 +50,7 @@ export function withMark(body: Sprite, mark: NonNullable<MemberPicture['mark']>)
 }
 
 /** Half the width of the player, and a little room. */
-const CLEAR_OF_PLAYER = 9;
+export const CLEAR_OF_PLAYER = 9;
 /** Down from the player's feet, for the first pair, the second and the third. */
 const RANKS = [0, 14, -13] as const;
 
