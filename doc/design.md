@@ -747,6 +747,28 @@ Agreed on 1 January 2027: six to start with.
 - **There is one small sign beforehand**, such as "Mara keeps looking at the gun." Afterwards something shows the reason: a note, what they say when they
   meet the player again, or what others tell.
 
+##### Companions among themselves
+
+Agreed on 1 January 2027, to be built after the foundation. It extends "Turning on companions" and "Lying". Once it is built, someone awake nearby no longer
+simply prevents a killing.
+
+- **Knowing your companions is the defence** (the user, 1 January 2027). The player should feel compelled to talk to them. If someone empathetic is killed, and the
+  killer claims that they were planning to kill the player, that should not make sense to a player who knew them. Whoever never talks to their companions
+  is bound to be fooled, and that is their own doing. So it is never obvious from the outside, and depends on the bonds the player made.
+  - The game doesn't point out that the player knows too little, or that a story doesn't fit what they know of someone.
+  - So what people say and do beforehand must really show who they are, or there is nothing to know.
+- **Stepping in.** Whoever notices the sign or the act responds by character: a pacifist talks the other down or stands between, a protector fights, a
+  frightened person wakes the player or keeps quiet, an opportunist may want a share. It can succeed, become a fight, or cost them their life. A player who is
+  down still sees or hears some of it. One who is asleep may wake up to the result.
+- **Covering it up.** The killer may hide the body, which takes time and can wake someone. In a hurry they leave it. Someone with high empathy may confess.
+- **The lie is a story with a hole in it**: "she left in the night", "someone attacked us", "I found him like that", "she was going to kill you".
+  - The player can ask when, where, who, and why they weren't woken. The liar remembers their answers and sticks to them.
+  - Every lie has at least one thing that the player can find out: the body or signs that it was moved, a wound that fits the weapon, the
+    victim's things in a bag, a witness, the names read at dawn, or who the victim was.
+  - **The game never says that something is a lie.** It shows facts, and the player concludes. Innocent people can be confused or look guilty too, so an
+    accusation is a risk.
+  - Companions judge the same story by the facts they know and by how well they knew the victim, and may work it out first.
+
 Rules for the code:
 - Bases, modifiers, characteristics, goals and triggers are tables of data in the config. A new one is a new entry, not a new branch in the rules.
 - Decisions ask for a trait or characteristic through one function, and never read the stored values themselves.
