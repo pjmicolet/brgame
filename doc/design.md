@@ -15,7 +15,7 @@ Agreed with the user on 30 December 2026. The tasks are in the milestone "Alpha"
 
 - **The full cycle first, rough but complete**: from the opening to each of the three endings, playable by someone who has never seen the game.
 - The mine, power station and lighthouse reuse the hospital's walls, doors, furniture and music. Better art comes once the cycle is complete.
-- Opening a collar doesn't raise an alert yet. The guards who hunt whoever did it come in alpha 2.
+- Opening a collar doesn't raise an alert yet. The guards who hunt whoever did it come in alpha 3.
 
 ## Run structure
 
@@ -545,7 +545,7 @@ Two halves, each solvable by exploring, by skill, or by recruiting the right per
   - The player can try their own collar, and those of companions who are awake and near. A companion always lets them.
   - If the third wrong try kills a companion, those who are there take it as a death they saw. It is not a murder: nobody takes revenge for it.
   - Open: whether other people can know a part.
-- **Disarming raises an alert** (alpha 2, not in the alpha). The collar goes silent, so guards are sent to collect the body. If there is none, they know,
+- **Disarming raises an alert** (alpha 3, not in the alpha). The collar goes silent, so guards are sent to collect the body. If there is none, they know,
   and hunt whoever did it. That leaves a short head start. These are not the soldiers of the harbour. How they find people,
   and how to shake them off, is still to be designed.
 - The organisers never admit it: the name is read out among the dead all the same, at the next dawn and only once. If that person really dies later,
@@ -619,6 +619,14 @@ anything for themselves. Only what is listed here is agreed. The rest is still b
   time do the opposite.
   - Proposed: the joker isn't pointed out at the start, unlike the killers. The player finds out by meeting them, or from what others say, whose
     stories about them don't fit together.
+
+- **Only characters.** The guards who hunt whoever opened a collar wait for alpha 3. How people deal with the player decides much of the
+  escape, and companions who are no use make it less fun.
+- **Order**: first the foundation below, with goals and histories. Then deeper ways of dealing with people, which draw on it.
+- What has to change in dealing with people (the user, 1 January 2027; how is still open):
+  - Talks are flat and repeat themselves.
+  - Talking costs no time, so a few words and a request to join that is refused are a free way out of any encounter.
+  - The start throws far too many encounters at the player. It should feel like a battle royale, not a convention.
 
 #### How a character is built
 
