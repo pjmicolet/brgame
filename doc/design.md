@@ -669,9 +669,9 @@ story that comes from what happened to someone and is remembered with its cause.
 ##### The bases
 
 Agreed on 1 January 2027: nine bases, for the 49 NPCs. The numbers are to be tuned, and vary a little from run to run, so that the player can't count who is
-left. The ranges of the traits overlap, and the player is never told someone's base.
+left. With more or fewer killers than two, there are fewer or more ordinary people. The ranges of the traits overlap, and the player is never told someone's base.
 
-| Base | About | Empathy | Aggression | Determinism | Temptation | In play |
+| Base | How many, about | Empathy | Aggression | Determinism | Temptation | In play |
 |---|---|---|---|---|---|---|
 | Ordinary | 13 | middle | low to middle | middle | middle | The most adaptable: what they go through decides who they become |
 | Protector | 7 | high | middle | high | low | Good company, dangerous to whoever hurts someone they care for |
@@ -726,7 +726,7 @@ Agreed on 1 January 2027: seven goals, which replace the eight that are built no
   tries to stop the killing, instead of only hiding.
 - Events can change a goal: if the person someone was looking for is murdered, "find someone" can become "kill someone".
 - Killers hunt everyone, and the joker has no goal.
-- **Stepping in** (the user, 1 January 2027): some of the encounters with more than one person are other people fighting each other. With a pacifist
+- **Stepping in between strangers** (the user, 1 January 2027): some of the encounters with more than one person are other people fighting each other. With a pacifist
   along, the player is forced to intervene, which puts everyone at risk.
   - Proposed: the pacifist steps in by themselves, without asking, and that puts the player in the encounter too. What the player does then is up to them:
     help to calm it, take a side, or get away and leave the pacifist there, who remembers it if they live.
@@ -783,7 +783,7 @@ simply prevents a killing.
   is bound to be fooled, and that is their own doing. So it is never obvious from the outside, and depends on the bonds the player made.
   - The game doesn't point out that the player knows too little, or that a story doesn't fit what they know of someone.
   - So what people say and do beforehand must really show who they are, or there is nothing to know.
-- **Stepping in.** Whoever notices the sign or the act responds by character: a pacifist talks the other down or stands between, a protector fights, a
+- **Stepping in within the group.** Whoever notices the sign or the act responds by character: a pacifist talks the other down or stands between, a protector fights, a
   frightened person wakes the player or keeps quiet, an opportunist may want a share. It can succeed, become a fight, or cost them their life. A player who is
   down still sees or hears some of it. One who is asleep may wake up to the result.
 - **Covering it up.** The killer may hide the body, which takes time and can wake someone. In a hurry they leave it. Someone with high empathy may confess.
