@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { readActions, writeAction } from '../../scripts/event-actions.ts';
 import { expectEvents, playEvent, setUp, tellEvent } from '../../scripts/event-run.ts';
-import { createGame } from '../../src/sim/index.ts';
+import { createGame, type SmallScene } from '../../src/sim/index.ts';
 import { PLUGGED } from '../../src/sim/scenarios/plugged.ts';
 import { actions } from './events/killer-ambush.ts';
 
@@ -72,5 +72,50 @@ describe('an event', () => {
     expect(told).toContain(`1 ${actions}: struck`);
     expect(told).toContain('Seed 1: ok');
     expect(PLUGGED).toEqual({});
+  });
+});
+
+describe('a scene', () => {
+  const FIELD = 'tests/scripts/scenes/field.json';
+  const run = (...args: string[]) => execFileSync('node', ['scripts/event.ts', ...args], { encoding: 'utf8', stdio: 'pipe' });
+
+  it('comes from a file, and tells what happened and who everyone is', () => {
+    const told = run(FIELD, '--hours', '12', '--person', 'all');
+    expect(told).toContain('The player waited until day 1 20:00');
+    for (const name of ['Mara', 'Viktor', 'Edith']) expect(told).toMatch(new RegExp(`^${name} .*#`, 'm'));
+  });
+
+  it('works with two people and one pistol', () => {
+    expect(run('tests/scripts/scenes/one-pistol.json', '--seeds', '2')).toContain('2 ok, 0 failed, 0 skipped');
+  });
+
+  it('has its own people', () => {
+    expect(() => run(FIELD, '--contestants', '5')).toThrow('not for a scene');
+  });
+});
+
+describe('waiting', () => {
+  const wait = (scene: SmallScene, hours: number, seed = 1) => playEvent(setUp(BUILD, seed, { scene }), [], hours);
+
+  it('rests on the spot for that long, and is recorded', () => {
+    const { start, state, steps, replay } = wait({ people: [] }, 3);
+    expect(state.time - start.time).toBe(3 * 3600);
+    expect(state.contestants[0]?.position).toEqual(start.contestants[0]?.position);
+    expect(replay.actions).toHaveLength(steps.length);
+  });
+
+  it('gets out of encounters without attacking anyone', () => {
+    const scene: SmallScene = { player: { at: [5, 5] }, people: [{ name: 'Mara', at: [6, 5] }, { name: 'Viktor', base: 'hothead', at: [4, 5], items: ['knife'] }] };
+    const runs = Array.from({ length: 10 }, (_, i) => wait(scene, 12, i + 1));
+    expect(runs.some(({ start }) => start.encounter !== null)).toBe(true);
+    const types = new Set(runs.flatMap(({ steps }) => steps.map(({ action }) => action.type)));
+    expect(types).not.toContain('attack');
+    for (const { state, start } of runs) expect(state.outcome !== null || state.time >= start.time + 12 * 3600).toBe(true);
+  });
+
+  it('says so if the run is over before', () => {
+    const { state, waited } = wait({ day: 7, hour: 5, people: [] }, 12);
+    expect(state.outcome).not.toBeNull();
+    expect(waited).toContain('STOPPED EARLY');
   });
 });

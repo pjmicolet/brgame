@@ -32,5 +32,7 @@ export type * from './types/fights.ts';
 export type * from './types/views.ts';
 /** The contestant, zones, outcome, and the whole game state with its draft. */
 export type * from './types/state.ts';
+/** A few people and things on a patch of land, as written in a JSON file. */
+export type * from './types/small-scene.ts';
 /** Why actions are rejected, rest and sleep forecasts, every event, and the result of a step. */
 export type * from './types/events.ts';

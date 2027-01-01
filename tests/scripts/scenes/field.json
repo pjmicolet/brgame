@@ -1,0 +1,9 @@
+{
+  "hour": 8,
+  "player": { "at": [17, 22], "items": ["bread"] },
+  "people": [
+    { "name": "Mara", "sex": "female", "modifiers": ["nurse"], "items": ["bread", "bread"], "at": [18, 22], "feels": { "player": { "trust": 20 } } },
+    { "name": "Viktor", "sex": "male", "base": "opportunist", "items": ["knife"], "at": [21, 17] },
+    { "name": "Edith", "sex": "female", "base": "frightened", "traits": { "determinism": 20 }, "modifiers": ["shaken"], "at": [15, 18] }
+  ]
+}

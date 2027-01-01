@@ -111,6 +111,7 @@ export function toText(summary: Summary): string {
   const { player, divergence, zones, options } = summary;
   const size = options.contestants === undefined ? '' : `, ${options.contestants} contestants`;
   const scenario = options.scenario === undefined ? '' : `, scenario ${options.scenario}`;
+  const scene = options.scene === undefined ? '' : `, a scene with ${options.scene.people.length} people`;
   const lines = summary.warnings.map((warning) => `WARNING: ${warning}`);
   if (divergence) {
     lines.push(describeDivergence(divergence));
@@ -122,7 +123,7 @@ export function toText(summary: Summary): string {
   const section = (title: string, entries: string[]) =>
     lines.push('', title, ...(entries.length > 0 ? entries : ['none']).map((entry) => `  ${entry}`));
   section(`Action ${summary.at} of ${summary.actions}, ${timeLabel(summary.time)}`, [
-    `seed ${summary.seed}${size}${scenario}, recorded on ${summary.build.commit}`,
+    `seed ${summary.seed}${size}${scenario}${scene}, recorded on ${summary.build.commit}`,
     `${summary.alive} alive${summary.outcome ? `, run over: ${show(summary.outcome)}` : ''}`,
   ]);
   section(`Player: ${player.name.given} ${player.name.family}`, [

@@ -1,8 +1,10 @@
 import { CONFIG } from './config.ts';
 import { fingerprint } from './fingerprint.ts';
-import { createGame, type GameOptions } from './game.ts';
+import { createGame, SCENE_STANDS_ALONE, type GameOptions } from './game.ts';
+import { isObject, show } from './outside-data.ts';
 import { isValidSeed } from './rng.ts';
 import { checkScenario, isScenario } from './scenarios.ts';
+import { BadScene, readSmallScene } from './small-scene-check.ts';
 import { step } from './step.ts';
 import type { Action, GameEvent, GameState, RejectionReason } from './types.ts';
 
@@ -145,7 +147,7 @@ export function parseReplay(json: string): ParsedReplay {
   try {
     return { ok: true, replay: readReplay(data) };
   } catch (error) {
-    if (error instanceof BadReplay) return { ok: false, error: error.message };
+    if (error instanceof BadReplay || error instanceof BadScene) return { ok: false, error: error.message };
     throw error;
   }
 }
@@ -155,8 +157,6 @@ class BadReplay extends Error {}
 function demand(condition: boolean, problem: string): asserts condition {
   if (!condition) throw new BadReplay(problem);
 }
-
-type Fields = Readonly<Record<string, unknown>>;
 
 function readReplay(data: unknown): Replay {
   demand(isObject(data) && 'format' in data, 'This is not a replay: it has no format version');
@@ -211,9 +211,13 @@ function readBuild(build: unknown): Build {
 
 function readOptions(options: unknown): GameOptions {
   demand(isObject(options), `Bad options: ${show(options)}`);
-  const unknown = Object.keys(options).find((key) => key !== 'contestants' && key !== 'scenario');
+  const unknown = Object.keys(options).find((key) => !['contestants', 'scenario', 'scene'].includes(key));
   demand(unknown === undefined, `Unknown option: ${show(unknown)}`);
-  const { contestants, scenario } = options;
+  const { contestants, scenario, scene } = options;
+  if (scene !== undefined) {
+    demand(contestants === undefined && scenario === undefined, SCENE_STANDS_ALONE);
+    return { scene: readSmallScene(scene) };
+  }
   const { maxContestants } = CONFIG.replay;
   const isCount = (value: unknown): value is number | undefined =>
     value === undefined ||
@@ -235,9 +239,6 @@ function readAction(action: unknown, i: number): Action {
   return action as unknown as Action;
 }
 
-const isObject = (value: unknown): value is Fields =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 function list(value: unknown, name: string): readonly unknown[] {
   demand(Array.isArray(value), `Bad ${name}: ${show(value)}`);
   return value;
@@ -247,6 +248,3 @@ function text(value: unknown, name: string): string {
   demand(typeof value === 'string', `Bad ${name}: ${show(value)}`);
   return value;
 }
-
-/** Short enough for a message. */
-const show = (value: unknown): string => (JSON.stringify(value) ?? 'missing').slice(0, 60);

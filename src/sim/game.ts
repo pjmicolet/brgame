@@ -1,61 +1,44 @@
 import { hoursToTicks } from './clock.ts';
 import { createCast, type Person } from './cast.ts';
 import { CONFIG } from './config.ts';
-import { earlierTraces } from './large-loot.ts';
 import { generateIsland } from './island.ts';
 import { appointKillers } from './killers.ts';
 import { createItem, drawWeighted } from './items.ts';
 import { createCharacters, type Character } from './character.ts';
 import { createPasts } from './pasts.ts';
+import { createContestant, createState, PLAYER_ID } from './new-run.ts';
 import { createMind } from './npc.ts';
 import { createRng, RNG_STREAM, shuffle } from './rng.ts';
 import { playNpcs } from './step.ts';
 import { checkScenario, setScene, type ScenarioId } from './scenarios.ts';
+import { startSmallScene } from './small-scene.ts';
+import { readSmallScene } from './small-scene-check.ts';
 import { drawZones } from './zones.ts';
-import type { Contestant, ContestantId, GameState, Past, Position } from './types.ts';
-
-const PLAYER_ID: ContestantId = 0;
-
-export function createContestant(id: ContestantId, position: Position): Contestant {
-  const { name, age, sex, maxHealth, stat } = CONFIG.contestant;
-  return {
-    id,
-    name,
-    age,
-    sex,
-    ties: [],
-    mind: null,
-    departsAt: 0,
-    position,
-    health: maxHealth,
-    maxHealth,
-    stats: { conversation: stat, fighting: stat, survival: stat },
-    items: [],
-    location: null,
-    discovered: [],
-    fatigue: 0,
-    nourishedUntil: hoursToTicks(CONFIG.hunger.fullHours),
-    activity: null,
-    collar: 'live',
-    death: null,
-  };
-}
+import type { Contestant, ContestantId, GameState, Past, Position, SmallScene } from './types.ts';
 
 export interface GameOptions {
   /** How many contestants to create, the player included. */
   contestants?: number;
   /** Start in a certain situation instead of at the beginning, for trying things out. See `SCENARIOS`. */
   scenario?: ScenarioId;
+  /** Start among these people and things instead of on an island. Stands alone, without the other options. */
+  scene?: SmallScene;
 }
+
+export const SCENE_STANDS_ALONE = 'A scene has its own people and situation, so it takes neither contestants nor a scenario';
 
 /**
  * Start a run. `seed` is a 32-bit unsigned integer. The clock stands at the moment the player is
  * sent out of the base, and whoever left before them has already been on the move.
  */
 export function createGame(seed: number, options: GameOptions = {}): GameState {
-  const { scenario } = options;
+  const { scenario, scene, contestants } = options;
+  if (scene !== undefined) {
+    if (scenario !== undefined || contestants !== undefined) throw new RangeError(SCENE_STANDS_ALONE);
+    return startSmallScene(seed, readSmallScene(scene));
+  }
   if (scenario === undefined) return playNpcs(setUpGame(seed, options)).state;
-  const problem = checkScenario(scenario, options.contestants);
+  const problem = checkScenario(scenario, contestants);
   if (problem !== null) throw new RangeError(problem);
   return setScene(setUpGame(seed, options), scenario);
 }
@@ -86,43 +69,11 @@ export function setUpGame(seed: number, options: GameOptions = {}): GameState {
   const { contestants: count = CONFIG.cast.size } = options;
   if (!Number.isInteger(count) || count < 1) throw new RangeError(`Bad contestant count: ${count}`);
   const { map, sites, start } = generateIsland(seed);
-  const rng = createRng(seed, RNG_STREAM.play);
   const everyone = createContestants(seed, count, start);
   const announced = drawZones({ seed, map, sites }, [], 2);
-  const state: GameState = {
-    seed,
-    rng,
-    time: 0,
-    playerId: PLAYER_ID,
-    map,
-    sites,
-    foraged: [],
-    traces: {},
-    // A scenario brings its own killer if it is about one.
-    contestants: options.scenario === undefined ? appointKillers(seed, everyone) : everyone,
-    zones: { active: [], announced },
-    contacts: [],
-    fights: [],
-    meetings: [],
-    groups: [],
-    encounter: null,
-    sightings: [],
-    acquaintances: [],
-    talks: [],
-    heard: [],
-    goals: [],
-    inquiries: [],
-    warnings: [],
-    accusations: [],
-    rumours: [],
-    seenDead: [],
-    killings: [],
-    companionNews: [],
-    history: [],
-    outlivesPlayer: false,
-    outcome: null,
-  };
-  return { ...state, traces: earlierTraces(state) };
+  // A scenario brings its own killer if it is about one.
+  const contestants = options.scenario === undefined ? appointKillers(seed, everyone) : everyone;
+  return createState(seed, { time: 0, map, sites, contestants, zones: { active: [], announced } });
 }
 
 /** Give everyone a bag and a random place in the order of departure. The first leaves at once. */
