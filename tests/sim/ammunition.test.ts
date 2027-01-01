@@ -6,7 +6,6 @@ import {
   encounterChoices,
   parseReplay,
   playReplay,
-  quadrantAt,
   recordAction,
   startReplay,
   step,
@@ -17,22 +16,16 @@ import {
 import { shareSpoils } from '../../src/sim/aftermath.ts';
 import { createAmmunition, loadGun, roundsIn } from '../../src/sim/ammunition.ts';
 import { fire, strike } from '../../src/sim/blows.ts';
-import { setUpGame, setUpSimulation } from '../../src/sim/game.ts';
 import { asSeenBy } from '../../src/sim/gun-looks.ts';
-import { generateIsland } from '../../src/sim/island.ts';
 import { createItem } from '../../src/sim/items.ts';
 import { undergo } from '../../src/sim/lives.ts';
 import { decide, viewOf } from '../../src/sim/npc.ts';
-import { describePlace, hoardsIn, placeOfSite } from '../../src/sim/places.ts';
+import { describePlace, hoardsIn } from '../../src/sim/places.ts';
 import { createRng } from '../../src/sim/rng.ts';
-import { playNpcs } from '../../src/sim/step.ts';
 import { weaponChoices } from '../../src/sim/violence.ts';
 import { accept, FOOD, patchContestant, playerOf, soloGame } from './helpers.ts';
 import { person, scene, STILL, type Changes, type Npc } from './people.ts';
-
-const { cache, lot, rounds } = CONFIG.sites.ammunition;
 const { pistol: PISTOL_HOLDS, automatic: AUTOMATIC_HOLDS } = CONFIG.fighting.shots;
-const range = (count: number) => Array.from({ length: count }, (_, i) => i);
 const isAmmunition = ({ type }: Item) => type === 'ammunition';
 const pistol = (shots: number): Item => ({ ...createItem('pistol'), shots });
 const automatic = (shots: number): Item => ({ ...createItem('automatic'), shots });
@@ -42,43 +35,6 @@ const reasonFor = (state: GameState, action: Action) => {
   const result = step(state, action);
   return result.ok ? null : result.reason;
 };
-
-describe('ammunition on the island', () => {
-  it('lies in a few caches and lots outside the area of the base, on every seed', { timeout: 60_000 }, () => {
-    for (const seed of range(300)) {
-      const { sites, start } = generateIsland(seed);
-      const holders = sites.filter(({ items }) => items.some(isAmmunition));
-      for (const [kind, { min, max }] of Object.entries({ cache, lot })) {
-        const count = holders.filter((site) => site.kind === kind).length;
-        expect(count, `seed ${seed}, ${kind}`).toBeGreaterThanOrEqual(min);
-        expect(count, `seed ${seed}, ${kind}`).toBeLessThanOrEqual(max);
-      }
-      expect(holders.every(({ kind }) => kind === 'cache' || kind === 'lot')).toBe(true);
-      for (const { position } of holders) expect(quadrantAt(position)).not.toEqual(quadrantAt(start));
-    }
-  });
-
-  it('comes in small numbers of rounds, of every size', { timeout: 60_000 }, () => {
-    const sizes = range(100).flatMap((seed) => generateIsland(seed).sites.flatMap(({ items }) => items.filter(isAmmunition).map((item) => item.rounds)));
-    expect([...new Set(sizes)].sort()).toEqual(range(rounds.max - rounds.min + 1).map((i) => rounds.min + i));
-  });
-
-  it('is in nobody\'s bag at the start', () => {
-    for (const seed of range(50)) expect(setUpGame(seed).contestants.some(({ items }) => items.some(isAmmunition))).toBe(false);
-  });
-
-  it('leaves everything else in a place where it was', () => {
-    for (const seed of range(25)) {
-      const game = { ...soloGame(seed), time: 0 };
-      for (const site of game.sites.filter(({ items }) => items.some(isAmmunition))) {
-        const without = { ...site, items: site.items.filter((item) => !isAmmunition(item)) };
-        const before = { ...game, sites: game.sites.map((one) => (one === site ? without : one)) };
-        const hoards = (state: GameState) => hoardsIn(state, describePlace(state, placeOfSite(site)));
-        expect(hoards(game).filter(({ item }) => !isAmmunition(item))).toEqual(hoards(before));
-      }
-    }
-  });
-});
 
 describe('loading a gun', () => {
   it('fills it up and leaves the other rounds', () => {
@@ -208,14 +164,6 @@ describe('NPCs', () => {
     };
     expect(takenWith(pistol(0))).toEqual([{ by: 1, took: createAmmunition(3) }]);
     expect(takenWith(createItem('knife'))).toEqual([]);
-  });
-
-  it('find ammunition and load guns with it in whole runs', { timeout: 120_000 }, () => {
-    const hasLoaded = range(10).some((seed) => {
-      const { events } = playNpcs(setUpSimulation(seed));
-      return events.some(({ type }) => type === 'loaded-gun');
-    });
-    expect(hasLoaded).toBe(true);
   });
 
   it('no longer take a gun to be empty once they see it fired', () => {

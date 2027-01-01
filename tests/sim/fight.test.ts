@@ -4,7 +4,6 @@ import {
   CONFIG,
   encounterChoices,
   encounterView,
-  simulateGame,
   step,
   type Contestant,
   type ContestantId,
@@ -477,43 +476,7 @@ describe('news of a killing', () => {
   });
 });
 
-describe('whole runs', () => {
-  const runs = Array.from({ length: 10 }, (_, seed) => simulateGame(seed));
-
-  it('have fights that end, each with a cause, and deaths that match them', () => {
-    const ends = new Set<string>();
-    for (const { fights, contestants, history } of runs) {
-      expect(fights.length).toBeGreaterThan(5);
-      for (const { between: [a, b], turns, end, by, time, sides, dead } of fights) {
-        ends.add(end);
-        expect(turns).toBeGreaterThan(0);
-        expect(turns).toBeLessThanOrEqual((CONFIG.fighting.mostTurns * (sides?.flat().length ?? 2)) / 2);
-        const cause = history.find((entry) => entry.who === a && entry.type === 'attacked' && entry.time === time && entry.with.includes(b));
-        expect(cause?.reasons.length).toBeGreaterThan(0);
-        expect(contestants[a]?.mind?.value).not.toBe('no-killing');
-        const loser = contestants[by === a ? b : a] as Contestant;
-        for (const id of dead ?? []) {
-          const killer = contestants[id]?.death?.by as ContestantId;
-          expect(contestants[id]?.death).toMatchObject({ cause: 'killed', time });
-          expect(sides?.findIndex((side) => side.includes(killer))).toBe(sides?.[0]?.includes(id) ? 1 : 0);
-        }
-        if (end === 'death' && !sides) expect(loser.death).toMatchObject({ cause: 'killed', by, time });
-      }
-      const killings = fights.reduce((sum, { end, dead }) => sum + (dead ? dead.length : end === 'death' ? 1 : 0), 0);
-      expect(contestants.filter(({ death }) => death?.cause === 'killed')).toHaveLength(killings);
-      const decided = history.filter(({ type }) => ['fled', 'offered-peace', 'made-peace'].includes(type));
-      expect(decided.every(({ reasons }) => reasons.length > 0)).toBe(true);
-    }
-    expect([...ends]).toEqual(expect.arrayContaining(['death', 'flight', 'truce']));
-  });
-
-  it('lose nothing in a fight: what the dead carried goes to someone', () => {
-    for (const { contestants } of runs) {
-      const robbed = contestants.filter(({ death }) => death?.cause === 'killed');
-      expect(robbed.every(({ items }) => items.length === 0)).toBe(true);
-    }
-  });
-
+describe('fights in a run with a player', () => {
   it('go on the same from any point in a fight', { timeout: 30_000 }, () => {
     const rest = (steps: PlayedStep[], from: number): GameState =>
       steps.slice(from).reduce((state, { action }) => roundTrip(accept(step(state, action))), roundTrip((steps[from] as PlayedStep).before));

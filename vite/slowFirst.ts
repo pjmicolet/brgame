@@ -9,23 +9,21 @@ const ROOT = join(import.meta.dirname, '..');
  * and without a cache it goes by the size of the file.
  */
 const SLOW_FILES = [
+  'tests/sim/harbour-alarm.test.ts',
+  'tests/sim/whole-games.test.ts',
   'tests/sim/played-random-replays.test.ts',
   'tests/sim/hospital.test.ts',
+  'tests/sim/every-seed.test.ts',
   'tests/sim/scenarios-1.test.ts',
-  'tests/sim/fight.test.ts',
   'tests/sim/played-careful-replays.test.ts',
   'tests/sim/scenarios-2.test.ts',
   'tests/sim/played-careful-1.test.ts',
   'tests/sim/scenarios-3.test.ts',
   'tests/sim/played-careful-2.test.ts',
-  'tests/sim/npc-runs-1.test.ts',
-  'tests/sim/npc-runs-2.test.ts',
   'tests/sim/played-random.test.ts',
-  'tests/sim/island.test.ts',
   'tests/ui/groupFight.test.ts',
   'tests/ui/peaceOffer.test.ts',
   'tests/ui/encounter.test.ts',
-  'tests/sim/cast.test.ts',
 ].map((file) => join(ROOT, file));
 
 /** Starts the slow files first, so that none of them is left to run alone at the end. */

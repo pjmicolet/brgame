@@ -6,7 +6,6 @@ import { effectOf, memoriesOf } from '../../src/sim/memories.ts';
 import {
   CONFIG,
   createContestant,
-  simulateGame,
   takeTurn,
   TERRAIN_CODES,
   type Contestant,
@@ -14,10 +13,8 @@ import {
   type DraftState,
   type GameState,
   type Goal,
-  type HistoryEntry,
   type MemoryKind,
   type Mind,
-  type Reason,
   type Tie,
   type Traits,
   type Position,
@@ -28,7 +25,6 @@ import { addExperience } from '../../src/sim/experiences.ts';
 import { feelingToward } from '../../src/sim/feelings.ts';
 import { tilesWhere, toPosition } from '../../src/sim/grid.ts';
 import { companionsOf, separate, unite } from '../../src/sim/groups.ts';
-import { setUpGame } from '../../src/sim/game.ts';
 import { createMind, decide, viewOf } from '../../src/sim/npc.ts';
 import { createRng } from '../../src/sim/rng.ts';
 import { playNpcs } from '../../src/sim/step.ts';
@@ -37,7 +33,7 @@ import { weighSharing } from '../../src/sim/social/food.ts';
 import { weighJoining } from '../../src/sim/social/joining.ts';
 import { wayToLeave, weighStaying } from '../../src/sim/social/leaving.ts';
 import { meet } from '../../src/sim/social/meeting.ts';
-import { accept, deepFreeze, FOOD, lived, NO_PAST, patchContestant, roundTrip, soloGame, WELL_FED } from './helpers.ts';
+import { accept, FOOD, lived, NO_PAST, patchContestant, roundTrip, soloGame, WELL_FED } from './helpers.ts';
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -531,89 +527,8 @@ describe('looking for food together', () => {
   });
 });
 
-describe('whole runs', () => {
-  const HAPPENINGS = [
-    'killed', 'broke-off', 'stood-up-for', 'left-alone', 'lost', 'died', 'found-body', 'missed-someone', 'heard-death', 'got-out', 'starving', 'saved-by-food', 'close-call', 'already-searched', 'robbed',
-    'lonely', 'at-peace', 'found-weapon', 'stocked-up', 'holed-up', 'searched-for', 'scouted-coast', 'watched-base',
-  ];
-  /** Things that only concern whoever went through them. */
-  const SOLO = [...HAPPENINGS.slice(HAPPENINGS.indexOf('starving')), 'lost-hope', 'found-hope', 'changed-goal', 'used-medicine', 'headed-for-large-place', 'left-large-place', 'went-to-look', 'kept-clear', 'made-off'];
-  const runs = [11, 12, 13, 14, 15, 16].map((seed) => deepFreeze(simulateGame(seed)));
-
-  it('record true reasons for every decision', () => {
-    for (const { seed, history, contestants } of runs) {
-      const before = new Map(setUpGame(seed).contestants.map(({ id, mind }) => [id, mind ?? contestants[id]?.mind]));
-      const goals = new Map<ContestantId, string[]>();
-      for (const { id, mind } of contestants) goals.set(id, [mind?.goal.kind ?? '']);
-      const isTrue = (reason: Reason, { who, time }: HistoryEntry): boolean => {
-        const mind = contestants[who]?.mind as Mind;
-        switch (reason.type) {
-          case 'trait':
-            // What happens to them can shift a trait a little, across the middle even.
-            return [mind, before.get(who) as Mind].some(({ traits }) => traits[reason.trait] >= 50 === reason.isHigh);
-          case 'value':
-            return mind.value === reason.value;
-          case 'goal': {
-            const hasChanged = history.some((e) => e.who === who && e.type === 'changed-goal');
-            return hasChanged || mind.goal.kind === reason.goal;
-          }
-          case 'feeling': {
-            // `mind.feelings` leaves out what they remember, and some of what they remembered then is forgotten by now.
-            const rest = mind.feelings.find(({ toward }) => toward === reason.toward);
-            const known = { ...mind, experiences: mind.experiences.filter((experience) => experience.time <= time) };
-            const then = feelingToward(known, reason.toward, time);
-            return !rest || [rest, then].some((feeling) => feeling[reason.feeling] > 0 === reason.isHigh);
-          }
-          case 'memory': {
-            if (reason.of === null) return reason.time <= time && HAPPENINGS.includes(reason.memory);
-            const { death } = contestants[reason.of] as Contestant;
-            return reason.time <= time && (reason.memory !== 'death' || (death !== null && death.time <= time));
-          }
-          default:
-            return true;
-        }
-      };
-      const wrong = history.filter((entry) => {
-        const isDecision = !HAPPENINGS.includes(entry.type);
-        return (
-          entry.reasons.length > 0 !== isDecision ||
-          (entry.with.length === 0 && !SOLO.includes(entry.type)) ||
-          entry.with.includes(entry.who) ||
-          !entry.reasons.every((reason) => isTrue(reason, entry))
-        );
-      });
-      expect(wrong).toEqual([]);
-      expect(history.every(({ time }, i) => i === 0 || time >= (history[i - 1]?.time ?? 0))).toBe(true);
-    }
-  });
-
-  it('keep the record and every mind small', () => {
-    for (const state of runs) {
-      expect(JSON.stringify(state.history).length).toBeLessThan(200_000);
-      for (const { mind, ties } of state.contestants) {
-        expect(mind && memoriesOf(mind).length).toBeLessThanOrEqual(CONFIG.experiences.most);
-        // Those they have memories of and travelled with come on top of passing strangers.
-        const most = CONFIG.character.strangersRemembered + CONFIG.experiences.most + ties.length + 4;
-        expect(mind?.feelings.length).toBeLessThanOrEqual(most);
-      }
-    }
-  });
-
-  it('show most kinds of decision, and the same tie ending in different ways', () => {
-    const all = runs.flatMap(({ history }) => history);
-    const seen = new Set(all.map(({ type }) => type));
-    for (const type of ['joined', 'refused', 'kept-away', 'stayed', 'argued', 'parted', 'slipped-away', 'refused-food'] as const) {
-      expect(seen, type).toContain(type);
-    }
-    const friendly = runs.flatMap(({ history, contestants }) =>
-      history.filter(({ who, with: others }) =>
-        contestants[who]?.ties.some((tie) => others.includes(tie.with) && tie.kind !== 'rival'),
-      ),
-    );
-    expect(new Set(friendly.map(({ type }) => type)).size).toBeGreaterThan(4);
-  });
-
-  it('keep groups in order at every moment, and are the same through JSON', { timeout: 30_000 }, () => {
+describe('a run with a player who only rests', () => {
+  it('keeps groups in order at every moment, and is the same through JSON', () => {
     let state = sim.createGame(21);
     let copy = roundTrip(state);
     const isOrderly = ({ groups, contestants, meetings }: GameState) => {

@@ -4,7 +4,6 @@ import {
   createGame,
   encounterView,
   quadrantAt,
-  simulateGame,
   type Contestant,
   type ContestantId,
   type DraftState,
@@ -35,7 +34,7 @@ import { considerOthers } from '../../src/sim/social/considering.ts';
 import { meet } from '../../src/sim/social/meeting.ts';
 import { createRng } from '../../src/sim/rng.ts';
 import { weighAttacking } from '../../src/sim/violence.ts';
-import { deepFreeze, FOOD } from './helpers.ts';
+import { FOOD } from './helpers.ts';
 import { ASLEEP, HERE, HOUR, person, scene, type Changes, type Npc } from './people.ts';
 
 const RULES = CONFIG.revenge;
@@ -202,17 +201,6 @@ describe('knowing who did it', () => {
     expect(entryOf(draft, 'learned-who')).toMatchObject({ who: 1, with: [4, 2, 3], reasons: [{ situation: 'told-by', about: 4 }] });
     expect(mindOf(draft, 1)).toMatchObject({ goal: wants('score', 2), revenge: { wrong: { toldBy: 4 }, lead: { from: 4 } } });
     expect(draft.killings[0]?.knownTo).toEqual([2, 4, 1]);
-  });
-
-  it('holds in whole runs: nobody is after someone without knowing what they did', () => {
-    for (const seed of [21, 22, 23]) {
-      const { history, killings, fights } = deepFreeze(simulateGame(seed));
-      for (const { who, with: [target, victim], wrong, time } of history.filter(({ type }) => type === 'took-up-revenge')) {
-        if (victim !== undefined) expect(killings.find((one) => one.victim === victim && one.by === target)?.knownTo).toContain(who);
-        else if (wrong === 'hurt') expect(fights.some((one) => one.time === time)).toBe(true);
-        else expect(wrong).toBe('stole-food');
-      }
-    }
   });
 });
 
@@ -526,46 +514,8 @@ describe('an end to it', () => {
   });
 });
 
-describe('whole runs', () => {
-  const STEPS = ['took-up-revenge', 'set-out', 'asked-about', 'got-lead', 'found-target', 'confronted', 'settled-score', 'gave-up-revenge', 'learned-who'];
-  const runs = [31, 32, 33, 34].map((seed) => deepFreeze(simulateGame(seed)));
-
-  it('give a reason for every step, in an order that makes sense', () => {
-    let hunts = 0;
-    for (const { history } of runs) {
-      expect(history.filter(({ type, reasons }) => STEPS.includes(type) && reasons.length === 0)).toEqual([]);
-      const state = new Map<ContestantId, { target: ContestantId; isOut: boolean }>();
-      for (const { who, type, with: [target] } of history) {
-        if (type === 'took-up-revenge') {
-          hunts++;
-          state.set(who, { target: target as ContestantId, isOut: false });
-        } else if (type === 'set-out') {
-          expect(state.get(who)?.target).toBe(target);
-          state.set(who, { target: target as ContestantId, isOut: true });
-        } else if (['got-lead', 'found-target', 'confronted'].includes(type)) {
-          expect(state.get(who)).toEqual({ target, isOut: true });
-        } else if (type === 'settled-score' || type === 'gave-up-revenge') state.delete(who);
-      }
-    }
-    expect(hunts).toBeGreaterThan(8);
-  });
-
-  it('are the same for the same seed', () => {
-    expect(simulateGame(31)).toEqual(runs[0]);
-  });
-
-  it('have no hunts that outlast their limits', () => {
-    for (const { contestants, time } of runs) {
-      for (const { mind, death } of contestants) {
-        if (!mind?.revenge?.setOutAt) continue;
-        const hours = ((death?.time ?? time) - mind.revenge.setOutAt) / HOUR;
-        // They think of it between one thing and the next, the longest of which is a night's sleep.
-        expect(hours).toBeLessThanOrEqual(RULES.huntHours + 12);
-      }
-    }
-  });
-
-  it('can start with someone who is after the player already', () => {
+describe('the scenario of someone hunted', () => {
+  it('starts with someone who is after the player already', () => {
     const state = createGame(2, { scenario: 'hunted-far' });
     const [me] = state.contestants.filter(({ mind }) => mind?.revenge && mind.goal.target === 0) as Npc[];
     expect(me?.mind.revenge?.heading).not.toBeNull();

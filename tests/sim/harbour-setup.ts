@@ -5,7 +5,8 @@ import { CONFIG, createGame, type Action, type GameEvent, type GameState, type H
 import { describePlace, placeOfSite } from '../../src/sim/places.ts';
 import { createRng, RNG_STREAM } from '../../src/sim/rng.ts';
 import { playerInRoom } from '../../src/sim/walking.ts';
-import { deepFreeze, patchContestant, perform, soloGame, WELL_FED } from './helpers.ts';
+import { aloneOn } from './games.ts';
+import { deepFreeze, patchContestant, perform, WELL_FED } from './helpers.ts';
 
 /** What the tests of the harbour and its soldiers share. */
 
@@ -21,10 +22,10 @@ export const harbourOf = ({ sites }: GameState) => sites.find(({ kind }) => kind
 
 /** The player alone in this room, rested and fed. */
 export function alone(room: HarbourRoomKind, time: number, seed = 1): GameState {
-  const game = soloGame(seed);
+  const game = aloneOn(seed);
   const site = harbourOf(game);
   const location = playerInRoom(game, describePlace(game, placeOfSite(site)), roomOf(room));
-  return deepFreeze({ ...patchContestant(game, 0, { departsAt: 0, nourishedUntil: time + WELL_FED.nourishedUntil, position: site.position, location }), time });
+  return deepFreeze({ ...patchContestant(game, 0, { nourishedUntil: time + WELL_FED.nourishedUntil, position: site.position, location }), time });
 }
 
 export const scenario = (id: ScenarioId, seed: number): GameState => createGame(seed, { scenario: id });

@@ -15,13 +15,9 @@ import {
   type Site,
 } from '../../src/sim/index.ts';
 import { codePlaces, collarCode } from '../../src/sim/collar-code.ts';
-import { stockLargePlace } from '../../src/sim/large-loot.ts';
 import { LARGE_PLACES, largeKinds } from '../../src/sim/large-places.ts';
-import { describePlace, placeOfSite } from '../../src/sim/places.ts';
-import { placeTexts } from '../../src/sim/readings.ts';
-import { playerInRoom } from '../../src/sim/walking.ts';
-import { walkFor } from '../../src/sim/ways.ts';
-import { patchContestant, perform, roundTrip, soloGame } from './helpers.ts';
+import { aloneOn } from './games.ts';
+import { perform, roundTrip, soloGame } from './helpers.ts';
 
 const SEEDS = Array.from({ length: 200 }, (_, seed) => seed);
 const POSITIONS = ['first', 'second', 'third', 'fourth'];
@@ -61,8 +57,7 @@ describe('the code', () => {
 });
 
 describe.each(codePlaces())('the part in the %s', (kind) => {
-  const { locks, loot, texts } = LARGE_PLACES[kind];
-  const closed = [...locks.rooms, ...locks.darkRooms];
+  const { texts } = LARGE_PLACES[kind];
 
   it('has a few texts to draw from, by those who would know, which leave room for the digit and position', () => {
     const parts = texts.all.filter(isPart);
@@ -70,21 +65,6 @@ describe.each(codePlaces())('the part in the %s', (kind) => {
     for (const { id, voice, text } of parts) {
       expect(['staff', 'escapee'], id).toContain(voice);
       expect(text.match(/<digit>|<position>/g)?.sort(), id).toEqual(['<digit>', '<position>']);
-    }
-  });
-
-  it.each(loot.states.map(({ type }) => type))('is there once and can be walked to without opening a door, when the place is %s', (state) => {
-    for (const seed of SEEDS.slice(0, 60)) {
-      const game = soloGame(seed);
-      const site = { ...siteOf(game, kind), ...stockLargePlace(seed, kind, state) };
-      const stocked = { ...game, sites: game.sites.map((one) => (one.id === site.id ? site : one)) };
-      const place = describePlace(stocked, placeOfSite(site));
-      const parts = [...placeTexts(seed, kind, place.things)].filter(([, text]) => isPart(text));
-      expect(parts).toHaveLength(1);
-      const [[thing]] = parts as [[number, LargePlaceText]];
-      expect(closed).not.toContain(place.rooms[place.things[thing]?.room ?? -1]?.kind);
-      const atEntrance = patchContestant(stocked, 0, { position: site.position, location: playerInRoom(stocked, place, 0) });
-      expect(walkFor(atEntrance, { type: 'inspect', thing }).at(-1)).toEqual({ type: 'inspect', thing });
     }
   });
 
@@ -149,7 +129,7 @@ it('every lead is to another large place on the island that the text names, and 
       for (const lead of text.leadsTo) {
         expect(lead).not.toBe(kind);
         expect(text.text, text.id).toMatch(NAMES[lead] ?? /never/);
-        for (const seed of SEEDS.slice(0, 10)) expect(siteOf(soloGame(seed), lead)).toBeDefined();
+        for (const seed of SEEDS.slice(0, 10)) expect(siteOf(aloneOn(seed), lead)).toBeDefined();
       }
     }
   }

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { CONFIG, quadrantAt, type LargePlaceText, type Site } from '../../src/sim/index.ts';
 import { Building, roomKindsOf, spotKey } from '../../src/sim/building.ts';
 import { DIRECTIONS } from '../../src/sim/directions.ts';
-import { generateIsland } from '../../src/sim/island.ts';
 import { createItem, isEscapeItem } from '../../src/sim/items.ts';
 import { noticeLargePlaces } from '../../src/sim/knowledge.ts';
 import { stockLargePlace } from '../../src/sim/large-loot.ts';
@@ -11,16 +10,16 @@ import { explore } from '../../src/sim/paths.ts';
 import { describePlace, hoardsIn, placeOfSite } from '../../src/sim/places.ts';
 import { fits, placeTexts } from '../../src/sim/readings.ts';
 import { thingAhead } from '../../src/sim/walking.ts';
-import { soloGame } from './helpers.ts';
+import { aloneOn, islandOf, seedsBelow } from './games.ts';
 import { HERE, person, scene } from './people.ts';
 
-const SEEDS = Array.from({ length: 40 }, (_, seed) => seed);
+const SEEDS = seedsBelow(40);
 const { largeSeenFrom } = CONFIG.sites;
 
 describe('every island', () => {
   it('has one of each large place, which can be walked to and is not in the area of the base', () => {
     for (const seed of SEEDS) {
-      const { map, sites, start } = generateIsland(seed);
+      const { map, sites, start } = islandOf(seed);
       const large = sites.filter(({ kind }) => isLarge(kind));
       expect(large.map(({ kind }) => kind)).toEqual(['hospital', 'mine', 'power-station', 'lighthouse', 'harbour']);
       const reach = explore(map, start, [], map.width * map.height);
@@ -34,7 +33,7 @@ describe('every island', () => {
 
 describe.each(largeKinds())('the %s', (kind) => {
   const placeOn = (seed: number) => {
-    const state = soloGame(seed);
+    const state = aloneOn(seed);
     const site = state.sites.find((one) => one.kind === kind) as Site;
     return { state, site, place: describePlace(state, placeOfSite(site)) };
   };

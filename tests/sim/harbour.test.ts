@@ -6,36 +6,11 @@ import { noticeLargePlaces } from '../../src/sim/knowledge.ts';
 import { describePlace, placeOfSite } from '../../src/sim/places.ts';
 import { DUNES, harbourRoomOf, isAlarm, isAtQuay, roomOfSoldier, soldiersIn } from '../../src/sim/soldiers.ts';
 import { copyState } from '../../src/sim/step.ts';
-import { walkFor } from '../../src/sim/ways.ts';
 import { alone, DUSK, FEW, harbourOf, MINUTE, performAll, roomOf, ROOMS, RULES, scenario, SEEDS, SOLDIERS, typesOf, withLuck } from './harbour-setup.ts';
+import { clearMinute, LONE_WAY } from './lone-way.ts';
+import { aloneOn } from './games.ts';
 import { patchContestant, perform, playerOf, soloGame } from './helpers.ts';
 import { HERE, person, scene, type Changes } from './people.ts';
-
-const NIGHT = hoursToTicks(CONFIG.time.hoursPerDay) - DUSK;
-
-/** From the dunes over the store and the shed to the quay, with the room after each step and the time until then. */
-function theLoneWay(): { actions: Action[]; steps: { room: number; after: number }[] } {
-  const nobody = { wounds: Object.fromEntries(SOLDIERS.map((soldier) => [soldier, RULES.soldier.health])), alarm: null };
-  let state: GameState = { ...alone('dunes', DUSK), harbour: nobody };
-  const [actions, steps]: [Action[], { room: number; after: number }[]] = [[], []];
-  for (const room of ['harbour-store', 'boat-shed', 'quay'] as const) {
-    for (const action of walkFor(state, { type: 'go', room: roomOf(room) })) {
-      state = perform(state, action).state;
-      actions.push(action);
-      steps.push({ room: harbourRoomOf(state, playerOf(state)) as number, after: state.time - DUSK });
-    }
-  }
-  return { actions, steps };
-}
-
-const LONE_WAY = theLoneWay();
-
-/** The first minute of the night at which the lone way meets no soldier. */
-function clearMinute(state: GameState): number | undefined {
-  const isClear = (start: number) =>
-    LONE_WAY.steps.every(({ room, after }) => SOLDIERS.every((soldier) => roomOfSoldier(state, soldier, start + after) !== room));
-  return Array.from({ length: NIGHT / MINUTE }, (_, minute) => minute).find((minute) => isClear(DUSK + minute * MINUTE));
-}
 
 describe('the soldiers', () => {
   it('stand at their posts by day', () => {
@@ -47,7 +22,7 @@ describe('the soldiers', () => {
 
   it('go from room to room through doors, never into the dunes, by day and night and at the change of guard', () => {
     for (const seed of FEW) {
-      const state = soloGame(seed);
+      const state = aloneOn(seed);
       const { rooms } = describePlace(state, placeOfSite(harbourOf(state)));
       for (const soldier of SOLDIERS) {
         let before = roomOfSoldier(state, soldier, 0);
@@ -63,17 +38,13 @@ describe('the soldiers', () => {
 
   it('walk the same round every night, and start elsewhere in it in another run', () => {
     const roundIn = (seed: number, day: number) => {
-      const state = soloGame(seed);
+      const state = aloneOn(seed);
       return SOLDIERS.map((soldier) =>
         Array.from({ length: 120 }, (_, i) => roomOfSoldier(state, soldier, startOfDay(day) + DUSK + (10 + i) * MINUTE)),
       );
     };
     expect(roundIn(1, 1)).toEqual(roundIn(1, 3));
     expect(roundIn(1, 1)).not.toEqual(roundIn(2, 1));
-  });
-
-  it('leave someone alone a way from the dunes to the quay each night', { timeout: 60_000 }, () => {
-    expect(SEEDS.filter((seed) => clearMinute(soloGame(seed)) === undefined)).toEqual([]);
   });
 
   it('are not contestants', () => {
@@ -190,7 +161,7 @@ describe('being noticed', () => {
 
   it('does not happen to someone who takes the lone way at a clear minute', () => {
     for (const seed of FEW) {
-      const time = DUSK + (clearMinute(soloGame(seed)) as number) * MINUTE;
+      const time = DUSK + (clearMinute(aloneOn(seed)) as number) * MINUTE;
       const { state, events } = performAll(alone('dunes', time, seed), LONE_WAY.actions);
       expect(isAtQuay(state)).toBe(true);
       expect(typesOf(events)).not.toContain('soldier-noticed');

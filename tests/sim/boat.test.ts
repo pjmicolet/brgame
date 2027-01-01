@@ -1,15 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { boatView, createGame, parseReplay, playReplay, recordAction, startReplay, step, takeTurn, type Contestant, type ContestantId, type DraftState, type EscapeItemType, type GameState, type LargeKind, type Site } from '../../src/sim/index.ts';
 import { checkBoat } from '../../src/sim/boat.ts';
-import { codePlaces } from '../../src/sim/collar-code.ts';
 import { createItem } from '../../src/sim/items.ts';
-import { LARGE_PLACES } from '../../src/sim/large-places.ts';
-import { explore } from '../../src/sim/paths.ts';
-import { describePlace, hoardsIn, placeOfSite, type Place } from '../../src/sim/places.ts';
-import { placeTexts } from '../../src/sim/readings.ts';
+import { describePlace, hoardsIn, placeOfSite } from '../../src/sim/places.ts';
 import { inspect } from '../../src/sim/search.ts';
-import { alone, DUSK, MINUTE, roomOf, RULES, scenario, SEEDS, SOLDIERS, typesOf, withLuck } from './harbour-setup.ts';
-import { accept, patchContestant, perform, playerOf, soloGame } from './helpers.ts';
+import { alone, DUSK, MINUTE, roomOf, RULES, scenario, SOLDIERS, typesOf, withLuck } from './harbour-setup.ts';
+import { accept, patchContestant, perform, playerOf } from './helpers.ts';
 import { ASLEEP } from './people.ts';
 
 const leave = (...chosen: ContestantId[]) => ({ type: 'leave-by-boat', with: chosen }) as const;
@@ -171,36 +167,4 @@ it.each(ESCAPE_ITEMS)('others leave the %s where it is, and the player finds it 
   expect(inspect(draft, playerOf(draft), place.id, thing).found).toEqual([createItem(type)]);
 });
 
-/** Rooms that take no key and no torch. */
-function openRooms(kind: LargeKind, { rooms }: Place): Set<number> {
-  const dark: readonly unknown[] = LARGE_PLACES[kind].locks.darkRooms;
-  const open = new Set([0]);
-  for (const room of open) {
-    for (const door of rooms[room]?.doors ?? []) if (!dark.includes(rooms[door]?.kind)) open.add(door);
-  }
-  return open;
-}
-
-/** What it takes to escape and can be had without a key or torch, in places that can be walked to. */
-function withinReach(seed: number): string[] {
-  const state = soloGame(seed);
-  const { map, sites } = state;
-  const ground = explore(map, playerOf(state).position, [], map.width * map.height);
-  return sites.flatMap((site) => {
-    if (!(site.kind in LARGE_PLACES) || !ground.includes(site.position)) return [];
-    const kind = site.kind as LargeKind;
-    const place = describePlace(state, placeOfSite(site));
-    const open = openRooms(kind, place);
-    const isOpen = (thing: number) => open.has(place.things[thing]?.room ?? -1);
-    const items = hoardsIn(state, place).filter(({ item, thing }) => item.type in FOUND_IN && isOpen(thing)).map(({ item }) => `${item.type} in ${kind}`);
-    const parts = [...placeTexts(seed, kind, place.things)].filter(([thing, { tells }]) => tells === 'code-part' && isOpen(thing)).map(() => `part in ${kind}`);
-    return [...items, ...parts];
-  });
-}
-
 // The way across the harbour at night is in `harbour.test.ts`.
-it('every island has all it takes to escape, once and within reach', { timeout: 60_000 }, () => {
-  const needed = [...codePlaces().map((kind) => `part in ${kind}`), ...ESCAPE_ITEMS.map((type) => `${type} in ${FOUND_IN[type]}`)].sort();
-  expect(needed).toHaveLength(7);
-  for (const seed of SEEDS) expect(withinReach(seed).sort(), `seed ${seed}`).toEqual(needed);
-});

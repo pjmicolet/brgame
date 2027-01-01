@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   CONFIG,
   createGame,
-  simulateGame,
   type Contestant,
   type DeathCause,
   type GameState,
@@ -181,6 +180,5 @@ describe('the end', () => {
     expect(describeSurvival(hour - 1)).toBe('less than an hour');
     expect(describeSurvival(25 * hour)).toBe('1 day and 1 hour');
     expect(describeSurvival(7 * 24 * hour)).toBe('7 days');
-    expect(writeEnding(simulateGame(5))).not.toBeNull();
   });
 });

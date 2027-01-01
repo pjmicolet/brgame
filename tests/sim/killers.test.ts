@@ -1,10 +1,8 @@
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   CONFIG,
   encounterView,
-  isAlive,
   knownKillers,
-  simulateGame,
   step,
   type Contestant,
   type DraftState,
@@ -12,7 +10,6 @@ import {
 } from '../../src/sim/index.ts';
 import { collapse, previewRest, previewSleep, wake } from '../../src/sim/actions.ts';
 import { weighReaction } from '../../src/sim/alarm.ts';
-import { setUpGame } from '../../src/sim/game.ts';
 import { createItem } from '../../src/sim/items.ts';
 import { makeKiller, weighBreakingOff, weighKilling } from '../../src/sim/killers.ts';
 import { decide } from '../../src/sim/npc.ts';
@@ -31,57 +28,10 @@ const FAR_OFF: Changes = { position: { x: 90, y: 90 }, ...STILL };
 /** With the killers past their first, cautious hours. */
 const later = (people: Npc[], player: Partial<Contestant> = {}): DraftState => ({ ...scene(people, player), time: CAUTIOUS });
 const DAY = 24 * HOUR;
-const killersOf = ({ contestants }: GameState) => contestants.filter(({ isKiller }) => isKiller);
 const killer = (id: number, { mind, ...changes }: Changes = {}): Npc => {
   const made = makeKiller(person(id), createRng(1, 0)) as Npc;
   return { ...made, items: [createItem('axe')], ...changes, mind: { ...made.mind, ...mind } };
 };
-const starts = Array.from({ length: 200 }, (_, seed) => setUpGame(seed));
-
-describe('who the killers are', () => {
-  it('is one to three people, about as often as the config says', () => {
-    const counts = [0, 0, 0, 0];
-    for (const start of starts) counts[killersOf(start).length]!++;
-    expect(counts.reduce((sum, one) => sum + one, 0)).toBe(starts.length);
-    expect(counts[0]).toBe(0);
-    for (const { type, weight } of RULES.number) {
-      expect(Math.abs((100 * (counts[type] as number)) / starts.length - weight)).toBeLessThan(12);
-    }
-  });
-
-  it('is never the player, nor anyone with a partner or relative', () => {
-    for (const start of starts) {
-      for (const { id, ties } of killersOf(start)) {
-        expect(id).not.toBe(start.playerId);
-        expect(ties.filter(({ kind }) => kind === 'partner' || kind === 'family')).toEqual([]);
-      }
-    }
-  });
-
-  it('comes with a real weapon in place of their item, skill in fighting and more health than usual', () => {
-    const real: string[] = RULES.weapons.map(({ type }) => type);
-    for (const { items, stats, health, maxHealth } of starts.flatMap(killersOf)) {
-      expect(items.filter(({ kind }) => kind !== 'food').map(({ type }) => real.includes(type))).toEqual([true]);
-      expect(stats.fighting).toBe(RULES.fighting);
-      expect(health).toBe(maxHealth);
-      expect(maxHealth).toBeGreaterThanOrEqual(RULES.maxHealth.min);
-      expect(maxHealth).toBeLessThanOrEqual(RULES.maxHealth.max);
-    }
-  });
-
-  it('changes nothing else about the start', () => {
-    onTestFinished(() => void Object.assign(RULES, { isOn: true }));
-    Object.assign(RULES, { isOn: false });
-    for (const start of starts.slice(0, 20)) {
-      const without = setUpGame(start.seed);
-      const chosen = new Set(killersOf(start).map(({ id }) => id));
-      const others = ({ contestants }: GameState) => contestants.filter(({ id }) => !chosen.has(id));
-      expect(others(start)).toEqual(others(without));
-      expect({ ...start, contestants: [] }).toEqual({ ...without, contestants: [] });
-    }
-  });
-});
-
 describe('whom they attack', () => {
   const attacks = (other: Contestant, more: Npc[] = [], setUp: (draft: DraftState) => void = () => {}) => {
     const draft = later([killer(1), other as Npc, ...more]);
@@ -290,24 +240,5 @@ describe('what the player knows of them', () => {
     const strong = face({ items: [createItem('automatic')], stats: { conversation: 5, fighting: 10, survival: 5 } });
     expect(typesOf(strong.events)).toContain('would-not-talk');
     expect(strong.state.encounter?.stage).not.toBe('fight');
-  });
-});
-
-describe('whole runs', () => {
-  const runs = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => simulateGame(seed));
-
-  it('have killers who kill, and who can be killed', () => {
-    const killed = runs.map((run) => run.contestants.filter(({ death }) => killersOf(run).some(({ id }) => id === death?.by)).length);
-    expect(Math.max(...killed)).toBeGreaterThan(2);
-    expect(killed.reduce((sum, one) => sum + one, 0)).toBeGreaterThan(runs.length);
-    expect(runs.flatMap(killersOf).some((one) => !isAlive(one) && one.death?.by != null)).toBe(true);
-  });
-
-  it('never have a killer in a group, or one who lost hope or took revenge', () => {
-    for (const { contestants, history, groups } of runs) {
-      const ids = contestants.filter(({ isKiller }) => isKiller).map(({ id }) => id);
-      expect(groups.flatMap(({ members }) => members).filter((id) => ids.includes(id))).toEqual([]);
-      expect(history.filter(({ who, type }) => ids.includes(who) && ['joined', 'lost-hope', 'took-up-revenge'].includes(type))).toEqual([]);
-    }
   });
 });

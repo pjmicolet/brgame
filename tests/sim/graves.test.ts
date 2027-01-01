@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG, createGame, gravesInSight, simulateGame, type Contestant, type Death, type Position } from '../../src/sim/index.ts';
+import { CONFIG, createGame, gravesInSight, type Contestant, type Death, type Position } from '../../src/sim/index.ts';
 import { HOSPITAL_ROOMS } from '../../src/sim/hospital.ts';
-import { placeOfSite } from '../../src/sim/places.ts';
 import { deepFreeze, perform, playerOf } from './helpers.ts';
 import { HERE, HOUR, person, scene } from './people.ts';
 
@@ -50,20 +49,6 @@ describe('graves in sight', () => {
 });
 
 describe('where people died', () => {
-  it('is the tile of the building, for deaths inside', { timeout: 60_000 }, () => {
-    let count = 0;
-    for (const seed of [1, 2, 3, 4]) {
-      const { sites, contestants } = simulateGame(seed);
-      for (const { death, location, position } of contestants) {
-        const site = sites.find((one) => placeOfSite(one) === location?.place);
-        if (!death || !site) continue;
-        expect(position).toEqual(site.position);
-        count++;
-      }
-    }
-    expect(count).toBeGreaterThan(0);
-  });
-
   it('stays the tile of the hospital while someone walks through it', () => {
     const start = createGame(1, { contestants: 1, scenario: 'hospital-entrance-hall' });
     const { state } = perform(start, { type: 'go', room: HOSPITAL_ROOMS.indexOf('front-corridor') });

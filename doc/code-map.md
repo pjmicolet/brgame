@@ -119,3 +119,11 @@ Tools in `scripts/`, described in `doc/playtesting.md`.
 - `player.ts`: the scripted players.
 - `replay.ts`: the command for one replay. `replay-report.ts`: one moment of it. `explain.ts`: what made someone as they are, in numbers. `explain-text.ts`: the same, laid out. `story.ts`: a stretch of it in order. `told-words.ts`: the words on the player's screens.
 - `git.ts`: the commit, and whether tracked files are changed.
+
+# Shared tests
+
+Vitest loads each test file by itself, so what is slow to make is shared within one file. Put a check here if it only reads what it needs.
+- `tests/sim/every-seed/`: checks on the starts of 50 games, by subject, called by `every-seed.test.ts`. `games.ts` makes each start once.
+- `tests/sim/whole-games/`: checks on 10 finished games of NPCs, by subject, called by `whole-games.test.ts`. `all.ts` joins them.
+- `tests/wide/`: the same checks on up to 600 starts and 30 other games, with `npm run test:wide`. `npm test` leaves them out.
+- `former-rules.ts`: the rules of before the large places, for comparing with old fingerprints. `lone-way.ts`: the way past the soldiers of the harbour at night.

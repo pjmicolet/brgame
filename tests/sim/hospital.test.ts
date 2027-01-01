@@ -5,40 +5,35 @@ import {
   createGame,
   isAlive,
   isInActiveZone,
-  isWalkable,
   quadrantAt,
   step,
-  targetZoneCount,
-  terrainAt,
   visibleScene,
   type Action,
   type Contestant,
   type GameState,
   type HospitalRoomKind,
-  type ItemType,
   type Position,
   type Scene,
   type Site,
-  type SiteKind,
   type Temperament,
   type Traits,
   type Mind,
 } from '../../src/sim/index.ts';
 import { memoriesOf } from '../../src/sim/memories.ts';
 import { createCharacter } from '../../src/sim/character.ts';
-import { fingerprint } from '../../src/sim/fingerprint.ts';
 import { setUpGame } from '../../src/sim/game.ts';
 import { HOSPITAL_ROOMS } from '../../src/sim/hospital.ts';
-import { generateIsland, type Island } from '../../src/sim/island.ts';
-import { isLarge, largeKinds } from '../../src/sim/large-places.ts';
+import { isLarge } from '../../src/sim/large-places.ts';
 import { createMind, decide, viewOf } from '../../src/sim/npc.ts';
 import { createPasts } from '../../src/sim/pasts.ts';
 import { directionOf, explore } from '../../src/sim/paths.ts';
-import { describePlace, hoardsIn, placeOfSite, wayBack, type Place, type Room } from '../../src/sim/places.ts';
+import { describePlace, placeOfSite, wayBack, type Place, type Room } from '../../src/sim/places.ts';
 import { createRng, RNG_STREAM } from '../../src/sim/rng.ts';
 import { playNpcs } from '../../src/sim/step.ts';
-import { drawZones, sparedZones } from '../../src/sim/zones.ts';
+import { drawZones } from '../../src/sim/zones.ts';
 import { playerInRoom } from '../../src/sim/walking.ts';
+import { formerFingerprint, useFormerGun, withoutLaterItems } from './former-rules.ts';
+import { aloneOn } from './games.ts';
 import { accept, NO_PAST, patchContestant, perform, playerOf, soloGame, unlocked, WELL_FED } from './helpers.ts';
 
 const HOUR = 3600;
@@ -49,73 +44,12 @@ const REST: Action = { type: 'rest' };
 const go = (room: number): Action => ({ type: 'go', room });
 const range = (count: number) => Array.from({ length: count }, (_, i) => i);
 const key = ({ x, y }: Position) => `${x},${y}`;
-const areaOf = (position: Position) => key(quadrantAt(position));
-
-const ISLANDS: readonly Island[] = range(300).map(generateIsland);
 const hospitalOf = ({ sites }: { sites: readonly Site[] }) => sites.find(({ kind }) => kind === 'hospital') as Site;
-const game = soloGame(42);
-const placeOn = ({ map, sites }: Island, seed: number): Place =>
-  describePlace(unlocked({ ...game, seed, map, sites }), placeOfSite(hospitalOf({ sites })));
-const PLACES = ISLANDS.map(placeOn);
+// The rooms depend on the seed alone, so one island will do.
+const layoutOn = (seed: number): Place => describePlace(unlocked({ ...aloneOn(0), seed }), placeOfSite(hospitalOf(aloneOn(0))));
+const PLACES = range(300).map(layoutOn);
 const numberOf = (kind: HospitalRoomKind) => HOSPITAL_ROOMS.indexOf(kind);
-
-/** What came later as well. */
-const LATER_ITEMS: readonly ItemType[] = ['radar', 'bandages', 'ammunition'];
-const withoutLaterItems = (sites: readonly Site[]): Site[] =>
-  sites.map((site) => ({ ...site, items: site.items.filter(({ type }) => !LATER_ITEMS.includes(type)) }));
-
-/** Back then the only gun was one that hit often, and never critically. */
-function useFormerGun(): void {
-  const { items, fighting } = CONFIG;
-  const { bag, cache } = items;
-  const { weapons, shots, guns, gunMostDamagePercent } = fighting;
-  onTestFinished(() => {
-    Object.assign(items, { bag, cache });
-    Object.assign(fighting, { weapons, shots, guns, gunMostDamagePercent });
-  });
-  const formerly = (table: readonly { type: string; weight: number }[]) =>
-    table.filter(({ type }) => type !== 'automatic').map((one) => (one.type === 'pistol' ? { ...one, weight: 2 } : one));
-  Object.assign(items, { bag: formerly(bag), cache: formerly(cache) });
-  Object.assign(fighting, {
-    weapons: { ...weapons, pistol: { hit: 72, damage: 44 } },
-    shots: { ...shots, pistol: 5 },
-    guns: { ...guns, pistol: { criticalPercent: 0, burst: 1 } },
-    gunMostDamagePercent: fighting.mostDamagePercent,
-  });
-}
-
-/** With that gun under its former name. */
-const formerFingerprint = <T>(value: T): string =>
-  fingerprint(JSON.parse(JSON.stringify(value).replaceAll('"pistol"', '"gun"')));
-
 describe('the rest of the island', () => {
-  it('is what it was before there were large places', () => {
-    useFormerGun();
-    const islands = range(200).map(generateIsland);
-    // Each for twenty seeds, from the commit before a cache became a single crate, and so without what caches look like.
-    const BEFORE = [
-      'be516586a145a3a2', '5de4c73764e88886', 'dcb70593d00385a3', 'dc84c85852884c87', '1f548c9bacd9fd66',
-      'fb776cb8562c2075', '78eff2be90a195cf', 'd41f7936fff2c335', '8956634608cfb8df', '693be52a3615fe97',
-    ];
-    const describeIsland = ({ map, start, sites }: Island, seed: number) => {
-      const others = withoutLaterItems(sites).filter(({ kind }) => !isLarge(kind));
-      const state = { ...game, seed, map, sites: others, time: 0 };
-      const places = others
-        .filter(({ kind }) => kind !== 'base' && kind !== 'cache')
-        .map((site) => {
-          const place = describePlace(state, placeOfSite(site));
-          const rooms = place.rooms.map(({ kind, doors, secondExit }) => ({ kind, doors, secondExit }));
-          expect(place.rooms.every(({ canLeave }) => canLeave) && place.building === undefined).toBe(true);
-          return { kind: place.kind, rooms, things: place.things, hoards: hoardsIn(state, place) };
-        });
-      return { map, start, sites: others, places };
-    };
-    const now = BEFORE.map((_, i) =>
-      formerFingerprint(islands.slice(20 * i, 20 * (i + 1)).map((island, j) => describeIsland(island, 20 * i + j))),
-    );
-    expect(now).toEqual(BEFORE);
-  });
-
   it('is lived on as before, by everyone, when the large places are taken away', { timeout: 60_000 }, () => {
     useFormerGun();
     // `simulateGame` for each seed, from the commit before a cache became a single crate, but with nobody readier to attack as the days run out, and with danger zones that close in. Caches are food sources here, which have not changed since.
@@ -185,45 +119,6 @@ describe('the rest of the island', () => {
   });
 });
 
-describe('where the hospital is', () => {
-  it('is one place on each island that can be walked to, apart from the rest', () => {
-    ISLANDS.forEach(({ map, sites, start }, seed) => {
-      const label = `seed ${seed}`;
-      expect(sites.filter(({ kind }) => kind === 'hospital'), label).toHaveLength(1);
-      const hospital = hospitalOf({ sites });
-      expect(sites.slice(hospital.id).map(({ kind }) => kind), label).toEqual(largeKinds());
-      expect(isWalkable(terrainAt(map, hospital.position)), label).toBe(true);
-      expect(areaOf(hospital.position), label).not.toBe(areaOf(start));
-      expect(explore(map, start, [], 128 * 128).includes(hospital.position), label).toBe(true);
-      const gaps = sites
-        .filter(({ id }) => id !== hospital.id)
-        .map(({ position: { x, y } }) => Math.abs(x - hospital.position.x) + Math.abs(y - hospital.position.y));
-      expect(Math.min(...gaps), label).toBeGreaterThanOrEqual(CONFIG.sites.spacing);
-    });
-    expect(new Set(ISLANDS.map((island) => areaOf(hospitalOf(island).position))).size).toBeGreaterThan(20);
-  });
-
-  it('never closes on days 1 to 5, nor do the other large places, and may close later, without closing less of the island', { timeout: 60_000 }, () => {
-    expect(CONFIG.zones.largePlaceOpenDays).toBe(5);
-    const closings: { kind: SiteKind; day: number }[] = [];
-    ISLANDS.slice(0, 200).forEach(({ map, sites }, seed) => {
-      const large = sites.filter(({ kind }) => isLarge(kind));
-      let active: Position[] = [];
-      for (let day = 2; day <= CONFIG.run.days; day++) {
-        const spared = sparedZones(sites, day);
-        expect(spared.map(key)).toEqual(day <= 5 ? large.map(({ position }) => areaOf(position)) : []);
-        active = drawZones({ seed, map, sites }, active, day);
-        // No island in this range has to settle for fewer.
-        expect(active.length, `seed ${seed}, day ${day}`).toBe(targetZoneCount(map, day));
-        const closed = new Set(active.map(key));
-        closings.push(...large.filter(({ position }) => closed.has(areaOf(position))).map(({ kind }) => ({ kind, day })));
-      }
-    });
-    expect(new Set(closings.map(({ day }) => day))).toEqual(new Set([6, 7]));
-    for (const large of largeKinds()) expect(closings.filter(({ kind, day }) => kind === large && day === 7).length, large).toBeGreaterThan(20);
-  });
-});
-
 describe('the layout of the hospital', () => {
   it('has every room once, all joined by doors that work both ways', () => {
     PLACES.forEach(({ kind, rooms }, seed) => {
@@ -261,8 +156,8 @@ describe('the layout of the hospital', () => {
     expect(Math.abs(share - CONFIG.hospital.backDoorPercent)).toBeLessThan(10);
   });
 
-  it('is the same on every visit and every island, but for the back door', () => {
-    ISLANDS.slice(0, 50).forEach((island, seed) => expect(placeOn(island, seed)).toEqual(PLACES[seed]));
+  it('is the same on every visit, and for every seed but for the back door', () => {
+    for (const seed of range(50)) expect(layoutOn(seed)).toEqual(PLACES[seed]);
     expect(new Set(PLACES.map(({ building }) => building)).size).toBe(2);
     expect(new Set(PLACES.map(({ things }) => JSON.stringify(things))).size).toBe(1);
   });
@@ -279,7 +174,7 @@ describe('the layout of the hospital', () => {
 
 /** Alone on an island, standing at the hospital, or in one of its rooms. */
 function at(seed: number, room: number | null, changes: Partial<Contestant> = {}): GameState {
-  const state = unlocked(soloGame(seed));
+  const state = unlocked(aloneOn(seed));
   const hospital = hospitalOf(state);
   const location = room === null ? null : playerInRoom(state, describePlace(state, placeOfSite(hospital)), room);
   return patchContestant(state, 0, { position: hospital.position, location, discovered: [hospital.id], ...WELL_FED, ...changes });
@@ -333,7 +228,7 @@ describe('walking through the hospital', () => {
 
   it('leaves someone who sets out in time enough to get out of a closing area', () => {
     // The zones allow for the slowest person walking 31 steps after a long sleep. See `escapeSteps`.
-    const dying = { ...playerOf(game), health: 1, fatigue: CONFIG.sleep.exhaustedAfterHours * HOUR };
+    const dying = { ...playerOf(aloneOn(0)), health: 1, fatigue: CONFIG.sleep.exhaustedAfterHours * HOUR };
     const steps = 31 * actionCost(dying, { type: 'move', direction: 'north' });
     const sleep = actionCost(dying, { type: 'sleep', hours: CONFIG.zones.escapeSleepHours });
     const deepest = Math.max(...PLACES.flatMap((place) => place.rooms.map((_, room) => wayBack(place, room).length)));
@@ -398,7 +293,7 @@ describe('NPCs in the hospital', () => {
     for (const temperament of ['cautious', 'bold', 'restless'] as const) {
       for (const health of [100, 5]) {
         for (const seed of range(8)) {
-          const hospital = hospitalOf(ISLANDS[seed] as Island).position;
+          const hospital = hospitalOf(aloneOn(seed)).position;
           const npc = { mind: mindOf(temperament), health, fatigue: 14 * HOUR };
           let state: GameState = {
             ...withNpc(seed, deepest, 3 * DAY, npc),
@@ -421,7 +316,7 @@ describe('NPCs in the hospital', () => {
       items: [{ kind: 'food', type: 'bread', owner: null }],
       nourishedUntil: 30 * DAY,
     };
-    const hurt = { ...playerOf(game), ...npc };
+    const hurt = { ...playerOf(aloneOn(0)), ...npc };
     const pace = actionCost(hurt, REST) / HOUR;
     const urgentAt = CONFIG.npc.temperaments.bold.leaveHours * pace * HOUR;
     const inside = 5 * actionCost(hurt, go(0));

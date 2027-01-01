@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { companionsView, CONFIG, harbourView, parseReplay, playReplay, recordAction, simulateGame, startReplay, step, type Action, type GameEvent, type GameState } from '../../src/sim/index.ts';
+import { companionsView, CONFIG, harbourView, parseReplay, playReplay, recordAction, startReplay, step, type Action, type GameEvent, type GameState } from '../../src/sim/index.ts';
 import { required } from '../../src/sim/assert.ts';
 import { createItem } from '../../src/sim/items.ts';
 import { healthOfSoldier, isAlarm, livingSoldiers, roomOfSoldier } from '../../src/sim/soldiers.ts';
@@ -165,14 +165,4 @@ it('plays back exactly from a replay, and survives saving', () => {
   const { divergence, state: played } = playReplay(parsed.replay);
   expect(divergence).toBeNull();
   expect(played).toStrictEqual(state);
-});
-
-it('nobody goes there of their own accord in a whole run', { timeout: 60_000 }, () => {
-  for (const seed of [1, 2]) {
-    const { sites, history, contestants } = simulateGame(seed);
-    const visited = history.filter(({ visit }) => visit).map(({ site }) => sites[site as number]?.kind);
-    expect(visited.length).toBeGreaterThan(0);
-    expect(visited).not.toContain('harbour');
-    expect(contestants.filter(({ death }) => death?.cause === 'soldiers')).toEqual([]);
-  }
 });

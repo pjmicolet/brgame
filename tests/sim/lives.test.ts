@@ -3,7 +3,6 @@ import {
   CONFIG,
   createContestant,
   quadrantAt,
-  simulateGame,
   type Contestant,
   type ContestantId,
   type DraftState,
@@ -23,7 +22,7 @@ import { considerOthers } from '../../src/sim/social/considering.ts';
 import { weighRobbing } from '../../src/sim/social/food.ts';
 import { meet } from '../../src/sim/social/meeting.ts';
 import { unite } from '../../src/sim/groups.ts';
-import { deepFreeze, FOOD, lived, NO_PAST, soloGame, WEAPON, WELL_FED } from './helpers.ts';
+import { FOOD, lived, NO_PAST, soloGame, WEAPON, WELL_FED } from './helpers.ts';
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -351,26 +350,5 @@ describe('what others did', () => {
     expect(draft.contestants[1]?.discovered).toEqual([4, 5]);
     expect(mindOf(draft, 1).finishedSites).toEqual([2, 3]);
     expect(mindOf(draft, 1).foraged).toEqual([spot]);
-  });
-});
-
-describe('whole runs', () => {
-  it('give almost everyone events of their own, each with a cause', { timeout: 30_000 }, () => {
-    for (const seed of [31, 32]) {
-      const run = deepFreeze(simulateGame(seed));
-      const isAbout = (id: ContestantId) => run.history.filter(({ who }) => who === id);
-      const quiet = run.contestants.filter(({ id }) => isAbout(id).length < 4);
-      expect(quiet.length).toBeLessThan(5);
-      for (const entry of run.history) {
-        const before = run.history.filter((e) => e.who === entry.who && e.time <= entry.time);
-        if (entry.type === 'found-hope') expect(before.some(({ type }) => type === 'lost-hope')).toBe(true);
-        if (entry.type === 'robbed') {
-          expect(run.history.some((e) => e.type === 'robbed-sleeper' && e.with.includes(entry.who) && e.time <= entry.time)).toBe(true);
-        }
-        if (entry.type === 'heard-death') {
-          expect(run.contestants[entry.with[0] as number]?.death?.time).toBeLessThan(entry.time);
-        }
-      }
-    }
   });
 });
