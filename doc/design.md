@@ -628,6 +628,16 @@ anything for themselves. Only what is listed here is agreed. The rest is still b
   - Talking costs no time, so a few words and a request to join that is refused are a free way out of any encounter.
   - The start throws far too many encounters at the player. It should feel like a battle royale, not a convention.
 
+- **Deals short of joining** (agreed on 1 January 2027): trading what one knows, swapping items, walking together until nightfall, agreeing to
+  meet. Joining is something the player builds up to, and companions are fewer but worth having.
+- **What the player knows is worth something** (the user, 1 January 2027): a cache they saw and didn't open, or food they left behind, can be traded
+  for information or other things. So it pays not to take everything.
+  - The other person really goes there. If someone else was first, they come away with nothing and can be upset with the player.
+  - Proposed: how upset depends on the person and on what was said. "It was there yesterday" is safer than a promise. If the player emptied the
+    place themselves, it was a lie. It works the other way round too: what others tell the player can be out of date, or a lie.
+- **The party is visible** (the user, 1 January 2027): companions are drawn with the player on the map, so that it is clear who is there, who sleeps
+  and who stays behind. The player must not leave a sleeping companion behind without noticing.
+
 #### How a character is built
 
 Agreed on 1 January 2027: four base traits replace the six old ones (loyal, generous, bold, calm, trusting, honest), with named modifiers on
