@@ -4,7 +4,7 @@ import { CONFIG } from './config.ts';
 import { foodOf, isAsleep, isHungry, npcOf, type Npc } from './factors.ts';
 import { feelingToward } from './feelings.ts';
 import { areCompanions, companionsInSight, partyOf, record, tellPlayer, updateMind } from './groups.ts';
-import { because, fromTrait, fromValue, judge, REFUSES_TO_KILL, type Factor, type Verdict } from './judge.ts';
+import { because, fromTraits, fromValue, judge, REFUSES_TO_KILL, sumOf, type Factor, type Verdict } from './judge.ts';
 import { qualityOf, refusesToKill } from './qualities.ts';
 import { distance } from './map.ts';
 import { effectOf, memoriesAbout } from './memories.ts';
@@ -90,10 +90,7 @@ export function weighPlot(state: GameState, me: Npc, other: Contestant, firm?: P
   const fewer = Math.max(0, rules.fewLeft.below - state.contestants.filter(isAlive).length);
   return judge([
     situation(rules.reluctance, 'used-to-company', other.id),
-    fromTrait(mind, 'bold', rules.boldPercent),
-    fromTrait(mind, 'loyal', rules.loyalPercent),
-    fromTrait(mind, 'generous', rules.generousPercent),
-    fromTrait(mind, 'honest', rules.honestPercent),
+    ...fromTraits(mind, rules),
     fromValue(mind, rules),
     { points: goalPoints, reason: { type: 'goal', goal: goal.kind, target: goal.target } },
     ...(firm ?? fromHeartAndHunger(me, other, time)),
@@ -104,11 +101,11 @@ export function weighPlot(state: GameState, me: Npc, other: Contestant, firm?: P
   ]);
 }
 
-/** Less the more they fear the other, unless they are bold. */
+/** Less the more they fear the other, unless they are aggressive. */
 export function hostilityTo(me: Npc, other: Contestant, now: Ticks): number {
   const { fear } = feelingToward(me.mind, other.id, now);
-  const deterred = (fear * RULES.softened.fearPercent * (100 - qualityOf(me.mind, 'bold'))) / 10_000;
-  return fromHostility(me, other, now).reduce((sum, { points }) => sum + points, 0) - deterred;
+  const deterred = (fear * RULES.softened.fearPercent * (100 - qualityOf(me.mind, 'aggression'))) / 10_000;
+  return sumOf(fromHostility(me, other, now)) - deterred;
 }
 
 // Giving it up
@@ -143,10 +140,7 @@ function whyGiveUp(state: GameState, me: Npc, plot: Plot): readonly Reason[] | n
   return isYes ? null : reasons;
 }
 
-function softeningNeeded({ mind }: Npc): number {
-  const { by, loyalPercent, generousPercent } = RULES.softened;
-  return by + fromTrait(mind, 'loyal', loyalPercent).points + fromTrait(mind, 'generous', generousPercent).points;
-}
+const softeningNeeded = ({ mind }: Npc): number => RULES.softened.by + sumOf(fromTraits(mind, RULES.softened));
 
 function whatSoftened({ talks, playerId, time }: GameState, { id, mind }: Npc, { victim, since }: Plot): Reason {
   const warmth = (memory: Memory) => effectOf(memory, time).affection;

@@ -1,6 +1,6 @@
 import { CONFIG } from './config.ts';
 import { qualityOf, refusesToKill } from './qualities.ts';
-import type { ContestantId, FormerTrait, Mind, Reason, Situation, Value } from './types.ts';
+import type { ContestantId, FormerTrait, Mind, Quality, Reason, Situation, Trait, Value } from './types.ts';
 
 /**
  * How NPCs weigh things. Every decision adds up points for and against, each with the reason
@@ -22,7 +22,7 @@ export interface Verdict {
 
 /** Yes if the points add up to at least `threshold`. */
 export function judge(factors: readonly Factor[], threshold = 0): Verdict {
-  const score = factors.reduce((sum, { points }) => sum + points, 0);
+  const score = sumOf(factors);
   const isYes = score >= threshold;
   return { score, isYes, reasons: reasonsFor(factors, isYes) };
 }
@@ -43,10 +43,23 @@ export const because = (situation: Situation, about: ContestantId | null = null)
   ({ type: 'situation', situation, about });
 
 /** Points for how far a trait is from ordinary: for a high one, or against a low one. */
-export function fromTrait(mind: Pick<Mind, 'traits' | 'modifiers'>, trait: FormerTrait, percent: number): Factor {
+export function fromTrait(mind: Pick<Mind, 'traits' | 'modifiers'>, trait: Quality | FormerTrait, percent: number): Factor {
   const level = qualityOf(mind, trait);
   return { points: ((level - 50) * percent) / 100, reason: { type: 'trait', trait, isHigh: level >= 50 } };
 }
+
+const TRAITS = ['empathy', 'aggression', 'determinism', 'temptation'] as const satisfies readonly Trait[];
+
+type TraitRules = Readonly<Partial<Record<`${Trait}Percent`, number>>>;
+
+/** For each trait that the rules give a percentage, such as `empathyPercent`. */
+export const fromTraits = (mind: Pick<Mind, 'traits' | 'modifiers'>, rules: TraitRules): Factor[] =>
+  TRAITS.flatMap((trait) => {
+    const percent = rules[`${trait}Percent`];
+    return percent === undefined ? [] : [fromTrait(mind, trait, percent)];
+  });
+
+export const sumOf = (factors: readonly Factor[]): number => factors.reduce((sum, { points }) => sum + points, 0);
 
 /** The reason to record for what someone does, or won't do, because they refuse to kill. */
 export const REFUSES_TO_KILL: Reason = { type: 'refuses-to-kill' };

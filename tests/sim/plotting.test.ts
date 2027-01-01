@@ -309,9 +309,9 @@ describe('killing them in their sleep', () => {
     expect(areCompanions(draft, 0, 1)).toBe(false);
   });
 
-  it('may go unheard, and the calm stay and are suspected', () => {
-    const calm = { traits: { ...RUTHLESS.traits, determinism: 100, aggression: 50 } };
-    const start = camp([ruthless(1, { ...KNIFE, ...calm, ...plotting(2) }), person(2, ASLEEP), person(3, ASLEEP)], ASLEEP);
+  it('may go unheard, and the determined stay and are suspected', () => {
+    const determined = { traits: { ...RUTHLESS.traits, determinism: 100, aggression: 50 } };
+    const start = camp([ruthless(1, { ...KNIFE, ...determined, ...plotting(2) }), person(2, ASLEEP), person(3, ASLEEP)], ASLEEP);
     const { draft } = untilDone(start, (one) => diedAsleep(one, 2) && !isUp(one, 0) && !isUp(one, 3));
     expect(draft.companionNews.map(({ what }) => what)).not.toContain('killed-sleeper');
     expect(areCompanions(draft, 0, 1)).toBe(true);
@@ -324,8 +324,8 @@ describe('killing them in their sleep', () => {
     expect(found).toBe(true);
   });
 
-  it('makes those who are not calm slip away', () => {
-    const { draft } = untilDone(threesome({ traits: { ...RUTHLESS.traits, determinism: 75 } }), (one) => diedAsleep(one, 2) && !isUp(one, 0));
+  it('makes those who are not determined slip away', () => {
+    const { draft } = untilDone(threesome({ traits: { ...RUTHLESS.traits, determinism: 40 } }), (one) => diedAsleep(one, 2) && !isUp(one, 0));
     expect(areCompanions(draft, 0, 1)).toBe(false);
     expect(entries(draft, 'slipped-away')).toMatchObject([{ who: 1 }]);
   });

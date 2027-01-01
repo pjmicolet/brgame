@@ -44,7 +44,7 @@ const KILLER: Changes = {
   mind: { value: 'own-life', goal: { kind: 'survive', target: null } },
   ...carrying('axe'),
 };
-const LOYAL: Changes = { traits: { aggression: 55, determinism: 80, temptation: 5 }, mind: { value: 'fairness', goal: TRUTH }, ...carrying('bat') };
+const LOYAL: Changes = { traits: { aggression: 55, determinism: 90, temptation: 5 }, mind: { value: 'fairness', goal: TRUTH }, ...carrying('bat') };
 const TIMID: Changes = { traits: { aggression: 20, determinism: 0 }, mind: { value: 'own-life', goal: { kind: 'home', target: null } }, ...carrying('bat') };
 const PEACEFUL: Changes = { traits: { empathy: 75, temptation: 30 }, mind: { base: 'pacifist', goal: TRUTH }, ...carrying('bat') };
 
@@ -126,13 +126,13 @@ describe('what a companion does', () => {
   it('is to strike back, for someone loyal', () => {
     const choice = choose(LOYAL);
     expect(choice).toMatchObject({ does: 'strike', whom: 1 });
-    expect(choice.reasons).toContainEqual({ type: 'trait', trait: 'loyal', isHigh: true });
+    expect(choice.reasons).toContainEqual({ type: 'trait', trait: 'determinism', isHigh: true });
   });
 
   it('is to run, for someone timid', () => {
     const choice = choose(TIMID);
     expect(choice.does).toBe('run');
-    expect(choice.reasons).toContainEqual({ type: 'trait', trait: 'bold', isHigh: false });
+    expect(choice.reasons).toContainEqual({ type: 'trait', trait: 'aggression', isHigh: false });
   });
 
   it('is never the first blow for someone who will not kill, who speaks up or shields them', () => {

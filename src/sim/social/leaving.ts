@@ -7,7 +7,6 @@ import {
   fromFeelings,
   fromGoal,
   fromPressure,
-  fromTimidity,
   isAsleep,
   isHungry,
   type Npc,
@@ -21,6 +20,7 @@ import { rethinkGoal, undergo } from '../lives.ts';
 import { distance } from '../map.ts';
 import type { Concern, Contestant, ContestantId, DraftState, Reason, SocialKind } from '../types.ts';
 import { takeFood } from './food.ts';
+import { fromTimidity } from './joining.ts';
 
 const RULES = CONFIG.social;
 

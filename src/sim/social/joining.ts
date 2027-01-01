@@ -1,9 +1,10 @@
 import { clockAt } from '../clock.ts';
 import { CONFIG } from '../config.ts';
-import { areKin, foodOf, fromBadBlood, fromFamily, fromFeelings, fromGoal, fromPressure, fromTimidity, type Npc } from '../factors.ts';
+import { areKin, foodOf, fromBadBlood, fromFamily, fromFeelings, fromGoal, fromPressure, type Npc } from '../factors.ts';
 import { companionsInSight, record, unite, updateMind } from '../groups.ts';
 import { because, type Factor, fromTrait, judge, type Verdict } from '../judge.ts';
-import type { Contestant, ContestantId, DraftState, GameState, Reason } from '../types.ts';
+import { qualityOf } from '../qualities.ts';
+import type { Contestant, ContestantId, DraftState, GameState, Mind, Reason } from '../types.ts';
 import { refusal } from '../violence.ts';
 
 const RULES = CONFIG.social;
@@ -31,6 +32,12 @@ export function weighJoining(me: Npc, others: readonly Contestant[], now: number
       : [{ points: familiar, reason: because('familiar-face', others[0]?.id ?? null) }]),
     ...(foodOf(me) === 0 ? [{ points: noFood, reason: { type: 'need', need: 'no-food' } } as const] : []),
   ]);
+}
+
+/** Being on their own frightens the timid. */
+export function fromTimidity(mind: Mind, percent: number): Factor {
+  const points = (Math.max(0, 50 - qualityOf(mind, 'bold')) * percent) / 100;
+  return { points, reason: { type: 'trait', trait: 'bold', isHigh: false } };
 }
 
 /** Whether someone wants to be found by a person who is looking for them. */

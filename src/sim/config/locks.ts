@@ -39,7 +39,7 @@ export const locks = {
   heard: {
     /** For so long they keep it in mind, and those who keep away stay where they are. */
     hours: 1,
-    look: { danger: -20, boldPercent: 60, ambush: 40, killer: 40, armed: 15, company: 10, perMissingPercent: -0.5 },
-    leave: { danger: 10, boldPercent: -60, armed: -10, needsMedicine: -20, threshold: 20 },
+    look: { danger: -20, aggressionPercent: 60, determinismPercent: 20, ambush: 40, killer: 40, armed: 15, company: 10, perMissingPercent: -0.5 },
+    leave: { danger: 10, aggressionPercent: -60, determinismPercent: -20, armed: -10, needsMedicine: -20, threshold: 20 },
   },
 } as const;

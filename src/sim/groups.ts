@@ -66,14 +66,14 @@ export function record(
   draft.history.push({ time: draft.time, at, who, type, with: others, reasons, ...details });
 }
 
-/** The player leads, or else the boldest, or the first of them. */
+/** The player leads, or else the most aggressive, or the first of them. */
 function groupFrom(state: GameState, ids: readonly ContestantId[]): Group {
   const members = [...ids].sort((a, b) => a - b);
-  const boldness = (id: ContestantId) => {
+  const aggression = (id: ContestantId) => {
     const mind = state.contestants[id]?.mind;
-    return mind ? qualityOf(mind, 'bold') : Number.POSITIVE_INFINITY;
+    return mind ? qualityOf(mind, 'aggression') : Number.POSITIVE_INFINITY;
   };
-  const [leader] = [...members].sort((a, b) => (boldness(b) > boldness(a) ? 1 : boldness(b) < boldness(a) ? -1 : a - b));
+  const [leader] = [...members].sort((a, b) => (aggression(b) > aggression(a) ? 1 : aggression(b) < aggression(a) ? -1 : a - b));
   return { members, leader: leader as ContestantId };
 }
 

@@ -428,7 +428,7 @@ describe('living together', () => {
     expect([a.death, b.death]).toEqual([null, null]);
   });
 
-  it('is led by the boldest, and by the next when they go', () => {
+  it('is led by the most aggressive, and by the next when they go', () => {
     const draft = together([person(1), person(2, { traits: { aggression: 85, determinism: 65 } }), person(3, { traits: { aggression: 70 } })]);
     expect(draft.groups[0]?.leader).toBe(2);
     separate(draft, 2);
@@ -444,7 +444,7 @@ describe('looking for food together', () => {
     Array.from({ length: count }, (_, i) => ({ position: { x: 10 + 5 * i, y }, range: 3 }));
   const { spotsRemembered } = CONFIG.npc;
 
-  /** The boldest, 1, leads 2. Everything is forest, unless told otherwise. */
+  /** The most aggressive, 1, leads 2. Everything is forest, unless told otherwise. */
   function pair(leader: Changes, follower: Changes, announced: GameState['zones']['announced'] = [], time = 10 * HOUR) {
     const people = [person(1, { traits: { aggression: 60 }, ...leader }), person(2, follower)];
     const state = scene(people, time);

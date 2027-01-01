@@ -1,8 +1,8 @@
 import { hoursToTicks } from './clock.ts';
 import { CONFIG } from './config.ts';
 import { firstFeeling } from './feelings.ts';
-import { because, type Factor } from './judge.ts';
-import { qualityOf, refusesToKill } from './qualities.ts';
+import { because, type Factor, fromTraits, sumOf } from './judge.ts';
+import { refusesToKill } from './qualities.ts';
 import { effectOf, memoriesAbout } from './memories.ts';
 import { pressureAt } from './pressure.ts';
 import type { Contestant, ContestantId, Feeling, GameState, Mind, Tie } from './types.ts';
@@ -69,7 +69,7 @@ export function fromPressure({ mind }: Npc, now: number): Factor {
 export function nervesOf({ mind }: Pick<Npc, 'mind'>): number {
   const value = valueNerves(mind);
   const goal = RULES.goals[mind.goal.kind].pressurePercent;
-  return (value * goal * (150 - qualityOf(mind, 'calm'))) / 1_000_000;
+  return (value * goal * (100 + sumOf(fromTraits(mind, RULES.pressure)))) / 1_000_000;
 }
 
 function valueNerves(mind: Mind): number {
@@ -84,12 +84,6 @@ export const isHungry = ({ nourishedUntil }: Contestant, now: number): boolean =
 /** Whether these two are partners or of the same family. */
 export const areKin = ({ ties }: Contestant, id: ContestantId): boolean =>
   ties.some((tie) => tie.with === id && (tie.kind === 'family' || tie.kind === 'partner'));
-
-/** Being on their own frightens the timid. */
-export function fromTimidity(mind: Mind, percent: number): Factor {
-  const points = (Math.max(0, 50 - qualityOf(mind, 'bold')) * percent) / 100;
-  return { points, reason: { type: 'trait', trait: 'bold', isHigh: false } };
-}
 
 export function fromGoal(
   { mind: { goal } }: Npc,

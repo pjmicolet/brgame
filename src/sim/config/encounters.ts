@@ -51,8 +51,8 @@ export const encounters = {
     name: 20,
     seen: 8,
     honestPercent: 30,
-    /** From this generous on, they tell of hidden places that they have yet to search. */
-    placesFromGenerous: 55,
+    /** From this much empathy on, they tell of hidden places that they have yet to search. */
+    placesFromEmpathy: 55,
   },
   /** Whether someone who is spoken to while unaware takes alarm, and what they do then. */
   alarm: {
@@ -61,14 +61,15 @@ export const encounters = {
     'startled-close-by': 12,
     asleep: 12,
     armed: 14,
-    calmPercent: -60,
-    trustingPercent: -40,
+    empathyPercent: -30,
+    aggressionPercent: 50,
+    determinismPercent: -50,
     /** For those they knew and liked before, and those they are fond of. */
     familiar: -60,
     /** From this score on, those who do not stand up to it run. */
     runsFrom: 22,
     /** Whether they raise a weapon, if they have one. */
-    raise: { reluctance: -6, boldPercent: 80, perDoubling: 12, mostFromStrength: 24 },
+    raise: { reluctance: -6, aggressionPercent: 80, determinismPercent: 25, perDoubling: 12, mostFromStrength: 24 },
     /** Towards talking, afterwards. */
     talk: { 'backs-off': -12, 'raises-weapon': -28 },
   },

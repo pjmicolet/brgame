@@ -3,7 +3,7 @@ import { fromFeelings, fromPressure, type Npc } from './factors.ts';
 import { isFondOf } from './feelings.ts';
 import { getAway, takeMatesAlong } from './getaway.ts';
 import { record } from './groups.ts';
-import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
+import { because, fromTraits, judge, type Factor, type Verdict } from './judge.ts';
 import { refusesToKill } from './qualities.ts';
 import type { Contestant, ContestantId, DecisionKind, DraftState, Reason, Startled } from './types.ts';
 import { advantageOver, bestWeapon, situation, weaponSeenOn, within } from './violence.ts';
@@ -45,8 +45,7 @@ function weighAlarm(me: Npc, { by, how, wasAsleep }: Approach, now: number): Ver
   return judge([
     situation(RULES[how], how, by.id),
     ...calming.map(({ points, reason }): Factor => ({ points: -points, reason })),
-    fromTrait(mind, 'calm', RULES.calmPercent),
-    fromTrait(mind, 'trusting', RULES.trustingPercent),
+    ...fromTraits(mind, RULES),
     ...(wasAsleep ? [situation(RULES.asleep, 'asleep', me.id)] : []),
     ...(weaponSeenOn(me, by) === null ? [] : [situation(RULES.armed, 'armed', by.id)]),
     ...(by.isKiller ? [situation(CONFIG.killers.alarm, 'known-killer', by.id)] : []),
@@ -56,13 +55,13 @@ function weighAlarm(me: Npc, { by, how, wasAsleep }: Approach, now: number): Ver
 
 /** Null if it is out of the question. */
 function weighRaising(me: Npc, { by, isWithKin }: Approach, now: number): Verdict | null {
-  const { reluctance, boldPercent, perDoubling, mostFromStrength } = RULES.raise;
+  const rules = RULES.raise;
   const isPeaceful = isWithKin || isFriendly(me, by.id, now) || refusesToKill(me.mind);
   if (isPeaceful || bestWeapon(me) === null) return null;
-  const edge = within(perDoubling * advantageOver(me, by), mostFromStrength);
+  const edge = within(rules.perDoubling * advantageOver(me, by), rules.mostFromStrength);
   return judge([
-    situation(reluctance, 'startled', by.id),
-    fromTrait(me.mind, 'bold', boldPercent),
+    situation(rules.reluctance, 'startled', by.id),
+    ...fromTraits(me.mind, rules),
     situation(edge, edge > 0 ? 'easy-target' : 'outmatched', by.id),
   ]);
 }

@@ -4,7 +4,7 @@ import { watchAttack } from '../bystanders.ts';
 import { CONFIG } from '../config.ts';
 import { weighHurting } from '../demeanour.ts';
 import { record } from '../groups.ts';
-import { because, fromTrait, judge, type Factor } from '../judge.ts';
+import { because, fromTraits, judge, type Factor } from '../judge.ts';
 import { undergo } from '../lives.ts';
 import { tellWitnesses } from '../melee.ts';
 import { nextInt } from '../rng.ts';
@@ -58,11 +58,11 @@ function prove(draft: DraftState, id: ContestantId, how: Defiance): GameEvent[] 
   const me = npcIn(draft, id);
   const gun = loadedGunOf(me);
   if (gun === null || threat.hasProved) return null;
-  const { reluctance, boldPercent, wasDoubted } = RULES.proving;
+  const rules = RULES.proving;
   const { isYes, reasons } = judge([
-    situation(-reluctance, 'no-harm-in-it', draft.playerId),
-    situation(how === 'was-doubted' ? wasDoubted : 0, 'was-doubted', draft.playerId),
-    fromTrait(me.mind, 'bold', boldPercent),
+    situation(-rules.reluctance, 'no-harm-in-it', draft.playerId),
+    situation(how === 'was-doubted' ? rules.wasDoubted : 0, 'was-doubted', draft.playerId),
+    ...fromTraits(me.mind, rules),
   ]);
   if (!isYes) return null;
   fire(draft, id, gun, 1);
@@ -81,8 +81,8 @@ function leaveWith(draft: DraftState, id: ContestantId, moment: ThreatMoment, re
 /** The player really has none of it, which they may not believe. */
 export function sayHaveNothing(draft: DraftState): GameEvent[] {
   const { other: id } = encounterIn(draft);
-  const distrust = fromTrait(npcIn(draft, id).mind, 'trusting', -RULES.disbeliefPercent);
-  return carryOut(draft, id, 'not-believed', [distrust]) ?? leaveWith(draft, id, 'finds-nothing', because('has-nothing', draft.playerId));
+  const distrust = fromTraits(npcIn(draft, id).mind, RULES.disbelief);
+  return carryOut(draft, id, 'not-believed', distrust) ?? leaveWith(draft, id, 'finds-nothing', because('has-nothing', draft.playerId));
 }
 
 /** Only someone who can shoot can stop the player. */

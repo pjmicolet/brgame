@@ -5,7 +5,7 @@ import { companionsInSight } from './groups.ts';
 import { asSeenBy } from './gun-looks.ts';
 import { fromHardening } from './hardening.ts';
 import { isGun, isShooter } from './items.ts';
-import { because, fromTrait, fromValue, judge, REFUSES_TO_KILL, type Factor, type Verdict } from './judge.ts';
+import { because, fromTraits, fromValue, judge, REFUSES_TO_KILL, type Factor, type Verdict } from './judge.ts';
 import { qualityOf, refusesToKill } from './qualities.ts';
 import { weighBreakingOff, weighKilling } from './killers.ts';
 import { distance } from './map.ts';
@@ -139,10 +139,7 @@ export function attackFactors(state: GameState, me: Npc, other: Contestant): Fac
   const edge = within(advantageOver(me, other) * rules.perDoubling, rules.mostFromStrength);
   const factors: Factor[] = [
     situation(rules.reluctance, 'no-harm-in-it', other.id),
-    fromTrait(mind, 'bold', rules.boldPercent),
-    fromTrait(mind, 'generous', rules.generousPercent),
-    fromTrait(mind, 'honest', rules.honestPercent),
-    fromTrait(mind, 'trusting', rules.trustingPercent),
+    ...fromTraits(mind, rules),
     fromValue(mind, rules),
     { points: goalPoints, reason: { type: 'goal', goal: goal.kind, target: goal.target } },
     { points: rules.outlook[outlook], reason: { type: 'outlook', outlook } },
@@ -187,7 +184,7 @@ export function weighStopping(me: Npc, other: Contestant, fight: Fight, now: num
     situation(rules.eagerness, 'no-harm-in-it', other.id),
     situation((lost * rules.hurtPercent) / 100, 'badly-hurt', other.id),
     situation(danger, danger > 0 ? 'outmatched' : 'easy-target', other.id),
-    fromTrait(mind, 'bold', rules.boldPercent),
+    ...fromTraits(mind, rules),
     fromValue(mind, rules),
     {
       points: targetPoints(me, other, rules.target) ?? rules.goals[goal.kind],
@@ -226,12 +223,12 @@ function oddsIn(fight: Fight, id: ContestantId): number {
 
 /** Whether to spare someone who is as good as beaten. */
 export function weighSparing(me: Npc, other: Contestant): Verdict {
-  const { belowPercent, fromGenerous } = RULES.spare;
+  const { belowPercent, fromEmpathy } = RULES.spare;
   const isBeaten = other.health * 100 < other.maxHealth * belowPercent;
   const isAfterThem = (targetPoints(me, other, { score: 1, protect: 0 }) ?? 0) > 0;
   const reasons = [
     ...(refusesToKill(me.mind) ? [REFUSES_TO_KILL] : []),
-    ...(qualityOf(me.mind, 'generous') >= fromGenerous ? [{ type: 'trait', trait: 'generous', isHigh: true } as const] : []),
+    ...(qualityOf(me.mind, 'empathy') >= fromEmpathy ? [{ type: 'trait', trait: 'empathy', isHigh: true } as const] : []),
   ];
   const isYes = isBeaten && !isAfterThem && reasons.length > 0;
   return { score: isYes ? 1 : -1, isYes, reasons };
@@ -251,8 +248,7 @@ export function weighTruce(me: Npc, other: Contestant, fight: Fight, withFood: b
     situation(words, 'talked-round', other.id),
     // Someone about to give up anyway needs little persuasion.
     situation(wishes, wishes > 0 ? 'badly-hurt' : 'easy-target', other.id),
-    fromTrait(mind, 'generous', rules.generousPercent),
-    fromTrait(mind, 'bold', rules.boldPercent),
+    ...fromTraits(mind, rules),
     fromValue(mind, rules),
     ...(forTarget === null
       ? []
