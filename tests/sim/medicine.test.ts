@@ -149,7 +149,7 @@ describe('using medicine', () => {
   });
 
   it('comes to nothing when somebody interrupts it, and keeps the medicine', () => {
-    const attacker = { traits: { bold: 95, generous: 5 }, items: [createItem('bat')] };
+    const attacker = { traits: { empathy: 0, aggression: 95, determinism: 80, temptation: 30 }, items: [createItem('bat')] };
     const start = hurt(50, { position: { x: 40, y: 40 } });
     const walker = person(1, { ...attacker, position: { x: 43, y: 40 }, mind: { route: 'www' } });
     for (const i of range(100)) {

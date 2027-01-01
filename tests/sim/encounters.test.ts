@@ -72,7 +72,7 @@ describe('noticing someone', () => {
   it('interrupts a rest, a sleep or a search, but keeps what was gained so far', () => {
     const during = (action: Action, changes: Partial<Contestant> = {}) => {
       const activity = { action, startedAt: 2 * HOUR - 1800, endsAt: 2 * HOUR + 1800 };
-      const start = scene([person(1, { traits: { trusting: 95 } })], { ...changes, activity });
+      const start = scene([person(1, { traits: { empathy: 100, aggression: 30, temptation: 100 } })], { ...changes, activity });
       const { state, events } = arrive(start, 1, ({ encounter }) => encounter !== null);
       return { me: playerOf(state), event: events.find(({ type }) => type === 'interrupted') };
     };
@@ -87,7 +87,7 @@ describe('noticing someone', () => {
 
   it('never happens to a sleeper, and those who want to talk let them sleep', () => {
     for (let i = 0; i < 50; i++) {
-      const start = scene([person(1, { traits: { trusting: 95 } })], ASLEEP);
+      const start = scene([person(1, { traits: { empathy: 100, aggression: 30, temptation: 100 } })], ASLEEP);
       start.rng = { a: i, b: 3, c: 4, d: 1 };
       const events = updateContacts(start, 1);
       expect(events).toEqual([]);
@@ -112,18 +112,18 @@ describe('being noticed', () => {
   const come = (changes: Changes) => arrive(scene([person(1, changes)]), 1, noticed(1));
 
   it('is not told, unless they come over', () => {
-    const wary = come({ traits: { trusting: 5 }, items: [FOOD] });
+    const wary = come({ traits: { empathy: 0, aggression: 70, temptation: 0 }, items: [FOOD] });
     expect(wary.events).toEqual([]);
     expect(wary.state.encounter).toBeNull();
     expect(wary.state.history).toMatchObject([{ who: 1, type: 'kept-away', with: [0] }]);
-    const friendly = come({ traits: { trusting: 95 } });
+    const friendly = come({ traits: { empathy: 100, aggression: 30, temptation: 100 } });
     expect(friendly.events).toMatchObject([{ type: 'encounter', how: 'they-approached', asksForFood: false }]);
     expect(friendly.state.history).toMatchObject([{ who: 1, type: 'approached', with: [0] }]);
     expect(friendly.state.history[0]?.reasons.length).toBeGreaterThan(0);
   });
 
   it('brings the starving to the player to ask for food, whoever they are, and they will talk', () => {
-    const { state, events } = come({ traits: { trusting: 5 }, nourishedUntil: 0 });
+    const { state, events } = come({ traits: { empathy: 0, aggression: 70, temptation: 0 }, nourishedUntil: 0 });
     expect(events).toMatchObject([{ how: 'they-approached', asksForFood: true }]);
     expect(stageOf(accept(step(state, { type: 'talk' })))).toBe('talk');
   });
@@ -195,7 +195,7 @@ describe('talking', () => {
     setUp(draft);
     return deepFreeze(draft) as GameState;
   }
-  const open = { traits: { trusting: 90, honest: 90 } };
+  const open = { traits: { empathy: 100, aggression: 40, determinism: 35, temptation: 35 } };
   const told = (state: GameState, type: EncounterAction['type']) => {
     const result = step(state, { type } as EncounterAction);
     return { event: result.ok ? result.events[0] : null, state: result.state };
@@ -204,11 +204,11 @@ describe('talking', () => {
   it('follows from character', () => {
     const me = createContestant(0, HERE);
     const score = (changes: Changes) => weighTalking(person(1, { items: [FOOD], ...changes }), me, 2 * HOUR).score;
-    expect(score({ traits: { trusting: 95 } })).toBeGreaterThan(0);
+    expect(score({ traits: { empathy: 100, aggression: 30, temptation: 100 } })).toBeGreaterThan(0);
     expect(score(GUARDED)).toBeLessThan(0);
     expect(score({ items: [] })).toBeGreaterThan(score({}));
     expect(score({ mind: { goal: { kind: 'company', target: null } } })).toBeGreaterThan(score({ mind: { goal: { kind: 'survive', target: null } } }));
-    const honest = (honest: number) => weighAnswering(person(1, { traits: { honest } }), me, 'name', 2 * HOUR).score;
+    const honest = (honest: number) => weighAnswering(person(1, { traits: { temptation: 100 - honest } }), me, 'name', 2 * HOUR).score;
     expect(honest(90)).toBeGreaterThan(honest(10));
   });
 
@@ -242,9 +242,9 @@ describe('talking', () => {
       if (text !== undefined) expect(WILL_NOT_TALK[unwillingFor(reasons)].map((one) => one.text)).toContain(text);
     }
     const textOf = (changes: Changes) => Array.from({ length: 20 }, (_, seed) => refuse(changes, seed).text).find((text) => text !== undefined);
-    const timid = textOf({ traits: { trusting: 5, bold: 5 } });
+    const timid = textOf({ traits: { empathy: 0, aggression: 30, determinism: 0, temptation: 0 } });
     expect(timid).toMatch(/Please/);
-    expect(textOf({ traits: { trusting: 5, bold: 90 } })).not.toBe(timid);
+    expect(textOf({ traits: { empathy: 15, aggression: 90, temptation: 10 } })).not.toBe(timid);
   });
 
   it('gives a name only when they tell it, and it is remembered', () => {
@@ -278,10 +278,10 @@ describe('talking', () => {
     expect(seen(open, meeting([2])).seen).toEqual({ kind: 'nothing' });
 
     const cache = { id: 0, kind: 'cache', position: at, items: [WEAPON] } as const;
-    const knows = { ...open, discovered: [0] };
+    const knows = { traits: { empathy: 45, aggression: 0, temptation: 30 }, discovered: [0] };
     const withCache = (draft: DraftState) => void (draft.sites = [cache]);
     expect(seen(knows, withCache).seen).toEqual({ kind: 'nothing' });
-    const generous = { ...knows, traits: { ...open.traits, generous: 90 } };
+    const generous = { ...knows, traits: open.traits };
     const shown = seen(generous, withCache);
     expect(shown.seen).toEqual({ kind: 'hidden-place', site: 0, siteKind: 'cache', position: at });
     expect(playerOf(shown.state).discovered).toEqual([0]);
@@ -291,10 +291,10 @@ describe('talking', () => {
     const food = (state: GameState) => state.contestants.map(({ items }) => items.length);
     const broke = told(chat({}), 'ask-food');
     expect(broke.event).toMatchObject({ type: 'no-food-given', why: 'has-none' });
-    const mean = told(chat({ traits: { generous: 5 }, items: [FOOD, FOOD] }), 'ask-food');
+    const mean = told(chat({ traits: { empathy: 0, aggression: 40, temptation: 30 }, items: [FOOD, FOOD] }), 'ask-food');
     expect(mean.event).toMatchObject({ type: 'no-food-given', why: 'will-not-share' });
     expect(food(mean.state)).toEqual([0, 2]);
-    const kind = told(chat({ traits: { generous: 95 }, items: [FOOD, FOOD, FOOD] }), 'ask-food');
+    const kind = told(chat({ traits: { empathy: 100, aggression: 60, temptation: 70 }, items: [FOOD, FOOD, FOOD] }), 'ask-food');
     expect(kind.event).toMatchObject({ type: 'got-food' });
     expect(food(kind.state)).toEqual([1, 2]);
     expect(encounterChoices(kind.state)).not.toContainEqual({ type: 'ask-food' });
@@ -332,7 +332,7 @@ describe('a partner or relative of a companion', () => {
     ties: [{ kind, with: id }],
     mind: { feelings: [{ toward: id, affection: 70, trust: 60, fear: 0 }] },
   });
-  const hostile = { traits: { trusting: 5 }, items: [FOOD] };
+  const hostile = { traits: { empathy: 0, aggression: 70, temptation: 0 }, items: [FOOD] };
   const meeting = (people: Npc[], party: ContestantId[], pair: [ContestantId, ContestantId], noticedBy: ContestantId[]) => {
     const draft = scene(people, { position: { x: 100, y: 100 } });
     unite(draft, party);

@@ -44,9 +44,20 @@ const isPlayer = (draft: DraftState, id: ContestantId): boolean => id === draft.
 export const isAfterSomeone = (draft: DraftState, id: ContestantId): boolean =>
   !isPlayer(draft, id) && (draft.flights?.some(({ pursuer }) => pursuer === id) ?? false);
 
+const haveJoinedForces = (draft: DraftState, { runner, pursuer }: Flight): boolean =>
+  pursuer !== null && (groupOf(draft, runner)?.members.includes(pursuer) ?? false);
+
+function endChasesAmongCompanions(draft: DraftState): GameEvent[] {
+  return (draft.flights ?? []).filter((flight) => haveJoinedForces(draft, flight)).flatMap(({ runner }) => {
+    const events = callOff(draft, runner, 'let-go');
+    dropFlight(draft, runner);
+    return events;
+  });
+}
+
 /** Before the clock moves on: let everyone who is after somebody keep up with what that person does. */
 export function keepUp(draft: DraftState): GameEvent[] {
-  const events: GameEvent[] = [];
+  const events = endChasesAmongCompanions(draft);
   for (const { runner } of draft.flights ?? []) {
     const flight = flightOf(draft, runner);
     if (!flight) continue;
@@ -269,6 +280,7 @@ function getOut(draft: DraftState, { runner, pursuer }: Flight): void {
 function catchUp(draft: DraftState, flight: Flight): GameEvent[] {
   const { runner, reasons } = flight;
   const pursuer = flight.pursuer as ContestantId;
+  if (haveJoinedForces(draft, flight)) return callOff(draft, runner, 'let-go');
   // With someone else there, they think better of it.
   if (isPlayer(draft, runner) && draft.encounter) {
     record(draft, pursuer, 'stopped-chasing', [runner], [because('someone-else-there', draft.encounter.other)]);

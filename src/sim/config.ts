@@ -1,5 +1,6 @@
 import { betrayal } from './config/betrayal.ts';
 import { actions, contestant, forage, hunger, injury, medicine, perception, rest, sleep } from './config/body.ts';
+import { bases, formulas, modifiers } from './config/characters.ts';
 import { contact, encounters, goals } from './config/encounters.ts';
 import { experiences } from './config/experiences.ts';
 import { harbour } from './config/harbour.ts';
@@ -48,7 +49,10 @@ export const CONFIG = {
   fighting, // violence.ts: the rules of a fight
   betrayal, // betrayal.ts: planning to kill a sleeping companion, doing it, and being suspected of it
   violence, // violence.ts: how NPCs decide to attack, stop or accept a truce
-  character, // people.ts: traits, first impressions and goals of NPCs
+  bases, // characters.ts: the kinds of people there are, with their traits and goals
+  modifiers, // characters.ts: what makes people differ from their base
+  formulas, // characters.ts: what follows from the traits
+  character, // people.ts: values, first impressions and goals of NPCs
   experiences, // experiences.ts: what each kind does to feelings, hope and character, and how it fades and hardens
   lives, // people.ts: what people go through by themselves
   revenge, // revenge.ts: taking up revenge, hunting, and how it ends

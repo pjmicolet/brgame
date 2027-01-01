@@ -1,4 +1,5 @@
 import { CONFIG } from './config.ts';
+import { MODIFIER_TEXTS } from './modifier-texts.ts';
 import { GIVEN_NAMES } from './names.ts';
 import {
   BELIEFS,
@@ -18,9 +19,9 @@ import {
   type Text,
 } from './past-texts.ts';
 import type { Person } from './cast.ts';
-import type { Character } from './character.ts';
+import { fromPast, type Character } from './character.ts';
 import { between, nextInt, type Rng } from './rng.ts';
-import type { Past, Tie, TieKind } from './types.ts';
+import type { DrawnModifier, Modifier, Past, Tie, TieKind } from './types.ts';
 
 /** Give everyone a past that fits their age, ties, value and goal, without repeating any part. */
 export function createPasts(
@@ -58,7 +59,7 @@ export function createPasts(
   const homes: string[] = [];
   const reasons: string[] = [];
   return cast.map((person, id) => {
-    const { goal, value } = characters[id] as Character;
+    const { goal } = characters[id] as Character;
     const tieOf = (kind: TieKind): Tie | undefined => person.ties.find((tie) => tie.kind === kind);
     const partner = tieOf('partner');
     const isSettled = partner !== undefined || goal.kind === 'home';
@@ -83,7 +84,7 @@ export function createPasts(
       reason = fill(pick(OWN_REASONS[goal.kind], person, isSettled).text, person);
     }
     reasons[id] = reason;
-    const belief = fill(pick(BELIEFS[value], person, isSettled).text, person);
+    const belief = fill(pick(beliefsOf(characters[id] as Character), person, isSettled).text, person);
     return { job: jobs[id] as string, home, reason, belief };
   });
 
@@ -114,6 +115,18 @@ export function createPasts(
     const age = String(between(rng, Math.min(4, oldest), oldest));
     return fill(text, person, { name, age, child: isGirl ? 'daughter' : 'son' });
   }
+}
+
+function beliefsOf({ base, modifiers, value }: Character): readonly Text[] {
+  if (CONFIG.bases[base].refusesToKill) return MODIFIER_TEXTS['refuses-to-kill'];
+  const drawn = modifiers.find(({ cause }) => cause.type === 'past' && cause.told === 'belief');
+  return drawn ? MODIFIER_TEXTS[drawn.kind as DrawnModifier] : BELIEFS[value];
+}
+
+/** What their job has made of them, if anything. */
+export function fromJob({ job }: Past): readonly Modifier[] {
+  const gives = WORKPLACES.flat().find(({ text }) => text === job)?.gives;
+  return gives ? [fromPast(gives, 'job')] : [];
 }
 
 const OWN_REASONS = {

@@ -1,5 +1,6 @@
 import { CONFIG } from './config.ts';
-import type { ContestantId, Mind, Reason, Situation, Trait } from './types.ts';
+import { qualityOf, refusesToKill } from './qualities.ts';
+import type { ContestantId, FormerTrait, Mind, Reason, Situation, Value } from './types.ts';
 
 /**
  * How NPCs weigh things. Every decision adds up points for and against, each with the reason
@@ -41,16 +42,23 @@ function reasonsFor(factors: readonly Factor[], isYes: boolean): Reason[] {
 export const because = (situation: Situation, about: ContestantId | null = null): Reason =>
   ({ type: 'situation', situation, about });
 
-/** From 0 to 100, where 50 is ordinary. */
-export const traitOf = ({ traits }: Pick<Mind, 'traits'>, trait: Trait): number => traits[trait];
-
 /** Points for how far a trait is from ordinary: for a high one, or against a low one. */
-export function fromTrait(mind: Pick<Mind, 'traits'>, trait: Trait, percent: number): Factor {
-  const level = traitOf(mind, trait);
+export function fromTrait(mind: Pick<Mind, 'traits' | 'modifiers'>, trait: FormerTrait, percent: number): Factor {
+  const level = qualityOf(mind, trait);
   return { points: ((level - 50) * percent) / 100, reason: { type: 'trait', trait, isHigh: level >= 50 } };
 }
 
-export const refusesToKill = ({ value }: Pick<Mind, 'value'>): boolean => value === 'no-killing';
-
 /** The reason to record for what someone does, or won't do, because they refuse to kill. */
-export const REFUSES_TO_KILL: Reason = { type: 'value', value: 'no-killing' };
+export const REFUSES_TO_KILL: Reason = { type: 'refuses-to-kill' };
+
+interface ValueRules {
+  values: Readonly<Record<Value, number>>;
+  /** Counts in place of their value for those who refuse to kill. */
+  refusesToKill?: number;
+}
+
+export function fromValue(mind: Pick<Mind, 'value' | 'base' | 'modifiers'>, rules: ValueRules): Factor {
+  const { value } = mind;
+  if (rules.refusesToKill !== undefined && refusesToKill(mind)) return { points: rules.refusesToKill, reason: REFUSES_TO_KILL };
+  return { points: rules.values[value], reason: { type: 'value', value } };
+}

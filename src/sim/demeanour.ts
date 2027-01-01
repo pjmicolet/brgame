@@ -2,7 +2,8 @@ import { conditionOf } from './appearance.ts';
 import { isStarving } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { foodOf, isHungry, type Npc } from './factors.ts';
-import { fromTrait, judge, REFUSES_TO_KILL, refusesToKill, type Verdict } from './judge.ts';
+import { fromTrait, fromValue, judge, REFUSES_TO_KILL, type Verdict } from './judge.ts';
+import { refusesToKill } from './qualities.ts';
 import { fromFear, gunShownTo, loadedGunOf, threatShownTo } from './threats.ts';
 import type { Contestant, Demeanour, DemeanourReading, Dread, GameState } from './types.ts';
 import { fromHostility, refusal, situation } from './violence.ts';
@@ -32,7 +33,6 @@ export const isHesitant = (state: GameState, me: Npc, victim: Contestant): boole
 
 /** Whether they are the kind to hurt someone who has given in. */
 export function weighHurting(state: GameState, me: Npc, victim: Contestant): Verdict {
-  const { value } = me.mind;
   if (refusesToKill(me.mind)) return refusal(REFUSES_TO_KILL);
   const rules = RULES.hurting;
   return judge([
@@ -41,7 +41,7 @@ export function weighHurting(state: GameState, me: Npc, victim: Contestant): Ver
     fromTrait(me.mind, 'generous', rules.generousPercent),
     fromTrait(me.mind, 'honest', rules.honestPercent),
     fromTrait(me.mind, 'bold', rules.boldPercent),
-    { points: rules.values[value], reason: { type: 'value', value } },
+    fromValue(me.mind, rules),
     ...fromHostility(me, victim, state.time),
   ]);
 }

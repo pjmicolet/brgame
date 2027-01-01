@@ -5,7 +5,8 @@ import { hoursToTicks } from './clock.ts';
 import { fromFeelings, isAsleep, npcOf, readiness, type Npc } from './factors.ts';
 import { feelingToward, isFondOf } from './feelings.ts';
 import { areCompanions, companionsInSight, updateMind } from './groups.ts';
-import { fromTrait, judge, traitOf } from './judge.ts';
+import { fromTrait, fromValue, judge } from './judge.ts';
+import { qualityOf } from './qualities.ts';
 import { distance } from './map.ts';
 import { isBelievedAlive } from './memories.ts';
 import { buildingOf } from './places.ts';
@@ -102,14 +103,13 @@ export function wantsToWarn(state: GameState, id: ContestantId): { inquiry: numb
   const rules = CONFIG.revenge.warn;
   if (affection <= rules.dislikedBelow || fear >= rules.fearedFrom) return null;
   if (state.fights.some(({ between, sides }) => [id, playerId].every((one) => between.includes(one) || sides?.flat().includes(one)))) return null;
-  const { value } = me.mind;
   const { isYes, reasons } = judge([
     ...fromFeelings(me, [player], time),
     readiness(rules.ready, playerId),
     fromTrait(me.mind, 'honest', rules.honestPercent),
     fromTrait(me.mind, 'generous', rules.generousPercent),
     fromTrait(me.mind, 'trusting', rules.trustingPercent),
-    { points: rules.values[value], reason: { type: 'value', value } },
+    fromValue(me.mind, rules),
   ]);
   return isYes ? { inquiry, reasons } : null;
 }
@@ -169,7 +169,7 @@ export function admissionOf(state: GameState, { inquiry, from, isHearsay }: Warn
   if (answer === 'refused') return 'kept-quiet';
   if (!hasTold) return 'knew-nothing';
   const warner = npcOf(state, from);
-  return warner && traitOf(warner.mind, 'honest') >= CONFIG.revenge.admitFromHonest ? 'told' : null;
+  return warner && qualityOf(warner.mind, 'honest') >= CONFIG.revenge.admitFromHonest ? 'told' : null;
 }
 
 export function admit(draft: DraftState, id: number): void {

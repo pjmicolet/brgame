@@ -12,7 +12,7 @@ import { giveWarning, looksNow } from '../../src/sim/warnings.ts';
 import { deepFreeze, playerOf } from './helpers.ts';
 import { linesOf, person, scene, STILL, talking, until, type Changes } from './people.ts';
 
-const MEEK: Changes = { ...STILL, traits: { bold: 0, calm: 0 } };
+const MEEK: Changes = { ...STILL, traits: { aggression: 30, determinism: 0 } };
 const items = (...types: PlainItemType[]) => types.map((type) => createItem(type));
 const gun = (type: 'pistol' | 'automatic', isLoaded: boolean): Item => (isLoaded ? createItem(type) : { ...createItem(type), shots: 0 });
 

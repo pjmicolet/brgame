@@ -8,7 +8,9 @@ export type * from './types/harbour.ts';
 export type * from './types/large-place.ts';
 /** Every action, for the player and NPCs, and what someone is busy with. */
 export type * from './types/actions.ts';
-/** Stats, death, names, ties, traits, values, goals, feelings and pasts. */
+/** Traits and what follows from them, bases, and modifiers with their causes. */
+export type * from './types/character.ts';
+/** Stats, death, names, ties, values, goals, feelings and pasts. */
 export type * from './types/people.ts';
 /** What people remember of each other and of what they went through, and losing hope. */
 export type * from './types/memories.ts';

@@ -34,8 +34,8 @@ const EMPTY_PISTOL = { items: [{ ...createItem('pistol'), shots: 0 }] };
 const PISTOL = carrying('pistol');
 const BREAD = carrying('bread', 'bread', 'bread');
 /** Gives in to a gun, and never doubts it. */
-const MEEK: Changes = { ...STILL, traits: { bold: 0, calm: 0 } };
-const STUBBORN: Changes = { ...STILL, traits: { bold: 80, calm: 95 } };
+const MEEK: Changes = { ...STILL, traits: { aggression: 30, determinism: 0 } };
+const STUBBORN: Changes = { ...STILL, traits: { aggression: 60, determinism: 100 } };
 const FOOD = { type: 'demand-food' } as const;
 const WEAPON = { type: 'demand-weapon' } as const;
 
@@ -57,7 +57,7 @@ const doubted = (player: Partial<Contestant>, other: Changes = STUBBORN) =>
 /** Of 200 people of every character, how many give up food. */
 function yielding(player: Partial<Contestant>, mates = 0): number {
   return range(200).filter((i) => {
-    const traits = { bold: (i * 37) % 100, calm: (i * 61) % 100 };
+    const traits = { aggression: (i * 37) % 100, determinism: (i * 61) % 100 };
     const others = range(mates).map((k) => person(k + 2, STILL));
     const state = facing([person(1, { ...STILL, ...BREAD, traits }), ...others], player, withMates(...others.map(({ id }) => id)));
     const result = step({ ...state, rng: createRng(i, 0) }, FOOD);
@@ -229,7 +229,7 @@ describe('what stays behind', () => {
   });
 
   it('can be revenge for food that was taken', () => {
-    const vengeful: Changes = { ...STILL, ...BREAD, traits: { bold: 75, calm: 0, generous: 0, trusting: 0 }, mind: { value: 'fairness' } };
+    const vengeful: Changes = { ...STILL, ...BREAD, traits: { empathy: 0, aggression: 85, determinism: 15, temptation: 30 }, mind: { value: 'fairness' } };
     const start = facing([person(1, vengeful), person(2, STILL), person(3, STILL)], PISTOL, withMates(2, 3));
     const { state } = until(start, FOOD, ({ contestants }) => contestants[1]?.mind?.revenge != null);
     expect(state.contestants[1]?.mind?.goal.target).toBe(0);
@@ -239,7 +239,7 @@ describe('what stays behind', () => {
   it('is that companions who care about fairness mind, and others do not', () => {
     const mates = [
       person(2, { ...STILL, mind: { value: 'fairness' } }),
-      person(3, { ...STILL, traits: { generous: 0, honest: 0 }, mind: { value: 'own-life' } }),
+      person(3, { ...STILL, traits: { empathy: 15, determinism: 65, temptation: 85 }, mind: { value: 'own-life' } }),
     ];
     const { state, events } = answered(facing([person(1, { ...MEEK, ...BREAD }), ...mates], PISTOL, withMates(2, 3)), FOOD, 'gave-food');
     expect(memoriesOf(state, 2)).toContain('threatened-someone');

@@ -20,10 +20,10 @@ const HURT = { ...KNOWS, health: 40 };
 const KILLER: Changes = {
   ...KNOWS,
   items: [...FOODS, createItem('knife')],
-  traits: { bold: 95, generous: 5 },
+  traits: { empathy: 0, aggression: 95, determinism: 80, temptation: 30 },
   mind: { value: 'own-life', goal: { kind: 'survive', target: null } },
 };
-const CURIOUS: Changes = { ...KNOWS, traits: { bold: 90 } };
+const CURIOUS: Changes = { ...KNOWS, traits: { aggression: 85, determinism: 65 } };
 
 /** Person 1 in a meadow, with a hospital some tiles away and the player far off for the next two days. */
 function meadow(changes: Changes, loot: LootState = 'full', tiles = 4): DraftState {
@@ -49,15 +49,15 @@ describe('someone hurt', () => {
 
   it('has to be hurt badly enough', () => {
     const { missingPercent } = RULES.medicine;
-    const withHealth = (health: number) => kindChosen(meadow({ ...HURT, health, traits: { bold: 100 } }));
+    const withHealth = (health: number) => kindChosen(meadow({ ...HURT, health, traits: { aggression: 90, determinism: 70 } }));
     expect(withHealth(100 - missingPercent)).toBe('medicine');
     expect(withHealth(100 - missingPercent + 1)).not.toBe('medicine');
   });
 
   it('has to dare', () => {
     const health = 65;
-    expect(kindChosen(meadow({ ...HURT, health, traits: { bold: 90 } }))).toBe('medicine');
-    expect(kindChosen(meadow({ ...HURT, health, traits: { bold: 10 } }))).toBeNull();
+    expect(kindChosen(meadow({ ...HURT, health, traits: { aggression: 85, determinism: 65 } }))).toBe('medicine');
+    expect(kindChosen(meadow({ ...HURT, health, traits: { aggression: 15, determinism: 35 } }))).toBeNull();
   });
 
   it('does not go further than it is worth', () => {
@@ -139,12 +139,12 @@ describe('others', () => {
   });
 
   it('do not lie in wait if they refuse to kill', () => {
-    expect(kindChosen(meadow({ ...KILLER, mind: { ...KILLER.mind, value: 'no-killing' } }))).not.toBe('ambush');
+    expect(kindChosen(meadow({ ...KILLER, mind: { ...KILLER.mind, base: 'pacifist' } }))).not.toBe('ambush');
   });
 
   it('look around if they are bold and want answers', () => {
     expect(kindChosen(meadow(CURIOUS))).toBe('look-around');
-    expect(kindChosen(meadow({ ...CURIOUS, traits: { bold: 10 } }))).toBeNull();
+    expect(kindChosen(meadow({ ...CURIOUS, traits: { aggression: 15, determinism: 35 } }))).toBeNull();
     expect(kindChosen(meadow({ ...CURIOUS, mind: { goal: { kind: 'home', target: null } } }))).toBeNull();
   });
 

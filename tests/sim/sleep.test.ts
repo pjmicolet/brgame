@@ -178,7 +178,7 @@ describe('waking early', () => {
 
   it('because of an attack counts before the first blow, for the player and for others', () => {
     // They have slept for one hour out of eight.
-    const attacker = person(1, { traits: { bold: 95 } });
+    const attacker = person(1, { traits: { aggression: 90, determinism: 70 } });
     const both = scene([attacker, person(2, { health: 50, ...ASLEEP })], { health: 50, ...ASLEEP });
     startFight(both, 1, 2, true);
     expect(both.contestants[2]).toMatchObject({ health: 50 + PER_HOUR, activity: null });
@@ -237,7 +237,7 @@ describe('NPCs who are badly hurt', () => {
   const { sleepyAfterHours } = CONFIG.npc.temperaments.bold;
   const { hurtSleepsEarlierHours, restBelowHealthPercent } = CONFIG.npc;
   const EARLIEST = (sleepyAfterHours - hurtSleepsEarlierHours) * HOUR;
-  const HURT: Changes = { traits: { bold: 90 }, health: restBelowHealthPercent - 1, items: [FOOD], fatigue: EARLIEST };
+  const HURT: Changes = { traits: { aggression: 85, determinism: 65 }, health: restBelowHealthPercent - 1, items: [FOOD], fatigue: EARLIEST };
   const doesAt = (time: number, changes: Changes = {}, others: Changes[] = []) => {
     const me = person(1, { ...HURT, ...changes });
     const draft = scene([me, ...others.map((other, i) => person(i + 2, other))], { position: { x: 0, y: 0 } });

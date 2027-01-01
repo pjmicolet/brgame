@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG, isAlive, type Contestant, type ContestantId, type GameState } from '../../../src/sim/index.ts';
+import { CONFIG, isAlive, type Contestant, type ContestantId, type GameState, type Mind } from '../../../src/sim/index.ts';
+import { refusesToKill } from '../../../src/sim/qualities.ts';
 import type { WholeGame } from './play.ts';
 
 const killersOf = ({ contestants }: GameState) => contestants.filter(({ isKiller }) => isKiller);
@@ -18,7 +19,7 @@ export function checkFights(games: readonly WholeGame[]): void {
           expect(turns).toBeLessThanOrEqual((CONFIG.fighting.mostTurns * (sides?.flat().length ?? 2)) / 2);
           const cause = history.find((entry) => entry.who === a && entry.type === 'attacked' && entry.time === time && entry.with.includes(b));
           expect(cause?.reasons.length).toBeGreaterThan(0);
-          expect(contestants[a]?.mind?.value).not.toBe('no-killing');
+          expect(refusesToKill(contestants[a]?.mind as Mind)).toBe(false);
           const loser = contestants[by === a ? b : a] as Contestant;
           for (const id of dead ?? []) {
             const killer = contestants[id]?.death?.by as ContestantId;

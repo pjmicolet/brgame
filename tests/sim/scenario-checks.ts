@@ -1,3 +1,4 @@
+import { qualityOf, refusesToKill } from '../../src/sim/qualities.ts';
 import { expect, it } from 'vitest';
 import {
   ammunitionView,
@@ -259,7 +260,7 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
   'fight-timid-companion': (state) => {
     expectGroups(1, 1)(state);
     const mate = state.contestants[companionsView(state)[0]?.id as number] as Npc;
-    expect(mate.mind.traits.bold).toBeLessThan(20);
+    expect(qualityOf(mate.mind, 'bold')).toBeLessThan(20);
   },
   'attacked-guarded': (state) => {
     expectGroups(1, 1)(state);
@@ -285,7 +286,7 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
   'hunter-returns': (state) => expectSecondTalk(state),
   'hunter-returns-harmless': (state) => {
     expectSecondTalk(state);
-    expect(otherIn(state).mind.value).toBe('no-killing');
+    expect(refusesToKill(otherIn(state).mind)).toBe(true);
   },
   'hunter-asks': (state) => {
     const { mind, id } = otherIn(state);

@@ -4,7 +4,8 @@ import { CONFIG } from './config.ts';
 import { foodOf, isAsleep, isHungry, npcOf, type Npc } from './factors.ts';
 import { feelingToward } from './feelings.ts';
 import { areCompanions, companionsInSight, partyOf, record, tellPlayer, updateMind } from './groups.ts';
-import { because, fromTrait, judge, REFUSES_TO_KILL, refusesToKill, traitOf, type Factor, type Verdict } from './judge.ts';
+import { because, fromTrait, fromValue, judge, REFUSES_TO_KILL, type Factor, type Verdict } from './judge.ts';
+import { qualityOf, refusesToKill } from './qualities.ts';
 import { distance } from './map.ts';
 import { effectOf, memoriesAbout } from './memories.ts';
 import { isInOtherRoom } from './places.ts';
@@ -77,7 +78,7 @@ function fromHeartAndHunger(me: Npc, other: Contestant, now: Ticks): Factor[] {
 
 export function weighPlot(state: GameState, me: Npc, other: Contestant, firm?: Plot['firm']): Verdict {
   const { mind } = me;
-  const { value, goal } = mind;
+  const { goal } = mind;
   const { time } = state;
   const rules = RULES.plot;
   if (refusesToKill(mind)) return refusal(REFUSES_TO_KILL);
@@ -93,7 +94,7 @@ export function weighPlot(state: GameState, me: Npc, other: Contestant, firm?: P
     fromTrait(mind, 'loyal', rules.loyalPercent),
     fromTrait(mind, 'generous', rules.generousPercent),
     fromTrait(mind, 'honest', rules.honestPercent),
-    { points: rules.values[value], reason: { type: 'value', value } },
+    fromValue(mind, rules),
     { points: goalPoints, reason: { type: 'goal', goal: goal.kind, target: goal.target } },
     ...(firm ?? fromHeartAndHunger(me, other, time)),
     fromTime(me, time, rules.byPressure),
@@ -106,7 +107,7 @@ export function weighPlot(state: GameState, me: Npc, other: Contestant, firm?: P
 /** Less the more they fear the other, unless they are bold. */
 export function hostilityTo(me: Npc, other: Contestant, now: Ticks): number {
   const { fear } = feelingToward(me.mind, other.id, now);
-  const deterred = (fear * RULES.softened.fearPercent * (100 - traitOf(me.mind, 'bold'))) / 10_000;
+  const deterred = (fear * RULES.softened.fearPercent * (100 - qualityOf(me.mind, 'bold'))) / 10_000;
   return fromHostility(me, other, now).reduce((sum, { points }) => sum + points, 0) - deterred;
 }
 

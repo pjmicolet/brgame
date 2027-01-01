@@ -145,15 +145,15 @@ describe('an NPC', () => {
   });
 
   it('who wants to look around goes to the nearest', () => {
-    expect(visitChosen(meadow({ traits: { bold: 90 } }))).toMatchObject({ kind: 'look-around', site: 1 });
+    expect(visitChosen(meadow({ traits: { aggression: 85, determinism: 65 } }))).toMatchObject({ kind: 'look-around', site: 1 });
   });
 
   it('who has given up on one still goes to the other', () => {
-    expect(visitChosen(meadow({ traits: { bold: 90 }, mind: { finishedSites: [1] } }))).toMatchObject({ kind: 'look-around', site: 0 });
+    expect(visitChosen(meadow({ traits: { aggression: 85, determinism: 65 }, mind: { finishedSites: [1] } }))).toMatchObject({ kind: 'look-around', site: 0 });
   });
 
   it('who has been in one looks around in another next', () => {
-    expect(visitChosen(meadow({ traits: { bold: 90 }, mind: { visitedAt: { 1: 0 } } }))).toMatchObject({ kind: 'look-around', site: 0 });
+    expect(visitChosen(meadow({ traits: { aggression: 85, determinism: 65 }, mind: { visitedAt: { 1: 0 } } }))).toMatchObject({ kind: 'look-around', site: 0 });
   });
 
   it('does not take a noise from one place for one in the same room of another', () => {

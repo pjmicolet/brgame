@@ -133,6 +133,8 @@ function isSameKind(a: Reason, b: Reason): boolean {
         return reason.outlook;
       case 'situation':
         return reason.situation;
+      case 'refuses-to-kill':
+        return reason.type;
     }
   };
   return a.type === b.type && kindOf(a) === kindOf(b);

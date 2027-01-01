@@ -37,7 +37,7 @@ const placeIn = (game: GameState) => describePlace(game, placeOfSite(siteOf(game
 const ISLANDS = range(20).map(soloGame);
 const [GAME] = ISLANDS as [GameState];
 
-const MILD: Changes = { traits: { bold: 20, generous: 60 }, items: [], ...WELL_FED };
+const MILD: Changes = { traits: { empathy: 60, aggression: 25, determinism: 35 }, items: [], ...WELL_FED };
 type Other = Changes & { in: HospitalRoomKind };
 
 /** The player just inside a room by day, with others who are awake and stay where they are. */

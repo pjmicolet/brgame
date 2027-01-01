@@ -67,7 +67,7 @@ export const HOSPITAL_ENCOUNTERS = {
       room: 'stairs',
       strangerNeeds: 'tinned-food',
       suits: (state, stranger) => isPeaceful(state, stranger) && !talks(state, stranger) && !joins(state, stranger),
-      characters: [{ traits: FEARFUL, value: 'no-killing', goal: { kind: 'survive', target: null } }],
+      characters: [{ base: 'pacifist', traits: FEARFUL, value: 'family', goal: { kind: 'survive', target: null } }],
       isRight: isFaceOff,
     }),
     then: (state) => act(state, { type: 'talk' }),

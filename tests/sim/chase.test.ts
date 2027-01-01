@@ -25,7 +25,7 @@ import {
   type Mind,
   type Site,
 } from '../../src/sim/index.ts';
-import { caughtOdds, keepUp } from '../../src/sim/chase.ts';
+import { caughtOdds, closeIn, keepUp } from '../../src/sim/chase.ts';
 import { wayOut } from '../../src/sim/doors.ts';
 import { answerFlight, flightOf, getAway, weighChasing } from '../../src/sim/getaway.ts';
 import { unite } from '../../src/sim/groups.ts';
@@ -52,7 +52,7 @@ const ENDINGS: ReadonlySet<HistoryEntry['type']> = new Set(['caught-up', 'lost-t
 
 /** Attacks and goes after anyone. */
 const KILLER: Changes = {
-  traits: { bold: 95, generous: 5, trusting: 5, honest: 10 },
+  traits: { empathy: 0, aggression: 100, determinism: 90, temptation: 65 },
   mind: { value: 'own-life', goal: { kind: 'survive', target: null } },
 };
 const siteOf = (game: GameState) => game.sites.find(({ kind }) => kind === 'hospital') as Site;
@@ -227,8 +227,8 @@ describe('whether someone gives chase', () => {
     expect(judge(KILLER)).toMatchObject({ isYes: true });
     const others: [Changes, string][] = [
       [{ ...KILLER, health: 15 }, 'badly-hurt'],
-      [{ ...KILLER, mind: { ...KILLER.mind, value: 'no-killing' } }, 'no-killing'],
-      [{ traits: { bold: 5, generous: 60 }, mind: { value: 'family', goal: { kind: 'home', target: null } } }, 'bold'],
+      [{ ...KILLER, mind: { ...KILLER.mind, base: 'pacifist' } }, 'refuses-to-kill'],
+      [{ traits: { empathy: 60, aggression: 10, determinism: 30 }, mind: { value: 'family', goal: { kind: 'home', target: null } } }, 'bold'],
     ];
     for (const [changes, reason] of others) {
       const { isYes, reasons } = judge(changes);
@@ -242,11 +242,11 @@ describe('whether someone gives chase', () => {
   });
 
   it('is likely with a score to settle, and out of the question for those who never wanted to fight', () => {
-    const avenger: Changes = { traits: { bold: 60 }, mind: { value: 'family', goal: { kind: 'score', target: 0 } } };
+    const avenger: Changes = { traits: { aggression: 60 }, mind: { value: 'family', goal: { kind: 'score', target: 0 } } };
     expect(judge(avenger)).toMatchObject({ isYes: true });
     expect(judge(avenger).reasons[0]).toEqual({ type: 'goal', goal: 'score', target: 0 });
     // The same person, once they have been told apart by who began it.
-    const calm: Changes = { traits: { bold: 60, generous: 50 }, mind: { value: 'family', goal: { kind: 'survive', target: null } } };
+    const calm: Changes = { traits: { aggression: 60 }, mind: { value: 'family', goal: { kind: 'survive', target: null } } };
     const isSlow = { health: 25, fatigue: 24 * HOUR };
     const [attacker, victim] = [judge(calm, isSlow, true), judge(calm, isSlow, false)];
     expect(victim.isYes && !attacker.isYes).toBe(false);
@@ -255,7 +255,7 @@ describe('whether someone gives chase', () => {
   });
 
   it('is on record either way, but only after a flight that was seen', () => {
-    const peaceful = take(facing(inside('stairs', [{ traits: { generous: 90 } }])), flee('back-corridor')).state;
+    const peaceful = take(facing(inside('stairs', [{ traits: { empathy: 100, aggression: 60, temptation: 85 } }])), flee('back-corridor')).state;
     expect(entries(peaceful, 'gave-chase', 'let-go')).toMatchObject([{ type: 'let-go', who: 1, with: [0] }]);
     expect(entries(peaceful, 'let-go')[0]?.reasons.length).toBeGreaterThan(0);
 
@@ -271,7 +271,7 @@ describe('whether someone gives chase', () => {
   });
 
   it('is up to the one who leads, and whoever is with them comes along', () => {
-    const draft = copyState(inside('stairs', [KILLER, { ...KILLER, traits: { ...KILLER.traits, bold: 60 } }]));
+    const draft = copyState(inside('stairs', [KILLER, { ...KILLER, traits: { ...KILLER.traits, aggression: 50 } }]));
     unite(draft, [1, 2]);
     getAway(draft, 0, 1, 'flee');
     answerFlight(draft, 0, 1, true);
@@ -352,7 +352,7 @@ describe('a chase', () => {
   });
 
   it('is given up when the player has run into someone else', () => {
-    const other: Changes = { ...locate(FRONT_ONLY, 'back-corridor'), traits: { generous: 95 }, activity: resting(start) };
+    const other: Changes = { ...locate(FRONT_ONLY, 'back-corridor'), traits: { empathy: 100, aggression: 60, temptation: 70 }, activity: resting(start) };
     const run = onTheRun({ ...inside('stairs', [KILLER, other]), meetings: [{ between: [0, 1], aware: [0, 1], hasLooked: true }] }, 'basement-corridor');
     const there = tryUntil(run, go('back-corridor'), (after) => flightOf(after, 0)?.pursuer === 1).state;
     const { state } = tryUntil(there, go('front-corridor'), (after) => after.encounter?.stage === 'spotted' && flightOf(after, 0)?.pursuer === 1);
@@ -442,7 +442,7 @@ describe('the player giving chase', () => {
     expect(refused('entrance-hall').state.encounter).toBeNull();
     // The same after a fight.
     const armed = { items: [{ kind: 'weapon', type: 'bat', owner: null } as const] };
-    const beaten = attacked(inside('mortuary', [{ health: 10, traits: { bold: 5 }, mind: { value: 'own-life' } }], armed), true);
+    const beaten = attacked(inside('mortuary', [{ health: 10, traits: { aggression: 10, determinism: 30 }, mind: { value: 'own-life' } }], armed), true);
     const { state } = tryUntil(beaten, { type: 'use-weapon', weapon: 'bat' }, (after) => after.encounter?.stage === 'chase');
     expect(encounterView(state)?.runsTo).toBe(numberOf('basement-corridor'));
   });
@@ -505,7 +505,7 @@ describe('slipping away', () => {
     const seen = range(TIMES).filter((i) => take(roll(state, i), action).events.some((event) => event.type === 'encounter-over' && event.how === 'slipped-away'));
     return 100 - (100 * seen.length) / TIMES;
   };
-  const LOOKS = { traits: { bold: 5 }, items: [], mind: { value: 'no-killing' } } as const;
+  const LOOKS = { traits: { aggression: 10, determinism: 30 }, items: [], mind: { base: 'pacifist' } } as const;
   const through = (other: Changes, time = 2 * HOUR) => {
     const state = inside('ward', [{ ...LOOKS, ...other }]);
     return noticed(spotting({ ...state, time, contestants: state.contestants.map((one) => (one.id === 1 ? { ...one, activity: other.activity ?? resting({ ...state, time }) } : one)) }), {
@@ -547,7 +547,7 @@ describe('companions in a large place', () => {
   const outside = { location: null };
   /** Two companions of the player, on the doorstep. They have nothing to eat, so they search what they can. */
   const party = (changes: Changes = {}, others: Changes[] = []) => {
-    const draft = copyState(inside('entrance-hall', [{ ...outside, ...changes }, { ...outside, traits: { calm: 20 } }, ...others], outside));
+    const draft = copyState(inside('entrance-hall', [{ ...outside, ...changes }, { ...outside, traits: { empathy: 75, aggression: 60, determinism: 20 } }, ...others], outside));
     unite(draft, [0, 1, 2]);
     return draft;
   };
@@ -614,7 +614,7 @@ describe('companions in a large place', () => {
 
   it('do the same with a leader who is steered through every room', () => {
     // The leader is steered from outside, like the player, who is resting far away.
-    const draft = copyState(inside('entrance-hall', [{ ...outside, traits: { bold: 90 } }, outside], { ...outside, position: playerOf(FRONT_ONLY).position }));
+    const draft = copyState(inside('entrance-hall', [{ ...outside, traits: { aggression: 85, determinism: 65 } }, outside], { ...outside, position: playerOf(FRONT_ONLY).position }));
     unite(draft, [1, 2]);
     draft.meetings = [];
     draft.contestants[1] = { ...(draft.contestants[1] as Contestant), mind: null };
@@ -700,7 +700,7 @@ describe('someone who was after the player, once the player is done with someone
   /** The player has been stopped by 2, with 1 after them in such a room and due so many seconds from now. */
   function stopped(stage: 'spoils' | 'talk' | 'spotted', { room = 'ward' as HospitalRoomKind, due = 40, chaser = {} as Changes, more = [] as Changes[] } = {}): GameState {
     const isDead = stage === 'spoils';
-    const other: Changes = isDead ? { health: 0, items: [FOOD], death: { cause: 'killed', by: 0, time: 2 * HOUR } as Contestant['death'] } : { traits: { bold: 5 } };
+    const other: Changes = isDead ? { health: 0, items: [FOOD], death: { cause: 'killed', by: 0, time: 2 * HOUR } as Contestant['death'] } : { traits: { aggression: 10, determinism: 30 } };
     const state = onTheRun(inside('ward', [{ ...KILLER, ...chaser }, other, ...more]), 'back-corridor');
     const [player, one, ...others] = state.contestants as [Contestant, Contestant];
     return deepFreeze({
@@ -769,7 +769,7 @@ describe('someone who was after the player, once the player is done with someone
 
 describe('an NPC who was stopped by someone else, with another NPC after them', () => {
   function stopped(chaser: Changes): GameState {
-    const state = inside('ward', [{ traits: { bold: 5 } }, { ...KILLER, ...chaser }], locate(FRONT_ONLY, 'back-corridor'));
+    const state = inside('ward', [{ traits: { aggression: 10, determinism: 30 } }, { ...KILLER, ...chaser }], locate(FRONT_ONLY, 'back-corridor'));
     const [player, runner, pursuer] = state.contestants as [Contestant, Contestant, Contestant];
     return {
       ...state,
@@ -787,7 +787,7 @@ describe('an NPC who was stopped by someone else, with another NPC after them', 
     const attacked = decide();
     expect(entries(attacked, 'caught-up', 'attacked').slice(0, 2)).toMatchObject([{ who: 2, type: 'caught-up', with: [1] }, { who: 2, type: 'attacked', with: [1] }]);
     expect(attacked.fights[0]).toMatchObject({ between: [2, 1], isSurprise: false });
-    const spared = decide({ health: 8, traits: { bold: 5, generous: 95, honest: 95 } });
+    const spared = decide({ health: 8, traits: { empathy: 85, aggression: 15, determinism: 15, temptation: 15 } });
     expect(spared.fights).toEqual([]);
     const [entry] = entries(spared, 'stopped-chasing');
     expect(entry).toMatchObject({ who: 2, with: [1] });
@@ -799,9 +799,33 @@ describe('an NPC who was stopped by someone else, with another NPC after them', 
   });
 });
 
+describe('someone who has joined whoever is after them', () => {
+  const joined = () => {
+    const draft = copyState(inside('mortuary', range(3).map(() => ({}))));
+    const flight = { since: 0, rooms: 1, reasons: [] };
+    draft.flights = [{ ...flight, runner: 1, from: 2, pursuer: 2 }];
+    unite(draft, [1, 2]);
+    return draft;
+  };
+
+  it('is not chased any more', () => {
+    const draft = joined();
+    keepUp(draft);
+    expect(draft.flights).toBeUndefined();
+  });
+
+  it('is not attacked when the two come into the same room at that very moment', () => {
+    const draft = joined();
+    closeIn(draft, 2);
+    expect(draft.fights).toEqual([]);
+    expect(flightOf(draft, 1)?.pursuer).toBeNull();
+  });
+});
+
 describe('a hospital full of people', () => {
   const KINDS = ['survive', 'home', 'truth', 'company', 'refuse', 'escape'] as const;
-  const VALUES = ['own-life', 'family', 'fairness', 'no-killing'] as const;
+  const VALUES = ['own-life', 'family', 'fairness'] as const;
+  const BASES = ['ordinary', 'ordinary', 'ordinary', 'pacifist'] as const;
   /** People of all sorts all over the building, late in the week, some of them travelling together. */
   function crowd(seed: number): GameState {
     const rng = createRng(seed, 5);
@@ -812,9 +836,9 @@ describe('a hospital full of people', () => {
       health: 20 + nextInt(rng, 80),
       fatigue: nextInt(rng, 14 * HOUR),
       items: [FOOD],
-      traits: { bold: trait(), generous: trait(), trusting: trait(), honest: trait(), calm: trait(), loyal: trait() },
+      traits: { empathy: trait(), aggression: trait(), determinism: trait(), temptation: trait() },
       // By day 5 they have been through something, or few would attack anyone.
-      mind: { value: pick(VALUES), goal: { kind: pick(KINDS), target: null }, experiences: [lived('violent-past', 0, null, 70)] },
+      mind: { base: pick(BASES), value: pick(VALUES), goal: { kind: pick(KINDS), target: null }, experiences: [lived('violent-past', 0, null, 70)] },
     }));
     const items = [FOOD, { kind: 'weapon', type: 'bat', owner: null } as const];
     const draft = copyState({ ...inside(pick(HOSPITAL_ROOMS), others, { items }), time: 4 * DAY + 2 * HOUR, meetings: [] });

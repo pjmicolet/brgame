@@ -20,7 +20,8 @@ import {
   type Mind,
 } from '../../src/sim/index.ts';
 import { memoriesOf } from '../../src/sim/memories.ts';
-import { createCharacter } from '../../src/sim/character.ts';
+import { createCharacters, type Character } from '../../src/sim/character.ts';
+import { ORDINARY } from './people.ts';
 import { setUpGame } from '../../src/sim/game.ts';
 import { HOSPITAL_ROOMS } from '../../src/sim/hospital.ts';
 import { isLarge } from '../../src/sim/large-places.ts';
@@ -52,8 +53,8 @@ const numberOf = (kind: HospitalRoomKind) => HOSPITAL_ROOMS.indexOf(kind);
 describe('the rest of the island', () => {
   it('is lived on as before, by everyone, when the large places are taken away', { timeout: 60_000 }, () => {
     useFormerGun();
-    // `simulateGame` for each seed, from the commit before a cache became a single crate, but with nobody readier to attack as the days run out, and with danger zones that close in. Caches are food sources here, which have not changed since.
-    const BEFORE = { 1: 'fc95afa3119f3748', 2: '6c794ac6e858ea8b' };
+    // `simulateGame` for each seed, from the commit before a cache became a single crate, but with people made from nine bases, with nobody readier to attack as the days run out, and with danger zones that close in. Caches are food sources here, which have not changed since.
+    const BEFORE = { 1: '419f62b17aefe192', 2: '0231f2011ea1b4be' };
     // Food lasted less long and sleep did not heal anyone then, there were no killers, anyone could tell an empty gun, nobody was out for revenge or killed a sleeping companion, nothing hardened anyone, a hidden site underfoot could be missed, being unaware made no difference beyond the free first blow, and failing to run did not make it easier.
     const { sleep, hunger, npc, revenge, killers, threats, fighting, encounters, betrayal, experiences: { kinds } } = CONFIG;
     const hardening = Object.values(kinds).map((effect) => ({ effect, before: effect.hardening }));
@@ -96,7 +97,7 @@ describe('the rest of the island', () => {
       const spectator = createRng(seed, RNG_STREAM.spectator);
       const contestants = start.contestants.map((one) => {
         if (one.mind) return one;
-        const character = createCharacter(spectator, []);
+        const character = createCharacters(spectator, [one])[0] as Character;
         const [past = NO_PAST] = createPasts(spectator, [one], [character]);
         return { ...one, mind: createMind(character, past, one.departsAt) };
       });
@@ -239,14 +240,13 @@ describe('walking through the hospital', () => {
   });
 });
 
-const ORDINARY: Traits = { loyal: 50, generous: 50, bold: 50, calm: 50, trusting: 50, honest: 50 };
 const TRAITS: Record<Temperament, Traits> = {
-  cautious: { ...ORDINARY, calm: 80 },
-  bold: { ...ORDINARY, bold: 80 },
-  restless: { ...ORDINARY, calm: 20 },
+  cautious: { ...ORDINARY, determinism: 90 },
+  bold: { ...ORDINARY, aggression: 80 },
+  restless: { ...ORDINARY, determinism: 10 },
 };
 const mindOf = (temperament: Temperament, goal: 'truth' | 'refuse' = 'truth') => ({
-  ...createMind({ traits: TRAITS[temperament], value: 'fairness', goal: { kind: goal, target: null }, feelings: [] }, NO_PAST, 0),
+  ...createMind({ base: 'ordinary', modifiers: [], traits: TRAITS[temperament], value: 'fairness', goal: { kind: goal, target: null }, feelings: [] }, NO_PAST, 0),
   lingerUntil: 0,
   hasScattered: true,
 });

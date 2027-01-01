@@ -39,12 +39,8 @@ export interface Tie {
 /** How an NPC tends to act, from their personality. See `CONFIG.npc.temperaments`. */
 export type Temperament = 'cautious' | 'bold' | 'restless';
 
-/** Personality. Each runs from 0 to 100, where 50 is ordinary. */
-export type Trait = 'loyal' | 'generous' | 'bold' | 'calm' | 'trusting' | 'honest';
-export type Traits = Readonly<Record<Trait, number>>;
-
 /** What someone will not easily betray. */
-export type Value = 'family' | 'fairness' | 'no-killing' | 'own-life';
+export type Value = 'family' | 'fairness' | 'own-life';
 
 export type GoalKind =
   /** Live, whatever it costs others. */
@@ -88,6 +84,6 @@ export interface Past {
   home: string;
   /** Behind the goal they came with, which can change later. */
   reason: string;
-  /** Behind their value. */
+  /** Behind their value, or else behind a modifier or a refusal to kill. */
   belief: string;
 }

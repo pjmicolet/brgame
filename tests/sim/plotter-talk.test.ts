@@ -92,7 +92,7 @@ describe('one chance to change their mind', () => {
   });
 
   it('does not keep a firm plan alive once they have other reasons not to', () => {
-    expect(plotOf(considered(withMind(LOST, () => ({ value: 'no-killing' }))))).toBeUndefined();
+    expect(plotOf(considered(withMind(LOST, () => ({ base: 'pacifist' }))))).toBeUndefined();
   });
 
   it('can still be asked about once when they had dropped the plan by themselves', () => {
@@ -133,8 +133,8 @@ describe('a plan against someone else', () => {
 
 describe('what they say about it', () => {
   const MANNERS = {
-    frightened: { calm: 10, trusting: 50, bold: 50 },
-    hard: { calm: 90, trusting: 10, bold: 90 },
+    frightened: { empathy: 60, aggression: 65, determinism: 10 },
+    hard: { empathy: 10, aggression: 70, determinism: 100, temptation: 20 },
   } as const satisfies Partial<Record<Manner, object>>;
   const days = [START.time, (firstDayWith(RULES.lastResortFrom) - 1) * DAY + 2 * HOUR];
 
@@ -172,9 +172,9 @@ describe('what they say about it', () => {
   });
 
   it('comes from the same list afterwards, and is never dark', () => {
-    for (const { calm, trusting, bold } of Object.values(MANNERS)) {
+    for (const changes of Object.values(MANNERS)) {
       for (const state of [WON, LOST]) {
-        const answer = answerTo(withMind(state, ({ traits }) => ({ traits: { ...traits, calm, trusting, bold } })), 'how-are-you');
+        const answer = answerTo(withMind(state, ({ traits }) => ({ traits: { ...traits, ...changes } })), 'how-are-you');
         expect(isFrom(HOLDING_BACK, answer)).toBe(true);
         expect(isFrom(SPEAKS_DARKLY, answer)).toBe(false);
       }

@@ -92,7 +92,7 @@ describe('learning of a large place', () => {
 
 describe('asking someone what they have seen', () => {
   it('can tell the player of the hospital', () => {
-    const generous = { trusting: 90, honest: 95, generous: 90 };
+    const generous = { empathy: 95, aggression: 35, determinism: 50, temptation: 30 };
     const draft = meadow(20, [{ traits: generous, discovered: [0] }]);
     draft.encounter = { other: 1, stage: 'talk', isWatched: false, cameToTalk: false, asked: [], fight: null };
     const asked = step(draft, { type: 'ask-seen' });

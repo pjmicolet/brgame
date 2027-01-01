@@ -61,7 +61,8 @@ export const threats = {
     generousPercent: -50,
     honestPercent: -40,
     boldPercent: 20,
-    values: { family: 0, fairness: -14, 'own-life': 12, 'no-killing': -20 },
+    values: { family: 0, fairness: -14, 'own-life': 12 },
+    refusesToKill: -20,
     /** How they have to look at least, and how much less dangerous than the other at most. */
     leastLook: 10,
     mostOutmatched: 20,
@@ -86,7 +87,7 @@ export const threats = {
     generousPercent: -60,
     honestPercent: -20,
     boldPercent: 30,
-    values: { family: 0, fairness: -20, 'no-killing': 0, 'own-life': 12 },
+    values: { family: 0, fairness: -20, 'own-life': 12 },
     leastPercent: 40,
     mostPercent: 80,
   },

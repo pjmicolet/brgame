@@ -14,7 +14,7 @@ import { groundWithin, isClear, standOutside } from './places.ts';
 
 const RULES = CONFIG.scenarios;
 
-const BOLD = { traits: { loyal: 40, generous: 20, bold: 90, calm: 45, trusting: 25, honest: 30 }, value: 'own-life', goal: { kind: 'survive', target: null } } as const;
+const BOLD = { base: 'hothead', traits: { empathy: 30, aggression: 85, determinism: 65, temptation: 65 }, value: 'own-life', goal: { kind: 'survive', target: null } } as const;
 
 /** Put the player outdoors, with someone out for revenge so many steps away. */
 export function setHunter(draft: DraftState, rng: Rng, how: 'far' | 'near', characters: readonly Persona[]): DraftState {

@@ -38,23 +38,12 @@ export const cast = {
 
 /** Placeholder: everything about who NPCs are. */
 export const character = {
-  traits: { min: 5, max: 95 },
   /** Bold enough, or else not calm enough, makes for a temperament. The rest are cautious. */
   temperament: { boldFrom: 62, restlessBelow: 50 },
   values: [
     { type: 'family', weight: 3 },
     { type: 'fairness', weight: 3 },
-    { type: 'no-killing', weight: 3 },
     { type: 'own-life', weight: 3 },
-  ],
-  /** How common each goal is, and the trait that makes it more likely when high, or when low. */
-  goals: [
-    { type: 'survive', weight: 3, trait: 'generous', isHigh: false },
-    { type: 'home', weight: 2, trait: 'loyal', isHigh: true },
-    { type: 'refuse', weight: 2, trait: 'bold', isHigh: false },
-    { type: 'company', weight: 2, trait: 'trusting', isHigh: true },
-    { type: 'escape', weight: 2, trait: 'bold', isHigh: true },
-    { type: 'truth', weight: 2, trait: 'honest', isHigh: true },
   ],
   /** Chance of a goal that is about the person they are tied to, by the kind of tie. */
   protectPercent: { family: 60, partner: 55, friend: 25, coworker: 5, ex: 5, rival: 0 },

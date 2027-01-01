@@ -3,7 +3,8 @@ import { fromFeelings, fromPressure, type Npc } from './factors.ts';
 import { isFondOf } from './feelings.ts';
 import { getAway, takeMatesAlong } from './getaway.ts';
 import { record } from './groups.ts';
-import { because, fromTrait, judge, refusesToKill, type Factor, type Verdict } from './judge.ts';
+import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
+import { refusesToKill } from './qualities.ts';
 import type { Contestant, ContestantId, DecisionKind, DraftState, Reason, Startled } from './types.ts';
 import { advantageOver, bestWeapon, situation, weaponSeenOn, within } from './violence.ts';
 

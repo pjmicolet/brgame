@@ -15,12 +15,12 @@ const after = (wrong: Wrong): Revenge => ({
 /** Someone who is after the player, or after `target`. */
 export const hunter = (id: ContestantId, wrong: Partial<Wrong> & { kind?: WrongKind } = {}, { mind, ...rest }: Changes = {}, target = 0): Npc =>
   person(id, {
-    age: 41, sex: 'male', traits: { bold: 60 }, ...rest,
+    age: 41, sex: 'male', traits: { aggression: 60 }, ...rest,
     mind: { value: 'family', goal: { kind: 'score', target }, revenge: after(wronged(wrong.kind, wrong)), ...mind },
   });
-export const CALM: Changes = { traits: { bold: 50, calm: 90, honest: 90, trusting: 60, generous: 70 } };
-export const PEACEFUL: Changes = { traits: { bold: 60 }, mind: { value: 'no-killing' } };
-export const FURIOUS: Changes = { traits: { bold: 95, calm: 20, honest: 20, trusting: 10, generous: 10 }, mind: { value: 'own-life' } };
+export const CALM: Changes = { traits: { empathy: 55, aggression: 35, determinism: 90, temptation: 0 } };
+export const PEACEFUL: Changes = { traits: { aggression: 60 }, mind: { base: 'pacifist' } };
+export const FURIOUS: Changes = { traits: { empathy: 15, aggression: 100, determinism: 45, temptation: 65 }, mind: { value: 'own-life' } };
 /** What to say to have them leave without an answer. */
 export const REFUSING = ['nothing-to-say', 'what-do-you-want', 'owe-you-nothing'];
 

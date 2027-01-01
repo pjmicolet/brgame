@@ -22,13 +22,22 @@ import { deepFreeze, FOOD, NO_PAST, roundTrip, soloGame, WELL_FED } from './help
 
 export const HOUR = 3600;
 export const HERE = { x: 40, y: 40 };
-const ORDINARY: Traits = { loyal: 50, generous: 50, bold: 50, calm: 50, trusting: 50, honest: 50 };
+export const ORDINARY: Traits = { empathy: 50, aggression: 50, determinism: 50, temptation: 50 };
 export type Changes = Partial<Omit<Contestant, 'mind'>> & { traits?: Partial<Traits>; mind?: Partial<Mind> };
 export type Npc = Contestant & { mind: Mind };
 
+/** Ordinary in every way, but refuses to kill unless they are given a value. */
+export const personality = (mind: Changes['mind'], traits: Changes['traits']) => ({
+  base: mind?.value === undefined ? 'pacifist' : 'ordinary',
+  traits: { ...ORDINARY, ...traits },
+  modifiers: [],
+  value: 'family',
+  feelings: [],
+}) as const;
+
 export function person(id: ContestantId, { traits, mind, ...rest }: Changes = {}): Npc {
   const goal = { kind: 'truth', target: null } as const;
-  const character = { traits: { ...ORDINARY, ...traits }, value: 'no-killing', goal, feelings: [] } as const;
+  const character = { ...personality(mind, traits), goal };
   const base = { ...createContestant(id, HERE), ...WELL_FED, name: { given: `Given${id}`, family: `Family${id}` } };
   return {
     ...base,
@@ -56,7 +65,7 @@ export function scene(people: Npc[], player: Partial<Contestant> = {}): DraftSta
 }
 const MANY = 300;
 /** Will not talk to a stranger. */
-export const GUARDED: Changes = { traits: { trusting: 5, honest: 10 }, items: [FOOD], mind: { goal: { kind: 'survive', target: null } } };
+export const GUARDED: Changes = { traits: { empathy: 0, aggression: 70, determinism: 65, temptation: 65 }, items: [FOOD], mind: { goal: { kind: 'survive', target: null } } };
 export const busy = (action: Action, startedAt = HOUR, endsAt = 9 * HOUR) => ({ activity: { action, startedAt, endsAt } });
 export const ASLEEP = busy({ type: 'sleep', hours: 8 });
 /** Everyone else stays where they are for a long time. */

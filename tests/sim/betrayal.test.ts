@@ -41,11 +41,11 @@ const KNIFE = carrying('knife');
 const WEAK = { health: 20 };
 const TRUTH = { kind: 'truth', target: null } as const;
 const FIERCE: Changes = {
-  traits: { bold: 95, generous: 5, honest: 5, trusting: 5 },
+  traits: { empathy: 10, aggression: 100, determinism: 95, temptation: 80 },
   mind: { value: 'own-life', goal: { kind: 'survive', target: null } },
   ...carrying('axe'),
 };
-const TIMID: Changes = { traits: { loyal: 30, bold: 5, calm: 5 }, mind: { value: 'own-life', goal: TRUTH } };
+const TIMID: Changes = { traits: { aggression: 30, determinism: 0 }, mind: { value: 'own-life', goal: TRUTH } };
 const feeling = (toward: ContestantId, affection: number) => ({ toward, affection, trust: affection, fear: 0 });
 
 /** The player among companions, all in the same spot. */
@@ -166,7 +166,7 @@ describe('attacking a companion who is awake', () => {
 
   it('can have someone on the side of the player, for a recorded reason', () => {
     const mind = { value: 'own-life', goal: TRUTH, feelings: [feeling(0, 70), feeling(1, -60)] } as const;
-    const { state } = struck(camp([person(1, STILL), person(2, { ...STILL, traits: { loyal: 95, bold: 70 }, mind })]));
+    const { state } = struck(camp([person(1, STILL), person(2, { ...STILL, traits: { aggression: 60, determinism: 85, temptation: 0 }, mind })]));
     const sided = state.history.find(({ type }) => type === 'sided-with');
     expect(sided).toMatchObject({ who: 2, with: [0, 1] });
     expect(sided?.reasons.length).toBeGreaterThan(0);
@@ -397,7 +397,7 @@ describe('striking first', () => {
   });
 
   it('is not for those who refuse to kill, who care about them, or who suspect nobody', () => {
-    expect(strikeFirst(suspicious({ ...FIERCE, mind: { value: 'no-killing' } }), 1)).toBeNull();
+    expect(strikeFirst(suspicious({ ...FIERCE, mind: { base: 'pacifist' } }), 1)).toBeNull();
     expect(strikeFirst(suspicious({ ...FIERCE, mind: { ...FIERCE.mind, feelings: [feeling(0, 100)] } }), 1)).toBeNull();
     expect(strikeFirst(camp([person(1, FIERCE)], {}), 1)).toBeNull();
   });
