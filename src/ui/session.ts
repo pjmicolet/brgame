@@ -44,7 +44,13 @@ export class Session {
   static *resume(build: Build, old: Replay, recorder: Recorder): Generator<PlayedStep, Resumed> {
     const ui = readRunUi(old.ui);
     if (!ui) return { ok: false, matched: 0 };
-    const session = new Session(build, old.seed, old.options, recorder, ui.id);
+    let session: Session;
+    try {
+      session = new Session(build, old.seed, old.options, recorder, ui.id);
+    } catch {
+      // Such as more contestants than there is now room for.
+      return { ok: false, matched: 0 };
+    }
     const { run } = session;
     const expected = new Map(old.fingerprints.map(({ at, value }) => [at, value]));
     const isMatch = (at: number) =>

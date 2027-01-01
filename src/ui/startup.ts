@@ -34,7 +34,8 @@ const readMeta = (name: string): string | undefined =>
   document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.content;
 
 /** Add to the recording how its page went away. */
-function settle({ replay, ui }: Recording, store: RecordingStore | null, isAfterCrash: boolean): Recording {
+function settle(found: Recording, store: RecordingStore | null, isAfterCrash: boolean): Recording {
+  const { replay, ui } = found;
   try {
     const [navigation] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
     const arrival = {
@@ -44,9 +45,9 @@ function settle({ replay, ui }: Recording, store: RecordingStore | null, isAfter
       attempt: store?.takeAttempt(ui.id) ?? null,
     };
     const marks = settleClosing({ flags: replay.flags, ui }, replay.actions.length, arrival, Date.now());
-    return { replay: { ...replay, ...marks }, ui: marks.ui };
+    return { ...found, replay: { ...replay, ...marks }, ui: marks.ui };
   } catch {
-    return { replay, ui };
+    return found;
   }
 }
 

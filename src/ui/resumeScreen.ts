@@ -4,8 +4,9 @@ import { drawFrame } from './frame.ts';
 import { textWidth, wrapText } from './glyphs.ts';
 import { TEXT_TOP } from './groupTable.ts';
 import { drawHints } from './hints.ts';
+import { SAVE_HINT } from './replayFile.ts';
 import { HINT_Y, TEXT_PANEL, WINDOW } from './screen.ts';
-import { drawChoices } from './storyScreens.ts';
+import { drawChoices, drawVersion } from './storyScreens.ts';
 import { LEFT, LINE, RIGHT, UI } from './style.ts';
 import { clockLine } from './text.ts';
 import type { Ticks } from '../sim/index.ts';
@@ -22,8 +23,8 @@ export interface ResumeMenu {
   stage:
     | { type: 'offer'; choice: number }
     | { type: 'playing'; done: number }
-    /** It no longer plays back as it was. `matched` is how many actions still did. */
-    | { type: 'changed'; matched: number; choice: number };
+    /** It no longer plays back as it was. `matched` is how many actions still did, or null if it cannot be read. */
+    | { type: 'changed'; matched: number | null; choice: number };
 }
 
 export const RESUME_CHOICES = {
@@ -31,10 +32,13 @@ export const RESUME_CHOICES = {
   changed: ['Start again on the same island', 'Go to a new island'],
 } as const;
 
-export function drawResume(context: Context, clicks: Clicks, { seed, actions, time, stage }: ResumeMenu, canSave: boolean): void {
+export function drawResume(context: Context, clicks: Clicks, { seed, actions, time, stage }: ResumeMenu, canSave: boolean, version: string): void {
   drawFrame(context, { picture: WINDOW, panel: TEXT_PANEL });
+  drawVersion(context, version);
   const island = `Island ${seed}`;
-  drawText(context, island, RIGHT - textWidth(island), HINT_Y, UI.grey);
+  // The line about saving needs the whole width.
+  const showsSave = stage.type === 'changed' && canSave;
+  if (!showsSave) drawText(context, island, RIGHT - textWidth(island), HINT_Y, UI.grey);
   let y = TEXT_TOP;
   const write = (text: string) => {
     for (const line of wrapText(text, RIGHT - LEFT)) {
@@ -53,11 +57,12 @@ export function drawResume(context: Context, clicks: Clicks, { seed, actions, ti
     context.fillStyle = UI.green;
     context.fillRect(LEFT, y + 7, Math.round((width * stage.done) / Math.max(1, actions)), 5);
   } else {
-    write(
-      `The rules of the game have changed since, and this run does not play back the same after action ${stage.matched} of ${actions}. ` +
-        'You cannot go on with it. The recording is kept.',
-    );
+    const why =
+      stage.matched === null
+        ? 'This run was made with another version of the game, which this one cannot read.'
+        : `The rules of the game have changed since, and this run does not play back the same after action ${stage.matched} of ${actions}.`;
+    write(`${why} You cannot go on with it. The recording is kept.`);
     drawChoices(context, clicks, RESUME_CHOICES.changed, stage.choice, y + 3);
-    if (canSave) drawHints(context, clicks, 'X: save it to a file', LEFT, HINT_Y, UI.grey);
+    if (showsSave) drawHints(context, clicks, SAVE_HINT, LEFT, HINT_Y, UI.grey);
   }
 }

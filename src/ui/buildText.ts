@@ -1,5 +1,11 @@
 import type { Build } from '../sim/index.ts';
 
+/** What players see of the version, such as "Alpha 0.1.0, 1a2b3c4". A "+" means with uncommitted changes. */
+export function versionLine(version: string, { commit, isDirty }: Build): string {
+  const name = `Alpha ${version}`;
+  return commit === 'unknown' ? name : `${name}, ${commit.slice(0, 7)}${isDirty ? '+' : ''}`;
+}
+
 /** How the version of the game is written in the page, by the plugin in `vite/build.ts`. */
 export const BUILD_META = 'game-build';
 

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseReplay, playReplay, type Action, type Build, type Replay } from '../../src/sim/index.ts';
-import { readBuild, settleBuild, writeBuild } from '../../src/ui/buildText.ts';
+import { readBuild, settleBuild, versionLine, writeBuild } from '../../src/ui/buildText.ts';
 import { NO_NOTES, putNote } from '../../src/ui/notes.ts';
 import { Recorder, RecordingStore, type StorageLike } from '../../src/ui/recorder.ts';
 import { readRunUi } from '../../src/ui/runUi.ts';
@@ -183,6 +183,17 @@ describe('saving', () => {
     expect(sent).toEqual([1, 3]);
   });
 
+  it('keeps a run of another version that it cannot read, to be saved as it is', () => {
+    const storage = new FakeStorage();
+    const { session } = start(storage);
+    session.act({ type: 'scan' });
+    const old = { ...session.replay, format: 2 };
+    storage.setItem('brgame.replay.' + id(1), JSON.stringify(old));
+    const [found] = new RecordingStore(storage).list();
+    expect(found?.isUnreadable).toBe(true);
+    expect(found?.replay).toEqual(old);
+  });
+
   it('ignores entries it cannot read, without deleting them', () => {
     const storage = new FakeStorage();
     storage.setItem('brgame.replay.x', '{"format":99}');
@@ -236,6 +247,12 @@ describe('what the UI keeps', () => {
 });
 
 describe('the build', () => {
+  it('is shown to players with the short commit', () => {
+    expect(versionLine('0.1.0', BUILD)).toBe('Alpha 0.1.0, aaaaaaa');
+    expect(versionLine('0.1.0', LATER)).toBe('Alpha 0.1.0, bbbbbbb+');
+    expect(versionLine('0.1.0', readBuild(null))).toBe('Alpha 0.1.0');
+  });
+
   it('is certain only if it was clean and the same before and after loading', () => {
     expect(readBuild(writeBuild(BUILD))).toEqual(BUILD);
     expect(readBuild(writeBuild(LATER))).toEqual(LATER);

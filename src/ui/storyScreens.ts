@@ -7,6 +7,7 @@ import { drawFrame, drawGlass } from './frame.ts';
 import { textWidth, wrapText } from './glyphs.ts';
 import { drawLines, TEXT_TOP } from './groupTable.ts';
 import { drawClickable, drawHints, WHOLE_SCREEN } from './hints.ts';
+import { SAVE_HINT } from './replayFile.ts';
 import { HINT_Y, PAGE, SCREEN, STRIP_HEIGHT, TEXT_PANEL, WINDOW } from './screen.ts';
 import { writeEnding, type OpeningPage } from './story.ts';
 import { drawStrip, drawTime } from './strip.ts';
@@ -39,8 +40,9 @@ export interface EndMenu {
   choice: number;
 }
 
-export function drawOpening(context: Context, clicks: Clicks, { pages, page }: OpeningMenu): void {
+export function drawOpening(context: Context, clicks: Clicks, { pages, page }: OpeningMenu, version: string): void {
   drawFrame(context, { picture: WINDOW, panel: TEXT_PANEL });
+  drawVersion(context, version);
   drawLines(context, wrapText(pages[page]?.text ?? '', TEXT_WIDTH));
   drawNames(context, pages[page]?.killers ?? []);
   const isLast = page === pages.length - 1;
@@ -48,6 +50,14 @@ export function drawOpening(context: Context, clicks: Clicks, { pages, page }: O
   const hints = isLast ? 'Enter: begin' : 'Enter: go on   Esc: skip';
   drawHints(context, clicks, hints, LEFT, HINT_Y, UI.grey);
   drawPageCount(context, page, pages.length, RIGHT, HINT_Y);
+}
+
+/** Which version this is, in a corner of the picture. */
+export function drawVersion(context: Context, version: string): void {
+  const left = WINDOW.left + 3;
+  const top = WINDOW.top + 3;
+  drawGlass(context, { left, top, width: textWidth(version) + 8, height: LINE + 2 });
+  drawText(context, version, left + 4, top + 3, UI.white);
 }
 
 /** Under each of the killers, their name. */
@@ -124,7 +134,14 @@ export function drawAnnouncement(context: Context, clicks: Clicks, { day, pages,
 const SHADE = { dead: 'rgba(0, 0, 0, 0.7)', alive: 'rgba(0, 0, 0, 0.3)' } as const;
 
 /** The end of a run, over what the player last saw. */
-export function drawEnd(context: Context, clicks: Clicks, state: GameState, player: Contestant, { choice, isClubbed }: EndMenu): void {
+export function drawEnd(
+  context: Context,
+  clicks: Clicks,
+  state: GameState,
+  player: Contestant,
+  { choice, isClubbed }: EndMenu,
+  canSave: boolean,
+): void {
   const ending = writeEnding(state, isClubbed);
   if (!ending) return;
   drawFrame(context, { picture: WINDOW, panel: TEXT_PANEL });
@@ -145,6 +162,7 @@ export function drawEnd(context: Context, clicks: Clicks, state: GameState, play
   const island = `Island ${state.seed}`;
   drawText(context, island, RIGHT - textWidth(island), y, UI.grey);
   drawChoices(context, clicks, END_CHOICES, choice, y + LINE + 6);
+  if (canSave) drawHints(context, clicks, SAVE_HINT, LEFT, HINT_Y, UI.grey);
 }
 
 /** One choice to a line, with an arrow at the current one. */

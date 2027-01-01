@@ -145,6 +145,8 @@ export interface HudModel {
   isMuted: boolean;
   /** Null in an ordinary game. */
   scenario: ScenarioTag | null;
+  /** As `versionLine` puts it. */
+  version: string;
 }
 
 /** Draw everything over the world, and note what can be clicked. */
@@ -164,17 +166,17 @@ function drawScreen(context: Context, clicks: Clicks, model: HudModel): void {
     case 'look':
       return drawLook(context, clicks, state, player, menu, message, blink);
     case 'opening':
-      return drawOpening(context, clicks, menu);
+      return drawOpening(context, clicks, menu, model.version);
     case 'announcement':
       return drawAnnouncement(context, clicks, menu);
     case 'end':
-      return drawEnd(context, clicks, state, player, menu);
+      return drawEnd(context, clicks, state, player, menu, !model.writesFiles);
     case 'encounter':
       return drawEncounter(context, clicks, state, player, menu, blink);
     case 'goal-list':
       return drawGoals(context, clicks, state, menu);
     case 'resume':
-      return drawResume(context, clicks, menu, !model.writesFiles);
+      return drawResume(context, clicks, menu, !model.writesFiles, model.version);
   }
   const map = menu?.type === 'note' ? menu.back : menu?.type === 'map' ? menu : null;
   if (menu?.type === 'danger' && menu.back) {
