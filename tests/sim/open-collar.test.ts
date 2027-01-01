@@ -363,14 +363,13 @@ describe('the tool', () => {
           const hoards = hoardsIn(state, place);
           return hoards
             .filter(({ item }) => item.type === 'collar-tool')
-            .map(({ thing, isWellHidden }) => ({
+            .map(({ thing }) => ({
               kind: site.kind,
-              isWellHidden,
               isShut: shut.includes(place.rooms[place.things[thing]?.room as number]?.kind),
               sharedWith: hoards.filter((one) => one.thing === thing).length - 1,
             }));
         });
-        expect(tools, `seed ${seed}, ${loot}`).toEqual([{ kind: 'power-station', isWellHidden: false, isShut: false, sharedWith: 0 }]);
+        expect(tools, `seed ${seed}, ${loot}`).toEqual([{ kind: 'power-station', isShut: false, sharedWith: 0 }]);
       }
     }
   });

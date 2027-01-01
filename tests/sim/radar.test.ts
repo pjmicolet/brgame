@@ -222,7 +222,6 @@ describe('the scenario with a radar', () => {
       expect(discovered).toEqual([]);
       const place = describePlace(state, location?.place as string);
       const radar = hoardsIn(state, place).findLast(({ item }) => isRadar(item));
-      expect(radar).toMatchObject({ isWellHidden: false });
       expect(place.things[radar?.thing as number]?.room).toBe(location?.room);
     }
   });

@@ -157,6 +157,20 @@ describe('the whole hospital', () => {
     expect(backDoors).toBeGreaterThan(0);
   });
 
+  it('lets nothing be searched twice by the same person', () => {
+    const start = inside('ward');
+    const thing = placeIn(GAME).things.findIndex(({ room }) => room === numberOf('ward'));
+    const { state } = perform(start, { type: 'inspect', thing });
+    expect(walkView(state)).toMatchObject({ facedThing: thing });
+    expect(walkView(state)?.things.filter(({ isSearched }) => isSearched).map(({ id }) => id)).toEqual([thing]);
+    expect(reasonOf(state, { type: 'inspect', thing })).toBe('already-searched');
+
+    const byAnother = { opened: [thing], searched: [{ thing, by: 1 }], taken: [], since: 0 };
+    const other = { ...state, traces: { [placeIn(state).id]: byAnother } };
+    expect(walkView(other)?.things.find(({ id }) => id === thing)).toMatchObject({ isOpened: true, isSearched: false });
+    expect(reasonOf(other, { type: 'inspect', thing })).toBeNull();
+  });
+
   it('lets only what is right in front be searched', () => {
     const start = inside('ward');
     placeIn(GAME).things.forEach((_, thing) => {

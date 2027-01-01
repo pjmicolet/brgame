@@ -117,7 +117,7 @@ describe('the signs in the hospital', () => {
   /** With so many of the items taken by someone, and the rest by nobody. */
   const takenBy = (game: GameState, by: number, count: number): GameState => {
     const taken = Array.from({ length: count }, (_, item) => ({ item, by }));
-    return { ...game, traces: { [placeIn(game).id]: { opened: [], taken, since: 0 } } };
+    return { ...game, traces: { [placeIn(game).id]: { opened: [], searched: [], taken, since: 0 } } };
   };
 
   it('follow what others took before', () => {

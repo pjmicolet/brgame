@@ -31,6 +31,8 @@ export type RejectionReason =
   | 'no-way-out'
   /** There is no such thing in this room, no such door, or no such goal that is open. */
   | 'out-of-reach'
+  /** They have been through it themselves. See `VisibleThing.isSearched`. */
+  | 'already-searched'
   | 'no-food'
   /** They do not carry that kind of medicine. */
   | 'no-medicine'
@@ -95,15 +97,15 @@ export type ContestantEvent = { contestantId: ContestantId } & (
       type: 'inspected';
       thing: number;
       thingKind: ThingKind;
-      /** Empty if nothing turned up, even if something well hidden is still in there. Only a cache gives more than one. */
+      /** Everything that was in it, but for wild food, which can be missed. */
       found: readonly Item[];
-      /** It had been opened before, by anyone. */
+      /** Someone else had opened it before. */
       wasOpened: boolean;
       /** Ids of hidden sites close by that came to light. Only outdoors. */
       discovered: readonly number[];
       /** There is no wild food here because someone foraged nearby recently. */
       pickedClean: boolean;
-      /** Only for the player, and only if there is something to read in it, whether or not they have read it before. */
+      /** Only for the player, and only if there is something to read in it. */
       reading?: ReadingView;
     }
   | { type: 'scanned'; discovered: readonly number[] }

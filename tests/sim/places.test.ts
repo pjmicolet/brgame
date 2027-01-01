@@ -13,6 +13,7 @@ import {
   type Contestant,
   type GameEvent,
   type GameState,
+  type Item,
   type Position,
   type Scene,
   type Site,
@@ -58,6 +59,24 @@ function look(state: GameState, thing: number): { state: GameState; event: Inspe
   if (!event) throw new Error('Nothing inspected');
   return { state: deepFreeze(accept(result)), event };
 }
+
+const reasonOf = (state: GameState, action: Action) => {
+  const result = step(state, action);
+  return result.ok ? null : result.reason;
+};
+/** As if someone else had done all that was done to places. */
+const doneByAnother = (state: GameState): GameState => {
+  const byAnother = <T extends { by: number }>(list: readonly T[]) => list.map((one) => ({ ...one, by: 1 }));
+  const traces = Object.entries(state.traces).map(([place, trace]) => [
+    place,
+    { ...trace, searched: byAnother(trace.searched), taken: byAnother(trace.taken) },
+  ]);
+  return { ...state, traces: Object.fromEntries(traces) };
+};
+const ROLLS = Array.from({ length: 2000 }, (_, i) => ({ a: i, b: i * 7919, c: i * 104729, d: 1 }));
+/** In how many of a hundred searches something is found. */
+const findRate = (state: GameState, thing: number) =>
+  ROLLS.filter((rng) => look({ ...state, rng }, thing).event.found.length > 0).length / (ROLLS.length / 100);
 
 const sitesOf = (kind: SiteKind, state = game): Site[] => state.sites.filter((s) => s.kind === kind);
 const placeAt = (site: Site, state = game) => describePlace(state, placeOfSite(site));
@@ -125,7 +144,7 @@ describe('layouts', () => {
     const later = act(at(bigLot.position), ENTER, inspect(0), LEAVE, { type: 'rest' }, ENTER);
     const strip = ({ things, ...scene }: Scene) => ({
       ...scene,
-      things: things.map(({ isOpened: _, ...thing }) => thing),
+      things: things.map(({ isOpened: _, isSearched: __, ...thing }) => thing),
     });
     expect(strip(sceneOf(later))).toEqual(strip(first));
     expect(placeAt(bigLot, soloGame(42))).toEqual(placeAt(bigLot));
@@ -251,30 +270,24 @@ describe('a hidden cache', () => {
     const emptied = act(at(cache.position), ENTER, inspect(0), LEAVE);
     expect(emptied.traces[placeOfSite(cache)]).toMatchObject({
       opened: [0],
+      searched: [{ thing: 0, by: 0 }],
       taken: cache.items.map((_, item) => ({ item, by: 0 })),
     });
-    const next = act(at(cache.position, {}, emptied), ENTER);
-    expect(sceneOf(next).things).toMatchObject([{ id: 0, isOpened: true }]);
+    const next = act(at(cache.position, {}, doneByAnother(emptied)), ENTER);
+    expect(sceneOf(next).things).toMatchObject([{ id: 0, isOpened: true, isSearched: false }]);
     expect(look(next, 0).event).toMatchObject({ found: [], wasOpened: true });
   });
 });
 
 describe('inspecting', () => {
-  /** A lot with an item in plain sight and one with a well hidden item, both in the first room. */
-  const find = (isWellHidden: boolean) => {
-    for (const site of sitesOf('lot')) {
-      const place = placeAt(site);
-      const hoard = hoardsIn(game, place).find(
-        (h) => h.isWellHidden === isWellHidden && place.things[h.thing]?.room === 0,
-      );
-      if (hoard) return { site, ...hoard };
-    }
-    throw new Error('No such item');
-  };
-  const plain = find(false);
-  const hidden = find(true);
+  /** A lot with an item in the first room. */
+  const plain = sitesOf('lot').flatMap((site) => {
+    const place = placeAt(site);
+    const hoard = hoardsIn(game, place).find(({ thing }) => place.things[thing]?.room === 0);
+    return hoard ? [{ site, ...hoard }] : [];
+  })[0] as { site: Site; item: Item; thing: number };
 
-  it('finds what is in plain sight, takes it and leaves the thing open', () => {
+  it('finds what is in a thing, takes it and leaves the thing open', () => {
     const inside = act(at(plain.site.position), ENTER);
     expect(sceneOf(inside).things.every(({ isOpened }) => !isOpened)).toBe(true);
     const { state, event } = look(inside, plain.thing);
@@ -284,60 +297,50 @@ describe('inspecting', () => {
     expect(opened.map(({ id }) => id)).toEqual([plain.thing]);
     expect(roundTrip(state)).toStrictEqual(state);
 
-    const again = look(state, plain.thing);
-    expect(again.event).toMatchObject({ found: [], wasOpened: true });
-    expect(playerOf(again.state).items).toHaveLength(1);
   });
 
-  it('finds what is well hidden at odds that follow perception, and it stays findable', () => {
-    const odds = (changes: Partial<Contestant>, time = 6 * HOUR) => {
-      const inside = act(at(hidden.site.position, changes), ENTER);
-      let hits = 0;
-      for (let i = 0; i < 2000; i++) {
-        const rng = { a: i, b: i * 7919, c: i * 104729, d: 1 };
-        if (look({ ...inside, rng, time }, hidden.thing).event.found.length > 0) hits++;
-      }
-      return hits / 20;
-    };
-    const { wellHiddenFindPercent } = CONFIG.locations;
-    expect(Math.abs(odds({}) - wellHiddenFindPercent)).toBeLessThan(4);
-    expect(Math.abs(odds({}, 16 * HOUR) - wellHiddenFindPercent * 0.6)).toBeLessThan(4);
-    expect(Math.abs(odds({ stats: { ...stats, survival: 1 } }) - wellHiddenFindPercent * 0.6)).toBeLessThan(4);
-
-    let state = act(at(hidden.site.position), ENTER);
-    let tries = 0;
-    for (; playerOf(state).items.length === 0 && tries < 50; tries++) state = look(state, hidden.thing).state;
-    expect(playerOf(state).items).toEqual([hidden.item]);
+  it('is refused for what they have searched themselves, and takes no time then', () => {
+    const { state } = look(act(at(plain.site.position), ENTER), plain.thing);
+    const searched = sceneOf(state).things.filter(({ isSearched }) => isSearched);
+    expect(searched.map(({ id }) => id)).toEqual([plain.thing]);
+    expect(step(state, inspect(plain.thing))).toEqual({ ok: false, state, reason: 'already-searched' });
+    const later = act(state, LEAVE, ENTER);
+    expect(reasonOf(later, inspect(plain.thing))).toBe('already-searched');
   });
 
-  it.each(['lot', 'food'] as const)('gives one item at a time in a %s, however many are in the same thing', (kind) => {
+  it('works on what only someone else has searched, and takes its time', () => {
+    const state = doneByAnother(look(act(at(plain.site.position), ENTER), plain.thing).state);
+    const after = look(state, plain.thing);
+    expect(after.event).toMatchObject({ found: [], wasOpened: true });
+    expect(after.state.time - state.time).toBe(CONFIG.locations.inspectMinutes * MINUTE);
+  });
+
+  it('misses nothing, even when exhausted, unskilled and in the dark', () => {
+    const inside = act(at(plain.site.position, { fatigue: LIMIT - HOUR, stats: { ...stats, survival: 1 } }), ENTER);
+    expect(findRate({ ...inside, time: 16 * HOUR }, plain.thing)).toBe(100);
+  });
+
+  it.each(['lot', 'food'] as const)('gives everything in a thing at once in a %s', (kind) => {
     const site = { ...(sitesOf(kind)[0] as Site), items: Array.from({ length: 40 }, () => FOOD) };
     const crowded = { ...game, sites: game.sites.map((one) => (one.id === site.id ? site : one)) };
     const place = placeAt(site, crowded);
-    const plainIn = (thing: number) =>
-      hoardsIn(crowded, place).filter((hoard) => hoard.thing === thing && !hoard.isWellHidden).length;
-    const thing = place.things.findIndex((_, id) => plainIn(id) > 1);
+    const countIn = (thing: number) => hoardsIn(crowded, place).filter((hoard) => hoard.thing === thing).length;
+    const thing = place.things.findIndex((_, id) => countIn(id) > 1);
     const { room } = place.things[thing] as { room: number };
-    let state = at(site.position, { location: { place: place.id, room } }, crowded);
-    for (let i = 0; i < plainIn(thing); i++) {
-      const result = look(state, thing);
-      expect(result.event.found).toHaveLength(1);
-      state = result.state;
-    }
+    const state = at(site.position, { location: { place: place.id, room } }, crowded);
+    expect(look(state, thing).event.found).toHaveLength(countIn(thing));
   });
 
-  it('can empty a whole building of exactly what was there', () => {
+  it('empties a whole building in one round, of exactly what was there', () => {
     let state = act(at(bigLot.position), ENTER);
     const { rooms, things } = placeAt(bigLot);
-    for (let round = 0; round < 8; round++) {
-      for (let room = 0; room < rooms.length; room++) {
-        if (room > 0) state = act(state, go(room));
-        for (const { id } of sceneOf(state).things) {
-          state = look({ ...state, time: 6 * HOUR }, id).state;
-          state = patchContestant(state, 0, { fatigue: 0 });
-        }
-        if (room > 0) state = act(state, go(0));
+    for (let room = 0; room < rooms.length; room++) {
+      if (room > 0) state = act(state, go(room));
+      for (const { id } of sceneOf(state).things) {
+        state = look({ ...state, time: 6 * HOUR }, id).state;
+        state = patchContestant(state, 0, { fatigue: 0 });
       }
+      if (room > 0) state = act(state, go(0));
     }
     const byType = (items: readonly { type: string }[]) => items.map(({ type }) => type).sort();
     expect(byType(playerOf(state).items)).toEqual(byType(bigLot.items));
@@ -354,12 +357,12 @@ describe('inspecting', () => {
     state = accept(takeTurn(state, 0, { type: 'sleep', hours: 5 }));
     state = accept(takeTurn(state, 1, ENTER));
     const scene = sceneOf(state, 1);
-    expect(scene.things.find(({ id }) => id === plain.thing)?.isOpened).toBe(true);
+    expect(scene.things.find(({ id }) => id === plain.thing)).toMatchObject({ isOpened: true, isSearched: false });
     expect(Object.keys(scene).sort()).toEqual(
       ['canLeave', 'doors', 'lockedDoors', 'place', 'placeKind', 'room', 'roomKind', 'secondExit', 'things'],
     );
     for (const thing of scene.things) {
-      expect(Object.keys(thing).sort()).toEqual(['canHide', 'id', 'isOpened', 'kind', 'spot']);
+      expect(Object.keys(thing).sort()).toEqual(['canHide', 'id', 'isOpened', 'isSearched', 'kind', 'spot']);
     }
   });
 
@@ -415,6 +418,30 @@ describe('open ground', () => {
     expect(Math.abs((100 * hits) / tries - presentPercent[terrain])).toBeLessThan(3);
   });
 
+  it('has its food missed at odds that follow perception', () => {
+    const forest = openGround('forest');
+    const inside = act(at(forest, {}, { ...game, time: 6 * HOUR }), ENTER);
+    const { place } = playerOf(inside).location as { place: string };
+    // Whether there is any is settled when the first search ends.
+    const foodAfterSearch = (time: number) =>
+      hoardsIn({ ...inside, time: time + CONFIG.locations.inspectMinutes * MINUTE }, describePlace(inside, place))[0];
+    const time = Array.from({ length: 50 }, (_, i) => inside.time + i).find(foodAfterSearch) as number;
+    const state = { ...inside, time };
+    const thing = foodAfterSearch(time)?.thing as number;
+    const unskilled = patchContestant(state, 0, { stats: { ...stats, survival: 1 } });
+    expect(Math.abs(findRate(state, thing) - CONFIG.forage.findPercent)).toBeLessThan(4);
+    expect(Math.abs(findRate(unskilled, thing) - CONFIG.forage.findPercent * 0.6)).toBeLessThan(4);
+  });
+
+  it('can be searched again by the same person once it has recovered', () => {
+    const state = act(at(openGround('hill')), ENTER, inspect(0));
+    const since = state.traces[playerOf(state).location?.place as string]?.since as number;
+    const searchedAt = (time: number) => reasonOf({ ...state, time }, inspect(0));
+    expect(searchedAt(since + recoveryHours * HOUR - 1)).toBe('already-searched');
+    expect(searchedAt(since + recoveryHours * HOUR)).toBeNull();
+    expect(sceneOf({ ...state, time: since + recoveryHours * HOUR }).things[0]).toMatchObject({ isOpened: false, isSearched: false });
+  });
+
   it('holds nothing on beaches and hills', () => {
     for (const terrain of ['beach', 'hill'] as const) {
       expect(playerOf(sweep(openGround(terrain), game).state).items).toEqual([]);
@@ -447,7 +474,7 @@ describe('open ground', () => {
   });
 
   it('forgets old traces of open ground but keeps those of buildings', () => {
-    const trace = { opened: [0], taken: [], since: 0 };
+    const trace = { opened: [0], searched: [{ thing: 0, by: 0 }], taken: [], since: 0 };
     const draft = {
       ...game,
       time: recoveryHours * HOUR,
