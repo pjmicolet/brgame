@@ -4,7 +4,8 @@ import { wake } from '../../src/sim/actions.ts';
 import { required } from '../../src/sim/assert.ts';
 import { describePlace, placeOfSite } from '../../src/sim/places.ts';
 import { factsOf } from '../../src/sim/facts.ts';
-import { unite } from '../../src/sim/groups.ts';
+import { groupOf, unite } from '../../src/sim/groups.ts';
+import { distance } from '../../src/sim/map.ts';
 import { memoriesOf } from '../../src/sim/memories.ts';
 import { considerOthers } from '../../src/sim/social/considering.ts';
 import { copyState } from '../../src/sim/step.ts';
@@ -156,6 +157,62 @@ describe('waking them', () => {
   it('needs someone who sleeps nearby', () => {
     expect(reasonFor(camp([STILL]), WAKE)).toBe('out-of-reach');
     expect(reasonFor(camp([{ position: south(CONFIG.npc.nearPlayerSteps + 1) }]), WAKE)).toBe('out-of-reach');
+  });
+});
+
+describe('staying up once woken', () => {
+  const { staysUpAfterWakingHours } = CONFIG.npc;
+  const REST: Action = { type: 'rest' };
+  const SEEDS = [1, 2, 3, 4, 5];
+
+  const companionsOf = (state: GameState) => required(groupOf(state, state.playerId), 'No group').members.filter((id) => id !== state.playerId);
+  const sleepersIn = (state: GameState, ids: number[]) => ids.filter((id) => isAsleep(state, id));
+
+  /** The player wakes two companions who were this tired. */
+  function woken(seed: number, hoursAwake: number): GameState {
+    const start = createGame(seed, { contestants: 12, scenario: 'companions-asleep' });
+    const tired = companionsOf(start).reduce<GameState>((state, id) => patchContestant(state, id, { fatigue: hoursAwake * HOUR }), start);
+    return perform(tired, WAKE).state;
+  }
+  const act = (start: GameState, ...actions: Action[]) => actions.reduce((state, action) => perform(state, action).state, start);
+
+  it.each(SEEDS)('has them come along however tired they are, seed %i', (seed) => {
+    const north: Action = { type: 'move', direction: 'north' };
+    for (const hoursAwake of [18, 28]) {
+      const state = act(woken(seed, hoursAwake), north, north, north, north);
+      const companions = companionsOf(state);
+      const player = required(state.contestants[state.playerId], 'No player');
+      expect(sleepersIn(state, companions)).toEqual([]);
+      for (const id of companions) expect(distance(npc(state, id).position, player.position)).toBeLessThanOrEqual(CONFIG.npc.nearPlayerSteps);
+    }
+  });
+
+  it.each(SEEDS)('lasts for some hours, seed %i', (seed) => {
+    let state = woken(seed, 20);
+    const companions = companionsOf(state);
+    const until = state.time + staysUpAfterWakingHours * HOUR;
+    while (state.time < until) {
+      expect(sleepersIn(state, companions)).toEqual([]);
+      state = act(state, REST);
+    }
+    state = act(state, REST, REST);
+    expect(sleepersIn(state, companions)).not.toEqual([]);
+  });
+
+  it('does not keep them from sleeping when the player does', () => {
+    const state = act(woken(1, 18), { type: 'sleep', hours: 2 });
+    expect(sleepersIn(state, [1, 2])).not.toEqual([]);
+  });
+
+  it('does not hold once they have left the group', () => {
+    const state = act({ ...woken(1, 18), groups: [] }, REST);
+    expect(sleepersIn(state, [1, 2])).not.toEqual([]);
+  });
+
+  it('does not keep the exhausted from collapsing', () => {
+    const start = woken(1, 18);
+    const exhausted = patchContestant(start, 1, { fatigue: CONFIG.sleep.exhaustedAfterHours * HOUR - 1 });
+    expect(sleepersIn(act(exhausted, REST), [1, 2])).toEqual([1]);
   });
 });
 

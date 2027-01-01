@@ -63,6 +63,8 @@ export interface Context {
   /** Nobody but companions around, as far as they know. */
   readonly isAmongFriends: boolean;
   readonly isTiredAtNight: boolean;
+  /** The player has woken them, and is up as well. */
+  readonly isStayingUp: boolean;
   readonly isWaiting: boolean;
   readonly isOnWatch: boolean;
 }
@@ -111,6 +113,7 @@ export function createContext(view: View, current: Mind, rng: Rng): Context {
     leader: companions.find(({ id }) => id === view.leader),
     sought: soughtBy(view, mind),
     ...needsOf(view, mind, temper, mustLeave),
+    isStayingUp: time < (mind.staysUpUntil ?? 0) && companions.some((companion) => companion.isPlayer && !isAsleep(companion)),
     // Someone who means to slip away, or to kill one of them, waits for the others to fall asleep first.
     isWaiting: (mind.plan !== null || mind.plot !== undefined) && companions.length > 0,
     // The last one awake keeps watch for a while. Nobody sleeps beside someone they suspect if they can help it.

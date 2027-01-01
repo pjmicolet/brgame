@@ -98,6 +98,8 @@ export interface Mind {
   isRobbed: boolean;
   /** The player has gone on without them on purpose, and they have yet to wake up. */
   isLeftAsleep?: true;
+  /** The player has woken them to come along. Only holds while they are together and the player is up. */
+  staysUpUntil?: Ticks;
   /** Companions killed in their sleep, until they wake up and notice. */
   missed: readonly Loss[];
   /** Was in an area about to close when they were last free. */

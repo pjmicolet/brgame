@@ -1,4 +1,5 @@
 import { wake } from './actions.ts';
+import { hoursToTicks } from './clock.ts';
 import { sleepersBeside, undecidedSleepers } from './companion-reach.ts';
 import { CONFIG } from './config.ts';
 import { npcOf } from './factors.ts';
@@ -12,7 +13,11 @@ export function wakeCompanions(draft: DraftState): GameEvent[] {
   const sleepers = sleepersBeside(draft);
   // The last of them may have woken up in the meantime.
   if (sleepers.length === 0) return [];
-  for (const sleeper of sleepers) draft.contestants[sleeper.id] = wake(sleeper, draft.time).contestant;
+  const staysUpUntil = draft.time + hoursToTicks(CONFIG.npc.staysUpAfterWakingHours);
+  for (const sleeper of sleepers) {
+    draft.contestants[sleeper.id] = wake(sleeper, draft.time).contestant;
+    updateMind(draft, sleeper.id, (mind) => ({ ...mind, staysUpUntil }));
+  }
   return [{ type: 'woke-companions', contestantId: draft.playerId, companions: sleepers.map(({ id }) => id) }];
 }
 

@@ -156,6 +156,8 @@ export const npc = {
   hurtSleepsEarlierHours: 4,
   /** Hours awake after which they sleep when the friend they follow does. */
   sleepAlongAfterHours: 5,
+  /** Hours that someone woken by the player stays up with them, however tired. */
+  staysUpAfterWakingHours: 3,
   restBelowHealthPercent: 60,
   /** Foraged spots that they avoid going back to, for each person in the group. */
   spotsRemembered: 8,
