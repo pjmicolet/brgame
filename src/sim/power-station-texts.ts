@@ -79,7 +79,7 @@ export const POWER_STATION_TEXTS: readonly LargePlaceText[] = [
   {
     id: 'power-warm',
     voice: 'escapee',
-    source: 'charcoal on a sack',
+    source: 'charcoal on a folded sack',
     text: 'Slept against the boiler. It was still warm, so they had been here that day. I stayed anyway. First warm night since I woke up here.',
     tells: 'nothing-useful',
     rooms: ['boiler-room'],
@@ -87,7 +87,7 @@ export const POWER_STATION_TEXTS: readonly LargePlaceText[] = [
   {
     id: 'power-plates',
     voice: 'escapee',
-    source: 'chalk on a crate',
+    source: 'chalk on a board',
     text: 'Stay off the iron plates, they ring. Go round by the wall with one hand on it. Stop whenever you want to hurry.',
     tells: 'nothing-useful',
     rooms: ['turbine-hall', 'gatehouse', 'boiler-room'],

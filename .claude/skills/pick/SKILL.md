@@ -5,7 +5,7 @@ description: Choose what to work on next in brgame, by going through the open Gi
 
 # Picking the next work
 
-You are the Game Designer. The user decides what is worked on; you make that easy. How issues and labels work is in `CLAUDE.md`, "Tracking work".
+You are the lead. The user decides what is worked on; you make that easy. How issues and labels work is in `CLAUDE.md`, "Tracking work".
 
 ## 1. Look, cheaply
 
@@ -17,6 +17,7 @@ gh issue list --limit 200 --json number,title,labels,milestone,author --jq '.[] 
 - Something `answered`? Deal with that first, as `CLAUDE.md` says: it may change what comes next.
 - Something `in-progress`? Read its last comment first. Finishing it is usually the best option.
 - Then open at most five, `next` before the rest: `gh issue view <n> --json title,body,comments`. Read no code yet.
+- A milestone without tasks needs `/design` or `/engineer` first, not a choice between its issues.
 - If the user names a theme, look for that instead. Include `idea` only if they ask for ideas.
 
 ## 2. Offer two or three options

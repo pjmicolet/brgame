@@ -1,6 +1,6 @@
 import type { PlanLink, WalkView } from '../../sim/index.ts';
 import { createRoomPalette } from '../palette.ts';
-import { artFor } from './art.ts';
+import { artFor, standingOn } from './art.ts';
 import { drawCrawl, type Tile } from './crawlView.ts';
 import type { Pose, Walker } from './walker.ts';
 
@@ -13,13 +13,24 @@ export class Corridor {
   private night = 0;
   private drawn = '';
 
-  /** Draw it if anything changed since the last time. Returns whether it did. */
-  draw(target: Uint32Array, { floorPlan, look: placeLook }: Pick<WalkView, 'floorPlan' | 'look'>, walker: Walker, night: number, locked: readonly PlanLink[]): boolean {
-    const { look, furniture } = artFor(floorPlan, placeLook);
+  /**
+   * Draw it if anything changed since the last time. Returns whether it did. `opened` are the tiles of the
+   * furniture that the player has seen opened.
+   */
+  draw(
+    target: Uint32Array,
+    { floorPlan, look: placeLook }: Pick<WalkView, 'floorPlan' | 'look'>,
+    walker: Walker,
+    night: number,
+    locked: readonly PlanLink[],
+    opened: ReadonlySet<string>,
+  ): boolean {
+    const art = artFor(floorPlan, placeLook);
+    const { look } = art;
     const pose: Pose = walker.pose();
     const open = look.doors.map(({ link }) => walker.opennessOf(link));
     const shut = look.doors.map(({ link }) => (locked.includes(link) ? 1 : 0));
-    const key = `${shut.join('')}/${night}/${pose.level}/${pose.x}/${pose.y}/${pose.quarters}/${pose.dark}/${open.join()}`;
+    const key = `${shut.join('')}/${night}/${pose.level}/${pose.x}/${pose.y}/${pose.quarters}/${pose.dark}/${open.join()}/${[...opened].join()}`;
     if (key === this.drawn) return false;
     this.drawn = key;
     if (night !== this.night) this.colours = createRoomPalette(night);
@@ -31,7 +42,7 @@ export class Corridor {
     drawCrawl(target, this.colours, {
       tileAt: (x, y) => tiles[y]?.[x] ?? null,
       fallOff: FALL_OFF[pose.level] ?? 1,
-      standing: furniture[pose.level] ?? [],
+      standing: standingOn(art, pose.level, opened),
       plates: look.plates[pose.level] ?? [],
     }, pose);
     return true;

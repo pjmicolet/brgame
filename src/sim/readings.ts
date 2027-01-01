@@ -3,6 +3,7 @@ import { roomKindsOf } from './building.ts';
 import { collarCode } from './collar-code.ts';
 import { isLarge, LARGE_PLACES, largeKinds, largeRng } from './large-places.ts';
 import { describePlace, type Thing } from './places.ts';
+import { HOLDS_TEXTS } from './plan-parts.ts';
 import { between, nextInt, RNG_STREAM, shuffle, type Rng } from './rng.ts';
 import type {
   DraftState,
@@ -23,7 +24,7 @@ const roomOf = (kind: LargeKind, { room }: Thing): LargeRoomKind =>
   required(roomKindsOf(LARGE_PLACES[kind].plan)[room], `The ${kind} has no room ${room}`);
 
 export const fits = ({ rooms, things }: LargePlaceText, kind: LargeKind, thing: Thing): boolean =>
-  rooms.includes(roomOf(kind, thing)) && (things?.includes(thing.kind) ?? true);
+  HOLDS_TEXTS.has(thing.furniture) && rooms.includes(roomOf(kind, thing)) && (things?.includes(thing.kind) ?? true);
 
 /** Texts by the id of the thing they are in. Worked out from the seed, so that the state never holds one that was not found. */
 export function placeTexts(seed: number, kind: LargeKind, things: readonly Thing[]): ReadonlyMap<number, LargePlaceText> {

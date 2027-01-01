@@ -21,6 +21,7 @@ What `main` can do as of 30 December 2026, and what it can't do yet. `doc/design
 - Houses, shops, clinics and other buildings to search in first person, thing by thing. Outdoor places and forage in forests and fields.
   Outdoors, one action can search a whole spot until something turns up.
   One search finds all there is, and what you have searched yourself says "already seen" (#132).
+  Furniture that has been searched looks searched, from across the room too, in the large places as in houses (#130).
 - Hidden caches. Walking over one gives a hint, and searching or looking around on that very spot always finds it.
   Looking around takes no time. Looking again from the same spot shows nothing new (#131).
   A cache is a single crate, and opening it gives everything inside at once.
@@ -35,7 +36,8 @@ One on each island, not marked on the map until you see it, hear of it or find a
 - You walk through it step by step in first person: two floors and 12 rooms, with a floor plan and music of its own.
 - It is full of medicine, partly emptied or stripped, a third of runs each. The signs of which are honest.
 - Others come for medicine, to lie in wait or to look around. You can sneak past them, and running away means running through the rooms.
-- Things to read in most rooms: 7 to 9 of 36 texts in each run. Those you have read can be read again under J (#10).
+- Things to read in most rooms: 7 to 9 of 36 texts in each run. They lie only where someone would leave them, here and in the other large
+  places: on or in desks, counters, files, cabinets, shelves, tables and beds (#130). Those you have read can be read again under J (#10).
 - Locked rooms: break the door down, pry it open or find the keys. A try can fail, make noise that others hear, and break the tool.
 
 ## The mine, the power station and the lighthouse

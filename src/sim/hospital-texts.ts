@@ -33,7 +33,7 @@ const COLLAR = [
     source: 'a page of instructions',
     text: 'The collar goes on last, when they are under. Keypad at the throat, behind the plate. Do not mention it to anyone who wakes.',
     rooms: ['operating-theatre', 'ward'],
-    things: ['cabinet', 'table'],
+    things: ['cabinet'],
   },
   {
     id: 'collar-felt-keys',
@@ -94,7 +94,7 @@ const OTHER_PLACES = [
     text: "The boxes the collars came in are stamped POWER STATION. Somebody there knew more than the nurses do. That's next.",
     leadsTo: ['power-station'],
     rooms: ['stairs', 'pharmacy'],
-    things: ['crate', 'shelf'],
+    things: ['shelf'],
   },
   {
     id: 'lighthouse-letter',

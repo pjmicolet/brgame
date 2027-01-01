@@ -194,6 +194,12 @@ const INDOORS = {
         if (isOpened) row(s, 5, floor, 52, HAS_BOOKS.has(room) ? BOOKS : JARS, true, i * 2 + 1);
         else if (HAS_BOOKS.has(room) && i !== 2) row(s, 5, floor, 52, BOOKS, false, i * 2 + 1);
         else goods(s, 6, floor, 50, i);
+        // One board of a searched shelf has been pulled down at one end.
+        if (isOpened && i === 1) {
+          s.line([5, floor - 12], [56, floor + 14], 'ink', 6);
+          s.line([5, floor - 12], [56, floor + 13], 'woodLight', 3);
+          return;
+        }
         s.rect(4, floor, 54, 3, 'woodLight');
         s.rect(4, floor + 3, 54, 1, 'ink');
       });
@@ -229,7 +235,10 @@ const INDOORS = {
       drawer(s, 4, 10, 44, 11, WOOD, isOpened ? 6 : 0);
       drawer(s, 4, 33, 44, 10, WOOD, 0);
       drawer(s, 4, 22, 44, 11, WOOD, isOpened ? 7 : 0);
-      if (isOpened) s.shape([[34, 18], [44, 18], [46, 27], [36, 25]], 'clothBlue');
+      if (!isOpened) return;
+      // What was in them hangs out and lies in front.
+      s.shape([[30, 15], [46, 17], [49, 40], [38, 44], [36, 24]], 'paper');
+      s.shape([[2, 45], [9, 33], [17, 38], [26, 34], [30, 45]], 'clothBlue');
     },
   },
   sink: {
@@ -274,6 +283,7 @@ const INDOORS = {
         s.shape([[38, 11], [44, 8], [48, 11], [42, 14]], 'sheetDark');
         s.rect(26, 20, 18, 9, 'wood');
         s.rect(26, 19, 18, 2, 'hole');
+        for (const [x, y] of [[8, 34], [22, 36], [40, 32], [52, 35]] as const) sheetOfPaper(s, x, y);
         return;
       }
       s.oval(18, 12, 9, 3, 'sheetDark');
@@ -293,9 +303,9 @@ const INDOORS = {
       s.oval(51, 14, 11, 4, 'sheetDark');
       s.oval(51, 13, 10, 3, 'sheet');
       if (isOpened) {
-        s.shape([[5, 24], [38, 17], [48, 28], [30, 41], [1, 36]], 'clothBlue');
-        s.shape([[12, 25], [36, 20], [40, 27], [22, 35]], 'clothBlueDark');
-        s.shape([[60, 10], [70, 16], [72, 24], [62, 20]], 'sheetDark');
+        // Stripped down to the ticking.
+        s.shape([[9, 12], [65, 12], [73, 36], [1, 36]], 'straw');
+        for (let i = 1; i < 6; i++) s.line([9 + i * 9, 12], [1 + i * 12, 36], 'clothRedDark', 2);
       } else {
         s.shape([[6, 20], [68, 20], [73, 36], [1, 36]], 'clothBlue');
         s.shape([[6, 19], [68, 19], [69, 23], [5, 23]], 'sheetDark');
@@ -304,6 +314,9 @@ const INDOORS = {
       s.box(0, 35, 74, 11, DARK_WOOD);
       s.rect(3, 46, 5, 4, 'woodDeep');
       s.rect(66, 46, 5, 4, 'woodDeep');
+      if (!isOpened) return;
+      s.shape([[40, 26], [62, 20], [73, 34], [70, 49], [46, 49], [50, 38]], 'clothBlueDark');
+      s.shape([[44, 28], [60, 23], [68, 34], [56, 46], [54, 34]], 'clothBlue');
     },
   },
   wardrobe: {
@@ -402,7 +415,8 @@ const INDOORS = {
       if (isOpened) {
         sheetOfPaper(s, 14, 7);
         sheetOfPaper(s, 29, 9);
-        sheetOfPaper(s, 24, 39);
+        for (const [x, y] of [[24, 39], [2, 38], [14, 34], [36, 35], [50, 39], [58, 33]] as const) sheetOfPaper(s, x, y);
+        s.rect(46, 20, 21, 11, 'hole');
       } else {
         s.rect(20, 9, 16, 5, 'clothBlue');
         s.rect(20, 8, 16, 2, 'paper');
@@ -427,6 +441,7 @@ const INDOORS = {
         s.rect(4, 28, 24, 22, 'hole');
         s.rect(8, 42, 9, 8, 'sheetDark');
         s.shape([[28, 28], [36, 31], [36, 52], [28, 49]], 'wood');
+        for (const [x, y] of [[34, 45], [46, 40], [58, 47]] as const) sheetOfPaper(s, x, y);
         return;
       }
       s.oval(18, 14, 5, 2, 'brass');

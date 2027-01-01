@@ -434,9 +434,9 @@ never told it as a whole, only finds pieces of it.
 - **The last of the medical staff** know the hospital's part, and that there are others.
 
 **Things to read** (the user's wish: outside the pharmacy there is often nothing to find in the hospital). Logs, diaries and notes in most rooms.
-- **Written things lie where someone would leave them** (the user, 1 January 2027, not built yet): on desks and counters, in files, drawers and
-  cabinets, on shelves, a diary by a bed. Never on an operating table or in a crate, nor on a slab, in a sink, among sacks or behind a curtain.
-  Whoever looks where it makes sense then misses nothing. Proposed: the same in every large place.
+- **Written things lie where someone would leave them** (the user, 1 January 2027), in every large place: on desks and counters, in files,
+  drawers and cabinets, on shelves, a diary by a bed. Never on an operating table or in a crate, nor on a slab, in a sink, among sacks or
+  behind a curtain. Whoever looks where it makes sense then misses nothing.
 - Three voices: islanders (sad, ordinary), staff (cold, then doubting), the one who got out (hurried, practical).
 - About a third are useful (tune): a part of the code, how the collar works, or where another large place is. The rest is there for its own sake.
 - What the player has read of the code and of other places is kept for the list of goals. A text only counts as a lead to a place that is on the

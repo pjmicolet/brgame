@@ -82,7 +82,7 @@ interface LargePlaceTextBase {
   source: string;
   text: string;
   rooms: readonly LargeRoomKind[];
-  /** The only things it can be in. Without this, anything in those rooms. */
+  /** The only things it can be in. Without this, anything in those rooms that can hold texts. */
   things?: readonly ThingKind[];
 }
 
