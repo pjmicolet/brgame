@@ -4,6 +4,7 @@ import {
   CONFIG,
   createContestant,
   createGame,
+  encounterChoices,
   quadrantAt,
   simulateGame,
   step,
@@ -33,10 +34,11 @@ import { NO_PAST, accept, deepFreeze, playerOf, roundTrip, soloGame, FOOD, WELL_
 const HOUR = 3600;
 const DAY = 24 * HOUR;
 const REST: Action = { type: 'rest' };
+const LEAVING: ReadonlySet<Action['type']> = new Set(['slip-away', 'walk-away', 'flee']);
 const gap = (a: Position, b: Position) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 const game = deepFreeze(createGame(42));
 
-/** The player only rests, and is kept alive, while the others get on with it. */
+/** The player only rests, gets away from whoever turns up and is kept alive, while the others get on with it. */
 function wait(start: GameState, hours: number, onStep: (state: GameState) => GameState): GameState {
   const until = start.time + hours * HOUR;
   let state = start;
@@ -44,7 +46,8 @@ function wait(start: GameState, hours: number, onStep: (state: GameState) => Gam
     const contestants = state.contestants.map((c) =>
       c.id === 0 ? { ...c, ...WELL_FED, fatigue: 0, collar: 'disarmed' as const } : c,
     );
-    state = onStep(accept(step({ ...state, contestants }, REST)));
+    const away = state.encounter && encounterChoices(state).find(({ type }) => LEAVING.has(type));
+    state = onStep(accept(step({ ...state, contestants }, away ?? REST)));
   }
   return state;
 }

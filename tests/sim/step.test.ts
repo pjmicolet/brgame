@@ -13,13 +13,13 @@ import { accept, deepFreeze, patchContestant, playerOf, roundTrip, soloGame } fr
 const REST: Action = { type: 'rest' };
 const HOUR = 3600;
 
-/** Every cache lies beside the player, so that searching here draws on the RNG to find them. */
+/** On open ground with every cache beside the player, so that searching here draws on the RNG to find them. */
 function amongCaches(): GameState {
   const game = soloGame(3);
-  const { position } = game.sites.find(({ kind }) => kind === 'lot') as Site;
-  const near = { ...position, x: position.x + 1 };
-  const sites = game.sites.map((site) => (site.kind === 'cache' ? { ...site, position: near } : site));
-  return patchContestant({ ...game, sites }, 0, { position });
+  const house = game.sites.find(({ kind }) => kind === 'lot') as Site;
+  const at = (east: number) => ({ ...house.position, x: house.position.x + east });
+  const sites = game.sites.map((site) => (site.kind === 'cache' ? { ...site, position: at(2) } : site));
+  return patchContestant({ ...game, sites }, 0, { position: at(1) });
 }
 
 /** Play a fixed mix of actions, skipping any that are rejected. */
