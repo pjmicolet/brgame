@@ -92,7 +92,7 @@ describe('the rest of the island', () => {
   it('is what it was before there were large places', () => {
     useFormerGun();
     const islands = range(200).map(generateIsland);
-    // Each for twenty seeds, from the commit before a cache became a single crate, and so without what caches look like. Nor is there whether an item was well hidden.
+    // Each for twenty seeds, from the commit before a cache became a single crate, and so without what caches look like.
     const BEFORE = [
       'be516586a145a3a2', '5de4c73764e88886', 'dcb70593d00385a3', 'dc84c85852884c87', '1f548c9bacd9fd66',
       'fb776cb8562c2075', '78eff2be90a195cf', 'd41f7936fff2c335', '8956634608cfb8df', '693be52a3615fe97',
