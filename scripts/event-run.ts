@@ -20,6 +20,7 @@ import { kindOf, livingSoldiers, roomOfSoldier } from '../src/sim/soldiers.ts';
 import { Run } from '../src/ui/run.ts';
 import { writeAction } from './event-actions.ts';
 import { describe, toText } from './replay-report.ts';
+import { waitHours } from './event-wait.ts';
 import { tellStory } from './story.ts';
 
 /** An event played from its start, in one seed. */
@@ -29,6 +30,8 @@ export interface EventRun {
   state: GameState;
   steps: readonly PlayedStep[];
   replay: Replay;
+  /** How waiting for some hours went, after the actions. */
+  waited?: string;
 }
 
 /** Not every island has room for every event. Throws the reason if this one does not. */
@@ -43,18 +46,20 @@ function aim(action: Action, state: GameState): Action {
   return action.type === 'inspect' && !('thing' in action) && thing !== null ? { type: 'inspect', thing } : action;
 }
 
-/** Throws if an action is not possible at its turn. */
-export function playEvent(run: Run, actions: readonly Action[]): EventRun {
+/** Takes the actions, and then waits for so many hours. Throws if an action is not possible at its turn. */
+export function playEvent(run: Run, actions: readonly Action[], hours = 0): EventRun {
   const start = run.state;
   const steps: PlayedStep[] = [];
-  for (const [i, written] of actions.entries()) {
+  const take = (written: Action): void => {
     const before = run.state;
     const action = aim(written, before);
     const result = run.act(action);
-    if (!result.ok) throw new Error(`Action ${i + 1}, ${writeAction(action)}, was rejected: ${result.reason}. ${possible(before)}`);
+    if (!result.ok) throw new Error(`Action ${steps.length + 1}, ${writeAction(action)}, was rejected: ${result.reason}. ${possible(before)}`);
     steps.push({ action, before, after: result.state, events: result.events });
-  }
-  return { start, state: run.state, steps, replay: run.replay };
+  };
+  actions.forEach(take);
+  const waited = hours > 0 ? waitHours(run, hours, take) : undefined;
+  return { start, state: run.state, steps, replay: run.replay, ...(waited && { waited }) };
 }
 
 /** Throws if one of these types of events never happened. */
@@ -65,11 +70,11 @@ export function expectEvents({ steps }: EventRun, expected: readonly string[]): 
 }
 
 export function tellEvent(run: EventRun): string {
-  const { replay, steps, state } = run;
+  const { replay, steps, state, waited } = run;
   const summary = describe(replay, replay.actions.length, playReplay(replay), []);
   const types = steps.map(({ action, events }, i) => `${i + 1} ${writeAction(action)}: ${events.map(({ type }) => type).join(', ') || 'no events'}`);
   const story = steps.length > 0 ? tellStory(replay, steps, 0) : [];
-  return [toText(summary), ...story, ...types, ...tellReadings(state), ...tellCollars(state), ...tellHarbour(state), ...tellBoat(state), possible(state)].join('\n');
+  return [toText(summary), ...story, ...types, ...(waited ? [waited] : []), ...tellReadings(state), ...tellCollars(state), ...tellHarbour(state), ...tellBoat(state), possible(state)].join('\n');
 }
 
 function tellReadings(state: GameState): string[] {

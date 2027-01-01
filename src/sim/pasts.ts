@@ -21,7 +21,7 @@ import {
 import type { Person } from './cast.ts';
 import { fromPast, type Character } from './character.ts';
 import { between, nextInt, type Rng } from './rng.ts';
-import type { DrawnModifier, Modifier, Past, Tie, TieKind } from './types.ts';
+import type { DrawnModifier, JobModifier, Modifier, Past, Tie, TieKind } from './types.ts';
 
 /** Give everyone a past that fits their age, ties, value and goal, without repeating any part. */
 export function createPasts(
@@ -123,6 +123,10 @@ function beliefsOf({ base, modifiers, value }: Character): readonly Text[] {
   return drawn ? MODIFIER_TEXTS[drawn.kind as DrawnModifier] : BELIEFS[value];
 }
 
+/** The value may come from anywhere. */
+export const isJobModifier = (kind: unknown): kind is JobModifier =>
+  kind !== undefined && WORKPLACES.flat().some(({ gives }) => gives === kind);
+
 /** What their job has made of them, if anything. */
 export function fromJob({ job }: Past): readonly Modifier[] {
   const gives = WORKPLACES.flat().find(({ text }) => text === job)?.gives;
@@ -140,10 +144,19 @@ const OWN_REASONS = {
   score: SURVIVE,
 } as const;
 
+const suits = ({ from = 0, to = 200 }: Text, { age }: Pick<Person, 'age'>): boolean => age >= from && age <= to;
+
+/** A job that made this of them, or nothing at all. Of any age only if none suits theirs. */
+export function drawJobThatGives(rng: Rng, person: Pick<Person, 'age'>, gives: JobModifier | undefined): string {
+  const jobs = WORKPLACES.flat().filter((text) => text.gives === gives);
+  const suited = jobs.filter((text) => suits(text, person));
+  const choice = suited.length > 0 ? suited : jobs;
+  return (choice[nextInt(rng, choice.length)] as Text).text;
+}
+
 /** Coworkers first, so that they are sure to find room in one workplace. */
 function drawJobs(rng: Rng, cast: readonly Person[], used: Set<Text>): string[] {
   const jobs: string[] = [];
-  const suits = ({ from = 0, to = 200 }: Text, { age }: Person) => age >= from && age <= to;
   const take = (id: number, texts: readonly Text[]): boolean => {
     const person = cast[id] as Person;
     const fits = texts.filter((text) => !used.has(text) && suits(text, person));

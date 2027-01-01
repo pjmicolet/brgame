@@ -32,6 +32,9 @@ const KINDS: Readonly<Record<PlainItemType, ItemKind>> = {
   'medicine-kit': 'medicine',
 };
 
+/** The value may come from anywhere. */
+export const isPlainItem = (type: unknown): type is PlainItemType => typeof type === 'string' && Object.hasOwn(KINDS, type);
+
 /** What decides where each of them is. */
 export const ESCAPE_ITEM_STREAMS: Readonly<Record<EscapeItemType, number>> = {
   'collar-tool': RNG_STREAM.collarTool,

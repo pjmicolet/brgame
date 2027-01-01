@@ -46,6 +46,11 @@ export const scenarios = {
   attempts: 2000,
 } as const;
 
+export const smallScene = {
+  /** Tiles along each side of the field that a scene is set in if it has no land of its own. */
+  fieldTiles: 40,
+} as const;
+
 export const replay = {
   /** Placeholder: a replay file that asks for more contestants than this is refused. */
   maxContestants: 200,
