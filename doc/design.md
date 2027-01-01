@@ -688,6 +688,7 @@ story that comes from what happened to someone and is remembered with its cause.
      modifier of its own.
 4. **Characteristics**: finer qualities worked out from the base traits, such as honesty or courage. Each is defined once. New ones can be added
    without touching the people or the base traits. A modifier can change one directly: "liar" lowers honesty alone, so someone can be kind and lie.
+   Decisions read the four traits themselves (the user, 1 January 2027). To start with, honesty is the only characteristic.
 5. **Goal and trigger**, from the shared lists.
 6. **History**: each modifier gained or lost, each change of goal and each trigger that went off is recorded with its cause. What people say, the
    full story and debugging all read from it.
@@ -802,6 +803,8 @@ Agreed on 1 January 2027. Someone breaks when the modifiers from what happened a
 - The break lasts a few hours (tune). A permanent mark stays, for every base. Calming someone shortens the break and softens the mark.
 - It can be seen coming: they sleep badly, snap or stop talking. Talking, food and rest lower the pressure, so it can be prevented.
 - At most once for each person, and about one in four people over a run (tune). Killers and the joker don't break.
+- **Breaking replaces hope completely**, and the changes by events replace hardening (the user, 1 January 2027). Losing hope no longer makes anyone take risks or seek
+  company. Until this is built, the sections on hope and hardening apply.
 - A pacifist who breaks can kill, usually whoever murdered the person they were protecting.
 
 ##### Companions among themselves
