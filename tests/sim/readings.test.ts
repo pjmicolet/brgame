@@ -154,15 +154,6 @@ describe('reading', () => {
     expect(readingsView(after.state)).toEqual([after.event.reading]);
   });
 
-  it('works again on the same thing, without adding it twice', () => {
-    const { state, withText, place } = atHospital();
-    const once = search(state, place, first(withText));
-    const twice = search(once.state, place, first(withText));
-    expect(twice.event.wasOpened).toBe(true);
-    expect(twice.event.reading).toEqual(once.event.reading);
-    expect(readingsView(twice.state)).toEqual(readingsView(once.state));
-  });
-
   it('is still there for the player after an NPC has searched the thing, who does not read', () => {
     const { state, withText, place } = atHospital();
     const thing = first(withText);
@@ -174,9 +165,10 @@ describe('reading', () => {
     expect(searched[0]).not.toHaveProperty('reading');
     expect(draft).not.toHaveProperty('readings');
 
-    const { event } = search({ ...state, traces: draft.traces }, place, thing);
+    const { event, state: after } = search({ ...state, traces: draft.traces }, place, thing);
     expect(event.wasOpened).toBe(true);
     expect(event.reading).toBeDefined();
+    expect(readingsView(after)).toEqual([event.reading]);
   });
 
   it('is listed in the order read, and shows nothing that was not', () => {

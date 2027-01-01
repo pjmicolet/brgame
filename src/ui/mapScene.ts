@@ -89,7 +89,8 @@ import { claim, download, type Startup } from './startup.ts';
 import { writeOpening } from './story.ts';
 import { ANNOUNCEMENT_WIDTH, END_CHOICES } from './storyScreens.ts';
 import { describeLocked } from './lockedDoor.ts';
-import { describeAhead, isFacingLocked } from './walkScreen.ts';
+import { describeAhead } from './thingLabel.ts';
+import { isFacingLocked } from './walkScreen.ts';
 import { wasteOf } from './waste.ts';
 import type { Aftermath, Witness } from './watch.ts';
 import { drawWorld, type Walker, type World } from './worldView.ts';
@@ -1010,7 +1011,11 @@ export class MapScene extends Phaser.Scene implements Witness {
   private search(): void {
     const view = this.walked;
     if (!view) return;
-    if (view.facedThing !== null) this.attempt({ type: 'inspect', thing: view.facedThing });
+    if (view.facedThing !== null) {
+      this.attempt({ type: 'inspect', thing: view.facedThing });
+      // Turning away drops the answer for what was searched before.
+      if (view.things.some(({ id, isSearched }) => id === view.facedThing && isSearched)) this.isAboutAhead = true;
+    }
     else if (lockedDoorView(this.state)) this.openMenu({ type: 'locked-door', choice: 0 });
     // What they hear behind them matters more.
     else if (!view.isFacingExit && !this.memory.run) {

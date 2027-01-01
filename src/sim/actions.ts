@@ -11,7 +11,7 @@ import { isWalkable, siteAt, terrainAt } from './map.ts';
 import { canAttackCompanion, canTalkTo } from './companion-reach.ts';
 import { canSay } from './conversation.ts';
 import { encounterChoices, fightChoices } from './encounter-view.ts';
-import { describePlace, placeHere } from './places.ts';
+import { describePlace, hasSearched, placeHere, traceOf } from './places.ts';
 import { checkCollar } from './open-collar.ts';
 import { readText } from './readings.ts';
 import { isGun, isMedicine } from './items.ts';
@@ -77,7 +77,8 @@ export function checkAction(
       if (!location) return 'not-in-location';
       const place = describePlace(state, location.place);
       const isInReach = location.stance ? thingAhead(place, location.stance) === thing : place.things[thing]?.room === location.room;
-      return isInReach ? null : 'out-of-reach';
+      if (!isInReach) return 'out-of-reach';
+      return hasSearched(traceOf(state, location.place), contestant.id, thing) ? 'already-searched' : null;
     }
     case 'search-around':
       if (contestant.id !== state.playerId) return 'invalid-action';

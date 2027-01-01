@@ -81,8 +81,6 @@ export interface Place {
 export interface Hoard {
   item: Item;
   thing: number;
-  /** Can be missed when inspecting the thing. */
-  isWellHidden: boolean;
 }
 
 const SITE = 'site:';
@@ -216,6 +214,12 @@ export function traceOf(state: GameState, place: PlaceId): Trace | null {
   return trace && !hasRecovered(place, trace, state.time) ? trace : null;
 }
 
+export const isOpened = (trace: Trace | null, thing: number): boolean => trace?.opened.includes(thing) ?? false;
+
+/** Whether someone has been through a thing themselves. */
+export const hasSearched = (trace: Trace | null, id: ContestantId, thing: number): boolean =>
+  trace?.searched.some((one) => one.thing === thing && one.by === id) ?? false;
+
 const hasRecovered = (place: PlaceId, trace: Trace, time: number): boolean =>
   isOpenGround(place) && time >= trace.since + hoursToTicks(CONFIG.forage.recoveryHours);
 
@@ -233,13 +237,11 @@ export function hoardsIn(state: GameState, place: Place): Hoard[] {
 
 /** Outside a cache, each item gets a thing of its own, as far as there are enough, and one that suits it. */
 function hoardsAtSite(state: GameState, { id, things }: Place, site: Site): Hoard[] {
-  if (site.kind === 'cache') return site.items.map((item) => ({ item, thing: 0, isWellHidden: false }));
+  if (site.kind === 'cache') return site.items.map((item) => ({ item, thing: 0 }));
   const rng = deriveRng(state.seed, RNG_STREAM.siteContents, site.id);
-  const hide = (item: Item, thing: number): Hoard =>
-    ({ item, thing, isWellHidden: nextInt(rng, 100) < CONFIG.locations.wellHiddenPercent });
   if (isLarge(site.kind)) {
     const spots = drawLootSpots(rng, site.kind, site.items, things);
-    const loot = site.items.map((item, i) => hide(item, spots[i] as number));
+    const loot = site.items.map((item, i) => ({ item, thing: spots[i] as number }));
     return [...loot, ...fixturesOf(state.seed, site.kind, id, things, spots)];
   }
   const free = things.flatMap(({ kind }, id) => (THINGS[kind].suits.length > 0 ? [id] : []));
@@ -249,7 +251,7 @@ function hoardsAtSite(state: GameState, { id, things }: Place, site: Site): Hoar
     const index = Math.max(0, free.findIndex(suits));
     const thing = free[index] as number;
     if (free.length > 1) free.splice(index, 1);
-    return hide(item, thing);
+    return { item, thing };
   });
 }
 
@@ -260,7 +262,7 @@ function fixturesOf(seed: number, kind: LargeKind, place: PlaceId, things: reado
   const put = (item: Item, stream: number): Hoard => {
     const thing = drawOpenSpot(largeRng(seed, stream, kind), kind, things, spots);
     spots.push(thing);
-    return { item, thing, isWellHidden: false };
+    return { item, thing };
   };
   return [
     ...(locks.rooms.length > 0 ? [put(createKeys(place), RNG_STREAM.largeKeys)] : []),
@@ -275,7 +277,7 @@ function wildFood(state: GameState, { id, kind, things }: Place): Hoard[] {
   const since = traceOf(state, id)?.since ?? state.time;
   const rng = deriveRng(state.seed, RNG_STREAM.wildFood, numberIn(id), since);
   if (nextInt(rng, 100) >= CONFIG.forage.presentPercent[kind]) return [];
-  return [{ item: createItem('wild-plants'), thing: nextInt(rng, things.length), isWellHidden: true }];
+  return [{ item: createItem('wild-plants'), thing: nextInt(rng, things.length) }];
 }
 
 /** Everything a contestant can see from where they are in a place, or null out on the map. */
@@ -285,13 +287,11 @@ export function visibleScene(state: GameState, id: ContestantId): Scene | null {
   const { place, room } = location;
   const { kind: placeKind, rooms, things } = describePlace(state, place);
   const { kind: roomKind, doors, lockedDoors, secondExit, canLeave } = rooms[room] as Room;
-  const opened = traceOf(state, place)?.opened ?? [];
-  const inRoom = things
-    .map(({ kind, spot, room }, id) => ({
-      room,
-      thing: { id, kind, spot, isOpened: opened.includes(id), canHide: THINGS[kind].canHide },
-    }))
-    .filter((entry) => entry.room === room)
-    .map(({ thing }) => thing);
+  const trace = traceOf(state, place);
+  const inRoom = things.flatMap(({ kind, spot, room: itsRoom }, thing) =>
+    itsRoom === room
+      ? [{ id: thing, kind, spot, isOpened: isOpened(trace, thing), isSearched: hasSearched(trace, id, thing), canHide: THINGS[kind].canHide }]
+      : [],
+  );
   return { place, placeKind, room, roomKind, doors, lockedDoors, secondExit, canLeave, things: inRoom };
 }

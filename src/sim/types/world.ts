@@ -221,6 +221,8 @@ export interface Location {
 export interface Trace {
   /** Ids of things that were opened. */
   opened: readonly number[];
+  /** Who has been through which of them during the run. */
+  searched: readonly { thing: number; by: ContestantId }[];
   /** Which of the items were taken, as indexes, and by whom. */
   taken: readonly { item: number; by: ContestantId }[];
   /** When the first thing was opened. Open ground recovers some time after. */
@@ -232,8 +234,10 @@ export interface VisibleThing {
   id: number;
   kind: ThingKind;
   spot: Spot;
-  /** Someone has been through it, perhaps this contestant. It can still be inspected again. */
+  /** Someone has been through it, perhaps this contestant. */
   isOpened: boolean;
+  /** This contestant has been through it themselves, so they can't inspect it again. */
+  isSearched: boolean;
   /** Could be hidden in or behind. No effect yet. */
   canHide: boolean;
 }

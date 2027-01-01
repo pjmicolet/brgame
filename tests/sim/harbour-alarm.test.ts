@@ -23,7 +23,7 @@ const alarmIn = ({ harbour }: GameState) => required(harbour?.alarm, 'There is n
 const isDead = (state: GameState) => playerOf(state).health <= 0;
 
 /** Each seed whose group meets the soldier of the gate, and fights him until he or the player is dead or he is out of reach. */
-const GROUP_FIGHTS: { state: GameState; events: GameEvent[] }[] = SEEDS.slice(1, 25).flatMap((seed) => {
+const GROUP_FIGHTS: { state: GameState; events: GameEvent[] }[] = SEEDS.slice(1, 50).flatMap((seed) => {
     let { state, events } = performAll(scenario('harbour-group', seed), TO_GATE);
     if (!harbourView(state)?.soldiers.some(({ id }) => id === 0)) return [];
     while (!state.outcome && harbourView(state)?.soldiers.some(({ id }) => id === 0)) {

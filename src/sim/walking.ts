@@ -3,7 +3,7 @@ import { beside, spotKey, type Building } from './building.ts';
 import { turned } from './directions.ts';
 import { signsFor } from './large-loot.ts';
 import { largePlaceOf } from './large-places.ts';
-import { describePlace, traceOf, wayBack, type Place } from './places.ts';
+import { describePlace, hasSearched, isOpened, traceOf, wayBack, type Place } from './places.ts';
 import type { Contestant, Direction, GameState, GridSpot, GridStance, Location, StepWay, WalkView } from './types.ts';
 
 /** The player on the tiles of a large place. */
@@ -88,10 +88,12 @@ export function walkView(state: GameState): WalkView | null {
   if (!location?.stance) return null;
   const place = describePlace(state, location.place);
   const { plan } = buildingIn(place);
-  const opened = traceOf(state, place.id)?.opened ?? [];
+  const trace = traceOf(state, place.id);
   const { stance, room } = location;
-  const things = place.things.flatMap((thing, id) =>
-    thing.room === room && thing.at ? [{ id, kind: thing.kind, at: thing.at, isOpened: opened.includes(id) }] : [],
+  const things = place.things.flatMap(({ kind, at, room: itsRoom }, id) =>
+    itsRoom === room && at
+      ? [{ id, kind, at, isOpened: isOpened(trace, id), isSearched: hasSearched(trace, state.playerId, id) }]
+      : [],
   );
   return {
     look: largePlaceOf(place.kind).look,

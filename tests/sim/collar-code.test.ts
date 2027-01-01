@@ -100,11 +100,6 @@ describe.each(codePlaces())('the part in the %s', (kind) => {
     }
   });
 
-  it('is not counted twice when it is read again', () => {
-    const { after, thing } = readPart(1, kind);
-    expect(trailView(perform(after, { type: 'inspect', thing }).state)).toEqual(trailView(after));
-  });
-
   it('plays back exactly from a replay', () => {
     const options = { contestants: 1, scenario: partScenario(kind) };
     const { before, after, thing } = readPart(3, kind);

@@ -4,9 +4,9 @@ import { CONFIG } from './config.ts';
 import { isEscapeItem } from './items.ts';
 import { isHidden, isPickedClean, isVisibleTo } from './knowledge.ts';
 import { distance } from './map.ts';
-import { describePlace, hoardsIn, traceOf, visibleScene } from './places.ts';
+import { describePlace, hoardsIn, isOpened, traceOf, visibleScene } from './places.ts';
 import { between, deriveRng, nextInt, RNG_STREAM } from './rng.ts';
-import type { Contestant, DraftState, GameEvent, GameState, Item, PlaceId, Position, Trace } from './types.ts';
+import type { Contestant, DraftState, GameEvent, GameState, Item, PlaceId, Position } from './types.ts';
 
 /** Scale odds in percent by how well the contestant notices things right now, then try them. */
 function notices(draft: DraftState, contestant: Contestant, percent: number): boolean {
@@ -58,9 +58,8 @@ export interface SearchResult {
 }
 
 /**
- * Open something and look through it. What lies in plain sight is always found, one item at a
- * time, or all at once in a cache. What is well hidden can be missed, but is still there for whoever
- * looks again. Outdoors, the contestant may also notice a hidden site close by.
+ * Open something and look through it. Everything in it is found, but for wild food, which can be missed.
+ * Outdoors, the contestant may also notice a hidden site close by.
  */
 export function inspect(
   draft: DraftState,
@@ -68,24 +67,23 @@ export function inspect(
   placeId: PlaceId,
   thing: number,
 ): SearchResult & { wasOpened: boolean } {
-  const { nearbyRange, discoverPercent, wellHiddenFindPercent } = CONFIG.locations;
+  const { nearbyRange, discoverPercent } = CONFIG.locations;
   const place = describePlace(draft, placeId);
   const isOutdoors = place.rooms[0]?.kind === 'outdoors';
   const discovered = isOutdoors ? discover(draft, contestant, nearbyRange, discoverPercent) : [];
 
-  const wasOpened = traceOf(draft, placeId)?.opened.includes(thing) ?? false;
+  const wasOpened = isOpened(traceOf(draft, placeId), thing);
   const trace = leaveTrace(draft, placeId);
   if (!wasOpened) trace.opened.push(thing);
+  trace.searched.push({ thing, by: contestant.id });
 
   const isWild = place.kind === 'forest' || place.kind === 'field';
   const pickedClean = isWild && isPickedClean(draft, contestant.position);
-  const most = place.kind === 'cache' ? Infinity : 1;
   const found: Item[] = [];
   for (const [index, hoard] of hoardsIn(draft, place).entries()) {
-    if (found.length === most) break;
     if (hoard.thing !== thing || trace.taken.some((taken) => taken.item === index)) continue;
     if (isEscapeItem(hoard.item.type) && contestant.id !== draft.playerId) continue;
-    if (hoard.isWellHidden && !notices(draft, contestant, wellHiddenFindPercent)) continue;
+    if (isWild && !notices(draft, contestant, CONFIG.forage.findPercent)) continue;
     trace.taken.push({ item: index, by: contestant.id });
     found.push(hoard.item);
   }
@@ -101,10 +99,11 @@ export function unsearchedOutdoors(state: GameState, { id }: Contestant): number
 }
 
 /** Put a fresh copy of a place's trace in the draft, and return it to be added to. */
-function leaveTrace(draft: DraftState, place: PlaceId): { opened: number[]; taken: Trace['taken'][number][] } {
-  const old: Trace | null = traceOf(draft, place);
+function leaveTrace(draft: DraftState, place: PlaceId) {
+  const old = traceOf(draft, place);
   const trace = {
     opened: [...(old?.opened ?? [])],
+    searched: [...(old?.searched ?? [])],
     taken: [...(old?.taken ?? [])],
     since: old?.since ?? draft.time,
   };

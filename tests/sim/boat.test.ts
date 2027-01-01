@@ -80,7 +80,7 @@ describe('soldiers at the quay', () => {
 
   it('may kill someone who was chosen, and the others leave without them', () => {
     const start = [0, 2].reduce((state, id) => patchContestant(state, id, STURDY), patchContestant(GROUP, 1, { health: 1 }));
-    const { state } = perform(underFire(start), leave(1, 2));
+    const { state } = perform(withLuck(underFire(start), 1), leave(1, 2));
     expect(state.contestants[1]?.death?.cause).toBe('soldiers');
     expect(state).toMatchObject({ outcome: 'escaped', aboard: [2] });
   });
