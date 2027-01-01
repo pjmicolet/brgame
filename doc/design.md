@@ -31,6 +31,10 @@ Agreed with the user on 30 December 2026. The tasks are in the milestone "Alpha"
 | Sole survivor | Last contestant alive |
 | Escape (hidden) | Collar disarmed and away by boat, alone or with allies |
 
+**Outliving the collars** (agreed with the user on 1 January 2027, not built yet): whoever has an open collar when the last day ends hears what happens to
+the others, and is told how many died at once. Roughly: "Time is up. Screams and explosions all around you, then silence. 13 people died at once. You are the
+only one left."
+
 The game never states that escape is possible. It is only hinted at in the world.
 
 ### The full story
