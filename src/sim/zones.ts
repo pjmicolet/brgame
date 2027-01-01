@@ -1,4 +1,5 @@
 import { actionCost, checkAction, collapse, neighbour, slowestCost } from './actions.ts';
+import { assert } from './assert.ts';
 import { strainOfTry } from './break-in.ts';
 import { clockAt, hoursToTicks, startOfDay } from './clock.ts';
 import { isExhausted } from './condition.ts';
@@ -6,8 +7,9 @@ import { CONFIG } from './config.ts';
 import { neighbours, SIZE, tilesWhere, toPosition } from './grid.ts';
 import { isInActiveZone, isInAnnouncedZone } from './in-zone.ts';
 import { isLarge } from './large-places.ts';
-import { isWalkable, quadrantAt, terrainAt } from './map.ts';
-import { shuffle, type Rng } from './rng.ts';
+import { distance, isWalkable, quadrantAt, terrainAt } from './map.ts';
+import { isOnePiece, middleOf } from './regions.ts';
+import { createRng, nextFloat, nextInt, RNG_STREAM } from './rng.ts';
 import type { Action, Contestant, GameState, IslandMap, Position, Site } from './types.ts';
 
 const quadrantId = ({ x, y }: Position): number => y * CONFIG.map.quadrants + x;
@@ -101,50 +103,73 @@ export function sparedZones(sites: readonly Site[], day: number): Position[] {
   return sites.filter(({ kind }) => isLarge(kind)).map(({ position }) => quadrantAt(position));
 }
 
+type IslandOfRun = Pick<GameState, 'seed' | 'map' | 'sites'>;
+
+/** What the land closes in on: one of the land areas nearest to the middle of the island, which never closes. */
+export function lastArea({ seed, map, sites }: IslandOfRun): Position {
+  const walkable = walkableTiles(map);
+  const middle = quadrantAt(middleOf(walkable));
+  const always = permanentZones(sites).map(quadrantId);
+  const choices = landQuadrantIds(walkable)
+    .filter((id) => !always.includes(id))
+    .map(quadrantPosition)
+    .sort((a, b) => distance(a, middle) - distance(b, middle))
+    .slice(0, CONFIG.zones.lastAreaChoices);
+  const chosen = choices[nextInt(createRng(seed, RNG_STREAM.lastArea), choices.length)];
+  assert(chosen !== undefined, 'No land is left to close in on');
+  return chosen;
+}
+
+/** All land but the last area, in the order in which this run would like to close it: roughly from the outside in. */
+function closingOrder(seed: number, land: readonly number[], last: Position): number[] {
+  const rng = createRng(seed, RNG_STREAM.closingOrder);
+  const { wobbleAreas, strayPercent } = CONFIG.zones.pull;
+  const gaps = land.map((id) => distance(quadrantPosition(id), last));
+  const furthest = Math.max(...gaps);
+  const ranks = new Map<number, number>();
+  land.forEach((id, i) => {
+    const isStray = nextInt(rng, 100) < strayPercent;
+    const chance = nextFloat(rng);
+    ranks.set(id, isStray ? chance * furthest : (gaps[i] as number) + chance * wobbleAreas);
+  });
+  const rankOf = (id: number) => ranks.get(id) as number;
+  return land.filter((id) => id !== quadrantId(last)).sort((a, b) => rankOf(b) - rankOf(a));
+}
+
 /**
- * Draw the kill zones for `day`, given the zones active on the day before. The permanent ones are
- * always included and count towards the target. Those in `spared` stay open. From every tile that is
- * safe the day before, land that is safe on `day` stays in reach without crossing an active zone.
+ * The kill zones for `day`, given those active on the day before, which stay closed. The permanent
+ * ones are always included and count towards the target. Spared ones are not added.
  *
- * Whole draws are tried first, so every valid set is equally likely. If they all fail, the last
- * one is built up quadrant by quadrant, leaving out any that would trap someone. Closing only the
- * permanent ones traps nobody: the island is generated that way for day 2, and from then on they
- * are closed already. So this always ends with a valid set, though it may miss the target.
+ * Areas close one by one, leaving out any that would trap someone or split the open land. A piece
+ * that is cut off could never close without trapping whoever is there, so the land stays whole from
+ * the first day on. Closing nothing new traps nobody, and nor do the permanent ones: the island is
+ * generated that way. So this always ends with a valid set, though it may miss the target.
  */
-export function drawZones(
-  rng: Rng,
-  map: IslandMap,
-  active: readonly Position[],
-  day: number,
-  permanent: readonly Position[] = [],
-  spared: readonly Position[] = [],
-): Position[] {
+export function drawZones(island: IslandOfRun, active: readonly Position[], day: number): Position[] {
   if (day < 2 || day > CONFIG.run.days) return [];
+  const { seed, map, sites } = island;
   const walkable = walkableTiles(map);
   const land = landQuadrantIds(walkable);
-  const always = permanent.map(quadrantId);
-  const others = land.filter((id) => !always.includes(id));
-  const open = new Set(spared.map(quadrantId));
-  const target = Math.max(always.length, targetCount(land.length, day));
+  const target = targetCount(land.length, day);
+  const closed = new Set([...active, ...permanentZones(sites)].map(quadrantId));
+  const open = new Set(sparedZones(sites, day).map(quadrantId));
+  const order = closingOrder(seed, land, lastArea(island)).filter((id) => !open.has(id));
 
   const canEscape = escapeCheck(walkable, new Set(active.map(quadrantId)));
-  for (let attempt = 0; attempt < CONFIG.zones.drawAttempts; attempt++) {
-    shuffle(rng, others);
-    const drawn = [...always, ...others.filter((id) => !open.has(id)).slice(0, target - always.length)];
-    if (canEscape(new Set(drawn))) return toQuadrants(drawn);
-  }
-
-  const closed = new Set(always);
-  for (const id of others) {
-    if (closed.size === target) break;
-    if (open.has(id)) continue;
-    closed.add(id);
-    if (!canEscape(closed)) closed.delete(id);
+  const canClose = (id: number): boolean => {
+    const closing = new Set(closed).add(id);
+    return isOnePiece(walkable.filter((tile) => !closing.has(quadrantOfTile(tile)))) && canEscape(closing);
+  };
+  while (closed.size < target) {
+    // From the start each time: an area that would have split the land may be free to close by now.
+    const next = order.find((id) => !closed.has(id) && canClose(id));
+    if (next === undefined) break;
+    closed.add(next);
   }
   return toQuadrants([...closed]);
 }
 
-/** In reading order, so the order of the draw does not matter to anyone using the list. */
+/** In reading order, so the order of closing does not matter to anyone using the list. */
 const toQuadrants = (ids: number[]): Position[] => ids.sort((a, b) => a - b).map(quadrantPosition);
 
 /** Build a test for whether quadrants can close the next day without trapping anyone. */

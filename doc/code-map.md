@@ -17,7 +17,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 
 **Running a game**
 - `actions.ts`: which actions are allowed, what they cost and what they do when they end. For a new or changed action.
-- `run.ts`: dawn, hunger, kill zones, death and the end of the run. `zones.ts`: which quadrants close, and when. `in-zone.ts`: whether a tile is in one.
+- `run.ts`: dawn, hunger, kill zones, death and the end of the run. `zones.ts`: which quadrants close, when, and what they close in on. `in-zone.ts`: whether a tile is in one.
 - `condition.ts`: effects of being hurt, tired or hungry.
 - `replay.ts`: recording and playing back. For any new input of the player.
 - `scenarios.ts`: joins the debug scenarios in the order of the menu, and starts a run in one. The scenarios are in `scenarios/`:
@@ -31,7 +31,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
   - `visitors`: others in the hospital. `graves`: graves around the player. `plotters`: a companion who plans to kill the player.
 
 **Island and places**
-- `island.ts`: generating the island, radars and ammunition included. `map.ts`: terrain, quadrants and distance. `grid.ts`: tiles as flat indexes. `paths.ts`: walking routes.
+- `island.ts`: generating the island, radars and ammunition included. `map.ts`: terrain, quadrants and distance. `grid.ts`: tiles as flat indexes. `regions.ts`: pieces of connected land, and the middle of it. `paths.ts`: walking routes.
 - `places.ts`: rooms, doors and things of a place. `furniture.ts`: which kinds there are. `spots.ts`: where in a room things stand.
 - `large-places.ts`: the list of large places (`LARGE_PLACES`), and what each looks like (`lookOf`). What an entry consists of is in `types/large-place.ts`. `large-building.ts`: rooms, doors and things of a large place, taken from its plan. `large-loot.ts`: how much is left there, and the signs of it. `large-sites.ts`: where on the island they stand. `building.ts`: a building on tiles.
 - `hospital.ts`: the entry of the hospital. `hospital-plan.ts`: its plan, drawn by hand. `hospital-texts.ts`: what can be read there.

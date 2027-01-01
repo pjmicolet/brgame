@@ -13,7 +13,7 @@ import { accept, patchContestant, perform, playerOf, soloGame } from './helpers.
 import { ASLEEP } from './people.ts';
 
 const leave = (...chosen: ContestantId[]) => ({ type: 'leave-by-boat', with: chosen }) as const;
-const GROUP = scenario('boat-group', 1);
+const GROUP = scenario('boat-group', 2);
 const STURDY = { health: 10_000, maxHealth: 10_000 };
 
 const deadSoldiers = (from: number) => Object.fromEntries(SOLDIERS.slice(from).map((soldier) => [soldier, RULES.soldier.health]));
@@ -61,7 +61,7 @@ describe('leaving by boat', () => {
   it('plays back exactly from a replay', () => {
     const options = { scenario: 'boat-group' } as const;
     const state = accept(step(GROUP, leave(1, 2)));
-    const replay = recordAction(startReplay({ commit: 'a', isDirty: false }, 1, options, GROUP), leave(1, 2), state);
+    const replay = recordAction(startReplay({ commit: 'a', isDirty: false }, GROUP.seed, options, GROUP), leave(1, 2), state);
     const parsed = parseReplay(JSON.stringify(replay));
     if (!parsed.ok) throw new Error(parsed.error);
     const played = playReplay(parsed.replay);
