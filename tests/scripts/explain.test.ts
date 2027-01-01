@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { describePeople, describePerson } from '../../scripts/describe-person.ts';
 import { explain, findPerson } from '../../scripts/explain.ts';
 import { explainText } from '../../scripts/explain-text.ts';
+import { timeLabel } from '../../scripts/replay-report.ts';
 import { playRun, talkingPolicy, type PlayedStep } from '../../scripts/player.ts';
 import { createGame, type Contestant, type Experience, type Feeling, type GameState, type Mind } from '../../src/sim/index.ts';
+import { fromPast } from '../../src/sim/character.ts';
 import { feelingToward } from '../../src/sim/feelings.ts';
 import { companionsOf } from '../../src/sim/groups.ts';
 import { fromHardening } from '../../src/sim/hardening.ts';
@@ -124,6 +127,53 @@ describe('the text', () => {
   it('takes the dead as of their death, however long ago', () => {
     const later = { ...END, time: END.time + 24 * HOUR };
     expect(explain(later, dead)).toEqual(explain(END, dead));
+  });
+});
+
+describe('who someone is', () => {
+  const start = createGame(1, { contestants: 4 });
+  const [me, other] = peopleIn(start) as [Person, Person];
+  const nameOfOther = `${other.name.given} ${other.name.family} #${other.id}`;
+  const cause = { type: 'experience', kind: 'robbed', who: other.id } as const;
+  const wronged = { kind: 'wronged', cause, gained: 2 * HOUR, until: null, percent: 50 } as const;
+  const mind: Mind = {
+    ...me.mind,
+    base: 'protector',
+    traits: { empathy: 62, aggression: 40, determinism: 70, temptation: 20 },
+    modifiers: [fromPast('nurse', 'job'), wronged],
+    goal: { kind: 'protect', target: other.id },
+    past: { ...me.mind.past, job: 'nurse' },
+  };
+  const gained = { time: 2 * HOUR, at: me.position, who: me.id, type: 'gained-modifier', with: [other.id], reasons: [], modifier: 'wronged', cause } as const;
+  const state = patchContestant({ ...start, history: [gained, { ...gained, who: other.id }] }, me.id, { mind });
+
+  it('has the base, what the modifiers make of it and why, the goal and the history', () => {
+    expect(describePerson(state, me.id).slice(1)).toEqual([
+      '  base: protector',
+      '  traits: empathy 62 -> 77, aggression 40 -> 43, determinism 70, temptation 20',
+      '  honesty 78 -> 87',
+      '  modifiers:',
+      '    nurse: empathy +20 (job: nurse)',
+      `    wronged: empathy -5, aggression +3 (robbed ${nameOfOther}, ${timeLabel(2 * HOUR)})`,
+      `  goal: protect ${nameOfOther}; value: ${mind.value}; outlook: ${mind.outlook}`,
+      '  history:',
+      `    ${timeLabel(2 * HOUR)} gained-modifier: ${nameOfOther}, wronged, robbed ${nameOfOther}`,
+    ]);
+  });
+
+  it('comes first when they are explained', () => {
+    const lines = describePerson(state, me.id);
+    expect(explainText(state, explain(state, state.contestants[me.id] as Person)).slice(0, lines.length)).toEqual(lines);
+  });
+
+  it('is told of everyone but the player', () => {
+    const lines = describePeople(state, 'all');
+    for (const { id } of peopleIn(state)) expect(lines).toContain(describePerson(state, id)[0]);
+    expect(lines.join('\n')).not.toContain('(player), ');
+  });
+
+  it('is an error for the player', () => {
+    expect(() => describePeople(state, String(state.playerId))).toThrow('has no mind');
   });
 });
 
