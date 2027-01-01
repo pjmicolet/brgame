@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addRun, emptyStats, report } from '../../scripts/stats.ts';
-import { simulateGame, type Contestant, type Death, type GameState } from '../../src/sim/index.ts';
+import { addRun, emptyStats } from '../../scripts/stats.ts';
+import { type Contestant, type Death, type GameState } from '../../src/sim/index.ts';
 import { setUpGame } from '../../src/sim/game.ts';
 
 const HOUR = 3600;
@@ -57,13 +57,4 @@ describe('simulation figures', () => {
     expect(stats.friendlyPairs).toBe(1);
     expect(stats.friendlyMeetings).toEqual([30]);
   });
-
-  it('account for everyone in a real run', () => {
-    const stats = emptyStats();
-    addRun(stats, simulateGame(3));
-    const dead = Object.values(stats.deathsByDay).flat().reduce((sum, n) => sum + n, 0);
-    expect(dead).toBeLessThanOrEqual(50);
-    expect(stats.startedByDay[0]).toBe(50);
-    expect(report(stats)).toContain('Alive at end of day');
-  }, 30_000);
 });

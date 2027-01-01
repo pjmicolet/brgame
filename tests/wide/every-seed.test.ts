@@ -1,0 +1,22 @@
+import { checkClosingIn } from '../sim/every-seed/closing-in.ts';
+import { checkEscape } from '../sim/every-seed/escape.ts';
+import { checkEscapingZones } from '../sim/every-seed/escaping-zones.ts';
+import { checkFormerIslands } from '../sim/every-seed/former-islands.ts';
+import { checkHarbour } from '../sim/every-seed/harbour.ts';
+import { checkHiddenItems } from '../sim/every-seed/hidden-items.ts';
+import { checkLargeSites } from '../sim/every-seed/large-sites.ts';
+import { checkLocks } from '../sim/every-seed/locks.ts';
+import { checkMedicine } from '../sim/every-seed/medicine.ts';
+import { checkTerrain } from '../sim/every-seed/terrain.ts';
+import { seedsBelow } from '../sim/games.ts';
+
+checkTerrain(seedsBelow(500));
+checkFormerIslands(seedsBelow(200));
+checkLargeSites(seedsBelow(300));
+checkLocks(seedsBelow(600));
+checkMedicine(seedsBelow(600));
+checkHiddenItems(seedsBelow(300));
+checkEscape(seedsBelow(200));
+checkHarbour(seedsBelow(200));
+checkClosingIn(seedsBelow(100));
+checkEscapingZones(seedsBelow(200));

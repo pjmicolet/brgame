@@ -13,7 +13,6 @@ import {
   type DraftState,
   type GameEvent,
   type GameState,
-  type LootState,
   type ScenarioId,
   type Site,
 } from '../../src/sim/index.ts';
@@ -22,8 +21,6 @@ import { noteLook } from '../../src/sim/contacts.ts';
 import { startFight } from '../../src/sim/fight.ts';
 import { unite } from '../../src/sim/groups.ts';
 import { createItem } from '../../src/sim/items.ts';
-import { stockLargePlace } from '../../src/sim/large-loot.ts';
-import { LARGE_PLACES } from '../../src/sim/large-places.ts';
 import { reflect, undergo } from '../../src/sim/lives.ts';
 import { isBelievedAlive } from '../../src/sim/memories.ts';
 import { describePlace, hoardsIn, placeOfSite } from '../../src/sim/places.ts';
@@ -32,7 +29,7 @@ import { breakDawn, kill } from '../../src/sim/run.ts';
 import { inspect } from '../../src/sim/search.ts';
 import { beSpokenTo } from '../../src/sim/social/impressions.ts';
 import { copyState } from '../../src/sim/step.ts';
-import { accept, patchContestant, playerOf, roundTrip, soloGame } from './helpers.ts';
+import { accept, patchContestant, playerOf, roundTrip } from './helpers.ts';
 import { ASLEEP, busy, HERE, HOUR, person, scene, STILL, typesOf, type Changes, type Npc } from './people.ts';
 
 const DAY = 24 * HOUR;
@@ -345,35 +342,6 @@ describe('those who knew them', () => {
 });
 
 describe('the tool', () => {
-  const SEEDS = Array.from({ length: 200 }, (_, seed) => seed);
-  const { locks } = LARGE_PLACES['power-station'];
-
-  /** Nothing strips it before the run, but others can empty it later. */
-  const stocked = (seed: number, loot: LootState) =>
-    loot === 'stripped' ? { loot, items: [] } : stockLargePlace(seed, 'power-station', loot);
-
-  it('is in one open, lit room of the power station in every run, whatever others took', () => {
-    const shut: readonly unknown[] = [...locks.rooms, ...locks.darkRooms];
-    for (const seed of SEEDS) {
-      const game = soloGame(seed);
-      for (const loot of ['full', 'partly-emptied', 'stripped'] as const) {
-        const state = { ...game, sites: game.sites.map((site): Site => (site.kind === 'power-station' ? { ...site, ...stocked(seed, loot) } : site)) };
-        const tools = state.sites.flatMap((site) => {
-          const place = describePlace(state, placeOfSite(site));
-          const hoards = hoardsIn(state, place);
-          return hoards
-            .filter(({ item }) => item.type === 'collar-tool')
-            .map(({ thing }) => ({
-              kind: site.kind,
-              isShut: shut.includes(place.rooms[place.things[thing]?.room as number]?.kind),
-              sharedWith: hoards.filter((one) => one.thing === thing).length - 1,
-            }));
-        });
-        expect(tools, `seed ${seed}, ${loot}`).toEqual([{ kind: 'power-station', isShut: false, sharedWith: 0 }]);
-      }
-    }
-  });
-
   it('is left alone by others, and found by the player after them', () => {
     const draft = { ...createGame(1, { contestants: 2 }), traces: {} } as DraftState;
     const place = describePlace(draft, placeOfSite(draft.sites.find(({ kind }) => kind === 'power-station') as Site));

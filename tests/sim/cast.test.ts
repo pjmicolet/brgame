@@ -1,12 +1,19 @@
-import { describe, expect, it } from 'vitest';
-import { CONFIG, type Contestant, type Mind, type TieKind } from '../../src/sim/index.ts';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { CONFIG, type Contestant, type GameState, type Mind, type TieKind } from '../../src/sim/index.ts';
 import { TRAITS, temperamentOf } from '../../src/sim/character.ts';
 import { setUpGame } from '../../src/sim/game.ts';
 import { FAMILY_NAMES, GIVEN_NAMES } from '../../src/sim/names.ts';
+import { seedsBelow } from './games.ts';
 
-const SEEDS = 200;
+// Making islands is what takes long, and who is on one doesn't depend on it.
+vi.mock('../../src/sim/island.ts', async (load) => {
+  const island = (await load<typeof import('../../src/sim/island.ts')>()).generateIsland(0);
+  return { generateIsland: () => island };
+});
+
+const STARTS = seedsBelow(200).map((seed) => setUpGame(seed));
 const { minAge, maxAge, partnerAgeGap, siblingAgeGap, parentAgeGap } = CONFIG.cast;
-const casts = Array.from({ length: SEEDS }, (_, seed) => setUpGame(seed).contestants);
+const casts = STARTS.map(({ contestants }) => contestants);
 const npcs = casts.flatMap(([, ...rest]) => rest);
 const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
@@ -152,5 +159,51 @@ describe('ties', () => {
     expect(typical('partner')).toBeGreaterThan(typical('coworker') + 30);
     expect(typical('coworker')).toBeGreaterThan(typical('rival') + 30);
     expect(mean(feelings('friend').map(([one, two]) => Math.abs(one - two)))).toBeGreaterThan(10);
+  });
+});
+
+describe('who the killers are', () => {
+  const killersOf = ({ contestants }: GameState) => contestants.filter(({ isKiller }) => isKiller);
+
+  it('is one to three people, about as often as the config says', () => {
+    const counts = [0, 0, 0, 0];
+    for (const start of STARTS) counts[killersOf(start).length]!++;
+    expect(counts.reduce((sum, one) => sum + one, 0)).toBe(STARTS.length);
+    expect(counts[0]).toBe(0);
+    for (const { type, weight } of CONFIG.killers.number) {
+      expect(Math.abs((100 * (counts[type] as number)) / STARTS.length - weight)).toBeLessThan(12);
+    }
+  });
+
+  it('is never the player, nor anyone with a partner or relative', () => {
+    for (const start of STARTS) {
+      for (const { id, ties } of killersOf(start)) {
+        expect(id).not.toBe(start.playerId);
+        expect(ties.filter(({ kind }) => kind === 'partner' || kind === 'family')).toEqual([]);
+      }
+    }
+  });
+
+  it('comes with a real weapon in place of their item, skill in fighting and more health than usual', () => {
+    const real: string[] = CONFIG.killers.weapons.map(({ type }) => type);
+    for (const { items, stats, health, maxHealth } of STARTS.flatMap(killersOf)) {
+      expect(items.filter(({ kind }) => kind !== 'food').map(({ type }) => real.includes(type))).toEqual([true]);
+      expect(stats.fighting).toBe(CONFIG.killers.fighting);
+      expect(health).toBe(maxHealth);
+      expect(maxHealth).toBeGreaterThanOrEqual(CONFIG.killers.maxHealth.min);
+      expect(maxHealth).toBeLessThanOrEqual(CONFIG.killers.maxHealth.max);
+    }
+  });
+
+  it('changes nothing else about the start', () => {
+    onTestFinished(() => void Object.assign(CONFIG.killers, { isOn: true }));
+    Object.assign(CONFIG.killers, { isOn: false });
+    for (const start of STARTS.slice(0, 20)) {
+      const without = setUpGame(start.seed);
+      const chosen = new Set(killersOf(start).map(({ id }) => id));
+      const others = ({ contestants }: GameState) => contestants.filter(({ id }) => !chosen.has(id));
+      expect(others(start)).toEqual(others(without));
+      expect({ ...start, contestants: [] }).toEqual({ ...without, contestants: [] });
+    }
   });
 });

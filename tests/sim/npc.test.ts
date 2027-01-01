@@ -6,7 +6,6 @@ import {
   createGame,
   encounterChoices,
   quadrantAt,
-  simulateGame,
   step,
   takeTurn,
   terrainAt,
@@ -142,7 +141,7 @@ describe('playing the NPCs', () => {
     const whole = end(true);
     expect(playerOf(whole).death).toEqual({ cause: 'hunger', time: HOUR });
     expect(whole).toMatchObject({ time: 7 * DAY, outcome: 'died' });
-    expect([game.outlivesPlayer, simulateGame(1).outlivesPlayer]).toEqual([false, true]);
+    expect(game.outlivesPlayer).toBe(false);
   });
 });
 

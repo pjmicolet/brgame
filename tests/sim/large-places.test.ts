@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   CONFIG,
-  isWalkable,
-  quadrantAt,
   readingsView,
   simulateGame,
   step,
-  terrainAt,
   visibleScene,
   walkView,
   type GameState,
@@ -16,7 +13,6 @@ import {
   type Site,
 } from '../../src/sim/index.ts';
 import { waysToOpen } from '../../src/sim/break-in.ts';
-import { tilesWhere, toPosition } from '../../src/sim/grid.ts';
 import { HOSPITAL_ROOMS } from '../../src/sim/hospital.ts';
 import { generateIsland } from '../../src/sim/island.ts';
 import { createItem } from '../../src/sim/items.ts';
@@ -29,74 +25,25 @@ import { soundBreakIn } from '../../src/sim/noises.ts';
 import { decide, viewOf } from '../../src/sim/npc.ts';
 import { describePlace, hoardsIn, placeOfSite } from '../../src/sim/places.ts';
 import { placeTexts } from '../../src/sim/readings.ts';
-import { middleOf } from '../../src/sim/regions.ts';
 import { createRng } from '../../src/sim/rng.ts';
-import { sparedZones } from '../../src/sim/zones.ts';
+import { checkIslandsWithMill } from './every-seed/mill.ts';
+import { seedsBelow } from './games.ts';
 import { deepFreeze, FOOD, patchContestant, perform, playerOf, soloGame, unlocked, WELL_FED } from './helpers.ts';
 import { addMill, MILL, MILL_ROOMS } from './mill.ts';
 import { HERE, person, scene, type Changes } from './people.ts';
 
-const range = (count: number) => Array.from({ length: count }, (_, i) => i);
-const WITHOUT_MILL = range(100).map(generateIsland);
+const withoutMill = seedsBelow(50).map(generateIsland);
 addMill();
-const ISLANDS = range(100).map(generateIsland);
-
 const siteOf = ({ sites }: { sites: readonly Site[] }, kind: LargeKind) => sites.find((site) => site.kind === kind) as Site;
 const placeIn = (state: GameState, kind: LargeKind) => describePlace(state, placeOfSite(siteOf(state, kind)));
-const mean = (values: readonly number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
-const areaOf = ({ position }: Pick<Site, 'position'>) => quadrantAt(position);
-
 it('texts have ids that no other place uses', () => {
   const ids = largeKinds().flatMap((kind) => LARGE_PLACES[kind].texts.all.map(({ id }) => id));
   expect(new Set(ids).size).toBe(ids.length);
 });
 
-it('stand nearer the middle than most land, still apart, except for the harbour', () => {
-  const gaps = new Map<LargeKind, number[]>(largeKinds().map((kind) => [kind, []]));
-  const landGaps: number[] = [];
-  ISLANDS.forEach(({ map, sites }, seed) => {
-    const land = tilesWhere((tile) => isWalkable(terrainAt(map, toPosition(tile))));
-    const middle = middleOf(land);
-    landGaps.push(mean(land.map((tile) => distance(toPosition(tile), middle))));
-    const large = sites.filter(({ kind }) => isLarge(kind) && kind !== MILL);
-    for (const { kind, position } of large) gaps.get(kind as LargeKind)?.push(distance(position, middle));
-    for (const one of large) {
-      const others = large.filter(({ id }) => id !== one.id).map(({ position }) => distance(position, one.position));
-      expect(Math.min(...others), `seed ${seed}, ${one.kind}`).toBeGreaterThanOrEqual(CONFIG.sites.largeSpacing);
-    }
-  });
-  const gapOf = (kind: LargeKind) => mean(gaps.get(kind) ?? []);
-  for (const kind of ['hospital', 'mine', 'power-station'] as const) expect(gapOf(kind), kind).toBeLessThan(mean(landGaps));
-  // Both stand on a beach.
-  expect(gapOf('lighthouse')).toBeLessThan(gapOf('harbour') - 5);
-});
+checkIslandsWithMill(withoutMill);
 
 describe('an island with one more large place', () => {
-  it('has one of each, away from the base and from other sites', () => {
-    for (const island of ISLANDS) {
-      const large = island.sites.filter(({ kind }) => isLarge(kind));
-      expect(large.map(({ kind }) => kind)).toEqual(largeKinds());
-      for (const site of large) {
-        expect(areaOf(site)).not.toEqual(quadrantAt(island.start));
-        expect(island.sites.filter(({ position }) => position.x === site.position.x && position.y === site.position.y)).toEqual([site]);
-      }
-    }
-  });
-
-  it('is otherwise the same as without it', () => {
-    ISLANDS.forEach(({ sites, ...island }, seed) => {
-      expect({ ...island, sites: sites.filter(({ kind }) => kind !== MILL) }).toEqual(WITHOUT_MILL[seed]);
-    });
-  });
-
-  it('keeps the areas of all open for the first days', () => {
-    ISLANDS.forEach(({ sites }) => {
-      const spared = sparedZones(sites, CONFIG.zones.largePlaceOpenDays);
-      for (const kind of largeKinds()) expect(spared).toContainEqual(areaOf(siteOf({ sites }, kind)));
-      expect(sparedZones(sites, CONFIG.zones.largePlaceOpenDays + 1)).toEqual([]);
-    });
-  });
-
   it('can be lived on to the end', { timeout: 60_000 }, () => {
     const { history, outcome, sites } = deepFreeze(simulateGame(3));
     expect(outcome).not.toBeNull();

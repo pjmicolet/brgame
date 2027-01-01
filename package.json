@@ -13,6 +13,7 @@
     "play": "if [ -f play/server.js ]; then exec node play/server.js; else echo 'There is no stable build in play/ yet. Make one with: npm run play:update'; exit 1; fi",
     "play:update": "node vite/playUpdate.ts",
     "test": "vitest run",
+    "test:wide": "vitest run --mode wide",
     "test:watch": "vitest",
     "typecheck": "tsc -p src/sim && tsc -p src/ui && tsc -p tsconfig.json",
     "lint": "node scripts/lint.ts",

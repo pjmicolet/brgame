@@ -55,6 +55,9 @@ trap. Only in code that a task touches, not as a cleanup of its own.
 To check a refactor: `node .scratch/same.ts save` before, `node .scratch/same.ts` after (18 s, 44 whole runs with every event; not in git).
 The full suite takes 3 minutes and already uses nearly every core. Only a faster simulation or fewer whole runs would shorten it.
 
+Since issue #156, checks on many seeds are in `tests/sim/every-seed/` and those on finished games in `tests/sim/whole-games/`, so that islands and games are
+made once. `npm run test:wide` does them on more seeds, every night on GitHub.
+
 Not worth it for now: a quiet test command, splitting `design.md`.
 
 After about 5 ordinary tasks, compare: `npm run usage -- --since 2026-12-29T16:20`.

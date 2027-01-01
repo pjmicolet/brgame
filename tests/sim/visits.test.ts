@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG, simulateGame, type Contestant, type DraftState, type GameState, type LootState, type Mind, type Site } from '../../src/sim/index.ts';
+import { CONFIG, type Contestant, type DraftState, type GameState, type LootState, type Mind, type Site } from '../../src/sim/index.ts';
 import { HOSPITAL_ROOMS } from '../../src/sim/hospital.ts';
 import { stockLargePlace } from '../../src/sim/large-loot.ts';
 import { createItem } from '../../src/sim/items.ts';
@@ -9,7 +9,7 @@ import { placeOfSite } from '../../src/sim/places.ts';
 import { createRng } from '../../src/sim/rng.ts';
 import { playNpcs } from '../../src/sim/step.ts';
 import { startOfDay } from '../../src/sim/clock.ts';
-import { deepFreeze, FOOD, patchContestant, unlocked } from './helpers.ts';
+import { FOOD, patchContestant, unlocked } from './helpers.ts';
 import { busy, HERE, HOUR, person, scene, type Changes } from './people.ts';
 
 const RULES = CONFIG.visits;
@@ -183,19 +183,5 @@ describe('a hospital with a locked pharmacy', () => {
   it('is entered only once by those who look around', () => {
     const entered = playNpcs(meadow(CURIOUS)).events.filter(({ type }) => type === 'entered');
     expect(entered).toHaveLength(1);
-  });
-});
-
-describe('whole runs', () => {
-  it('have a reason for every visit, and none that ends before it began', { timeout: 120_000 }, () => {
-    const runs = [21, 22, 23, 24, 25, 26].map((seed) => deepFreeze(simulateGame(seed)));
-    const all = runs.flatMap(({ history }) => history.filter(({ visit }) => visit !== undefined).map((entry) => ({ entry, history })));
-    expect(all.length).toBeGreaterThan(0);
-    for (const { entry, history } of all) {
-      expect(entry.reasons.length).toBeGreaterThan(0);
-      if (entry.type !== 'left-large-place') continue;
-      const lastBefore = history.findLast((other) => other.who === entry.who && other.visit && other.time < entry.time);
-      expect(lastBefore).toMatchObject({ type: 'headed-for-large-place', visit: entry.visit });
-    }
   });
 });
