@@ -135,7 +135,7 @@ The game never states that escape is possible. It is only hinted at in the world
     without trapping whoever is on it.
   - The strength of the pull and of chance are in `zones.pull` in the config. The shares above may still need to rise towards the end.
 - **The large places lie nearer the middle** (agreed at the same time), so that they don't close too early, and still apart from each other, and
-  never within sight of the base: nobody knows of one from the start. The lighthouse needs a beach, so it lies further out. The harbour stays on the coast: whoever leaves from there has an open collar, and the zones don't touch them.
+  out of sight of the base unless an island has no other room: nobody should know of one from the start. The lighthouse needs a beach, so it lies further out. The harbour stays on the coast: whoever leaves from there has an open collar, and the zones don't touch them.
 
 ## Searching a place (milestone 1)
 
