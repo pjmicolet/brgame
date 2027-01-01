@@ -525,6 +525,17 @@ export const checks: Partial<Record<ScenarioId, (state: GameState) => void>> = {
   ),
   'code-all-but-one': (state) => expectCodePart(state, 'lighthouse', ['hospital', 'mine', 'power-station']),
   'collar-whole-code': (state) => expectCollars(state, [], CONFIG.collar.tries),
+  'collar-last-minutes': (state) => {
+    expectOutdoorsAlone(state);
+    expect(clockAt(state.time)).toMatchObject({ day: CONFIG.run.days, hour: 5 });
+    expect(playerOf(state).collar).toBe('disarmed');
+    const result = step(state, { type: 'rest' });
+    expect(result.ok && result.state.outcome).toBe('sole-survivor');
+    const wearers = state.contestants.filter(({ health, collar }) => health > 0 && collar === 'live');
+    expect(wearers.length).toBeGreaterThan(1);
+    const died = accept(step(state, { type: 'rest' })).contestants.filter(({ death }) => death?.cause === 'detonation');
+    expect(died.map(({ id }) => id)).toEqual(wearers.map(({ id }) => id));
+  },
   'collar-one-missing': (state) => expectCollars(state, ['lighthouse'], CONFIG.collar.tries),
   'collar-last-try': (state) => expectCollars(state, ['lighthouse'], 1),
   medicine: (state) => {

@@ -2,7 +2,7 @@ import { companionsView, CONFIG, departureOrder, isAlive, knownKillers, type Dea
 import { describeLooks, personOf, viewOfKiller, type Person } from './encounterText.ts';
 import { wrapText } from './glyphs.ts';
 import { TEXT_WIDTH } from './style.ts';
-import { formatTime, itemName, listed, shortNameOf } from './text.ts';
+import { countPeople, diedAsTimeRanOut, formatTime, itemName, listed, shortNameOf } from './text.ts';
 
 /** Words for the beginning and the end of a run. */
 
@@ -155,6 +155,12 @@ export function writeEnding(state: GameState, isClubbed = false): Ending | null 
     return { title: 'You are dead', text: describeDeath(state, player.death, isClubbed), survived };
   }
   if (state.outcome === 'escaped') return { title: 'You got away', text: describeEscape(state), survived };
+  const collars = diedAsTimeRanOut(state);
+  if (collars > 0) {
+    const isLastOne = state.outcome === 'sole-survivor';
+    const told = `The time ran out, and the collars killed ${countPeople(collars)}. Yours stayed silent.`;
+    return { title: isLastOne ? 'The last one alive' : 'It is over', text: isLastOne ? `${told} Nobody else is left.` : told, survived };
+  }
   if (state.outcome === 'sole-survivor') {
     const text = 'Nobody else is left. The loudspeakers read out one name, and it is yours.';
     return { title: 'The last one alive', text, survived };

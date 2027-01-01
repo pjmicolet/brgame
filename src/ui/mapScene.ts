@@ -57,6 +57,7 @@ import { describeRunning } from './onTheRun.ts';
 import { readGrave } from './graves.ts';
 import { NO_MEMORY, rememberAction, rememberStart, type Memory } from './memory.ts';
 import { describeRejection, describeSigns, describeStep, playerEvents } from './messages.ts';
+import { diedAsTimeRanOut } from './text.ts';
 import { wasClubbed } from './shots.ts';
 import { draftFor, editDraft, saveDraft, typeKey } from './noteEditor.ts';
 import type { Loudness, Music, Theme } from './music.ts';
@@ -1899,6 +1900,8 @@ export class MapScene extends Phaser.Scene implements Witness {
     // Whatever else goes wrong, the player always gets to deal with whoever is there.
     if (this.queue.length === 0 && isOngoing(this.state)) this.queue.push(reopen(this.state));
     if (this.queue.length === 0) return;
+    // What is said as the collars go off is too long for one screenful, and the end would cover the rest.
+    if (this.queue[0]?.type === 'end' && this.message.length > this.linesShown() && diedAsTimeRanOut(this.state) > 0) return;
     // In a large place they are first seen from where the player stands.
     const next = encounterPage(this.queue[0] ?? null);
     // Whoever takes the player by surprise is not seen standing there first.
