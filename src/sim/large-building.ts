@@ -80,10 +80,10 @@ function thingsIn(building: Building, furniture: LargePlace['furniture'], room: 
   const searchable = building.plan.furniture.flatMap(({ kind, level, x, y }) => {
     const at = { level, x, y };
     const thing = furniture[kind];
-    return thing && building.roomNumberAt(at) === room ? [{ kind: thing, at }] : [];
+    return thing && building.roomNumberAt(at) === room ? [{ kind: thing, at, furniture: kind }] : [];
   });
   const spots = takeSpots(searchable.map(({ kind }) => kind), spotsOn('wall'), spotsOn('floor'));
-  return searchable.map(({ kind, at }, i) => ({ kind, room, spot: spots[i] as Thing['spot'], at }));
+  return searchable.map((thing, i) => ({ ...thing, room, spot: spots[i] as Thing['spot'] }));
 }
 
 /** Ids of the things that these items are in. Each has one of its own, as far as there are enough. */

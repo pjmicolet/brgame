@@ -31,6 +31,7 @@ import type {
   LargeKind,
   PlaceId,
   PlaceKind,
+  PlanFurniture,
   RoomKind,
   Scene,
   Site,
@@ -64,6 +65,8 @@ export interface Thing {
   spot: Spot;
   /** The tile it stands on, in a place with a `building`. */
   at?: GridSpot;
+  /** What it is in the plan of that building, which tells an operating table from a table. */
+  furniture?: PlanFurniture['kind'];
 }
 
 export interface Place {

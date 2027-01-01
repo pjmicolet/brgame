@@ -120,7 +120,7 @@ export const MINE_TEXTS: readonly LargePlaceText[] = [
     tells: 'other-place',
     leadsTo: ['lighthouse'],
     rooms: ['explosives-store', 'old-workings'],
-    things: ['crate'],
+    things: ['shelf', 'table'],
   },
   {
     id: 'mine-canary',
