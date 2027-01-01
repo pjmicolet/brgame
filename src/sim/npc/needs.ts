@@ -56,8 +56,9 @@ export function leave(ctx: Context): Decision | null {
 
 /** Sleep, unless the area would close before waking. */
 export function sleep(ctx: Context): Decision | null {
-  const { mind, isTiredAtNight, isWaiting, isOnWatch, mustLeave, hoursLeft, margin } = ctx;
+  const { mind, isTiredAtNight, isStayingUp, isWaiting, isOnWatch, mustLeave, hoursLeft, margin } = ctx;
   const { me } = ctx.view;
+  if (isStayingUp && !isExhausted(me)) return null;
   const isSleepy = isTiredAtNight && !isWaiting && !isOnWatch;
   if (!isSleepy && awakeHours(me) < CONFIG.npc.sleepAnywayAfterHours && !isExhausted(me)) return null;
   const { minHours, maxHours } = CONFIG.npc.sleep;
@@ -74,9 +75,9 @@ export function sleep(ctx: Context): Decision | null {
 
 /** Sleep for as long as a companion does, so that they are all awake at the same time. */
 export function sleepAlong(ctx: Context, activity: Activity | null): Decision | null {
-  const { isWaiting, isOnWatch, pace, mustLeave, hoursLeft, margin } = ctx;
+  const { isStayingUp, isWaiting, isOnWatch, pace, mustLeave, hoursLeft, margin } = ctx;
   const { me, time } = ctx.view;
-  if (activity?.action.type !== 'sleep' || isWaiting || isOnWatch) return null;
+  if (activity?.action.type !== 'sleep' || isStayingUp || isWaiting || isOnWatch) return null;
   if (awakeHours(me) < CONFIG.npc.sleepAlongAfterHours) return null;
   const left = (activity.endsAt - time) / hoursToTicks(pace);
   const hours = Math.min(CONFIG.actions.maxSleepHours, Math.max(1, Math.ceil(left)));

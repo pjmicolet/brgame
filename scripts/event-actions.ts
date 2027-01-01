@@ -18,6 +18,8 @@ const DETAIL = {
   'load-gun': 'gun',
   sleep: 'hours',
   'talk-to': 'companion',
+  'wake-companions': null,
+  'leave-asleep': null,
   'attack-companion': 'companion',
   'open-collar': 'wearer',
   'watch-soldiers': null,

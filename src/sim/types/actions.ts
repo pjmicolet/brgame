@@ -39,6 +39,10 @@ export type Action =
   | { type: 'sleep'; hours: number }
   /** Speak to someone who travels with the player and is close by. See `companionsView`. */
   | { type: 'talk-to'; companion: ContestantId }
+  /** Wake every companion who sleeps as near as for `talk-to`. */
+  | { type: 'wake-companions' }
+  /** Mean to go on without the companions who sleep nearby. Takes no time and moves nobody. See `sleepersLeftBehind`. */
+  | { type: 'leave-asleep' }
   /**
    * Turn on them, awake or asleep, when they are as near as for `talk-to`. The player leaves the group if anyone sees it.
    * `weapon` is one of `weaponChoices`, and their best weapon if it is left out.

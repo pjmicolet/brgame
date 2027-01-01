@@ -353,6 +353,8 @@ export type HappeningKind =
   /** Woke up to find the body of `with`, a companion, or found that they were not there any more. */
   | 'found-body'
   | 'missed-someone'
+  /** Woke up to find that `with`, a companion, had gone on without them. */
+  | 'woke-alone'
   /** Heard at dawn that `with`, whom they knew, is dead. */
   | 'heard-death'
   /** Things the player did for a goal. `with` is who asked, and whom they seek. No reasons are known. */

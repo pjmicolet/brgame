@@ -3,6 +3,8 @@ export const actions = {
   restHours: 1,
   /** Placeholder. */
   eatHours: 1 / 6,
+  /** Placeholder. */
+  wakeMinutes: 1,
   /** Placeholder: longest sleep that can be chosen in one action. */
   maxSleepHours: 10,
 } as const;

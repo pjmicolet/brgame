@@ -4,6 +4,7 @@ import { reflect } from '../lives.ts';
 import { distance } from '../map.ts';
 import { lookForPrey } from '../prowling.ts';
 import { pursueRevenge } from '../revenge/pursuing.ts';
+import { noticeBeingLeft } from '../sleeping-companions.ts';
 import { noticeLosses } from '../suspicion.ts';
 import type { ContestantId, DraftState, Mind } from '../types.ts';
 import { lookOutForPlayer } from '../warnings.ts';
@@ -14,6 +15,7 @@ import { carryOutPlan, thinkAgain } from './leaving.ts';
 export function considerOthers(draft: DraftState, id: ContestantId): void {
   if (!npcOf(draft, id)) return;
   noticeLosses(draft, id);
+  noticeBeingLeft(draft, id);
   reflect(draft, id);
   missFood(draft, id);
   pursueRevenge(draft, id);

@@ -137,6 +137,8 @@ export interface Facts extends Readonly<Record<Trait, Level>> {
   cagey: boolean;
   /** They have given up a plan to kill the player. */
   relented: boolean;
+  /** They woke up to find that the player had gone on without them, and the two have not talked since. */
+  leftAsleep: boolean;
   /** They suspect the player of having killed a companion. */
   wary: boolean;
   /** For an argument: what it is about. `food`: nobody has any. `unequal`: someone else has more. For leaving: `someone` they want to be with. */

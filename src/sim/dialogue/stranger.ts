@@ -37,6 +37,8 @@ export const STRANGER: Tree = {
         { if: { met: true, warned: true }, text: 'You again. I told you not to ask me. So what is it now?' },
         { if: { met: true, reunited: 'glad' }, text: "You brought us together. ...I don't know what to say. Thank you." },
         { if: { met: true, reunited: 'unwilling' }, text: 'You had to bring us together. ...What else do you want?' },
+        { if: { met: true, leftAsleep: true, manner: 'frightened' }, text: 'You left me there, asleep. Anyone could have come. ...What do you want?' },
+        { if: { met: true, leftAsleep: true }, text: 'You. I woke up and you were gone. ...What is it now?' },
         { if: { met: true, last: 'peace' }, text: "You. ...We settled that, you and I. What is it?" },
         { if: { met: true, last: 'gives-up' }, text: "You. ...I said I was done with you. What is it?" },
         { if: { warning: true, cameToTalk: true, manner: 'frightened' }, text: "You heard me. That's all I know. ...What? What do you want?" },
