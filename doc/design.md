@@ -680,7 +680,28 @@ left. The ranges of the traits overlap, and the player is never told someone's b
 
 - "Refuses to kill" is no longer a value that anyone can have. It comes with the pacifist, or as a modifier from someone's past.
 - **Ordinary people have no fixed end** (the user, 1 January 2027): who they are at the end follows from the random events they meet during the run. Events are
-  sorted into categories, and each category changes the traits in its own way. The categories are still to be agreed.
+  sorted into categories, and each category changes the traits in its own way.
+
+##### What events do to people
+
+Agreed on 1 January 2027, as a start. Every event belongs to one of seven categories. Each + or - is a modifier; the amounts are to be tuned.
+
+| Category | Examples | Empathy | Aggression | Determinism | Temptation |
+|---|---|---|---|---|---|
+| Violence against them | attacked, threatened, robbed | - | + or - | + or - | |
+| Violence seen | a killing, a body | - | + or - | - | |
+| Loss | someone dear dies | + or - | + or - | + or - | |
+| Betrayal | a companion steals, lies or slips away | -- | + | | + |
+| Kindness | fed, defended, spared | ++ | - | + | - |
+| Hardship | hunger, wounds, no sleep, loneliness | - | | -- | ++ |
+| Their own deeds | killed, stole, shared, spared someone | as the deed | as the deed | + | as the deed |
+
+- **How it ended decides the direction** where the table says "or", so that the player can understand why two people came out differently.
+  - Violence against them: whoever fought it off grows more aggressive, whoever ran grows timid.
+  - Violence seen: with companions around they get ready to fight, alone they become afraid.
+  - Loss: whoever knows who did it hardens and wants revenge. Otherwise, or when comforted, they cling to those who are left.
+- **It sticks only for ordinary people.** They keep each change, and it makes the next of its kind easier, so they can end up much like a protector, an
+  opportunist or nearly a killer. For the other bases most changes fade, and they drift back to who they were.
 
 Rules for the code:
 - Bases, modifiers, characteristics, goals and triggers are tables of data in the config. A new one is a new entry, not a new branch in the rules.
