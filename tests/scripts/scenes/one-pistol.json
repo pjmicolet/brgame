@@ -1,0 +1,16 @@
+{
+  "land": [
+    "..........",
+    ".,,,,,,,,.",
+    ".,,,,,,TT.",
+    ".,,,,,,TT.",
+    ".,,,,,,,,.",
+    ".........."
+  ],
+  "player": { "at": [0, 5] },
+  "people": [
+    { "name": "Mara", "sex": "female", "base": "protector", "items": ["bread"], "at": [2, 2], "feels": { "Viktor": { "trust": -20, "fear": 30 } } },
+    { "name": "Viktor", "sex": "male", "base": "hothead", "traits": { "aggression": 85 }, "at": [6, 2], "feels": { "Mara": { "affection": -40 } } }
+  ],
+  "things": [{ "item": "pistol", "at": [4, 2] }]
+}

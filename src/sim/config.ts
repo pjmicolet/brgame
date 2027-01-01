@@ -10,7 +10,7 @@ import { locks } from './config/locks.ts';
 import { npc, social, visits } from './config/npc.ts';
 import { cast, character, lives } from './config/people.ts';
 import { revenge } from './config/revenge.ts';
-import { replay, scenarios } from './config/tools.ts';
+import { replay, scenarios, smallScene } from './config/tools.ts';
 import { threats } from './config/threats.ts';
 import { fighting, violence } from './config/violence.ts';
 import { collar, graves, hospital, items, locations, map, run, scan, sites, start, time, zones } from './config/world.ts';
@@ -63,5 +63,6 @@ export const CONFIG = {
   visits, // npc.ts: why NPCs go to large places, and how long they stay
   contestant, // body.ts: the player, and stats and health to start with
   scenarios, // tools.ts: the debug scenarios
+  smallScene, // tools.ts: the land of a scene that has none of its own
   replay, // tools.ts: limits on replay files
 } as const;

@@ -41,6 +41,7 @@ export const RNG_STREAM = {
   lastArea: 27,
   closingOrder: 28,
   siteNoticeability: 29,
+  smallScene: 30,
 } as const;
 
 const WARM_UP_ROUNDS = 15;

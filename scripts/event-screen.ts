@@ -44,20 +44,28 @@ export async function showEvent(replay: Replay, file: string | null, steps: stri
 
 async function openEvent(page: Page, address: string, replay: Replay): Promise<void> {
   const { seed, options, actions } = replay;
-  const query = new URLSearchParams({ scenario: String(options.scenario), seed: String(seed), contestants: String(options.contestants) });
+  const { scenario, scene, contestants } = options;
+  const query = new URLSearchParams({ seed: String(seed), ...(scenario && { scenario }), ...(contestants && { contestants: String(contestants) }) });
   const url = `${address}?${query.toString()}`;
-  if (actions.length > 0) {
+  // The address has no room for a scene, so that always comes from a recording.
+  const isRecorded = actions.length > 0 || scene !== undefined;
+  const id = randomUUID();
+  const recording = JSON.stringify({ ...replay, flags: [], ui: newRunUi(id, Date.now()) });
+  const key = JSON.stringify(`brgame.replay.${id}`);
+  if (isRecorded) {
     // Any page of the same address will do to leave the recording in, and this one does not start the game.
     await page.goTo(`${address}package.json`);
     await waitFor(page, `location.pathname === '/package.json' && document.readyState === 'complete'`);
-    const id = randomUUID();
-    const recording = JSON.stringify({ ...replay, flags: [], ui: newRunUi(id, Date.now()) });
-    await page.evaluate(`localStorage.setItem(${JSON.stringify(`brgame.replay.${id}`)}, ${JSON.stringify(recording)});
+    await page.evaluate(`localStorage.setItem(${key}, ${JSON.stringify(recording)});
       sessionStorage.setItem('brgame.after-crash', ${JSON.stringify(`go-on ${id}`)})`);
   }
   await page.goTo(url);
   await waitFor(page, `location.search !== '' && document.querySelector('canvas') !== null`);
   await sleep(500);
+  if (!isRecorded || actions.length > 0) return;
+  // A recording without actions opens with the story of how a run begins. It is saved again once it is there.
+  await waitFor(page, `localStorage.getItem(${key}) !== ${JSON.stringify(recording)}`);
+  await page.press('Escape');
 }
 
 async function waitFor(page: Page, condition: string): Promise<void> {

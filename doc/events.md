@@ -41,6 +41,49 @@ game. `tests/scripts/events/killer-ambush.ts` is a complete example, in ten line
 Once the event is part of the game, move it to `src/sim/scenarios/`, so that the user can try it under `?debug`. It then also needs a category in
 `src/ui/scenarioCategories.ts` and a check in `tests/sim/scenario-checks.ts`.
 
+## A scene: a few people on a patch of land
+
+To see what certain people do and why, write them in a JSON file and give that file instead of a scenario. All options work, but for
+`--contestants`. `tests/scripts/scenes/` has two: `field.json`, and `one-pistol.json` with two people and one pistol between them.
+
+```
+npm run event -- tests/scripts/scenes/field.json --hours 12 --person all         what happened, and everyone with their history
+npm run event -- tests/scripts/scenes/field.json --hours 12 --seeds 5            one line each
+npm run event -- tests/scripts/scenes/field.json --seed 2 --screen "shot:field"  a picture
+```
+
+```json
+{ "land": [",,,,", ",TT,", ",,,,"], "day": 1, "hour": 10,
+  "player": { "at": [0, 2], "items": ["bread"] },
+  "people": [{ "name": "Mara", "sex": "female", "base": "ordinary", "traits": { "empathy": 60 }, "modifiers": ["nurse"],
+    "goal": "protect", "target": "player", "items": ["bread"], "at": [2, 1], "feels": { "player": { "trust": 20 } } }],
+  "things": [{ "item": "pistol", "at": [3, 0] }, { "site": "lot", "at": [0, 0], "items": ["knife"] }],
+  "zones": { "announced": [[0, 0]] } }
+```
+
+Only `people` and their `name` are needed. A mistake is an error that names the field and says what is possible there.
+
+| Field | Left out | |
+|---|---|---|
+| `land` | a field of 40 by 40 with a building at `[20, 20]` | Rows from north to south, in the letters of the map: `,` field, `.` beach, `T` forest, `n` hill, `^` mountain, `~` sea. Around it is sea. |
+| `day`, `hour` | 1, 6 | Hours before dawn are the end of that day. |
+| `player` | no items | |
+| `at` | anywhere on the land | Column and row in `land`, from 0. People notice each other within one tile, also right at the start. |
+| `base` | `ordinary` | |
+| `modifiers` | none | Not those that only come from what happens in a run, such as `wronged`. |
+| `sex`, `traits`, `goal` | drawn from the seed | `protect` and `score` need a `target`: a name, or `player`. |
+| `feels` | nothing | `affection` and `trust` from -100 to 100, `fear` from 0 to 100. By name as written, or `player`. |
+| `things` | none | An `item` lies in the site at its place, or else in a crate that everyone knows of. A `site` is `lot` (a building), `cache`, `food` or a large place such as `hospital`. Without `items` its contents are drawn. |
+| `zones` | none | Areas that are closed (`active`) or close at the next dawn (`announced`), each by a place in it. |
+
+- **`--hours 12`:** after the actions of `--do`, the player rests where they are. They get out of every encounter as peacefully as they can: hide, walk
+  away, back down, hand over what is asked, take a truce or flee. So they can lose things, or be driven off. The last line says how many encounters there were. If
+  the player dies or the run ends, it says `STOPPED EARLY`. It works with scenarios too.
+- **The screen** shows other people only while the player faces them, as in the game.
+- **Few people means the end is near:** the rules count who is alive, so companions in a scene soon plan to kill each other, with `few-left` as the reason.
+  Don't judge a character by that.
+- **Zones after the first day:** every dawn announces new ones, as in any run, so a large patch loses areas from day 3. A scene can't turn that off.
+
 ## What it is not for
 
 How often something happens, and balance: that takes many whole runs, by the `tuner`. It doesn't replace tests of the rules either: they can start

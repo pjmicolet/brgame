@@ -9,7 +9,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `createGame` and `simulateGame` in `game.ts`: start a run, or play a whole one with NPCs only. `index.ts` is all that the UI can use.
 
 **Shared**
-- `types/`: `world`, `actions`, `character`, `people`, `memories`, `history`, `revenge`, `mind`, `encounters`, `talk`, `goals`, `fights`, `views`, `state`, `events`. `types.ts` says what is in each.
+- `types/`: `world`, `actions`, `character`, `people`, `memories`, `history`, `revenge`, `mind`, `encounters`, `talk`, `goals`, `fights`, `views`, `state`, `events`, `small-scene`. `types.ts` says what is in each.
 - `config/`: `world`, `large-places`, `harbour`, `body`, `characters`, `people`, `experiences`, `encounters`, `violence`, `betrayal`, `revenge`, `killers`, `threats`, `npc`, `tools`, `locks`. `config.ts` says which has each section of `CONFIG`.
 - `rng.ts`: the seeded generator and its streams. `judge.ts`: adding up points and reasons in decisions of NPCs.
 - `clock.ts`: hours, days and ticks. `pressure.ts`: how desperate the time that is left makes everyone. `fingerprint.ts`: a short code for equal data.
@@ -19,7 +19,10 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 - `actions.ts`: which actions are allowed, what they cost and what they do when they end. For a new or changed action.
 - `run.ts`: dawn, hunger, kill zones, death and the end of the run. `zones.ts`: which quadrants close, when, and what they close in on. `in-zone.ts`: whether a tile is in one.
 - `condition.ts`: effects of being hurt, tired or hungry.
-- `replay.ts`: recording and playing back. For any new input of the player.
+- `replay.ts`: recording and playing back. For any new input of the player. `outside-data.ts`: reading data from a file that may be wrong.
+- `new-run.ts`: what every run starts with, on an island or in a small scene.
+- `small-scene.ts`: starts a run among a few people on a patch of land, from plain data (`types/small-scene.ts`). Not the debug scenarios.
+  - `small-scene-check`: what may be in such a file, and errors that name the field. `small-scene-land`: its map. `small-scene-people`: its people. `small-scene-rng`: its random numbers.
 - `scenarios.ts`: joins the debug scenarios in the order of the menu, and starts a run in one. The scenarios are in `scenarios/`:
   - `meetings`: face to face with a stranger, or seeing them first. `fights`: being attacked, killers included. `talks`: talking, those who look for someone, and a companion.
   - `places`: rooms, large places, things found and graves. `collars`: the tool for the collars and what is known of the code. `harbour`: its soldiers and the boat, alone or with a group. `hospital-encounters`: other people in the hospital. `revenge`: being hunted, asked and warned. `threats`: threatening someone. `nights`: companions asleep, one who plans to kill, and the dark.
@@ -108,7 +111,7 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 # Scripts for trying out an event
 
 `npm run event`, described in `doc/events.md`.
-- `event.ts`: the command. `event-actions.ts`: how actions are written. `event-run.ts`: playing an event and telling what happened.
+- `event.ts`: the command. `event-actions.ts`: how actions are written. `event-run.ts`: playing an event and telling what happened. `event-wait.ts`: `--hours`, the player waiting.
 - `event-plug.ts`: puts an event from a file into the game. `src/sim/scenarios/plugged.ts` is where it goes.
 - `event-screen.ts`: showing it in the browser, and the steps. `browser.ts`: a muted browser without a window.
 
