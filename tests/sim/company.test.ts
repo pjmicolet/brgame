@@ -17,6 +17,7 @@ import {
   type Melee,
   type ScenarioId,
   type SocialKind,
+  type Value,
 } from '../../src/sim/index.ts';
 import { memoriesOf as memoriesIn } from '../../src/sim/memories.ts';
 import { shareSpoils } from '../../src/sim/aftermath.ts';
@@ -220,6 +221,14 @@ describe('a companion who attacks someone', () => {
     ]);
     expect(memoriesOf(result.state, 2)).toContain('needless-attack 0');
     expect(weighApproval(draft, person(2, KILLER), 0, 1).isYes).toBe(true);
+  });
+
+  it('is judged by those who refuse to kill without regard to their value', () => {
+    const scoreOf = (value: Value) => {
+      const judging = person(3, { mind: { base: 'pacifist', value } });
+      return weighApproval(scene([person(1), person(2), judging]), judging, 1, 2).score;
+    };
+    expect(scoreOf('own-life')).toBe(scoreOf('fairness'));
   });
 });
 

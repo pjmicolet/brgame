@@ -4,6 +4,7 @@ import type { Cause, ContestantId, DraftState, LivedModifier, Modifier } from '.
 /** What changes someone during the run. It goes into the history, unlike what they bring from their past. */
 
 export function gainModifier(draft: DraftState, id: ContestantId, kind: LivedModifier, percent: number, cause: Cause): void {
+  if (!draft.contestants[id]?.mind) return;
   const gained = { kind, cause, gained: draft.time, until: null, percent };
   updateMind(draft, id, (mind) => ({ ...mind, modifiers: [...mind.modifiers, gained] }));
   note(draft, id, 'gained-modifier', gained);

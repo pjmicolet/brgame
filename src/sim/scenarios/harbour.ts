@@ -72,10 +72,12 @@ function watchUntilQuiet(start: GameState): GameState {
 /** The player's group at the boat, with all it needs. `collars` are the player's and those of the companions. */
 function goToBoat(start: GameState, collars: readonly Contestant['collar'][]): GameState {
   const draft = copyState(watchUntilQuiet(start));
-  const { id: playerId, items, location } = playerIn(draft);
+  const { id: playerId, items, location, position } = playerIn(draft);
   const place = describePlace(draft, required(location, 'The player is not in the harbour').place);
   for (const [i, { id }] of [playerIn(draft), ...companionsOf(draft, playerId)].entries()) {
     const collar = required(collars[i], 'There are more people than collars');
+    // It may have been a long wait, and some fell asleep.
+    bring(draft, id, position);
     change(draft, id, { location: { place: place.id, room: QUAY }, collar, ...(collar === 'disarmed' && { collarOpenedAt: draft.time }) });
   }
   const needed = (['collar-tool', 'boat-battery', 'boat-fuel'] as const).map((type) => createItem(type));

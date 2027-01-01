@@ -8,10 +8,10 @@ import type { WholeGame } from './play.ts';
 
 const HAPPENINGS = [
   'killed', 'broke-off', 'stood-up-for', 'left-alone', 'lost', 'died', 'found-body', 'missed-someone', 'heard-death', 'got-out', 'caught-up', 'lost-them', 'starving', 'saved-by-food', 'close-call', 'already-searched', 'robbed',
-  'lonely', 'at-peace', 'found-weapon', 'stocked-up', 'holed-up', 'searched-for', 'scouted-coast', 'watched-base',
+  'lonely', 'at-peace', 'found-weapon', 'stocked-up', 'holed-up', 'searched-for', 'scouted-coast', 'watched-base', 'gained-modifier', 'lost-modifier',
 ];
 /** Things that only concern whoever went through them. */
-const SOLO = [...HAPPENINGS.slice(HAPPENINGS.indexOf('starving')), 'lost-hope', 'found-hope', 'changed-goal', 'used-medicine', 'headed-for-large-place', 'left-large-place', 'went-to-look', 'kept-clear', 'made-off', 'gained-modifier', 'lost-modifier'];
+const SOLO = [...HAPPENINGS.slice(HAPPENINGS.indexOf('starving')), 'lost-hope', 'found-hope', 'changed-goal', 'used-medicine', 'headed-for-large-place', 'left-large-place', 'went-to-look', 'kept-clear', 'made-off'];
 
 export function checkHistories(games: readonly WholeGame[]): void {
   const runs = games.map(({ state }) => state);

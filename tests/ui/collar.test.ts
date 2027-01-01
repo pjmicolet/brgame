@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createGame, step, type Action, type GameState, type ScenarioId } from '../../src/sim/index.ts';
+import { createGame, step, type Action, type Contestant, type GameState, type ScenarioId } from '../../src/sim/index.ts';
+import { companionsOf } from '../../src/sim/groups.ts';
 import { bagEntries, KEY_LABEL, plainItems } from '../../src/ui/bag.ts';
 import { Clicks, pressOf } from '../../src/ui/clicks.ts';
 import {
@@ -23,7 +24,12 @@ import { SCREEN } from '../../src/ui/screen.ts';
 import { NO_VISITS } from '../../src/ui/visits.ts';
 
 const at = (scenario: ScenarioId): GameState => createGame(1, { scenario, contestants: 12 });
-const AMINA = 9;
+
+function companionOf(state: GameState): Contestant {
+  const [companion] = companionsOf(state, state.playerId);
+  if (!companion) throw new Error('no companion');
+  return companion;
+}
 
 function codeOn(state: GameState, choice = 0): Keypad {
   const start = startCollar(state);
@@ -62,14 +68,15 @@ describe('whose collar', () => {
   it('lists the companions by name', () => {
     const state = at('collar-whole-code');
     expect(startCollar(state).stage).toBe('whose');
-    expect(collarChoices(state).map(({ label }) => label)).toEqual(['Your own', 'Amina']);
+    expect(collarChoices(state).map(({ label }) => label)).toEqual(['Your own', companionOf(state).name.given]);
   });
 
   it('says why a collar cannot be tried, and then goes straight to the keypad', () => {
     const state = at('collar-whole-code');
-    const contestants = state.contestants.map((one) => (one.id === AMINA ? { ...one, position: { x: 0, y: 0 } } : one));
+    const { id, name } = companionOf(state);
+    const contestants = state.contestants.map((one) => (one.id === id ? { ...one, position: { x: 0, y: 0 } } : one));
     const far = { ...state, contestants };
-    expect(collarChoices(far)[1]).toMatchObject({ label: 'Amina: too far away', canTry: false });
+    expect(collarChoices(far)[1]).toMatchObject({ label: `${name.given}: too far away`, canTry: false });
     expect(startCollar(far)).toMatchObject({ stage: 'code', wearer: state.playerId });
   });
 
@@ -141,12 +148,13 @@ describe('the keypad', () => {
 describe('a companion whose collar goes off', () => {
   it('is told with the cause first', () => {
     let state = at('collar-whole-code');
-    const action = { type: 'open-collar', wearer: AMINA, code: '0000' } as const;
+    const { id, name } = companionOf(state);
+    const action = { type: 'open-collar', wearer: id, code: '0000' } as const;
     state = act(act(state, action).state, action).state;
     const last = act(state, action);
     const { screens, message } = writeStep(state, action, last.state, last.events, NO_VISITS);
     const news = screens.find((screen) => screen.type === 'news');
-    expect(news?.lines.join(' ')).toBe('Wrong code. The collar goes off. Amina is dead.');
+    expect(news?.lines.join(' ')).toBe(`Wrong code. The collar goes off. ${name.given} is dead.`);
     expect(message ?? '').not.toContain('goes off');
   });
 });
