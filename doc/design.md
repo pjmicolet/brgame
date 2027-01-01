@@ -783,6 +783,15 @@ simply prevents a killing.
   is bound to be fooled, and that is their own doing. So it is never obvious from the outside, and depends on the bonds the player made.
   - The game doesn't point out that the player knows too little, or that a story doesn't fit what they know of someone.
   - So what people say and do beforehand must really show who they are, or there is nothing to know.
+- **Companions come to the player** (the user, 1 January 2027). They stop the player to talk, not too often, but enough that the player feels they have to talk
+  to them.
+  - **Setting up camp** replaces simply going to sleep when in company: first the talk, then sleep.
+  - **On the way** they speak up about where they are, such as "Hey, I think I see something here."
+  - It should matter: what they say is useful, or shows who they are.
+  - Proposed: at camp the player chooses whom to sit with, so they can't get to know everyone in one night. Each talk shows something of that person's
+    past, goal or view of the others. This is also where the signs of a trigger or a break show.
+  - Proposed: on the way about two or three times a day (tune), never in danger, and never the same thing twice. What they see can be food, a trail,
+    a person or a mistake, and following it or not is remembered. Talks can be cut short, but that has a price with that person.
 - **Stepping in within the group.** Whoever notices the sign or the act responds by character: a pacifist talks the other down or stands between, a protector fights, a
   frightened person wakes the player or keeps quiet, an opportunist may want a share. It can succeed, become a fight, or cost them their life. A player who is
   down still sees or hears some of it. One who is asleep may wake up to the result.
