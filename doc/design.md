@@ -16,6 +16,9 @@ Agreed with the user on 30 December 2026. The tasks are in the milestone "Alpha"
 - **The full cycle first, rough but complete**: from the opening to each of the three endings, playable by someone who has never seen the game.
 - The mine, power station and lighthouse reuse the hospital's walls, doors, furniture and music. Better art comes once the cycle is complete.
 - Opening a collar doesn't raise an alert yet. The guards who hunt whoever did it come in alpha 3.
+- **The party is visible** (the user, 1 January 2027): companions close by are drawn with the player, and whoever sleeps clearly lies asleep.
+  - The first step away from a sleeping companion asks once: wake them, wait, or leave them. Never while running from danger.
+  - Someone who was left on purpose remembers it.
 
 ## Run structure
 
@@ -635,8 +638,6 @@ anything for themselves. Only what is listed here is agreed. The rest is still b
   - The other person really goes there. If someone else was first, they come away with nothing and can be upset with the player.
   - Proposed: how upset depends on the person and on what was said. "It was there yesterday" is safer than a promise. If the player emptied the
     place themselves, it was a lie. It works the other way round too: what others tell the player can be out of date, or a lie.
-- **The party is visible** (the user, 1 January 2027): companions are drawn with the player on the map, so that it is clear who is there, who sleeps
-  and who stays behind. The player must not leave a sleeping companion behind without noticing.
 
 #### How a character is built
 
