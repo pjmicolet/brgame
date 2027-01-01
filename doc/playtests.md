@@ -3,6 +3,36 @@
 History, newest first. Not a list of tasks: open work and questions are GitHub issues, and what is said here about "next" or "being fixed" was
 true on that day. Read it only when a task needs the background. Add a section after each game the user talks about.
 
+## First win, and a look back at nine games (31 December, last three on `827e550`)
+
+**What the user said**
+- Won for the first time, "just by taking the collar off and everyone else died". Has not tried the boat or fighting everyone off.
+- The game has a decent core, and milestone 1 is looking good. Fun things happen by themselves: a woman of about 60 beat them to death with
+  her bare hands after they had emptied their pistol.
+- "People still stay alive way too long."
+- It is hard to tell where things are in the hospital, the place they repeat most. Papers on operating tables or in boxes make no sense, and make
+  it harder to see why something was missed.
+- F should take no time: it costs an hour for only looking. They stopped using it because of that.
+
+**From the recordings**
+- The win (seed 137691293): found all four parts of the code by day 6, noted each on the map, and opened the collar at the first try. So the
+  trail as far as the collar works for someone who plays normally. They never hit anyone, and were starving for most of the last two days.
+- It was lonely: 14 meetings on day 1, 3 on day 2, 2 on day 3, and none from day 3, 05:28, to the end. 37 were alive when day 3 closed, 17 when day 6 did.
+- 14 were alive two minutes before the end. The win only says "You are the last one left alive", without a word about the collars going off.
+- Alive at the end of day 6 in the four games that got there: 28, 17, 13 and 17.
+- A man looking for his girlfriend agreed to come along and left at the next step (action 1388). He had left another group for the same reason
+  an hour before.
+  The user finds this funny and a bit odd, and wants to keep it: it adds flavour.
+- Of 136 searches in the win, 53 were of things already opened and gave nothing, and 11 gave a text already read. Each takes about 10 minutes.
+- Going back to things they had searched themselves, by place: in the win the hospital had 28 of 62 searches, the lighthouse 7 of 21, all others 2 of 53.
+  In seed 1894124251 the hospital had 14 of 42. Another 26 and 27 searches there were of things that others had opened first, and 7 and 4 of those still held a text.
+- Looks around (F): 13, 9, 17 and 18 in the four longer games before the evening, then 3, 1 and 3 in the last three, two of which were the longest of all.
+- Two deaths came after hitting 2 of 7 times with an axe (seeds 477514727 and 1150004961). Too few blows to call it a fault.
+
+**From the tester**, 20 scripted runs on the same code (seeds 3100 to 3119), no crash
+- Meetings per run still going, days 1 to 7: 1.9, 1.8, 1.3, 1.2, 0.9, 0.6, 0.3. Only 3 runs reached day 7, so the last figures are rough.
+- None of the 3 companions who joined left at once.
+
 ## On guns, killers and the hospital, after a few games (30 December)
 
 - Killers are a good addition. Never found a gun lying about. Calling the bluff is a good concept that will work well in the long run.

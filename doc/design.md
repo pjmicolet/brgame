@@ -31,6 +31,10 @@ Agreed with the user on 30 December 2026. The tasks are in the milestone "Alpha"
 | Sole survivor | Last contestant alive |
 | Escape (hidden) | Collar disarmed and away by boat, alone or with allies |
 
+**Outliving the collars** (agreed with the user on 1 January 2027, not built yet): whoever has an open collar when the last day ends hears what happens to
+the others, and is told how many died at once. Roughly: "Time is up. Screams and explosions all around you, then silence. 13 people died at once. You are the
+only one left."
+
 The game never states that escape is possible. It is only hinted at in the world.
 
 ### The full story
@@ -89,6 +93,8 @@ The game never states that escape is possible. It is only hinted at in the world
 - Walking onto a hidden cache gives the player a small hint, not the cache itself (agreed on 30 December 2026). Searching or
   scanning on that very tile then always finds it. From further away it stays a matter of chance.
 - Scanning reveals more, and from further away, with higher Survival. Tiredness and night reduce it.
+- **Looking around (F) will take no time** (the user, 1 January 2027, not built yet: it still costs an hour). It only shows what the eyes see already.
+  Proposed: pressing it again on the same spot then finds nothing new, as a free look would otherwise find everything in the end.
 - Forests and fields can be foraged for small amounts of food, with odds based on Survival. A spot runs out for a while.
 - Finding food is a matter of judgement, not of clicking everything. Places show honest signs of whether they are worth
   the time, and higher Survival reads them better. Target: about 10 clicks per food found, indoors or out.
@@ -118,6 +124,15 @@ The game never states that escape is possible. It is only hinted at in the world
   someone who always walks to the nearest one left visits all four on 196 of 200 islands. With days 1 to 3 it was 138.
 - From anywhere safe today, tomorrow's safe land must be reachable without crossing an active zone.
 - Each dawn announcement also reads out the names of the dead.
+- **They close in** (agreed with the user on 1 January 2027, not built yet): somewhat random, but pushing people closer together, like the circle
+  in PUBG or Fortnite. It replaces drawing the whole island afresh every dawn.
+  - Each run has its own last area, drawn from around the middle of the island. The player isn't told where it is, and can only read it from
+    what closes.
+  - Areas far from it are the likeliest to close, but not certain to. Now and then one nearer by closes early, or one far out stays open for a while.
+  - Proposed: what has closed stays closed, and what is still open holds together as one piece in the last days.
+  - The shares above may need to rise towards the end. The day's warning and the way out to safe land stay as they are.
+- **The large places lie nearer the middle** (agreed at the same time, not built yet), so that they don't close too early. The harbour stays on the
+  coast: whoever leaves from there has an open collar, and the zones don't touch them.
 
 ## Searching a place (milestone 1)
 
@@ -136,6 +151,10 @@ The game never states that escape is possible. It is only hinted at in the world
   time, odds and finds as one at a time. It stops as soon as anything turns up or happens, such as food, a hidden place, ground picked
   clean, dawn or someone coming, and before staying would be deadly in a closing area. It also stops once the player loses health,
   is starving or gets tired enough for a warning, so while starving it searches one thing at a time. Single things can still be searched.
+- **Once is enough** (agreed with the user on 1 January 2027, not built yet): where the game says how long a search takes, it says "already seen" for
+  whatever the player has searched themselves, and it can't be searched again.
+  - So that this is true, one search finds all there is, not one item at a time, and nothing is missed. Foraging in forests and fields keeps its odds.
+  - Things that only others have opened are not "already seen": a text may still be there. Ground that has recovered can be searched again.
 - NPCs search by the same rules and costs, without the view.
 - Opened drawers and taken items stay that way. The player can notice that someone was here before, and so can others.
 - People rarely search a place completely. They often leave once they have found something, depending on their character
@@ -408,6 +427,9 @@ never told it as a whole, only finds pieces of it.
 - **The last of the medical staff** know the hospital's part, and that there are others.
 
 **Things to read** (the user's wish: outside the pharmacy there is often nothing to find in the hospital). Logs, diaries and notes in most rooms.
+- **Written things lie where someone would leave them** (the user, 1 January 2027, not built yet): on desks and counters, in files, drawers and
+  cabinets, on shelves, a diary by a bed. Never on an operating table or in a crate, nor on a slab, in a sink, among sacks or behind a curtain.
+  Whoever looks where it makes sense then misses nothing. Proposed: the same in every large place.
 - Three voices: islanders (sad, ordinary), staff (cold, then doubting), the one who got out (hurried, practical).
 - About a third are useful (tune): a part of the code, how the collar works, or where another large place is. The rest is there for its own sake.
 - What the player has read of the code and of other places is kept for the list of goals. A text only counts as a lead to a place that is on the
@@ -611,6 +633,8 @@ Every contestant is a person with their own reasons, in the spirit of Dwarf Fort
   Kept promises, shared food and being protected ease it.
 - Possible outcomes: stay loyal, argue, part openly, slip away at night, steal food and leave, sacrifice something for
   the other, or betray them (violence from milestone 2).
+- Someone who looks for a person may join and leave again at the very next step to go and find them. That is odd, and meant to stay: the user likes it
+  (1 January 2027).
 - Decisions must follow from who they are and what happened, so the player can understand them afterwards.
 - The player never sees these values. They learn them by talking, watching, inspecting and from what people do.
 - The same model drives the player's own allies.
