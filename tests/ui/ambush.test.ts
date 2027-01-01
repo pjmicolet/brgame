@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createGame, step, type Action, type ContestantEvent, type GameState, type ScenarioId } from '../../src/sim/index.ts';
 import { ambusherAfter, ambusherAtStart, isAmbushOn } from '../../src/ui/ambush.ts';
 import { rememberAction, rememberStart } from '../../src/ui/memory.ts';
+import { firstSeed, startWithFew } from '../firstSeed.ts';
 
 const start = (scenario: ScenarioId, seed = 4) => createGame(seed, { scenario });
 const otherIn = ({ encounter }: GameState) => encounter?.other as number;
@@ -18,15 +19,19 @@ function play(state: GameState, actions: readonly Action[]) {
   return { state, ambusher: memory.ambusher };
 }
 
-/** A killer the player has gone past, who then attacks them. */
-const AMBUSH: readonly Action[] = [{ type: 'sneak-past' }, { type: 'rest' }];
+/** A killer the player has gone past, who then attacks them in their sleep. */
+function ambush(seed: number) {
+  const seen = startWithFew('killer-seen-first', seed);
+  if (play(seen, [{ type: 'sneak-past' }]).state.encounter) return null;
+  const ambushed = play(seen, [{ type: 'sneak-past' }, { type: 'sleep', hours: 3 }]);
+  const { encounter } = ambushed.state;
+  return encounter?.stage === 'fight' && encounter.other === otherIn(seen) ? { seen, ambushed } : null;
+}
 
 describe('who ambushed the player', () => {
   it('is a killer whose attack began the encounter, until the step after it is over', () => {
-    const seen = start('killer-seen-first');
-    const ambushed = play(seen, AMBUSH);
+    const { seen, ambushed } = firstSeed('a killer who attacks the player that went past them', ambush);
     expect(ambushed.ambusher).toBe(otherIn(seen));
-    expect(ambushed.state.encounter?.stage).toBe('fight');
   });
 
   it('is nobody for a killer whom the player sees first, or attacks', () => {

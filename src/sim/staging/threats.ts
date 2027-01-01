@@ -29,7 +29,8 @@ export function faceWithWeapon(draft: DraftState, rng: Rng, weapon: Item, meetin
 /** The same with an empty pistol, and someone who is sure to say so. */
 export function faceDoubter(draft: DraftState, rng: Rng, characters: readonly Persona[]): DraftState {
   arm(draft, { ...createItem('pistol'), shots: 0 });
-  const suits: Meeting['suits'] = (_, stranger) => weighCallingBluff(stranger, draft.playerId).isYes;
+  const suits: Meeting['suits'] = (state, stranger) =>
+    weighCallingBluff(stranger, draft.playerId).isYes && !weighAttacking(state, stranger, playerIn(state)).isYes;
   const met = stock(meetStranger(draft, rng, { characters, healthPercent: 100, suits, isRight: isFaceOff }));
   for (let i = 0; i < ATTEMPTS; i++) {
     met.rng = deriveRng(draft.seed, RNG_STREAM.scenarios, 3, i);

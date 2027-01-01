@@ -1,14 +1,19 @@
-/** Print an island as text: `npm run map -- 42`. */
+/** Print an island as text, and how it closes day by day: `npm run map -- 42`. */
 import {
   CONFIG,
   createGame,
   isWalkable,
+  landQuadrants,
+  quadrantAt,
   siteAt,
   TERRAIN_CODES,
   terrainAt,
+  type Position,
   type SiteKind,
   type Terrain,
 } from '../src/sim/index.ts';
+import { isLarge } from '../src/sim/large-places.ts';
+import { drawZones, lastArea } from '../src/sim/zones.ts';
 
 const SITE_CODES: Record<SiteKind, string> = {
   lot: 'L',
@@ -23,7 +28,8 @@ const SITE_CODES: Record<SiteKind, string> = {
 };
 
 const seed = Number(process.argv[2] ?? 1);
-const { map, sites } = createGame(seed);
+const game = createGame(seed);
+const { map, sites } = game;
 const { quadrants, quadrantTiles } = CONFIG.map;
 
 const rule = `+${`${'-'.repeat(quadrantTiles)}+`.repeat(quadrants)}`;
@@ -49,3 +55,30 @@ console.log('H hospital   M mine   P power station   T lighthouse');
 console.log([...tally].map(([t, n]) => `${TERRAIN_CODES[t]} ${t} ${share(n)}`).join('   '));
 const walkable = [...tally].reduce((sum, [t, n]) => sum + (isWalkable(t) ? n : 0), 0);
 console.log(`walkable ${walkable} tiles (${share(walkable)})`);
+
+const keyOf = ({ x, y }: Position) => y * quadrants + x;
+const land = new Set(landQuadrants(map).map(keyOf));
+const large = new Set(sites.filter(({ kind }) => isLarge(kind)).map(({ position }) => keyOf(quadrantAt(position))));
+const last = keyOf(lastArea(game));
+
+function codeOfArea(area: number, closed: ReadonlySet<number>): string {
+  if (!land.has(area)) return '~';
+  if (closed.has(area)) return '#';
+  if (area === last) return 'X';
+  return large.has(area) ? 'O' : '.';
+}
+
+const areaRows = Array.from({ length: quadrants }, () => '');
+let heading = '';
+let active: Position[] = [];
+for (let day = 1; day <= CONFIG.run.days; day++) {
+  active = drawZones(game, active, day);
+  const closed = new Set(active.map(keyOf));
+  heading += `day ${day}`.padEnd(quadrants + 2);
+  for (let y = 0; y < quadrants; y++) {
+    const codes = Array.from({ length: quadrants }, (_, x) => codeOfArea(keyOf({ x, y }), closed));
+    areaRows[y] += `${codes.join('')}  `;
+  }
+}
+console.log(`\nAreas: # closed   . open   O open, with a large place   X last area   ~ sea`);
+console.log([heading, ...areaRows].join('\n'));
