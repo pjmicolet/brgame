@@ -611,6 +611,14 @@ anything for themselves. Only what is listed here is agreed. The rest is still b
 - **Everyone has a goal that they act on**, with or without the player. Goals come from a short list that people share, such as survive, leave
   the island, kill someone, find someone or recover something. Most are plain. Nobody needs a goal or a story that is theirs alone.
 - How strongly the goal drives them differs from person to person.
+- **Hidden triggers.** Some people seem to be with the player, but there is something that would make them turn: a gun turns up, the collar comes
+  off, and so on. They then take it and go, or worse. If it never comes up, they may stay until the end.
+  - The player is never told the trigger, but must be able to understand the betrayal afterwards. Over several runs they learn what sets people
+    off, and prepare for it. Nobody leaves with the player's things for no reason.
+- **The joker**: one person on the island is the exception, and does things for no reason at all. They can help, rob, follow or attack, and the next
+  time do the opposite.
+  - Proposed: the joker isn't pointed out at the start, unlike the killers. The player finds out by meeting them, or from what others say, whose
+    stories about them don't fit together.
 
 ### Staying together
 
