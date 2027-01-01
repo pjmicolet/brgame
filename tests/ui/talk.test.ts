@@ -32,6 +32,7 @@ import { Session } from '../../src/ui/session.ts';
 import { fitsWithChoices, hasRoomForHint, layoutTalk, placesInView, SPEECH_LINES, SPEECH_WIDTH, TALK_LINES } from '../../src/ui/talkLayout.ts';
 import { NO_VISITS } from '../../src/ui/visits.ts';
 import { shortNameOf } from '../../src/ui/text.ts';
+import { firstSeed, startWithFew } from '../firstSeed.ts';
 
 const TALKS = SCENARIOS.map(({ id }) => id).filter((id) => id.startsWith('talk'));
 const MEETINGS = ['meet-refused', 'meet-seeker', 'meet-with-news'] as const;
@@ -138,8 +139,11 @@ describe('a conversation on screen', () => {
   });
 
   it('gives a warning a page of its own to read before going on', () => {
-    const start = take(createGame(1, { contestants: 12, scenario: 'meet-refused' }), { type: 'talk' });
-    const { after, menus } = take(start.after, { type: 'say', line: 'ask-anyway' });
+    const ask: Action = { type: 'say', line: 'ask-anyway' };
+    const { after, menus } = firstSeed('someone who said no, not just "not yet"', (seed) => {
+      const talking = take(startWithFew('meet-refused', seed), { type: 'talk' }).after;
+      return step(talking, ask).ok ? take(talking, ask) : null;
+    });
     expect(after.encounter).toBeNull();
     const pages = menus.flatMap((menu) => menu.pages);
     expect(pages).toHaveLength(1);

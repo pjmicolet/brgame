@@ -540,7 +540,8 @@ describe('replays', () => {
 
   it('hold for whole runs of a player who talks to everyone', { timeout: 100_000 }, () => {
     const seen = new Set<string>();
-    for (const seed of [1, 2, 3, 4, 6, 14, 31]) {
+    const outcomes = ['joins', 'not-yet', 'refuses', 'argued'];
+    for (let seed = 1; seed <= 7 || (seed <= 40 && !outcomes.every((outcome) => seen.has(outcome))); seed++) {
       const steps = [...playRun(seed, { policy: talkingPolicy })];
       for (const { before, action, after, events } of steps) {
         expect(after.companionNews).toEqual([]);
@@ -559,6 +560,6 @@ describe('replays', () => {
       for (const { action } of steps) state = roundTrip(accept(step(state, action)));
       expect(state).toStrictEqual(steps.at(-1)?.after);
     }
-    expect([...seen]).toEqual(expect.arrayContaining(['joins', 'not-yet', 'refuses', 'argued']));
+    expect([...seen]).toEqual(expect.arrayContaining(outcomes));
   });
 });
