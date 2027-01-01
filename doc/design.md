@@ -620,6 +620,32 @@ anything for themselves. Only what is listed here is agreed. The rest is still b
   - Proposed: the joker isn't pointed out at the start, unlike the killers. The player finds out by meeting them, or from what others say, whose
     stories about them don't fit together.
 
+#### How a character is built
+
+Agreed on 1 January 2027: four base traits replace the six old ones (loyal, generous, bold, calm, trusting, honest), with named modifiers on
+top, and the code is laid out so that characters are easy to define, tune and extend. The model is Dwarf Fortress: simple shared parts, and a
+story that comes from what happened to someone and is remembered with its cause. The details below are proposed.
+
+1. **Base traits**, from 0 to 100: **empathy**, **aggression**, **determinism** (how much it takes to change them) and **temptation** (how easily
+   something turns them).
+2. **Bases**: recognisable kinds of people, such as protector, hothead, opportunist or obsessive. A base gives a range for each trait, and how
+   likely each goal and trigger is. Killers and the joker are bases too.
+3. **Modifiers**: everything that makes someone differ from their base. Each has a name, a cause, what it changes and by how much, and how long it
+   lasts. They come from the past ("nurse"), from a state ("starving") or from what happened ("saw a friend killed").
+   - The base values are never overwritten. What counts is the base plus the modifiers in force, so it is always clear why someone is as they are.
+   - Determinism weakens the modifiers that come from what happened. When they add up to more than someone can take, they **break**: a large
+     modifier of its own.
+4. **Characteristics**: finer qualities worked out from the base traits, such as honesty or courage. Each is defined once. New ones can be added
+   without touching the people or the base traits. A modifier can change one directly: "liar" lowers honesty alone, so someone can be kind and lie.
+5. **Goal and trigger**, from the shared lists.
+6. **History**: each modifier gained or lost, each change of goal and each trigger that went off is recorded with its cause. What people say, the
+   full story and debugging all read from it.
+
+Rules for the code:
+- Bases, modifiers, characteristics, goals and triggers are tables of data in the config. A new one is a new entry, not a new branch in the rules.
+- Decisions ask for a trait or characteristic through one function, and never read the stored values themselves.
+- A command prints any person in a run: base, each modifier with its cause, the resulting values, goal, trigger and history.
+
 ### Staying together
 
 - Finding each other is only the beginning. Each member keeps weighing the bond against their goal, their needs and
