@@ -39,8 +39,9 @@ export function checkHistories(games: readonly WholeGame[]): void {
               // `mind.feelings` leaves out what they remember, and some of what they remembered then is forgotten by now.
               const rest = mind.feelings.find(({ toward }) => toward === reason.toward);
               const known = { ...mind, experiences: mind.experiences.filter((experience) => experience.time <= time) };
-              const then = feelingToward(known, reason.toward, time);
-              return !rest || [rest, then].some((feeling) => feeling[reason.feeling] > 0 === reason.isHigh);
+              const weighed = mindWhenWeighed(entry.reasons);
+              const then = [known, ...(weighed ? [weighed] : [])].map((one) => feelingToward(one, reason.toward, time));
+              return !rest || [rest, ...then].some((feeling) => feeling[reason.feeling] > 0 === reason.isHigh);
             }
             case 'memory': {
               const remembers = mindWhenWeighed(entry.reasons)?.experiences.some(
