@@ -27,9 +27,9 @@ gh pr list --author @me --json number,title,isDraft,headRefName
 Without a milestone or issues, ask which milestone. Issues that the user names outside a milestone must be settled: criteria that can be checked, a design in
 `doc/design.md`, small enough for one or two agents. Leave out the others, and say why.
 
-**What an earlier session left,** before anything new. Only for issues of this batch:
+**What an earlier session left,** before anything new. Only for issues of this batch, and never for one labelled `needs-user`, as that is parked:
 - A pull request that is ready: merge it, see 3.
-- A draft whose last word is a `**Sent back**` comment: repair it, see 3.
+- A draft with one `**Sent back**` comment: repair it, see 3. With two: park it.
 - `in-progress` without a pull request: look for its branch in `.claude/skills/github/audit.sh`. `IN USE`, or changed within the last hour: another session may be on it, so leave it and
   tell the user. Otherwise a fresh agent goes on in that worktree: say in its brief that there is work to look at first.
 
@@ -44,12 +44,12 @@ Tell the user in a line each what you start with, and where you expect to stop. 
 - Label the issue `in-progress` and remove `next`. Make a worktree from a fresh `origin/main` with `node_modules` linked, as in the `github` skill.
 - Start a fresh `sim-coder` or `ui-coder`. The issue is the brief: give its text, the worktree, the number, what has changed since it was written, and the line
   **"Batch: take it as far as the pull request."** Its own file says what that means. Issues that are not a `task` get a brief as in `CLAUDE.md`, "Briefs".
-- An issue with both rules and screens: the `sim-coder` only commits, then a fresh `ui-coder` in the same worktree takes it as far as the pull request.
+- An issue with both rules and screens: the `sim-coder` gets the line **"Batch: only commit."** instead, then a fresh `ui-coder` in the same worktree takes it as far as the pull request.
 - Don't poll: you are woken when an agent finishes. Until then, do nothing.
 - Stop an agent that has clearly left its task. Look at what it has changed first, and keep that.
 
 When it reports:
-- **A pull request:** merge it, see 3. If its `reviewer` could not start, run that scan yourself first.
+- **A pull request:** merge it, see 3. If its `reviewer` could not start, start one yourself first.
 - **A design question:** decide small, easily changed details yourself, and write them on the issue. Anything else: park it.
 - **Unfinished:** one fresh agent goes on from there. If that one doesn't finish either, park it.
 
@@ -64,14 +64,14 @@ Start a `general-purpose` agent with this brief:
 
 > You are the merger of brgame. Read `.claude/skills/github/SKILL.md` and follow "Merging what is pending" for these pull requests only: #…. The user approved
 > merging them, except changes to the files that guard `main`. Run `merge.sh` in the foreground with a timeout of 10 minutes, and again if that runs out. Clean up only
-> the worktrees and branches of what you merged. Report in 15 lines at most, for each: MERGED, SENT BACK or NEEDS THE USER, and why. For what was merged
+> the worktrees and branches of what you merged. If `main` turns out broken by it, revert that merge as the skill says: this needs no approval. Report in 15 lines at most, for each: MERGED, SENT BACK or NEEDS THE USER, and why. For what was merged
 > also what is new to try, with the scenario, and whether recordings or unfinished runs stop working.
 
 - **MERGED:** back to 1. Make sure that the issue is closed: an open one keeps the next task waiting. Note what is new to try for the report.
 - **SENT BACK, the first time:** a fresh coder in the same worktree, with the `**Sent back**` comment as the brief and the line "Batch: repair this pull request." Then a new round. Count by
   the comments on the pull request, not from memory.
 - **SENT BACK again, or NEEDS THE USER:** park it.
-- `main` is broken: that comes before everything else. Start nothing until it is repaired.
+- `main` is broken and the merger could not revert it: start nothing more, and tell the user at once.
 
 Pull requests by others are never part of a batch.
 
