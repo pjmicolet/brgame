@@ -1,4 +1,4 @@
-import type { Cause, FormerTrait, ModifierKind, Quality } from './character.ts';
+import type { Cause, ModifierKind, Quality } from './character.ts';
 import type { GoalNews } from './goals.ts';
 import type { MemoryKind, Outlook, SoloKind } from './memories.ts';
 import type { Feeling, Goal, GoalKind, Value } from './people.ts';
@@ -7,7 +7,7 @@ import type { ContestantId, ItemType, Position, Ticks } from './world.ts';
 
 /** One thing that weighed in a decision, and was true when it was made. */
 export type Reason =
-  | { type: 'trait'; trait: Quality | FormerTrait; isHigh: boolean }
+  | { type: 'trait'; trait: Quality; isHigh: boolean }
   | { type: 'value'; value: Value }
   | { type: 'refuses-to-kill' }
   | { type: 'goal'; goal: GoalKind; target: ContestantId | null }

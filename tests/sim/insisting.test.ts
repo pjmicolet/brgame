@@ -14,7 +14,7 @@ const NOT_KEEN = { goal: { kind: 'survive', target: null } } as const;
 const LOSS = lived('death', HOUR, 2);
 const HARD: Changes = { traits: { empathy: 35, aggression: 75, determinism: 100, temptation: 95 }, items: [FOOD], mind: { ...NOT_KEEN, value: 'own-life' } };
 const FRIGHTENED: Changes = { traits: { empathy: 20, aggression: 30, determinism: 0, temptation: 5 }, items: [FOOD], mind: NOT_KEEN };
-const FRIENDLY: Changes = { traits: { empathy: 55, aggression: 45, determinism: 60 }, items: [FOOD], mind: NOT_KEEN };
+const FRIENDLY: Changes = { traits: { empathy: 65, aggression: 45, determinism: 60 }, items: [FOOD], mind: NOT_KEEN };
 const GRIEVING: Changes = { traits: { empathy: 35, temptation: 35 }, items: [FOOD], mind: { ...NOT_KEEN, experiences: [LOSS], feelings: [{ toward: 2, affection: 80, trust: 60, fear: 0 }] } };
 const MANNERS = { hard: HARD, frightened: FRIGHTENED, friendly: FRIENDLY, grieving: GRIEVING };
 
@@ -106,13 +106,13 @@ describe('insisting', () => {
 
   it('now and then wears down someone who was close to yes, and nobody else', () => {
     const { wornDown } = CONFIG.encounters.conversation.insisting;
-    const outcomes = (trusting: number) => {
-      const next = again(ask(start({ traits: { empathy: trusting }, items: [FOOD], mind: { goal: { kind: 'truth', target: null } } })));
+    const outcomes = (empathy: number) => {
+      const next = again(ask(start({ traits: { empathy }, items: [FOOD], mind: { goal: { kind: 'truth', target: null } } })));
       return Array.from({ length: 100 }, (_, i) => outcomeOf(ask({ ...next, rng: { a: i, b: i * 7919, c: 5, d: 1 } })));
     };
     expect(wornDown).toBeGreaterThan(0);
-    // The least trusting who say yes to a fair question are a little above the most trusting who can be worn down.
-    const least = Array.from({ length: 100 }, (_, i) => i).find((trusting) => outcomeOf(ask(start({ traits: { empathy: trusting }, items: [FOOD], mind: { goal: { kind: 'truth', target: null } } }))) === 'joins') as number;
+    // Those with the least empathy who say yes to a fair question are a little above those with the most who can be worn down.
+    const least = Array.from({ length: 100 }, (_, i) => i).find((empathy) => outcomeOf(ask(start({ traits: { empathy }, items: [FOOD], mind: { goal: { kind: 'truth', target: null } } }))) === 'joins') as number;
     const joined = outcomes(least - 1).filter((outcome) => outcome === 'joins').length;
     expect(joined).toBeGreaterThan(0);
     expect(joined).toBeLessThan(40);

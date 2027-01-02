@@ -41,7 +41,8 @@ export const encounters = {
   /** How NPCs decide whether to talk, and to answer. Like `social`, zero or more means yes. */
   talk: {
     willing: 22,
-    trustingPercent: 60,
+    empathyPercent: 40,
+    aggressionPercent: -30,
     /** On top of what they feel, as in `social.feelingPercent`. */
     goals: { survive: -12, home: 0, refuse: -5, protect: 5, company: 20, escape: 5, truth: 15, score: -5 },
     noFood: 15,
@@ -50,7 +51,7 @@ export const encounters = {
     /** How readily they answer each question. */
     name: 20,
     seen: 8,
-    honestPercent: 30,
+    honestyPercent: 30,
     /** From this much empathy on, they tell of hidden places that they have yet to search. */
     placesFromEmpathy: 55,
   },
@@ -103,9 +104,9 @@ export const encounters = {
       /** Chance that it wears someone down, and how much closer to yes that brings them. */
       wornDownPercent: 15,
       wornDown: 8,
-      /** After a warning: towards attacking, by how they come across and with more for the bold, and towards leaving. */
+      /** After a warning: towards attacking, by how they come across and by their traits, and towards leaving. */
       attack: { hard: 18, plain: 10, frightened: -30, friendly: -30, grieving: -30 },
-      attackBoldPercent: 90,
+      attackTraits: { aggressionPercent: 90, determinismPercent: 25 },
       leave: -55,
       /** Those who are grieving have not the strength to go. */
       grieving: 95,
@@ -126,9 +127,9 @@ export const encounters = {
     feelings: { affection: { low: -10, high: 20 }, trust: { low: -10, high: 20 }, fear: { low: 8, high: 25 } },
     /** Who comes across as what. Checked in this order, after grief. */
     manners: {
-      frightened: { boldBelow: 33, nervousBoldBelow: 50, calmBelow: 35 },
-      hard: { trustingBelow: 45, boldFrom: 48 },
-      friendly: { trustingFrom: 56, generousFrom: 40 },
+      frightened: { belowAggression: 34 },
+      hard: { fromAggression: 43, belowEmpathy: 50 },
+      friendly: { fromEmpathy: 61 },
     },
   },
 } as const;
@@ -144,7 +145,7 @@ export const goals = {
   /** How long someone stays around for word, and how far they stray. */
   waitHours: 24,
   waitSteps: 3,
-  wait: { ready: 4, calmPercent: 40, trustingPercent: 30 },
+  wait: { ready: 4, empathyPercent: 20, aggressionPercent: -35, determinismPercent: 30 },
   /** On top of joining, for someone who was told that a person they care about is looking for them. */
   toTheirOwn: 35,
   /** Whether someone wants to be found, on top of what they feel for the one who looks for them. */
@@ -158,7 +159,8 @@ export const goals = {
     killed: -70,
     'given-up': -18,
     'known-dead': 4,
-    calmPercent: 25,
-    trustingPercent: 25,
+    empathyPercent: 20,
+    aggressionPercent: -25,
+    determinismPercent: 20,
   },
 } as const;

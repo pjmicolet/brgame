@@ -6,7 +6,7 @@ import { encounter } from '../../../src/sim/scenarios/scenario.ts';
 /** Someone who is after the player, but hates killing and can be talked out of it. */
 export default encounter('Hunted: can be talked round', CONFIG.scenarios.grudge.hours, {
   hasGrudge: true,
-  suits: (state, stranger) => refusesToKill(stranger.mind) && qualityOf(stranger.mind, 'generous') >= 90 && wantsWords(state, stranger.id),
+  suits: (state, stranger) => refusesToKill(stranger.mind) && qualityOf(stranger.mind, 'empathy') >= 90 && wantsWords(state, stranger.id),
   characters: [35, 50, 65].map((aggression) => ({
     base: 'pacifist',
     traits: { empathy: 100, aggression, determinism: 100, temptation: 20 },

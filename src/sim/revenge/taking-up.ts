@@ -3,7 +3,7 @@ import { CONFIG } from '../config.ts';
 import { areKin, type Npc, npcOf, someone } from '../factors.ts';
 import { feelingToward } from '../feelings.ts';
 import { areCompanions, record, updateMind } from '../groups.ts';
-import { because, type Factor, fromTrait, fromValue, judge, type Verdict } from '../judge.ts';
+import { because, type Factor, fromTraits, fromValue, judge, type Verdict } from '../judge.ts';
 import { qualityOf } from '../qualities.ts';
 import { changeGoal } from '../lives.ts';
 import { lastTime } from '../memories.ts';
@@ -22,10 +22,10 @@ export function weighRevenge(me: Npc, target: ContestantId, wrong: Wrong, now: n
   const { mind } = me;
   const { goal, outlook } = mind;
   const rules = RULES.takeUp;
-  if (qualityOf(mind, 'bold') < RULES.timidBelow) return refusal({ type: 'trait', trait: 'bold', isHigh: false });
+  if (qualityOf(mind, 'aggression') < RULES.timidBelow) return refusal({ type: 'trait', trait: 'aggression', isHigh: false });
   const { victim } = wrong;
   const factors: Factor[] = [
-    fromTrait(mind, 'bold', rules.boldPercent),
+    ...fromTraits(mind, victim === null ? rules.hurt : rules.killed),
     fromValue(mind, rules),
     { points: rules.goals[goal.kind], reason: { type: 'goal', goal: goal.kind, target: goal.target } },
     { points: rules.outlook[outlook], reason: { type: 'outlook', outlook } },
@@ -33,7 +33,7 @@ export function weighRevenge(me: Npc, target: ContestantId, wrong: Wrong, now: n
   ];
   if (victim === null) {
     factors.push(
-      situation(rules.hurt, 'no-harm-in-it', target),
+      situation(rules.hurt.base, 'no-harm-in-it', target),
       situation(((wrong.harm - RULES.harmPercent) * rules.morePercent) / 100, 'badly-hurt', target),
       wrong.wasAttacked ? situation(rules.wasAttacked, 'was-attacked', target) : situation(rules.startedIt, 'started-it', target),
     );
@@ -41,8 +41,7 @@ export function weighRevenge(me: Npc, target: ContestantId, wrong: Wrong, now: n
     const loss = areKin(me, victim) ? 'lost-kin' : 'lost-a-friend';
     const fondness = (feelingToward(mind, victim, now).affection * rules.fondPercent) / 100;
     factors.push(
-      situation(rules.killed, 'no-harm-in-it', target),
-      fromTrait(mind, 'loyal', rules.loyalPercent),
+      situation(rules.killed.base, 'no-harm-in-it', target),
       situation(fondness + (loss === 'lost-kin' ? rules.kin : 0), loss, victim),
     );
   }

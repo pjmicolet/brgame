@@ -53,8 +53,8 @@ const numberOf = (kind: HospitalRoomKind) => HOSPITAL_ROOMS.indexOf(kind);
 describe('the rest of the island', () => {
   it('is lived on as before, by everyone, when the large places are taken away', { timeout: 60_000 }, () => {
     useFormerGun();
-    // `simulateGame` for each seed, from the commit before a cache became a single crate, but with people made from nine bases who decide about violence and threats by their four traits, with nobody readier to attack as the days run out, and with danger zones that close in. Caches are food sources here, which have not changed since.
-    const BEFORE = { 1: 'e50fe0a91598de4c', 2: '3db490bca8d7764e' };
+    // `simulateGame` for each seed, from the commit before a cache became a single crate, but with people made from nine bases who decide by their four traits, with nobody readier to attack as the days run out, and with danger zones that close in. Caches are food sources here, which have not changed since.
+    const BEFORE = { 1: '8643221b64fff764', 2: '07d710fd8fa099a5' };
     // Food lasted less long and sleep did not heal anyone then, there were no killers, anyone could tell an empty gun, nobody was out for revenge or killed a sleeping companion, nothing hardened anyone, a hidden site underfoot could be missed, being unaware made no difference beyond the free first blow, and failing to run did not make it easier.
     const { sleep, hunger, npc, revenge, killers, threats, fighting, encounters, betrayal, experiences: { kinds } } = CONFIG;
     const hardening = Object.values(kinds).map((effect) => ({ effect, before: effect.hardening }));

@@ -99,16 +99,32 @@ function describeMotives(state: GameState, person: Person): string[] {
   return [...new Set(sentences.filter((sentence) => sentence !== ''))];
 }
 
+type TraitReason = Extract<Reason, { type: 'trait' }>;
+
 /** Empty for anything that does not speak for a killing. */
-export function describeMotive(reason: Reason, playerId: number, { he, his, him }: Person): string {
+function describeTrait({ trait, isHigh }: TraitReason, He: string, { his, him }: Person): string {
+  switch (trait) {
+    case 'empathy':
+      return isHigh ? '' : `${He} felt nothing for you.`;
+    case 'aggression':
+      return isHigh ? `Violence came easily to ${him}.` : '';
+    case 'determinism':
+      return isHigh ? `Nothing could change ${his} mind.` : '';
+    case 'temptation':
+      return isHigh ? `The chance was too good for ${him} to let go.` : '';
+    case 'honesty':
+      return isHigh ? '' : `Lying came easily to ${him}.`;
+  }
+}
+
+/** Empty for anything that does not speak for a killing. */
+export function describeMotive(reason: Reason, playerId: number, person: Person): string {
+  const { he, his } = person;
   const He = he.charAt(0).toUpperCase() + he.slice(1);
   const His = his.charAt(0).toUpperCase() + his.slice(1);
   switch (reason.type) {
     case 'trait':
-      if (reason.trait === 'bold') return `${He} had the nerve for it.`;
-      if (reason.trait === 'loyal') return `Loyalty meant little to ${him}.`;
-      if (reason.trait === 'generous') return `${He} looked after ${him}self first.`;
-      return reason.trait === 'honest' ? `Lying came easily to ${him}.` : '';
+      return describeTrait(reason, He, person);
     case 'value':
       return reason.value === 'own-life' ? `${His} own life came first.` : '';
     case 'refuses-to-kill':

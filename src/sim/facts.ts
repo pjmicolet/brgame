@@ -21,11 +21,11 @@ import type {
   AccusationDetails,
   Contestant,
   ContestantId,
-  FormerTrait,
   GameState,
   ItemType,
   PlayerGoal,
   Position,
+  Quality,
   Reason,
   Talk,
   TalkRecord,
@@ -40,7 +40,7 @@ import { admissionOf, testimonyOf } from './warnings.ts';
 
 const RULES = CONFIG.encounters.conversation;
 
-const FORMER_TRAITS = ['loyal', 'generous', 'bold', 'calm', 'trusting', 'honest'] as const satisfies readonly FormerTrait[];
+const QUALITIES = ['empathy', 'aggression', 'determinism', 'temptation', 'honesty'] as const satisfies readonly Quality[];
 
 const playerIn = (state: GameState): Contestant => state.contestants[state.playerId] as Contestant;
 
@@ -49,12 +49,12 @@ const levelOf = (value: number, { low, high }: { low: number; high: number }): L
 
 /** How someone comes across. It follows from who they are, and from whom they have lost. */
 export function mannerOf({ mind }: Pick<Npc, 'mind'>, now: Ticks): Manner {
-  const level = (trait: FormerTrait) => qualityOf(mind, trait);
   const { frightened, hard, friendly } = RULES.manners;
   if (mind.outlook === 'give-up' || recentDeath(mind, now)) return 'grieving';
-  if (level('bold') < frightened.boldBelow || (level('bold') < frightened.nervousBoldBelow && level('calm') < frightened.calmBelow)) return 'frightened';
-  if (level('trusting') < hard.trustingBelow && level('bold') >= hard.boldFrom) return 'hard';
-  if (level('trusting') >= friendly.trustingFrom && level('generous') >= friendly.generousFrom) return 'friendly';
+  const [aggression, empathy] = [qualityOf(mind, 'aggression'), qualityOf(mind, 'empathy')];
+  if (aggression < frightened.belowAggression) return 'frightened';
+  if (aggression >= hard.fromAggression && empathy < hard.belowEmpathy) return 'hard';
+  if (empathy >= friendly.fromEmpathy) return 'friendly';
   return 'plain';
 }
 
@@ -265,8 +265,8 @@ export function factsOf(state: GameState, id: ContestantId, talk: Talk | null, r
   const isHere = encounter?.other === id;
   const feelings = feelingToward(mind, playerId, time);
   const levels = Object.fromEntries(
-    FORMER_TRAITS.map((trait) => [trait, levelOf(qualityOf(mind, trait), RULES.traits)]),
-  ) as Record<FormerTrait, Level>;
+    QUALITIES.map((quality) => [quality, levelOf(qualityOf(mind, quality), RULES.traits)]),
+  ) as Record<Quality, Level>;
   const { day, isNight } = clockAt(time);
   const known = state.acquaintances.find((one) => one.id === id);
   const lastTalk = state.talks.findLast((one) => one.with === id);

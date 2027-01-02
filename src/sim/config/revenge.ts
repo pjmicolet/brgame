@@ -7,14 +7,12 @@ export const revenge = {
   isOn: true,
   /** Hurt badly is losing at least this share of full health in one fight, in percent. */
   harmPercent: 25,
-  /** Anyone less bold than this grows afraid instead. */
+  /** Anyone with less aggression than this grows afraid instead. */
   timidBelow: 35,
   /** Whether to take it up, on top of what they feel for the other: see `violence.feelingPercent`. */
   takeUp: {
-    hurt: -26,
-    killed: -24,
-    boldPercent: 100,
-    loyalPercent: 40,
+    hurt: { base: -26, aggressionPercent: 100, determinismPercent: 30 },
+    killed: { base: -24, empathyPercent: 20, aggressionPercent: 100, determinismPercent: 45, temptationPercent: -25 },
     /** For who started the fight, them or the other. */
     wasAttacked: 14,
     startedIt: -14,
@@ -63,8 +61,8 @@ export const revenge = {
   huntHours: 96,
   /** Hurt by this much or more is being left for dead, in percent. */
   graveHarmPercent: 55,
-  /** From this honest on, they admit that they gave the player away. */
-  admitFromHonest: 45,
+  /** From this much honesty on, they admit that they gave the player away. */
+  admitFromHonesty: 45,
   /**
    * Whether someone who was asked about the player calls out to warn them, on top of what they feel
    * for the player. Those who dislike or fear the player this much never do, which
@@ -72,9 +70,9 @@ export const revenge = {
    */
   warn: {
     ready: 12,
-    honestPercent: 40,
-    generousPercent: 50,
-    trustingPercent: 20,
+    empathyPercent: 90,
+    aggressionPercent: -10,
+    temptationPercent: -45,
     values: { family: 0, fairness: 15, 'own-life': -10 },
     refusesToKill: 15,
     dislikedBelow: -25,
@@ -89,10 +87,10 @@ export const revenge = {
   /** Whether to hear the player out before attacking. As in `social`, points add up and zero or more means yes. */
   hearOut: {
     ready: -8,
-    calmPercent: 50,
-    honestPercent: 40,
-    trustingPercent: 30,
-    boldPercent: -30,
+    empathyPercent: 45,
+    aggressionPercent: -70,
+    determinismPercent: 30,
+    temptationPercent: -30,
     values: { family: 0, fairness: 16, 'own-life': -16 },
     refusesToKill: 200,
     startedIt: 16,
@@ -104,9 +102,10 @@ export const revenge = {
     /** Of what the player said to them. */
     saidPercent: 60,
     perConversation: 4,
-    generousPercent: 40,
-    calmPercent: 30,
-    boldPercent: -30,
+    empathyPercent: 40,
+    aggressionPercent: -45,
+    determinismPercent: 15,
+    temptationPercent: -10,
     values: { family: 0, fairness: 10, 'own-life': -8 },
     refusesToKill: 18,
     startedIt: 22,
@@ -124,10 +123,10 @@ export const revenge = {
     kinds: { 'stole-food': -10, hurt: 0, 'killed-companion': 8, 'killed-kin': 20 },
     /** Of what the player said to them. */
     saidPercent: -60,
-    boldPercent: 60,
-    trustingPercent: -30,
-    calmPercent: -40,
-    generousPercent: -40,
+    empathyPercent: -60,
+    aggressionPercent: 95,
+    determinismPercent: -15,
+    temptationPercent: 10,
     /** Of what being tired of it and hurt does for peace. */
     wearyPercent: -100,
   },

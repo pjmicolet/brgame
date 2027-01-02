@@ -88,8 +88,7 @@ export const experiences = {
   hardening: {
     /** How long it takes to count in full, growing evenly from nothing. */
     sinksInHours: 72,
-    /** For each point that these are above ordinary, taken together, this much less in percent. */
-    gentle: ['generous', 'trusting', 'calm'],
-    gentlePercent: 40,
+    /** How much less it is for some, in percent. */
+    gentleness: { empathyPercent: 70, aggressionPercent: -40, determinismPercent: 30, temptationPercent: -10 },
   },
 } as const;

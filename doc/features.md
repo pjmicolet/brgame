@@ -67,8 +67,8 @@ A rough version (#93), without a look of its own. It borrows that of the power s
 ## Other people
 
 - Everyone is one of nine kinds of people (the bases, such as protector, hothead or pacifist), with four traits, and up to two things from their past
-  that make them differ. They have a value, a goal, and feelings about others. About five per run refuse to kill. Decisions still read the six former
-  traits, worked out from the four (until #166). They live by the same rules as you, on screen or not.
+  that make them differ. They have a value, a goal, and feelings about others. About five per run refuse to kill. Every decision
+  reads the four traits, and a few read honesty. They live by the same rules as you, on screen or not.
 - About a third know someone else on the island. People look for each other, travel together, share food, argue, steal and part.
 - **Meeting someone:** you or they may notice first. Watch, hide, slip away, sneak past, approach, talk or attack. Startling someone has its risks.
 - **Talking:** conversations with choices. Ask for names, news or food, ask someone to join you, or promise to find somebody for them.

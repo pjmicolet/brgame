@@ -1,6 +1,6 @@
 import { CONFIG } from './config.ts';
 import { foodOf, fromFeelings, fromPressure, readiness, type Npc } from './factors.ts';
-import { because, fromTrait, judge, type Factor, type Verdict } from './judge.ts';
+import { because, fromTrait, fromTraits, judge, type Factor, type Verdict } from './judge.ts';
 import type { Contestant } from './types.ts';
 import { refusal } from './violence.ts';
 
@@ -10,7 +10,7 @@ const RULES = CONFIG.encounters;
 
 const inTalk = (me: Npc, player: Contestant, now: number): Factor[] => [
   ...fromFeelings(me, [player], now),
-  fromTrait(me.mind, 'trusting', RULES.talk.trustingPercent),
+  ...fromTraits(me.mind, RULES.talk),
   {
     points: RULES.talk.goals[me.mind.goal.kind],
     reason: { type: 'goal', goal: me.mind.goal.kind, target: me.mind.goal.target },
@@ -35,6 +35,6 @@ export function weighAnswering(me: Npc, player: Contestant, question: 'name' | '
   return judge([
     ...inTalk(me, player, now),
     readiness(RULES.talk[question], player.id),
-    fromTrait(me.mind, 'honest', RULES.talk.honestPercent),
+    fromTrait(me.mind, 'honesty', RULES.talk.honestyPercent),
   ]);
 }

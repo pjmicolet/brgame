@@ -208,8 +208,8 @@ describe('talking', () => {
     expect(score(GUARDED)).toBeLessThan(0);
     expect(score({ items: [] })).toBeGreaterThan(score({}));
     expect(score({ mind: { goal: { kind: 'company', target: null } } })).toBeGreaterThan(score({ mind: { goal: { kind: 'survive', target: null } } }));
-    const honest = (honest: number) => weighAnswering(person(1, { traits: { temptation: 100 - honest } }), me, 'name', 2 * HOUR).score;
-    expect(honest(90)).toBeGreaterThan(honest(10));
+    const answering = (temptation: number) => weighAnswering(person(1, { traits: { temptation } }), me, 'name', 2 * HOUR).score;
+    expect(answering(10)).toBeGreaterThan(answering(90));
   });
 
   it('is refused by those who leave instead', () => {
@@ -243,7 +243,8 @@ describe('talking', () => {
     }
     const textOf = (changes: Changes) => Array.from({ length: 20 }, (_, seed) => refuse(changes, seed).text).find((text) => text !== undefined);
     const timid = textOf({ traits: { empathy: 0, aggression: 30, determinism: 0, temptation: 0 } });
-    expect(timid).toMatch(/Please/);
+    const saidInFright = Object.values(WILL_NOT_TALK).flat().filter((one) => one.if?.manner === 'frightened').map((one) => one.text);
+    expect(saidInFright).toContain(timid);
     expect(textOf({ traits: { empathy: 15, aggression: 90, temptation: 10 } })).not.toBe(timid);
   });
 

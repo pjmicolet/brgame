@@ -18,7 +18,7 @@ Agreed with the user on 1 January 2027, for alpha 2. What the parts are is in `d
 **Decisions read the four traits directly.** The six old traits are not kept as values worked out from the four. Their weights are multiplied out into weights
 on the four, and rebalanced where needed. Turned down: keeping the six in between, which needs no rebalancing. But "generous", "honest" and "trusting" would mostly
 be three names for empathy, and a change to one formula would shift every decision that reads it, so tuning gets harder each time. A characteristic exists only where
-a modifier must change it alone: for now only honesty, for the liar who can be kind. During the change, the old names stay readable until the last decision is converted.
+a modifier must change it alone: for now only honesty, for the liar who can be kind.
 
 **A modifier is in force or gone.** It is stored with the person, with its cause and its end, and removed when they next think. So reading a trait needs no clock, the
 result can be cached by the list, and the history has one moment at which it was lost. Turned down: gradual fading, which needs the time at every place that reads a

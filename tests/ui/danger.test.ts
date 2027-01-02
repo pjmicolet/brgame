@@ -24,6 +24,8 @@ function game(changes: Partial<GameState>, player: Partial<Contestant> = {}): Ga
     map: { ...base.map, rows },
     contestants: base.contestants.map((c) => (c.id === base.playerId ? contestant : c)),
     zones: { active: [], announced: [] },
+    // Someone may attack the player right at the start.
+    encounter: null,
     ...changes,
   };
 }

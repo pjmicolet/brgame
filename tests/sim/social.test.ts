@@ -150,8 +150,8 @@ describe('one difference between two people', () => {
     expect(cost({ traits: { empathy: 100, aggression: 60, temptation: 85 } })).toBeGreaterThan(0);
     expect(cost(goal('protect', 2))).toBe(0);
     expect(staying({ nourishedUntil: LATE })).toBe(staying({}) + CONFIG.social.stay.hungry);
-    const grieving = (trusting: number) =>
-      staying({ traits: { empathy: trusting }, mind: { ...liking(7, 60), experiences: [lived('death', LATE, 7)] } });
+    const grieving = (empathy: number) =>
+      staying({ traits: { empathy }, mind: { ...liking(7, 60), experiences: [lived('death', LATE, 7)] } });
     expect(grieving(90)).toBeGreaterThan(staying({ traits: { empathy: 95, aggression: 35, temptation: 100 } }));
     expect(grieving(10)).toBeLessThan(staying({ traits: { empathy: 5, aggression: 65, temptation: 0 } }));
     // The death of someone they did not care about changes nothing.
@@ -197,12 +197,17 @@ describe('one difference between two people', () => {
   it('is given as the reason, and only on the side that won', () => {
     const loyal = weighStaying(person(1, { traits: { determinism: 85, temptation: 0 } }), [other], DAY);
     expect(loyal.isYes).toBe(true);
-    expect(loyal.reasons[0]).toEqual({ type: 'trait', trait: 'loyal', isHigh: true });
-    const selfish = weighStaying(person(1, { traits: { determinism: 15, temptation: 100 }, mind: { value: 'own-life' } }), [other], LATE);
+    expect(loyal.reasons[0]).toEqual({ type: 'trait', trait: 'temptation', isHigh: false });
+    const selfish = weighStaying(person(1, { traits: { temptation: 100 } }), [other], LATE);
     expect(selfish.isYes).toBe(false);
     expect(selfish.reasons).toContainEqual({ type: 'situation', situation: 'days-running-out', about: null });
-    expect(selfish.reasons).toContainEqual({ type: 'trait', trait: 'loyal', isHigh: false });
+    expect(selfish.reasons).toContainEqual({ type: 'trait', trait: 'temptation', isHigh: true });
     expect(selfish.reasons.length).toBeLessThanOrEqual(CONFIG.social.reasons);
+  });
+
+  it('is given once, even if two rules of a decision read it', () => {
+    const { reasons } = weighJoining(person(1, { traits: { aggression: 0 } }), [other], DAY);
+    expect(reasons.filter(({ type }) => type === 'trait')).toEqual([{ type: 'trait', trait: 'aggression', isHigh: false }]);
   });
 });
 

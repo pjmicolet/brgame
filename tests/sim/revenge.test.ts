@@ -103,7 +103,7 @@ describe('taking up revenge', () => {
   });
 
   it('is likelier for the bold, the worse it was, and if the other started it', () => {
-    const score = (bold: number, wrong: Partial<Wrong> = {}) => weighRevenge(person(1, { ...BOLD, traits: { aggression: bold } }), 2, wronged('hurt', wrong), HOUR).score;
+    const score = (aggression: number, wrong: Partial<Wrong> = {}) => weighRevenge(person(1, { ...BOLD, traits: { aggression } }), 2, wronged('hurt', wrong), HOUR).score;
     expect(score(80)).toBeGreaterThan(score(50));
     expect(score(80, { harm: 60 })).toBeGreaterThan(score(80, { harm: 40 }));
     expect(score(80)).toBeGreaterThan(score(80, { wasAttacked: false }));
@@ -111,8 +111,8 @@ describe('taking up revenge', () => {
 
   it('is not for the timid, who are afraid instead', () => {
     const wrong = wronged('hurt', { harm: 95 });
-    const by = (bold: number) => weighRevenge(person(1, { ...BOLD, traits: { aggression: bold } }), 2, wrong, HOUR);
-    expect(by(RULES.timidBelow - 1)).toMatchObject({ isYes: false, reasons: [{ trait: 'bold', isHigh: false }] });
+    const by = (aggression: number) => weighRevenge(person(1, { ...BOLD, traits: { aggression } }), 2, wrong, HOUR);
+    expect(by(RULES.timidBelow - 1)).toMatchObject({ isYes: false, reasons: [{ trait: 'aggression', isHigh: false }] });
     expect(by(RULES.timidBelow).reasons).not.toEqual(by(RULES.timidBelow - 1).reasons);
     const draft = hurt(90, { ...BOLD, traits: { aggression: 15, determinism: 35 } });
     expect(mindOf(draft, 1).revenge).toBeNull();

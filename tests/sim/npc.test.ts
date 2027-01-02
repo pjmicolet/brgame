@@ -98,7 +98,8 @@ describe('createGame', () => {
       const state = createGame(seed);
       expect(state.contestants).toHaveLength(50);
       expect(state.time).toBe(playerOf(state).departsAt);
-      expect(step(state, REST).ok).toBe(true);
+      // Now and then someone attacks the player right at the start, who has to deal with that first.
+      expect(step(state, REST).ok).toBe(state.encounter === null);
     }
   });
 });

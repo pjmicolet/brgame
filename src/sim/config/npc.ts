@@ -42,7 +42,8 @@ export const social = {
     stranger: 2,
     /** Anyone they knew before, among so many strangers. */
     familiar: 22,
-    trustingPercent: 45,
+    empathyPercent: 30,
+    aggressionPercent: -25,
     timidPercent: 25,
     /** Someone without food hopes for help. */
     noFood: 16,
@@ -57,8 +58,8 @@ export const social = {
   /** Taking food from a sleeping stranger. */
   rob: {
     stranger: -28,
-    honestPercent: 60,
-    generousPercent: 40,
+    empathyPercent: -75,
+    temptationPercent: 55,
     noFood: 16,
     hungry: 22,
     fairness: -25,
@@ -68,25 +69,28 @@ export const social = {
   },
   stay: {
     usedToCompany: 6,
-    loyalPercent: 45,
+    empathyPercent: 25,
+    determinismPercent: 20,
+    temptationPercent: -25,
     timidPercent: 25,
     hungry: -22,
-    slowedDown: -28,
-    /** A death read out draws the trusting closer and drives the others apart. */
-    deathPercent: 35,
-    clash: -16,
+    slowedDown: { base: -28, empathyPercent: 55, temptationPercent: -15 },
+    /** A death read out draws some closer and drives others apart. */
+    death: { empathyPercent: 25, aggressionPercent: -20 },
+    clash: { base: -16, aggressionPercent: -10, determinismPercent: 15 },
     /** For each item of food more that someone else has, up to a few, to those who would steal. */
     temptation: -20,
     temptingItems: 3,
   },
   /** Nothing up to this much pressure on everyone, and then evenly more, up to `most` on the last day. */
   pressure: { from: 1 / 6, most: -62, aggressionPercent: 50, determinismPercent: -80, ownLifePercent: 135, refusesToKillPercent: 60 },
-  share: { stranger: -16, companion: 16, generousPercent: 80, plenty: 20, last: -24, hungry: -18, fairness: 18, ownLife: -10 },
+  share: { stranger: -16, companion: 16, empathyPercent: 80, temptationPercent: -25, plenty: 20, last: -24, hungry: -18, fairness: 18, ownLife: -10 },
   /** Above this, unhappiness only leads to an argument. */
   argueFrom: -14,
-  /** Below this honesty they leave without a word, and below the next they may take food along. */
-  openFromHonest: 50,
-  stealBelow: { honest: 45, generous: 62, affection: 45 },
+  /** Below this much honesty they leave without a word. */
+  openFromHonesty: 50,
+  /** Who may take food along. */
+  steal: { fromTemptation: 53, belowEmpathy: 60, belowAffection: 45 },
   /** From this much fear on they do not dare to say it either. */
   slipAwayFromFear: 35,
   /** Before asking again for food, or for company after being turned down. */
@@ -200,15 +204,18 @@ export const visits = {
     /** Points for each percent of health they are missing. */
     perMissingPercent: 1,
     danger: -30,
-    boldPercent: 40,
+    aggressionPercent: 40,
+    determinismPercent: 10,
     company: 10,
     recklessBonus: 15,
   },
   ambush: {
     chance: 20,
     reluctance: -65,
-    boldPercent: 60,
-    generousPercent: -40,
+    empathyPercent: -40,
+    aggressionPercent: 60,
+    determinismPercent: 20,
+    temptationPercent: 10,
     armed: 15,
     survive: 20,
     ownLife: 15,
@@ -216,7 +223,8 @@ export const visits = {
   },
   'look-around': {
     danger: -30,
-    boldPercent: 40,
+    aggressionPercent: 40,
+    determinismPercent: 10,
     truth: 25,
     nowhereElse: 25,
     /** For those who want to stay out of all this. */

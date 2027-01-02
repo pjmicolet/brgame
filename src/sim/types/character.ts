@@ -9,9 +9,6 @@ export type Traits = Readonly<Record<Trait, number>>;
 export type Characteristic = 'honesty';
 export type Quality = Trait | Characteristic;
 
-/** The traits of before the bases, for decisions that still read them. To be removed in #166. */
-export type FormerTrait = 'loyal' | 'generous' | 'bold' | 'calm' | 'trusting' | 'honest';
-
 export type BaseKind =
   | 'ordinary'
   | 'protector'
