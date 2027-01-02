@@ -24,7 +24,7 @@ You implement the simulation for brgame. Read your assigned task first, then onl
   - A new event that the user can meet gets its own scenario in `src/sim/scenarios/`, so that they can try it as well.
   - Only what the brief asks to check, and nothing else. No batches of runs, and no `played-*` or `npc-runs*` tests, unless it asks for them.
   - Run a command in the foreground and read its result. Don't wait with `sleep`.
-- Before finishing, run `npm run check` and the test files that the brief names, or those of the files you changed, with short output. Never the full suite: it runs once, before merging.
+- Before finishing, run `npm run check` and the test files that the brief names, or those of the files you changed, with short output. Never the full suite: GitHub runs it at every push to a pull request.
 - `npm run check` fails on new lint problems and unused exports. Fix them: never add to `lint-baseline.json`.
 - Stay within the task. If the design is ambiguous, stop and return the question.
 
@@ -57,7 +57,7 @@ Only if the brief says so. You then work without a lead who checks you, and the 
 
 **"Take it as far as the pull request":** once the task is done and its checks pass,
 1. Hold the result against every point under **Done when** yourself.
-2. Follow "Pull requests" in `.claude/skills/github/SKILL.md`, steps 2 to 6, in the worktree that you were given. The repository is public: read the list of files before you push.
+2. Follow "Pull requests" in `.claude/skills/github/SKILL.md`, steps 2 to 7, in the worktree that you were given. The repository is public: read the list of files before you push.
    Start the `reviewer` in the foreground. It is the only agent you may start. If it can't start, say so in the report.
 3. Skip `wait.sh`. Never merge, and never write or close issues.
 

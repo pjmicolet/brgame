@@ -39,17 +39,19 @@ and don't start on them.
 2. **Commits:** one finished task each. The subject says what changes for the game or the project, in the imperative, without a prefix:
    "Let food last 14 hours".
 3. **Before opening:** merge `origin/main` into the branch, then run `npm run check`, `npm run build` and the test files around the
-   change, not all of them: the merger's `merge.sh` runs the full suite. Name the files under **Checked**. If only documents, skills or agent files
+   change, not all of them: GitHub runs the full suite at every push. Name the files under **Checked**. If only documents, skills or agent files
    changed, skip all of it and say so.
 4. **Scan:** commit, then have the `reviewer` agent (Haiku) look at the branch, with the worktree and the acceptance criteria. Fix what it is
    right about, and say in the description if you disagree with a `FIX`. One scan per branch, not one per fix.
-5. **Push and open it**, without asking the user. The description follows the template:
+5. **Push and open it as a draft**, without asking the user. The description follows the template:
    - what changes for the player or contributor, in a few bullets;
    - `Closes #n` for each issue that is finished. One that is only partly done gets a comment instead;
    - what was checked, with the result, and **what was not checked**;
    - whether older replays or unfinished runs stop working;
    - what the user should try, with the `?scenario=` to start from.
-6. **Mark it ready** if it was a draft (`gh pr ready <n>`). Not a draft means finished: the merger takes it from there. Tell the user the number.
+6. **Wait for the full suite:** `gh pr checks <n> --watch`, about 3 minutes, in the background (an agent: in the foreground). Fix what fails now, while you know the
+   code: a test that only depended on a lucky seed sets up its situation directly. If it says that there are no checks yet, try again after a few seconds.
+7. **Mark it ready** once they pass (`gh pr ready <n>`). Not a draft means finished, with all tests passing: the merger takes it from there. Tell the user the number.
    Don't merge. Run `.claude/skills/github/wait.sh <n>` in the background and stop: it costs nothing while it waits, and wakes you once, when the pull
    request is merged, sent back, or an hour has nearly passed.
 
@@ -58,7 +60,7 @@ and don't start on them.
 The session that wrote it fixes it, as it knows the code. If that session is gone, or more than an hour has passed, a new one does with the `pickup` skill,
 which is cheaper than loading an old context again.
 1. `git fetch` and `git merge --ff-only origin/<branch>` first, as the merger may have pushed to it. Check each finding, and fix those that are right. No new scan by the `reviewer`: the merger looks again.
-2. Do what "Before opening" above says (merge `main`, checks, build, tests), push, and bring the description up to date.
+2. Do what "Before opening" above says (merge `main`, checks, build, tests), push, wait for the full suite, and bring the description up to date.
 3. Comment on the pull request, starting with `**Fixed**`: for each finding the commit, or why it is not a fault.
 4. `gh pr ready <n>`, and run `wait.sh` again.
 
@@ -71,29 +73,29 @@ names. Either is the approval to merge what meets the bar, so don't ask about ea
 other work, suggest a new one before starting. After the report, suggest clearing.
 
 Take the pull requests that are ours and not drafts (in a batch, only those you were given), the oldest first, but a smaller one first if two touch the same files. For each:
-1. **Read** the description and `git diff --stat origin/main...origin/<branch>`, and choose how deep to look:
+1. **Tests first:** `gh pr checks <n>`. Still running: wait with `--watch`. Failed: see 5, before you read or review anything. Behind `main`: bring it up to date now, see 5.
+2. **Read** the description and `git diff --stat origin/main...origin/<branch>`, and choose how deep to look:
    - Only documents, or small and plain: read the diff yourself. That is enough.
    - Rules in `src/sim`, replays or saved runs, or more than about 300 changed lines in `src`: `/code-review medium <n>`.
      First run `npm run usage -- --window`. If it says LOW, leave the pull request for a round after the reset, and say so. One review at a time.
      Then don't read the whole diff again. Check each important finding in the code, and look up only what the bar below needs and the review doesn't answer.
      If the review was cut off or failed, run it again after the reset rather than replacing it by hand.
-2. **Hold it against the bar:**
+3. **Hold it against the bar:**
    - The acceptance criteria are met, or the issue stays open with what is left.
    - No randomness or time in `src/sim`, rules in `src/ui`, unrecorded player input, or numbers outside the config.
    - Tests, lint rules and the baseline were not weakened to pass.
    - New rules are in `doc/design.md`.
    - What the player sees was looked at in a browser, at least on its main path. The rest is in an open issue, as nobody reads the description later.
-3. **Merge** with `.claude/skills/github/merge.sh <n>`, in the background (an agent in a batch: in the foreground): it starts the full suite on GitHub and waits for it, about 4 minutes. This is
-   the only time that all tests run, so a failure here may be the first sign of a fault: see 4.
+4. **Merge** with `.claude/skills/github/merge.sh <n>`, in the background (an agent in a batch: in the foreground): it waits for the checks if they are still running.
    If GitHub itself failed, not a test: `gh run rerun <run> --failed`, then `merge.sh` again. It refuses drafts, incomplete
    descriptions, code that is behind `main`, failed checks, and changes to the files that guard `main`. Never go around it with `gh pr merge`.
    It makes a merge commit, because the documents refer to commits by hash.
-4. **If something is missing:** settle what needs no knowledge of the change yourself: bringing it up to date, a plain conflict, a test that only has to follow
+5. **If something is missing:** settle what needs no knowledge of the change yourself: bringing it up to date, a plain conflict, a test that only has to follow
    what `main` changed, lint, a gap in the description. Never send a pull request back only because it is behind `main`.
    - Behind without a conflict: `gh pr update-branch <n>`.
    - Otherwise in a temporary worktree, also if the branch's own is `IN USE`, as ready means finished: `git worktree add --detach .claude/worktrees/merge-<n> origin/<branch>`,
      link `node_modules`, merge `origin/main`, run `npm run check` and the test files that the conflict touched, then `git push origin HEAD:<branch>`. Never
-     force it: if it is refused, someone has pushed, so fetch and look again. `merge.sh` runs the full suite. Remove the worktree afterwards.
+     force it: if it is refused, someone has pushed, so fetch and look again. The push starts the full suite. Remove the worktree afterwards.
    - A comment on the pull request says what you changed.
 
    A real fault, or a conflict where you would have to guess what the change means, you **send back**, and don't fix:
@@ -101,7 +103,7 @@ Take the pull requests that are ours and not drafts (in a batch, only those you 
      who has never seen the conversation. Only what blocks merging: put the rest in an issue.
    - Then `gh pr ready <n> --undo`, which wakes the session that waits for it. A batch reads it in the report.
    - When it comes back, look only at the findings and the commits since. Instead of a third `**Sent back**` comment, tell the user.
-5. **Afterwards:** check that the issues closed, then clean up. Never update `play/`: if code was merged, say in the report that an update is ready
+6. **Afterwards:** check that the issues closed, then clean up. Never update `play/`: if code was merged, say in the report that an update is ready
    (`npm run play:update`), what is new to try, and whether older recordings or an unfinished run stop working. The user decides when.
 
 The user plays after merging, not before: a game that needs tuning is no reason to wait. Report once at the end: what was merged, what went back and

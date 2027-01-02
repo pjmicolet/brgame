@@ -1,17 +1,15 @@
 name: Checks
 
-# A push to a pull request gets the quick jobs. All tests run once, when it is about to be merged: merge.sh sets the label
-# full-tests for a moment. main isn't tested again afterwards, as merge.sh only merges code that is up to date with it.
+# Every push to a pull request gets all of it, drafts too. main isn't tested again after merging, as merge.sh only merges code
+# that is up to date with it.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
 
 permissions:
   contents: read
 
 concurrency:
-  # The label is part of it, so that setting another one doesn't cancel the full run.
-  group: checks-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
+  group: checks-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
@@ -57,7 +55,7 @@ jobs:
 
   test:
     needs: changes
-    if: needs.changes.outputs.code == 'true' && github.event.label.name == 'full-tests'
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -75,14 +73,12 @@ jobs:
       - run: npm ci
       - run: npm test -- --shard=${{ matrix.part }}/3
 
-  # The one check that main requires, so that the jobs above can change freely. It has the required name only in a full run:
-  # until then GitHub finds no "checks" on the commit and refuses to merge. Don't skip it instead: GitHub counts skipped as passed.
+  # The one check that main requires, so that the jobs above can change freely. Don't skip it: GitHub counts skipped as passed.
   # It passes without a build and tests only if the first job found no code.
   checks:
-    name: ${{ github.event.label.name == 'full-tests' && 'checks' || 'quick checks' }}
     if: always()
     needs: [changes, build, test]
     runs-on: ubuntu-latest
     steps:
       - if: needs.changes.outputs.code != 'false'
-        run: test "${{ needs.build.result }}" = success && test "${{ needs.test.result }}" = "${{ github.event.label.name == 'full-tests' && 'success' || 'skipped' }}"
+        run: test "${{ needs.build.result }}" = success && test "${{ needs.test.result }}" = success
