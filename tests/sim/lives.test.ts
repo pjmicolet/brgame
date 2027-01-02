@@ -280,7 +280,7 @@ describe('strangers and food', () => {
   it('is taken from a sleeper by the hungry and dishonest, who is none the wiser until later', () => {
     const draft = scene([person(1, thief), person(2, { items: [FOOD, WEAPON, FOOD], ...asleep })]);
     meet(draft, [1, 2], [1]);
-    expect(typesOf(draft)).toEqual(['1 gained-modifier', '1 robbed-sleeper']);
+    expect(typesOf(draft)).toEqual(['1 robbed-sleeper', '1 gained-modifier']);
     expect([foodOf(draft, 1), foodOf(draft, 2)]).toEqual([2, 0]);
     expect(draft.contestants[2]?.items).toEqual([WEAPON]);
     change(draft, 2, { activity: null });
