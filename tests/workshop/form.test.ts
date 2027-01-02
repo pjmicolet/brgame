@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { SmallScene } from '../../src/sim/index.ts';
 import { readSmallScene } from '../../src/sim/small-scene-check.ts';
-import { addPerson, formOf, removePerson, sceneOf } from '../../src/workshop/form.ts';
+import { addPerson, chooseStage, formOf, removePerson, sceneOf } from '../../src/workshop/form.ts';
 
 const load = (name: string): SmallScene =>
   readSmallScene(JSON.parse(readFileSync(join(import.meta.dirname, '..', 'scripts', 'scenes', `${name}.json`), 'utf8')));
@@ -54,5 +54,24 @@ describe('the form of the workshop', () => {
     expect(people[0]).toMatchObject({ goal: 'protect', feels: { player: { fear: 5 } } });
     expect(people[0]).not.toHaveProperty('target');
     expect(people[1]).toStrictEqual({ name: 'Person2' });
+  });
+
+  it('saves the chosen stage, and shows it again when loaded', () => {
+    const form = formOf(load('field'));
+    chooseStage(form, 'end');
+    const saved = readSmallScene(JSON.parse(JSON.stringify(sceneOf(form))));
+    expect(saved.stage).toBe('end');
+    expect(formOf(saved).scene.stage).toBe('end');
+    chooseStage(form, '');
+    expect(sceneOf(form)).toStrictEqual(load('field'));
+  });
+
+  it('keeps a loaded day until a stage is chosen', () => {
+    const form = formOf(everything);
+    chooseStage(form, '');
+    expect(sceneOf(form)).toStrictEqual(everything);
+    chooseStage(form, 'middle');
+    expect(sceneOf(form)).toHaveProperty('stage', 'middle');
+    expect(sceneOf(form)).not.toHaveProperty('day');
   });
 });

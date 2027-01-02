@@ -4,7 +4,9 @@ import { readActions, writeAction } from '../../scripts/event-actions.ts';
 import { expectEvents, playEvent, setUp, tellEvent } from '../../scripts/event-run.ts';
 import { createGame, type SmallScene } from '../../src/sim/index.ts';
 import { PLUGGED } from '../../src/sim/scenarios/plugged.ts';
+import { readSmallScene } from '../../src/sim/small-scene-check.ts';
 import { actions } from './events/killer-ambush.ts';
+import field from './scenes/field.json' with { type: 'json' };
 
 const BUILD = { commit: 'unknown', isDirty: true };
 const ambush = (actions: string) => playEvent(setUp(BUILD, 1, { scenario: 'ambushed', contestants: 12 }), readActions(actions));
@@ -81,7 +83,7 @@ describe('a scene', () => {
 
   it('comes from a file, and tells what happened and who everyone is', () => {
     const told = run(FIELD, '--hours', '12', '--person', 'all');
-    expect(told).toContain('The player waited until day 1 20:00');
+    expect(told).toMatch(/The player waited until day 1 20:\d\d/);
     for (const name of ['Mara', 'Viktor', 'Edith']) expect(told).toMatch(new RegExp(`^${name} .*#`, 'm'));
   });
 
@@ -111,6 +113,24 @@ describe('waiting', () => {
     const types = new Set(runs.flatMap(({ steps }) => steps.map(({ action }) => action.type)));
     expect(types).not.toContain('attack');
     for (const { state, start } of runs) expect(state.outcome !== null || state.time >= start.time + 12 * 3600).toBe(true);
+  });
+
+  it('closes no areas in three days if the scene names none', () => {
+    const { state, waited } = wait({ people: [] }, 72);
+    expect(waited).not.toContain('STOPPED EARLY');
+    expect(state.zones).toEqual({ active: [], announced: [] });
+  });
+
+  /** In how many of five seeds someone in the field plans to kill a companion because few are left. */
+  const seedsWithFewLeft = (scene: Partial<SmallScene>) =>
+    [1, 2, 3, 4, 5].filter((seed) =>
+      wait({ ...readSmallScene(field), ...scene }, 12, seed).state.history.some(({ reasons }) =>
+        reasons.some((reason) => reason.type === 'situation' && reason.situation === 'few-left'))).length;
+
+  it('has companions plan to kill each other because few are left at the end of a run, and not at the start', () => {
+    expect(seedsWithFewLeft({ stage: 'start' })).toBe(0);
+    // On day 1, since on the last day hardly anyone in the field joins anyone.
+    expect(seedsWithFewLeft({ stage: 'end', day: 1 })).toBeGreaterThan(0);
   });
 
   it('says so if the run is over before', () => {

@@ -54,7 +54,7 @@ npm run event -- tests/scripts/scenes/field.json --seed 2 --screen "shot:field" 
 ```
 
 ```json
-{ "land": [",,,,", ",TT,", ",,,,"], "day": 1, "hour": 10,
+{ "land": [",,,,", ",TT,", ",,,,"], "stage": "start", "hour": 10,
   "player": { "at": [0, 2], "items": ["bread"] },
   "people": [{ "name": "Mara", "sex": "female", "base": "ordinary", "traits": { "empathy": 60 }, "modifiers": ["nurse"],
     "goal": "protect", "target": "player", "items": ["bread"], "at": [2, 1], "feels": { "player": { "trust": 20 } } }],
@@ -67,7 +67,8 @@ Only `people` and their `name` are needed. A mistake is an error that names the 
 | Field | Left out | |
 |---|---|---|
 | `land` | a field of 40 by 40 with a building at `[20, 20]` | Rows from north to south, in the letters of the map: `,` field, `.` beach, `T` forest, `n` hill, `^` mountain, `~` sea. Around it is sea. |
-| `day`, `hour` | 1, 6 | Hours before dawn are the end of that day. |
+| `stage` | follows from `day`, or else `start` | How far the run is: `start`, `middle` or `end`. See below. |
+| `day`, `hour` | the day of the stage, 6 | Hours before dawn are the end of that day. |
 | `player` | no items | |
 | `at` | anywhere on the land | Column and row in `land`, from 0. People notice each other within one tile, also right at the start. |
 | `base` | `ordinary` | |
@@ -75,21 +76,23 @@ Only `people` and their `name` are needed. A mistake is an error that names the 
 | `sex`, `traits`, `goal` | drawn from the seed | `protect` and `score` need a `target`: a name, or `player`. |
 | `feels` | nothing | `affection` and `trust` from -100 to 100, `fear` from 0 to 100. By name as written, or `player`. |
 | `things` | none | An `item` lies in the site at its place, or else in a crate that everyone knows of. A `site` is `lot` (a building), `cache`, `food` or a large place such as `hospital`. Without `items` its contents are drawn. |
-| `zones` | none | Areas that are closed (`active`) or close at the next dawn (`announced`), each by a place in it. |
+| `zones` | none, and none ever close | Areas that are closed (`active`) or close at the next dawn (`announced`), each by a place in it. If there are any, every dawn announces new ones, as in any run. |
 
 - **`--hours 12`:** after the actions of `--do`, the player rests where they are. They get out of every encounter as peacefully as they can: hide, walk
   away, back down, hand over what is asked, take a truce or flee. So they can lose things, or be driven off. The last line says how many encounters there were. If
   the player dies or the run ends, it says `STOPPED EARLY`. It works with scenarios too.
 - **The screen** shows other people only while the player faces them, as in the game.
-- **Few people means the end is near:** the rules count who is alive, so companions in a scene soon plan to kill each other, with `few-left` as the reason.
-  Don't judge a character by that.
-- **Zones after the first day:** every dawn announces new ones, as in any run, so a large patch loses areas from day 3. A scene can't turn that off.
+- **The stage** sets the day, and how many count as alive elsewhere when people judge how far the run is. Nobody meets or hears of those others, and they don't
+  change who wins. The numbers are `smallScene.stages` in `src/sim/config/tools.ts`.
+  - To try the same people at each stage, change only `stage`. At the end, companions plan to kill each other with `few-left` as the reason.
+  - On the last day people seldom join anyone. To see what few people left does by itself, give a `day` as well: it wins over that of the stage.
 
 ## The workshop: design people and watch them
 
 `npm run workshop` opens a page on port 5190 with a form for the people of a scene on the left, the game on the right, and below why each of them acts
-as they do. It starts with `field.json`. **Run** starts the scene anew with the seed shown, and **Let hours pass** does what `--hours` does.
+as they do. It starts with `field.json`. **Run** starts the scene anew with the seed and the stage shown, and **Let hours pass** does what `--hours` does.
 **Save scene** and **Load scene** use the files above. What the form doesn't show, such as land, things, feelings and positions, is kept as loaded.
+Choosing a stage drops the `day` of a loaded scene, which would win over it. Until then the day is kept.
 A tool for development only: the build has none of it (`src/workshop`).
 
 ## What it is not for

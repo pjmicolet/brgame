@@ -691,8 +691,9 @@ story that comes from what happened to someone and is remembered with its cause.
    - The pressure is worked out in one place, with its numbers in the config. In a run of 7 days it rises as the days run out, as desperation does now.
    - What people say may still name the days that are left.
    - Why: a much longer run is being considered (#45, parked), and the same people should work in it without being rebuilt.
-8. **A small scene says how far the run is** (the user, 1 January 2027; not built yet, #191): start, middle or end. It is a choice in the scene file and in the
+8. **A small scene says how far the run is** (the user, 1 January 2027): start, middle or end. It is a choice in the scene file and in the
    workshop, and sets the day and how many others count as alive elsewhere, so that the same people can be tried at each stage.
+   Areas close only in a scene that names zones.
 
 ##### The bases
 

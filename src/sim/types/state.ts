@@ -109,6 +109,10 @@ export interface GameState {
   readings?: readonly Reading[];
   contestants: readonly Contestant[];
   zones: Zones;
+  /** Only there in a small scene that names no zones. */
+  hasNoNewZones?: true;
+  /** How many more count as alive when people judge how far the run is. Nobody meets or hears of them. Only there in a small scene. */
+  aliveElsewhere?: number;
   /** Every contact so far, oldest first. Not for the UI, which has the `contact` event. */
   contacts: readonly Contact[];
   /** Every fight that is over, oldest first. Not for the UI before the run is over. */

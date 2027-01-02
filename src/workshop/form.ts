@@ -1,4 +1,4 @@
-import type { BaseKind, Feeling, GoalKind, PersonInScene, SmallScene, Traits } from '../sim/index.ts';
+import type { BaseKind, Feeling, GoalKind, PersonInScene, SceneStage, SmallScene, Traits } from '../sim/index.ts';
 import type { PlainItemType } from '../sim/items.ts';
 import { NEEDS_TARGET } from '../sim/small-scene-check.ts';
 
@@ -30,8 +30,8 @@ export interface PersonForm {
 }
 
 export interface Form {
-  /** As loaded. All but the people is kept as it is. */
-  readonly scene: SmallScene;
+  /** As loaded. All but the people, and the stage once chosen, is kept as it is. */
+  scene: SmallScene;
   people: PersonForm[];
 }
 
@@ -78,6 +78,12 @@ function personOf(person: PersonForm, names: ReadonlyMap<Who, string>): PersonIn
     ...((items.length > 0 || hadItems) && { items }),
     ...((feels.length > 0 || hadFeels) && { feels: Object.fromEntries(feels) }),
   };
+}
+
+/** Empty: left out. A chosen stage replaces the day of the scene, which would win over it. */
+export function chooseStage(form: Form, stage: SceneStage | ''): void {
+  const { stage: _stage, day, ...others } = form.scene;
+  form.scene = { ...others, ...(stage ? { stage } : day !== undefined && { day }) };
 }
 
 /** Someone with everything left to chance, under a name that nobody has. */
