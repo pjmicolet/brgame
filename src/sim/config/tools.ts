@@ -1,3 +1,5 @@
+import type { SceneStage } from '../types.ts';
+
 /** Placeholder: the debug scenarios in scenarios.ts. */
 export const scenarios = {
   /** What companions feel for each other after some time together. */
@@ -49,6 +51,15 @@ export const scenarios = {
 export const smallScene = {
   /** Tiles along each side of the field that a scene is set in if it has no land of its own. */
   fieldTiles: 40,
+  /**
+   * To tune: the day of each stage, and how many are alive in all, those in the scene included.
+   * A scene that names only its day is in the last stage whose `fromDay` has come.
+   */
+  stages: {
+    start: { day: 1, fromDay: 1, alive: 44 },
+    middle: { day: 4, fromDay: 3, alive: 21 },
+    end: { day: 7, fromDay: 6, alive: 8 },
+  } satisfies Record<SceneStage, { day: number; fromDay: number; alive: number }>,
 } as const;
 
 export const replay = {

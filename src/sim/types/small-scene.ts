@@ -6,17 +6,22 @@ import type { LargeKind, SiteKind } from './world.ts';
 /** Column and row in `SmallScene.land`, from its north-west corner. */
 export type PlaceInScene = readonly [x: number, y: number];
 
+/** How far the run is. */
+export type SceneStage = 'start' | 'middle' | 'end';
+
 /** A few people and things on a patch of land. Everything that is left out has a default: see doc/events.md. */
 export interface SmallScene {
   /** From north to south, in the letters of `TERRAIN_CODES`. Around it is sea. */
   land?: readonly string[];
+  stage?: SceneStage;
+  /** Wins over the day of the stage. */
   day?: number;
   /** On a 24-hour clock. The hours before dawn are the end of the day, as everywhere. */
   hour?: number;
   player?: { at?: PlaceInScene; items?: readonly PlainItemType[] };
   people: readonly PersonInScene[];
   things?: readonly ThingInScene[];
-  /** The areas around these places are closed already, or close at the next dawn. */
+  /** The areas around these places are closed already, or close at the next dawn. Without any, none ever close. */
   zones?: { active?: readonly PlaceInScene[]; announced?: readonly PlaceInScene[] };
 }
 

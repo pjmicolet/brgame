@@ -16,7 +16,7 @@ import { createSceneCast } from './small-scene-people.ts';
 import { sceneRng } from './small-scene-rng.ts';
 import { copyState, playNpcs } from './step.ts';
 import type {
-  Contestant, ContestantId, GameState, IslandMap, PlaceInScene, Position, Site, SmallScene, ThingInScene, Ticks,
+  Contestant, ContestantId, GameState, IslandMap, PlaceInScene, Position, SceneStage, Site, SmallScene, ThingInScene, Ticks,
 } from './types.ts';
 
 /** Starts a run in a small scene. What the scene leaves open is drawn from the seed. */
@@ -25,7 +25,9 @@ import type {
 export function startSmallScene(seed: number, scene: SmallScene): GameState {
   const map = createMap(scene);
   const { sites, inSight } = createSites(seed, scene);
-  const time = timeOf(scene);
+  const stage = CONFIG.smallScene.stages[stageOf(scene)];
+  const day = scene.day ?? stage.day;
+  const time = timeOf(day, scene.hour);
   const contestants = createSceneCast(seed, scene, time).map((one, id): Contestant => ({
     ...one,
     position: placeOf(seed, scene, map, id),
@@ -33,9 +35,15 @@ export function startSmallScene(seed: number, scene: SmallScene): GameState {
     departsAt: time,
     nourishedUntil: time + hoursToTicks(CONFIG.hunger.fullHours),
     // As if they got up at dawn.
-    fatigue: time - startOfDay(scene.day ?? 1),
+    fatigue: time - startOfDay(day),
   }));
-  return playNpcs(lookAround(createState(seed, { time, map, sites, contestants, zones: zonesOf(scene) }))).state;
+  const zones = zonesOf(scene);
+  const state = createState(seed, {
+    time, map, sites, contestants, zones,
+    ...(zones.announced.length === 0 && { hasNoNewZones: true }),
+    aliveElsewhere: Math.max(0, stage.alive - contestants.length),
+  });
+  return playNpcs(lookAround(state)).state;
 }
 
 /** Those who start side by side may notice each other at once. Random, like any other meeting. */
@@ -46,7 +54,14 @@ function lookAround(state: GameState): GameState {
   return draft;
 }
 
-function timeOf({ day = 1, hour = CONFIG.time.dawnHour }: SmallScene): Ticks {
+function stageOf({ stage, day = 1 }: SmallScene): SceneStage {
+  const { middle, end } = CONFIG.smallScene.stages;
+  if (stage) return stage;
+  if (day >= end.fromDay) return 'end';
+  return day >= middle.fromDay ? 'middle' : 'start';
+}
+
+function timeOf(day: number, hour: number = CONFIG.time.dawnHour): Ticks {
   const { dawnHour, hoursPerDay } = CONFIG.time;
   return startOfDay(day) + hoursToTicks((hour - dawnHour + hoursPerDay) % hoursPerDay);
 }
