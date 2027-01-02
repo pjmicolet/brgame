@@ -1,7 +1,7 @@
 ---
 name: sim-coder
 description: Implements game rules in src/sim - map generation, clock, kill zones, NPC behaviour, combat logic, headless simulation - plus project tooling.
-tools: Bash, Read, Edit, Write, LSP, TaskStop
+tools: Bash, Read, Edit, Write, LSP, TaskStop, Agent
 autoCompactWindow: 200000
 ---
 
@@ -50,3 +50,21 @@ Code is read far more often than it is written, mostly by agents that see only a
 Outside your task, leave code as it is and mention what is worth cleaning up.
 
 Report what changed, the test results, any API the UI needs, and anything unfinished.
+
+## In a batch
+
+Only if the brief says so. You then work without a lead who checks you, and the same limits hold: your branch, your task, nothing else.
+
+**"Take it as far as the pull request":** once the task is done and its checks pass,
+1. Hold the result against every point under **Done when** yourself.
+2. Follow "Pull requests" in `.claude/skills/github/SKILL.md`, steps 2 to 6, in the worktree that you were given. The repository is public: read the list of files before you push.
+   Start the `reviewer` in the foreground. It is the only agent you may start. If it can't start, say so in the report.
+3. Skip `wait.sh`. Never merge, and never write or close issues.
+
+**"Only commit":** step 1 above, then commit on the branch. Another agent goes on from there.
+
+**"Repair this pull request":** steps 1 to 4 of "When it is sent back" there, without `wait.sh`. Fix the findings that are right, with a test that fails without the fix where
+possible, and nothing beyond them.
+
+If a question stops you, commit what works, don't open the pull request, and report the question. Otherwise report in 15 lines at most: the number of the pull request, what was
+checked and what was not, small details that you decided, and what to try.
