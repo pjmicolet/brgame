@@ -34,6 +34,7 @@ import { HOSPITAL_ROOMS } from '../../src/sim/hospital.ts';
 import { distance } from '../../src/sim/map.ts';
 import { describePlace, placeOfSite } from '../../src/sim/places.ts';
 import { createRng, nextInt } from '../../src/sim/rng.ts';
+import { goalOf } from '../../src/sim/staging/basics.ts';
 import { copyState } from '../../src/sim/step.ts';
 import { justInside, playerInRoom } from '../../src/sim/walking.ts';
 import { walkFor } from '../../src/sim/ways.ts';
@@ -54,7 +55,7 @@ const ENDINGS: ReadonlySet<HistoryEntry['type']> = new Set(['caught-up', 'lost-t
 /** Attacks and goes after anyone. */
 const KILLER: Changes = {
   traits: { empathy: 0, aggression: 100, determinism: 90, temptation: 65 },
-  mind: { value: 'own-life', goal: { kind: 'survive', target: null } },
+  mind: { value: 'own-life', goal: goalOf('survive') },
 };
 const siteOf = (game: GameState) => game.sites.find(({ kind }) => kind === 'hospital') as Site;
 const [FRONT_ONLY, WITH_BACK_DOOR] = [false, true].map((hasBackDoor) =>
@@ -107,7 +108,7 @@ function onTheRun(state: GameState, from: HospitalRoomKind, isChased = true, roo
       { ...chaser, location: { place: here.place, room: numberOf(from) }, activity: isChased ? chasing : resting(state) },
       ...others,
     ],
-    flights: [{ runner: 0, from: 1, since: 0, pursuer: isChased ? 1 : null, rooms, reasons: [{ type: 'goal', goal: 'survive', target: null }] }],
+    flights: [{ runner: 0, from: 1, since: 0, pursuer: isChased ? 1 : null, rooms, reasons: [{ type: 'goal', goal: 'survive', target: null, why: 'itself' }] }],
   });
 }
 const entries = ({ history }: GameState, ...types: HistoryEntry['type'][]) => history.filter(({ type }) => types.includes(type));
@@ -229,7 +230,7 @@ describe('whether someone gives chase', () => {
     const others: [Changes, string][] = [
       [{ ...KILLER, health: 15 }, 'badly-hurt'],
       [{ ...KILLER, mind: { ...KILLER.mind, base: 'pacifist' } }, 'refuses-to-kill'],
-      [{ traits: { empathy: 60, aggression: 10, determinism: 30 }, mind: { value: 'family', goal: { kind: 'home', target: null } } }, 'aggression'],
+      [{ traits: { empathy: 60, aggression: 10, determinism: 30 }, mind: { value: 'family', goal: goalOf('survive', null, 'home') } }, 'aggression'],
     ];
     for (const [changes, reason] of others) {
       const { isYes, reasons } = judge(changes);
@@ -243,11 +244,11 @@ describe('whether someone gives chase', () => {
   });
 
   it('is likely with a score to settle, and out of the question for those who never wanted to fight', () => {
-    const avenger: Changes = { traits: { aggression: 60 }, mind: { value: 'family', goal: { kind: 'score', target: 0 } } };
+    const avenger: Changes = { traits: { aggression: 60 }, mind: { value: 'family', goal: goalOf('kill', 0) } };
     expect(judge(avenger)).toMatchObject({ isYes: true });
-    expect(judge(avenger).reasons[0]).toEqual({ type: 'goal', goal: 'score', target: 0 });
+    expect(judge(avenger).reasons[0]).toEqual({ type: 'goal', goal: 'kill', target: 0, why: 'itself' });
     // The same person, once they have been told apart by who began it.
-    const calm: Changes = { traits: { aggression: 60 }, mind: { value: 'family', goal: { kind: 'survive', target: null } } };
+    const calm: Changes = { traits: { aggression: 60 }, mind: { value: 'family', goal: goalOf('survive') } };
     const isSlow = { health: 25, fatigue: 24 * HOUR };
     const [attacker, victim] = [judge(calm, isSlow, true), judge(calm, isSlow, false)];
     expect(victim.isYes && !attacker.isYes).toBe(false);
@@ -824,7 +825,7 @@ describe('someone who has joined whoever is after them', () => {
 });
 
 describe('a hospital full of people', () => {
-  const KINDS = ['survive', 'home', 'truth', 'company', 'refuse', 'escape'] as const;
+  const GOALS = [goalOf('survive'), goalOf('survive', null, 'home'), goalOf('leave', null, 'answers'), goalOf('company'), goalOf('stop-killing'), goalOf('leave')];
   const VALUES = ['own-life', 'family', 'fairness'] as const;
   const BASES = ['ordinary', 'ordinary', 'ordinary', 'pacifist'] as const;
   /** People of all sorts all over the building, late in the week, some of them travelling together. */
@@ -839,7 +840,7 @@ describe('a hospital full of people', () => {
       items: [FOOD],
       traits: { empathy: trait(), aggression: trait(), determinism: trait(), temptation: trait() },
       // By day 5 they have been through something, or few would attack anyone.
-      mind: { base: pick(BASES), value: pick(VALUES), goal: { kind: pick(KINDS), target: null }, modifiers: [fromPast('violence-fought-off', 'belief')] },
+      mind: { base: pick(BASES), value: pick(VALUES), goal: pick(GOALS), modifiers: [fromPast('violence-fought-off', 'belief')] },
     }));
     const items = [FOOD, { kind: 'weapon', type: 'bat', owner: null } as const];
     const draft = copyState({ ...inside(pick(HOSPITAL_ROOMS), others, { items }), time: 4 * DAY + 2 * HOUR, meetings: [] });

@@ -89,7 +89,7 @@ export const HAPPENINGS = {
 } as const satisfies Record<string, readonly VariedSays[]>;
 
 /** Why someone will not talk to the player at all, as far as they let on. */
-export type Unwilling = 'uncaring' | 'aggressive' | 'distrust' | 'fear' | 'dislike' | 'survival' | 'refuse' | 'score' | 'days' | 'wronged' | 'history' | 'killer' | 'other';
+export type Unwilling = 'uncaring' | 'aggressive' | 'distrust' | 'fear' | 'dislike' | 'survival' | 'stop-killing' | 'kill' | 'days' | 'wronged' | 'history' | 'killer' | 'other';
 
 /** What the player did to them, rather than something that passed between the two. */
 const WRONGS: ReadonlySet<MemoryKind> = new Set([
@@ -109,7 +109,7 @@ export function unwillingFor(reasons: readonly Reason[]): Unwilling {
         return reason.feeling === 'trust' ? 'distrust' : reason.feeling === 'fear' ? 'fear' : 'dislike';
       case 'goal':
         if (reason.goal === 'survive') return 'survival';
-        if (reason.goal === 'refuse' || reason.goal === 'score') return reason.goal;
+        if (reason.goal === 'stop-killing' || reason.goal === 'kill') return reason.goal;
         break;
       case 'memory':
         return WRONGS.has(reason.memory) ? 'wronged' : 'history';
@@ -179,14 +179,14 @@ export const WILL_NOT_TALK: Readonly<Record<Unwilling, readonly Says[]>> = {
     { if: { manner: 'grieving' }, text: "I'm still breathing. That's all I can manage. Go away." },
     { text: "I'm trying to stay alive. Talking won't help with that." },
   ],
-  refuse: [
+  'stop-killing': [
     { if: { manner: 'frightened' }, text: 'Leave me out of it. All of it. Please.' },
     { if: { manner: 'friendly' }, text: 'I want no part in this. Not even a word of it. Sorry.' },
     { if: { manner: 'hard' }, text: "I'm not playing. Not their game, and not yours." },
     { if: { manner: 'grieving' }, text: "None of this is worth a word. I'm going." },
     { text: 'I want nothing to do with any of this. That means you, too.' },
   ],
-  score: [
+  kill: [
     { if: { score: 'you', manner: 'frightened' }, text: "Not now. I can't do it now. ...But I haven't forgotten you." },
     { if: { score: 'you', manner: 'friendly' }, text: "No. If I talk to you, I'll start to doubt it. We're not finished." },
     { if: { score: 'you', manner: 'hard' }, text: "Not here. Not like this. But you and I aren't done." },

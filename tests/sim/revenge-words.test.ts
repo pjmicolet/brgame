@@ -33,6 +33,7 @@ import { unite } from '../../src/sim/groups.ts';
 import { undergo } from '../../src/sim/lives.ts';
 import { kill } from '../../src/sim/run.ts';
 import { weighPeace } from '../../src/sim/revenge/words.ts';
+import { goalOf } from '../../src/sim/staging/basics.ts';
 import { giveWarning, passOn, placeToWarn, warningFrom } from '../../src/sim/warnings.ts';
 import { accept, deepFreeze, FOOD, roundTrip, WEAPON } from './helpers.ts';
 import { CALM, facing, FURIOUS, hunter, meets, PEACEFUL, REFUSING, textOf } from './hunters.ts';
@@ -330,7 +331,7 @@ describe('the first words of someone who is after the player', () => {
 
   it('are never about the player as if they were someone else', () => {
     const says = (target: ContestantId) => {
-      const me = person(1, { traits: { empathy: 55 }, mind: { goal: { kind: 'score', target } } });
+      const me = person(1, { traits: { empathy: 55 }, mind: { goal: goalOf('kill', target) } });
       return replyOf(say(talking([me, person(2)]), 'just-talk', 'ask-goal'));
     };
     expect(says(0)).toMatch(/^You and I have something to settle/);
@@ -544,7 +545,7 @@ describe('someone who has told the player what they did', () => {
     expect(accusersView(later)).toEqual(accusersView(gone));
     // Nor that they have given up.
     const { mind } = later.contestants[1] as Npc;
-    const givenUp = { ...later, contestants: later.contestants.map((one) => (one.id === 1 ? { ...one, mind: { ...mind, goal: { kind: 'home' as const, target: null }, revenge: null } } : one)) };
+    const givenUp = { ...later, contestants: later.contestants.map((one) => (one.id === 1 ? { ...one, mind: { ...mind, goal: goalOf('survive', null, 'home'), revenge: null } } : one)) };
     expect(accusersView(givenUp)).toEqual(accusersView(gone));
   });
 

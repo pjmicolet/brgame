@@ -25,6 +25,7 @@ import { unite } from '../../src/sim/groups.ts';
 import { qualityOf } from '../../src/sim/qualities.ts';
 import { ORDINARY } from './people.ts';
 import { FOOD, lived, NO_PAST, soloGame, WEAPON, WELL_FED } from './helpers.ts';
+import { goalOf } from '../../src/sim/staging/basics.ts';
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -38,7 +39,7 @@ function person(id: ContestantId, { traits, mind, ...rest }: Changes = {}): Npc 
     traits: { ...ORDINARY, ...traits },
     modifiers: [],
     value: 'fairness',
-    goal: { kind: 'survive', target: null },
+    goal: goalOf('survive'),
     feelings: [],
   } as const;
   return {
@@ -109,12 +110,12 @@ describe('pasts', () => {
           if (kind !== 'partner') continue;
           expect(home).toBe(pasts[other]?.home);
           expect(`${home} ${reason}`).not.toMatch(/alone(?! on a weather station)|divorce|widowed/);
-          if (characters[id]?.goal.kind === 'home' && characters[other]?.goal.kind === 'home') {
+          if (characters[id]?.goal?.why === 'home' && characters[other]?.goal?.why === 'home') {
             expect(reason).toBe(pasts[other]?.reason);
           }
         }
         const { goal } = characters[id] as (typeof characters)[number];
-        if (goal.target !== null) expect(reason).toContain(cast[goal.target]?.name.given);
+        if (goal && goal.target !== null) expect(reason).toContain(cast[goal.target]?.name.given);
         const child = /(?:daughter|son) \w+, (?:who is )?(\d+)/.exec(reason);
         if (child) expect(age - Number(child[1])).toBeGreaterThanOrEqual(CONFIG.character.home.childAgeGap);
         if (ties.some(({ kind }) => kind === 'family')) expect(reason).not.toMatch(/\b(?:mother|father|brother|sister), /);
@@ -241,7 +242,7 @@ describe('hope', () => {
 
   it('once lost, turns people to different things, which can change their goal', () => {
     const cases = [
-      [{ aggression: 85, determinism: 65 }, 'take-risks', 'escape'],
+      [{ aggression: 85, determinism: 65 }, 'take-risks', 'leave'],
       [{ aggression: 30, determinism: 0 }, 'give-up', 'survive'],
       [{ empathy: 100, aggression: 40, determinism: 70, temptation: 40 }, 'seek-company', 'company'],
     ] as const;
@@ -250,7 +251,7 @@ describe('hope', () => {
       expect(draft.history[0]).toMatchObject({ type: 'lost-hope', outlook });
       expect(draft.history[0]?.reasons[0]).toMatchObject({ type: 'memory', memory: 'robbed' });
       expect(mindOf(draft, 1).outlook).toBe(outlook);
-      expect(mindOf(draft, 1).goal.kind).toBe(goal);
+      expect(mindOf(draft, 1).goal?.kind).toBe(goal);
       if (goal !== 'survive') {
         expect(draft.history[1]).toMatchObject({ type: 'changed-goal', goal: { kind: goal }, reasons: [{ type: 'outlook', outlook }] });
       }
@@ -336,12 +337,12 @@ describe('what others did', () => {
       return mindOf(draft, 1).goal;
     };
     const { avengeFromAggression, repayFromEmpathy } = CONFIG.lives;
-    expect(rethink('stole-food', { traits: { aggression: avengeFromAggression } })).toEqual({ kind: 'score', target: 2 });
-    expect(rethink('stole-food', { traits: { aggression: avengeFromAggression - 1 } }).kind).toBe('survive');
-    expect(rethink('stole-food', { traits: { aggression: 85, determinism: 65 }, mind: { base: 'pacifist' } }).kind).toBe('survive');
-    expect(rethink('gave-last-food', { traits: { empathy: repayFromEmpathy } })).toEqual({ kind: 'protect', target: 2 });
-    expect(rethink('gave-last-food', { traits: { empathy: repayFromEmpathy - 1 } }).kind).toBe('survive');
-    expect(rethink('gave-last-food', { traits: { empathy: 90 }, mind: { goal: { kind: 'home', target: null } } }).kind).toBe('home');
+    expect(rethink('stole-food', { traits: { aggression: avengeFromAggression } })).toEqual(goalOf('kill', 2));
+    expect(rethink('stole-food', { traits: { aggression: avengeFromAggression - 1 } })?.kind).toBe('survive');
+    expect(rethink('stole-food', { traits: { aggression: 85, determinism: 65 }, mind: { base: 'pacifist' } })?.kind).toBe('survive');
+    expect(rethink('gave-last-food', { traits: { empathy: repayFromEmpathy } })).toEqual(goalOf('find', 2));
+    expect(rethink('gave-last-food', { traits: { empathy: repayFromEmpathy - 1 } })?.kind).toBe('survive');
+    expect(rethink('gave-last-food', { traits: { empathy: 90 }, mind: { goal: goalOf('survive', null, 'home') } })?.why).toBe('home');
   });
 
   it('includes telling each other what they found', () => {

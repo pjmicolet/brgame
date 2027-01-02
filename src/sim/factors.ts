@@ -2,6 +2,7 @@ import { hoursToTicks } from './clock.ts';
 import { CONFIG } from './config.ts';
 import { firstFeeling } from './feelings.ts';
 import { because, type Factor, fromTraits, sumOf } from './judge.ts';
+import { pressurePercentOf } from './own-goals.ts';
 import { refusesToKill } from './qualities.ts';
 import { effectOf, memoriesAbout } from './memories.ts';
 import { pressureAt } from './pressure.ts';
@@ -68,8 +69,7 @@ export function fromPressure({ mind }: Npc, now: number): Factor {
 /** How much someone lets time press on them. 1 is ordinary. */
 export function nervesOf({ mind }: Pick<Npc, 'mind'>): number {
   const value = valueNerves(mind);
-  const goal = RULES.goals[mind.goal.kind].pressurePercent;
-  return (value * goal * (100 + sumOf(fromTraits(mind, RULES.pressure)))) / 1_000_000;
+  return (value * pressurePercentOf(mind) * (100 + sumOf(fromTraits(mind, RULES.pressure)))) / 1_000_000;
 }
 
 function valueNerves(mind: Mind): number {
@@ -84,20 +84,6 @@ export const isHungry = ({ nourishedUntil }: Contestant, now: number): boolean =
 /** Whether these two are partners or of the same family. */
 export const areKin = ({ ties }: Contestant, id: ContestantId): boolean =>
   ties.some((tie) => tie.with === id && (tie.kind === 'family' || tie.kind === 'partner'));
-
-export function fromGoal(
-  { mind: { goal } }: Npc,
-  others: readonly Contestant[],
-  what: 'join' | 'stay' | 'share',
-): Factor {
-  const { kind, target } = goal;
-  const isAboutThem = others.some(({ id }) => id === target);
-  const points =
-    isAboutThem && (kind === 'protect' || kind === 'score')
-      ? RULES.target[kind]
-      : RULES.goals[kind][what];
-  return { points, reason: { type: 'goal', goal: kind, target } };
-}
 
 export function fromFamily(me: Npc, others: readonly Contestant[]): Factor[] {
   if (me.mind.value !== 'family' || !others.some(({ id }) => areKin(me, id))) return [];

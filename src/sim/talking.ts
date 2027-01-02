@@ -1,6 +1,7 @@
 import { CONFIG } from './config.ts';
 import { foodOf, fromFeelings, fromPressure, readiness, type Npc } from './factors.ts';
 import { because, fromTrait, fromTraits, judge, type Factor, type Verdict } from './judge.ts';
+import { fromGoal } from './own-goals.ts';
 import type { Contestant } from './types.ts';
 import { refusal } from './violence.ts';
 
@@ -11,10 +12,7 @@ const RULES = CONFIG.encounters;
 const inTalk = (me: Npc, player: Contestant, now: number): Factor[] => [
   ...fromFeelings(me, [player], now),
   ...fromTraits(me.mind, RULES.talk),
-  {
-    points: RULES.talk.goals[me.mind.goal.kind],
-    reason: { type: 'goal', goal: me.mind.goal.kind, target: me.mind.goal.target },
-  },
+  ...fromGoal(me.mind, 'talk'),
 ];
 
 /** Whether to talk to the player at all. `more` is what else they have to go by. */

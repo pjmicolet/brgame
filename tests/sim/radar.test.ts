@@ -23,6 +23,7 @@ import { createRng } from '../../src/sim/rng.ts';
 import { considerOthers } from '../../src/sim/social/considering.ts';
 import { accept, FOOD, playerOf } from './helpers.ts';
 import { HERE, HOUR, person, scene, type Changes } from './people.ts';
+import { goalOf } from '../../src/sim/staging/basics.ts';
 
 const { largeSeenFrom } = CONFIG.sites;
 const range = (count: number) => Array.from({ length: count }, (_, i) => i);
@@ -121,7 +122,7 @@ describe('NPCs and the hospital', () => {
   };
   /** Where someone who hunts person 2 through this area means to go. */
   const destination = (discovered: number[], seed: number): Position => {
-    const goal = { kind: 'score', target: 2 } as const;
+    const goal = goalOf('kill', 2);
     const draft = scene([person(1, { discovered, items: [FOOD, FOOD, FOOD], mind: { value: 'own-life', goal, revenge } }), person(2, { position: { x: 100, y: 100 } })]);
     draft.sites = [siteAtTile('hospital', HOSPITAL)];
     const me = draft.contestants[1] as Contestant;

@@ -57,7 +57,7 @@ npm run event -- tests/scripts/scenes/field.json --seed 2 --screen "shot:field" 
 { "land": [",,,,", ",TT,", ",,,,"], "stage": "start", "hour": 10,
   "player": { "at": [0, 2], "items": ["bread"] },
   "people": [{ "name": "Mara", "sex": "female", "base": "ordinary", "traits": { "empathy": 60 }, "modifiers": ["nurse"],
-    "goal": "protect", "target": "player", "items": ["bread"], "at": [2, 1], "feels": { "player": { "trust": 20 } } }],
+    "goal": "find", "target": "player", "items": ["bread"], "at": [2, 1], "feels": { "player": { "trust": 20 } } }],
   "things": [{ "item": "pistol", "at": [3, 0] }, { "site": "lot", "at": [0, 0], "items": ["knife"] }],
   "zones": { "announced": [[0, 0]] } }
 ```
@@ -73,7 +73,8 @@ Only `people` and their `name` are needed. A mistake is an error that names the 
 | `at` | anywhere on the land | Column and row in `land`, from 0. People notice each other within one tile, also right at the start. |
 | `base` | `ordinary` | |
 | `modifiers` | none | Not those that only come from what happens in a run, such as `betrayal`. |
-| `sex`, `traits`, `goal` | drawn from the seed | `protect` and `score` need a `target`: a name, or `player`. |
+| `sex`, `traits`, `goal` | drawn from the seed | The goals are `survive`, `leave`, `find`, `kill`, `recover`, `company` and `stop-killing`. `find` and `kill` need a `target`: a name, or `player`. A `killer` has no goal. |
+| `strength` | drawn from the seed | How much their goal drives them, from 0 to 100. 50 is usual. |
 | `feels` | nothing | `affection` and `trust` from -100 to 100, `fear` from 0 to 100. By name as written, or `player`. |
 | `things` | none | An `item` lies in the site at its place, or else in a crate that everyone knows of. A `site` is `lot` (a building), `cache`, `food` or a large place such as `hospital`. Without `items` its contents are drawn. |
 | `zones` | none, and none ever close | Areas that are closed (`active`) or close at the next dawn (`announced`), each by a place in it. If there are any, every dawn announces new ones, as in any run. |

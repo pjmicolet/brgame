@@ -131,7 +131,7 @@ export function describeMotive(reason: Reason, playerId: number, person: Person)
       return '';
     case 'goal':
       if (reason.target === playerId) return `${He} was out to get you.`;
-      if (reason.goal === 'home') return `${He} meant to get home.`;
+      if (reason.why === 'home') return `${He} meant to get home.`;
       return reason.goal === 'survive' ? `${He} meant to live, whatever it cost.` : '';
     case 'feeling':
       if (reason.toward !== playerId) return '';

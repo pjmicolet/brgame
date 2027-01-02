@@ -23,7 +23,6 @@ export const revenge = {
     kin: 20,
     values: { family: 0, fairness: 8, 'own-life': -6 },
     refusesToKill: -8,
-    goals: { survive: 0, home: 0, refuse: -15, protect: 0, company: -5, escape: -8, truth: -4, score: 0 },
     outlook: { steady: 0, 'seek-company': -8, 'give-up': -60, 'take-risks': 12 },
   },
   /** They set out from this share of full health. */

@@ -1,8 +1,9 @@
 import { clockAt } from '../clock.ts';
 import { CONFIG } from '../config.ts';
-import { areKin, foodOf, fromBadBlood, fromFamily, fromFeelings, fromGoal, fromPressure, type Npc } from '../factors.ts';
+import { areKin, foodOf, fromBadBlood, fromFamily, fromFeelings, fromPressure, type Npc } from '../factors.ts';
 import { companionsInSight, record, unite, updateMind } from '../groups.ts';
 import { because, type Factor, fromTraits, judge, type Verdict } from '../judge.ts';
+import { fromGoal } from '../own-goals.ts';
 import { qualityOf } from '../qualities.ts';
 import type { Contestant, ContestantId, DraftState, GameState, Mind, Reason } from '../types.ts';
 import { refusal } from '../violence.ts';
@@ -20,7 +21,7 @@ export function weighJoining(me: Npc, others: readonly Contestant[], now: number
   return judge([
     ...more,
     ...fromFeelings(me, others, now),
-    fromGoal(me, others, 'join'),
+    ...fromGoal(me.mind, 'join', others.map(({ id }) => id)),
     ...fromFamily(me, others),
     ...fromTraits(me.mind, RULES.join),
     fromTimidity(me.mind, timidPercent),
@@ -42,15 +43,12 @@ export function fromTimidity(mind: Mind, percent: number): Factor {
 
 /** Whether someone wants to be found by a person who is looking for them. */
 export function weighBeingFound(me: Npc, seeker: Contestant, now: number): Verdict {
-  const { familiar, score, protect } = CONFIG.goals.beFound;
-  const { goal } = me.mind;
-  const isAbout = goal.target === seeker.id && (goal.kind === 'score' || goal.kind === 'protect');
   return judge([
-    { points: familiar, reason: because('looked-for', seeker.id) },
+    { points: CONFIG.goals.beFound.familiar, reason: because('looked-for', seeker.id) },
     ...fromFeelings(me, [seeker], now),
     ...fromFamily(me, [seeker]),
     ...fromBadBlood(me, [seeker], 'stay'),
-    ...(isAbout ? [{ points: goal.kind === 'score' ? score : protect, reason: { type: 'goal', goal: goal.kind, target: seeker.id } } as const] : []),
+    ...fromGoal(me.mind, 'beFound', [seeker.id]),
   ]);
 }
 

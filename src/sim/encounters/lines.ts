@@ -1,5 +1,6 @@
 import { required } from '../assert.ts';
 import { addFeelings, askToJoin, effectOf, insist, lineFor, moveFeelings, nodeOf, treeOf, weighEnough, weighLettingGo } from '../conversation.ts';
+import { targetOf } from '../own-goals.ts';
 import { INTRODUCTIONS, PRESENTATIONS } from '../dialogue/remarks.ts';
 import type { Join, Line } from '../dialogue/types.ts';
 import { bestFit, factsOf, fill, insistenceWith, knowledgeOf, preyOf, word } from '../facts.ts';
@@ -87,7 +88,7 @@ function tellPrey(draft: DraftState, id: ContestantId): void {
 }
 
 function tellSighting(draft: DraftState, id: ContestantId, line: string): void {
-  const { target } = npcIn(draft, id).mind.goal;
+  const target = targetOf(npcIn(draft, id).mind);
   const known = target === null ? null : knowledgeOf(draft, target);
   // The same news a second time is no news.
   if (target === null || !known || draft.talks.some((one) => one.with === id && one.said.includes(line))) return;
@@ -96,7 +97,7 @@ function tellSighting(draft: DraftState, id: ContestantId, line: string): void {
 }
 
 function hearOfDeath(draft: DraftState, id: ContestantId): void {
-  const { target } = npcIn(draft, id).mind.goal;
+  const target = targetOf(npcIn(draft, id).mind);
   if (target !== null) undergo(draft, id, 'death', target, { how: 'told' });
 }
 

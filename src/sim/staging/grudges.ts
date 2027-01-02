@@ -9,6 +9,7 @@ import { createItem } from '../items.ts';
 import { because } from '../judge.ts';
 import { undergo } from '../lives.ts';
 import { endViolence } from '../modifiers.ts';
+import { targetOf } from '../own-goals.ts';
 import { updateRevenge } from '../revenge/grudge.ts';
 import { pursueRevenge } from '../revenge/pursuing.ts';
 import { takeStock } from '../revenge/taking-up.ts';
@@ -27,8 +28,8 @@ export function holdGrudge(draft: DraftState, id: ContestantId, position: Positi
   const { playerId } = draft;
   goBack(draft, RULES.grudge.hoursAgo, () => attackAndLetGo(draft, culprit, id, position));
   if (culprit === playerId && !draft.acquaintances.some((one) => one.id === id)) draft.acquaintances = [...draft.acquaintances, { id, isNamed: false }];
-  const { goal, revenge } = (npcOf(draft, id) as Npc).mind;
-  if (!revenge || goal.target !== culprit) return false;
+  const { mind } = npcOf(draft, id) as Npc;
+  if (!mind.revenge || targetOf(mind) !== culprit) return false;
   recoverAndSetOut(draft, id);
   return true;
 }

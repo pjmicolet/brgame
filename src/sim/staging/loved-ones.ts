@@ -8,7 +8,7 @@ import { distance } from '../map.ts';
 import { nextInt, type Rng } from '../rng.ts';
 import { kill } from '../run.ts';
 import type { Contestant, ContestantId, DraftState, Position, TieKind } from '../types.ts';
-import { begin, bring, change, playerIn } from './basics.ts';
+import { begin, bring, change, goalOf, playerIn } from './basics.ts';
 import { groundWithin, isClear } from './places.ts';
 
 /** Ties to someone who would be mourned. */
@@ -57,7 +57,7 @@ export function separateFromSomeone(draft: DraftState, id: ContestantId, steps: 
   if (target === undefined) return false;
   befriend(draft, id, target);
   befriend(draft, target, id);
-  updateMind(draft, id, (mind) => ({ ...mind, goal: { kind: 'protect', target }, looked: [], pursued: [] }));
+  updateMind(draft, id, (mind) => ({ ...mind, goal: goalOf('find', target), looked: [], pursued: [] }));
   separate(draft, target);
   if (steps) return waitElsewhere(draft, target, steps, rng);
   promiseAndLose(draft, id, target);

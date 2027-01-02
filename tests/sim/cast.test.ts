@@ -76,19 +76,19 @@ describe('the cast', () => {
     };
     expect(share(({ value }) => value, 0.2)).toBe(3);
     expect(share(temperamentOf, 0.2)).toBe(3);
-    expect(share(({ goal }) => goal.kind, 0.01)).toBe(8);
+    expect(share(({ goal }) => goal?.kind, 0.01)).toBe(7);
   });
 
   it('gives goals about someone only to those who are tied to them, and otherwise by character', () => {
     for (const { mind, ties } of npcs) {
-      const target = mind?.goal.target ?? null;
-      const isAboutSomeone = mind?.goal.kind === 'protect' || mind?.goal.kind === 'score';
+      const target = mind?.goal?.target ?? null;
+      const isAboutSomeone = mind?.goal?.kind === 'find' || mind?.goal?.kind === 'kill';
       expect(target !== null).toBe(isAboutSomeone);
       if (target !== null) expect(ties.map((tie) => tie.with)).toContain(target);
     }
     const empathy = (kind: string) =>
-      mean(npcs.filter(({ mind }) => mind?.goal.kind === kind).map(({ mind }) => mind?.traits.empathy ?? 0));
-    expect(empathy('refuse')).toBeGreaterThan(empathy('survive') + 10);
+      mean(npcs.filter(({ mind }) => mind?.goal?.kind === kind).map(({ mind }) => mind?.traits.empathy ?? 0));
+    expect(empathy('stop-killing')).toBeGreaterThan(empathy('survive') + 10);
   });
 
   it('works with any smaller number', () => {

@@ -1,3 +1,4 @@
+import { goalOf } from '../../src/sim/staging/basics.ts';
 import type { ContestantId, DraftState, GameEvent, GameState, Revenge, Wrong, WrongKind } from '../../src/sim/index.ts';
 import { newTalk } from '../../src/sim/conversation.ts';
 import { meetPlayer } from '../../src/sim/encounters.ts';
@@ -16,7 +17,7 @@ const after = (wrong: Wrong): Revenge => ({
 export const hunter = (id: ContestantId, wrong: Partial<Wrong> & { kind?: WrongKind } = {}, { mind, ...rest }: Changes = {}, target = 0): Npc =>
   person(id, {
     age: 41, sex: 'male', traits: { aggression: 60 }, ...rest,
-    mind: { value: 'family', goal: { kind: 'score', target }, revenge: after(wronged(wrong.kind, wrong)), ...mind },
+    mind: { value: 'family', goal: goalOf('kill', target), revenge: after(wronged(wrong.kind, wrong)), ...mind },
   });
 export const CALM: Changes = { traits: { empathy: 55, aggression: 35, determinism: 90, temptation: 0 } };
 export const PEACEFUL: Changes = { traits: { aggression: 60 }, mind: { base: 'pacifist' } };

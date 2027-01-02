@@ -11,6 +11,7 @@ import { unite } from '../../src/sim/groups.ts';
 import { createItem, type PlainItemType } from '../../src/sim/items.ts';
 import { accept, deepFreeze, playerOf } from './helpers.ts';
 import { arrive, HOUR, person, scene, stageOf, STILL, typesOf, until, type Changes, type Npc } from './people.ts';
+import { goalOf } from '../../src/sim/staging/basics.ts';
 
 const DAY = 24 * HOUR;
 const range = (count: number) => Array.from({ length: count }, (_, i) => i);
@@ -23,10 +24,10 @@ const STEADY: Changes = { ...STILL, ...STARVING, traits: { empathy: 40, determin
 const RECKLESS: Changes = {
   ...STILL, ...STARVING,
   traits: { empathy: 5, aggression: 80, determinism: 100, temptation: 75 },
-  mind: { value: 'own-life', goal: { kind: 'survive', target: null } },
+  mind: { value: 'own-life', goal: goalOf('survive') },
 };
 /** Would not start a fight, but hurts whoever gives in. */
-const COLD: Changes = { ...RECKLESS, mind: { value: 'family', goal: { kind: 'refuse', target: null } } };
+const COLD: Changes = { ...RECKLESS, mind: { value: 'family', goal: goalOf('stop-killing') } };
 const FEARFUL: Changes = { ...STEADY, traits: { aggression: 30, determinism: 0 } };
 
 const planOf = (me: Npc, player: Partial<Contestant> = FED_PLAYER, setUp: (draft: DraftState) => void = () => {}) => {
@@ -124,7 +125,7 @@ describe('what they demand', () => {
 });
 
 describe('meeting someone who threatens the player', () => {
-  const me = person(1, { ...STEADY, ...carrying('knife'), mind: { value: 'family', goal: { kind: 'refuse', target: null } } });
+  const me = person(1, { ...STEADY, ...carrying('knife'), mind: { value: 'family', goal: goalOf('stop-killing') } });
   const isThreat = ({ encounter }: GameState) => encounter?.stage === 'threatened';
 
   it('begins with their words and is recorded with a reason', () => {
@@ -144,7 +145,7 @@ describe('walking up to someone who would threaten the player', () => {
   const COMPOSED: Changes = {
     ...STEADY, ...carrying('knife'),
     traits: { empathy: 70, aggression: 25, determinism: 100, temptation: 100 },
-    mind: { value: 'family', goal: { kind: 'refuse', target: null } },
+    mind: { value: 'family', goal: goalOf('stop-killing') },
   };
   const speakTo = (type: 'approach' | 'talk', me: Changes, player: Partial<Contestant> = FED_PLAYER) => {
     const draft = scene([person(1, me)], player);
@@ -273,7 +274,7 @@ describe('how they speak', () => {
   const anyone = (i: number, shots: number): Changes => ({
     ...STILL, ...STARVING, ...gunWith(shots),
     traits: { aggression: (i * 37) % 100, determinism: (i * 61) % 100, empathy: (i * 17) % 100, temptation: (i * 43) % 100 },
-    mind: { value: i % 2 === 0 ? 'own-life' : 'family', goal: { kind: i % 3 === 0 ? 'survive' : 'refuse', target: null } },
+    mind: { value: i % 2 === 0 ? 'own-life' : 'family', goal: goalOf(i % 3 === 0 ? 'survive' : 'stop-killing') },
   });
   /** Everything said in 400 threats, with whether the gun was loaded as it was said. */
   const heard = (shots: number) =>

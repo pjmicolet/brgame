@@ -28,6 +28,7 @@ import { createItem } from '../../src/sim/items.ts';
 import { createRng, nextInt } from '../../src/sim/rng.ts';
 import { fighterIn, patchFighter } from '../../src/sim/sides.ts';
 import { chooseSide, weighApproval } from '../../src/sim/siding.ts';
+import { goalOf } from '../../src/sim/staging/basics.ts';
 import { copyState } from '../../src/sim/step.ts';
 import { weighAttacking } from '../../src/sim/violence.ts';
 import { accept, deepFreeze, FOOD, lived, playerOf, roundTrip } from './helpers.ts';
@@ -37,15 +38,15 @@ const range = (count: number) => Array.from({ length: count }, (_, i) => i);
 const dice = (i: number) => createRng(i, 0);
 const FAR = { position: { x: 100, y: 100 } };
 const carrying = (...types: Parameters<typeof createItem>[0][]) => ({ items: types.map((type) => createItem(type)) });
-const TRUTH = { kind: 'truth', target: null } as const;
+const TRUTH = goalOf('leave', null, 'answers');
 /** Attacks anyone, and does not let go. */
 const KILLER: Changes = {
   traits: { empathy: 10, aggression: 100, determinism: 95, temptation: 80 },
-  mind: { value: 'own-life', goal: { kind: 'survive', target: null } },
+  mind: { value: 'own-life', goal: goalOf('survive') },
   ...carrying('axe'),
 };
 const LOYAL: Changes = { traits: { aggression: 55, determinism: 90, temptation: 5 }, mind: { value: 'fairness', goal: TRUTH }, ...carrying('bat') };
-const TIMID: Changes = { traits: { aggression: 20, determinism: 0 }, mind: { value: 'own-life', goal: { kind: 'home', target: null } }, ...carrying('bat') };
+const TIMID: Changes = { traits: { aggression: 20, determinism: 0 }, mind: { value: 'own-life', goal: goalOf('survive', null, 'home') }, ...carrying('bat') };
 const PEACEFUL: Changes = { traits: { empathy: 75, temptation: 30 }, mind: { base: 'pacifist', goal: TRUTH }, ...carrying('bat') };
 
 const fondOf = (changes: Changes, ...ids: ContestantId[]): Changes => ({
@@ -293,7 +294,7 @@ describe('a turn in a fight of several people', () => {
   it('cannot speak for companions who mean to go on', () => {
     const out = melee([person(1, { ...PEACEFUL, traits: { empathy: 100, aggression: 60, temptation: 70 }, health: 45 })], [person(2, KILLER), person(3)]);
     // Person 2 gets even with them, whatever a companion says.
-    out.draft.contestants[2] = person(2, { ...KILLER, mind: { value: 'own-life', goal: { kind: 'score', target: 1 } } });
+    out.draft.contestants[2] = person(2, { ...KILLER, mind: { value: 'own-life', goal: goalOf('kill', 1) } });
     const { fight, ending } = act(out, 3, { type: 'talk' });
     expect(ending).toBeNull();
     expect(fighter(fight, 3).stance).toBe('stopped');

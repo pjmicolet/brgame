@@ -749,7 +749,7 @@ Agreed on 1 January 2027, as a start. Every event belongs to one of seven catego
 
 ##### The goals
 
-Agreed on 1 January 2027: seven goals, which replace the eight that are built now. Each shows in what people do, with or without the player.
+Agreed on 1 January 2027: seven goals. Each shows in what people do, with or without the player.
 
 | Goal | What they do about it | Mostly |
 |---|---|---|
@@ -761,6 +761,8 @@ Agreed on 1 January 2027: seven goals, which replace the eight that are built no
 | Not be alone | Seek company, share, keep a group together | frightened, ordinary, protector |
 | Stop the killing | Warn people, make peace, tend the hurt, hide those in danger | pacifist, protector |
 
+- **How strongly a goal drives someone** is drawn once from a range for their base, and stays with them when the goal changes (tune). Obsessive people are the
+  most driven, frightened people the least. It scales all that the goal adds to their decisions.
 - Getting home is now a reason to survive or to leave, and finding out who is behind this a reason to visit the large places. Whoever refused to play now
   tries to stop the killing, instead of only hiding.
 - Events can change a goal: if the person someone was looking for is murdered, "find someone" can become "kill someone".

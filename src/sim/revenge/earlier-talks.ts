@@ -1,4 +1,5 @@
 import { HUNTER } from '../dialogue/hunter.ts';
+import { targetOf } from '../own-goals.ts';
 import type { Facts, OwnAnswer } from '../dialogue/types.ts';
 import type { Npc } from '../factors.ts';
 import type { ContestantId, GameState, Revenge, TalkRecord } from '../types.ts';
@@ -12,15 +13,16 @@ const ANSWERS: ReadonlyMap<string, OwnAnswer> = new Map(
 );
 
 /** Their talks with the player about what they are after them for. The one going on now is not among them. */
-export function earlierTalks({ talks, time, playerId }: GameState, { id, mind: { goal, revenge } }: Npc): readonly TalkRecord[] {
-  if (!revenge || goal.target !== playerId) return [];
+export function earlierTalks({ talks, time, playerId }: GameState, { id, mind }: Npc): readonly TalkRecord[] {
+  const { revenge } = mind;
+  if (!revenge || targetOf(mind) !== playerId) return [];
   return talks.filter((one) => one.with === id && one.about?.since === revenge.since && one.about.kind === revenge.wrong.kind && one.time < time);
 }
 
 /** Whether they have said to the face of the one they are after what they did, on another occasion than this. */
 export function hasHadWords(state: GameState, me: Npc): boolean {
-  const { goal, revenge } = me.mind;
-  const { target } = goal;
+  const { revenge } = me.mind;
+  const target = targetOf(me.mind);
   if (!revenge || target === null) return false;
   return earlierTalks(state, me).length > 0 || hasConfronted(state, me.id, target, revenge);
 }

@@ -2,6 +2,7 @@ import { CONFIG } from './config.ts';
 import { foodOf, fromFeelings, npcOf, type Npc } from './factors.ts';
 import { isFondOf } from './feelings.ts';
 import { because, fromTraits, fromValue, judge, REFUSES_TO_KILL, sumOf, type Factor, type Verdict } from './judge.ts';
+import { fromGoal, wants } from './own-goals.ts';
 import { refusesToKill } from './qualities.ts';
 import { wrongBy } from './memories.ts';
 import { fighterIn, foesOf, handOf, isActive, isPrincipal, matesOf, opponentOf, sideOf } from './sides.ts';
@@ -68,15 +69,13 @@ export function weighStriking(state: GameState, fight: Fight, me: Npc, targetId:
 function strikeFactors(state: GameState, fight: Fight, me: Npc, targetId: ContestantId): Factor[] {
   const rules = RULES.strike;
   const { mind } = me;
-  const { goal, outlook } = mind;
+  const { outlook } = mind;
   const target = personIn(state, targetId);
   const mates = matesOf(fight, me.id);
   const isDefending = sideOf(fight, me.id) === 1;
   const edge = within(advantageOver(me, target, handOf(fight, me.id), handOf(fight, targetId)) * rules.perDoubling, rules.mostFromStrength);
   const worstOff = worstOf(state, mates);
   const anger = rules.companionDown.base + sumOf(fromTraits(mind, rules.companionDown));
-  const isForTarget =
-    (goal.kind === 'score' && goal.target === targetId) || (goal.kind === 'protect' && mates.includes(goal.target ?? -1));
   return [
     situation(rules.reluctance, 'no-harm-in-it', targetId),
     ...fromTraits(mind, rules),
@@ -84,10 +83,7 @@ function strikeFactors(state: GameState, fight: Fight, me: Npc, targetId: Contes
       ? [...fromTraits(mind, rules.defending), situation(rules.companionAttacked, 'companion-attacked', fight.between[1])]
       : [...fromTraits(mind, rules.attacking), ...fromQuarrel(fight, me, rules.notTheirQuarrel)]),
     fromValue(mind, rules),
-    {
-      points: isForTarget ? rules.target[goal.kind as 'score' | 'protect'] : rules.goals[goal.kind],
-      reason: { type: 'goal', goal: goal.kind, target: goal.target },
-    },
+    ...fromGoal(mind, 'strike', wants(mind, 'find') ? mates : [targetId]),
     { points: rules.outlook[outlook], reason: { type: 'outlook', outlook } },
     ...fromMates(state, fight, me),
     ...fromHostility(me, target, state.time),
@@ -106,17 +102,16 @@ const worstOf = (state: GameState, ids: readonly ContestantId[]): Contestant | u
 export function weighRunning(state: GameState, fight: Fight, me: Npc): Verdict {
   const rules = RULES.run;
   const { mind } = me;
-  const { goal, outlook } = mind;
+  const { outlook } = mind;
   const foes = foesOf(fight, me.id).map((id) => personIn(state, id));
   const edgeOver = (foe: Contestant) => advantageOver(me, foe, handOf(fight, me.id), handOf(fight, foe.id));
   const [strongest] = foes.sort((a, b) => edgeOver(a) - edgeOver(b)) as [Contestant];
   const danger = within(-edgeOver(strongest) * rules.perDoubling, rules.mostFromStrength);
-  const isProtecting = goal.kind === 'protect' && matesOf(fight, me.id).includes(goal.target ?? -1);
   return judge([
     { points: rules.reluctance, reason: because('used-to-company') },
     ...fromTraits(mind, rules),
     fromValue(mind, rules),
-    { points: isProtecting ? rules.protects : rules.goals[goal.kind], reason: { type: 'goal', goal: goal.kind, target: goal.target } },
+    ...fromGoal(mind, 'run', matesOf(fight, me.id)),
     { points: rules.outlook[outlook], reason: { type: 'outlook', outlook } },
     ...against(fromMates(state, fight, me)),
     // Only fear drives them away. The rest of what they feel is a reason to fight.
@@ -135,14 +130,11 @@ export function weighRunning(state: GameState, fight: Fight, me: Npc): Verdict {
 export function weighProtecting(state: GameState, fight: Fight, me: Npc, ward: Contestant): Verdict {
   const rules = RULES.protect;
   const { mind } = me;
-  const { goal } = mind;
   return judge([
     situation(rules.reluctance, 'no-harm-in-it', ward.id),
     ...fromTraits(mind, rules),
     fromValue(mind, rules),
-    ...(goal.kind === 'protect' && goal.target === ward.id
-      ? [{ points: rules.target, reason: { type: 'goal', goal: goal.kind, target: ward.id } } as const]
-      : []),
+    ...fromGoal(mind, 'shield', [ward.id]),
     ...fromFeelings(me, [ward], state.time),
     situation((lossOf(ward) * rules.inDangerPercent) / 100, 'companion-in-danger', ward.id),
     situation((lossOf(me) * rules.hurtPercent) / 100, 'badly-hurt', ward.id),

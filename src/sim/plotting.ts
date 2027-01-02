@@ -5,6 +5,7 @@ import { foodOf, isAsleep, isHungry, npcOf, type Npc } from './factors.ts';
 import { feelingToward } from './feelings.ts';
 import { areCompanions, companionsInSight, partyOf, record, tellPlayer, updateMind } from './groups.ts';
 import { because, fromTraits, fromValue, judge, REFUSES_TO_KILL, sumOf, type Factor, type Verdict } from './judge.ts';
+import { wants } from './own-goals.ts';
 import { qualityOf, refusesToKill } from './qualities.ts';
 import { distance } from './map.ts';
 import { effectOf, memoriesAbout } from './memories.ts';
@@ -13,7 +14,7 @@ import { pressureAt } from './pressure.ts';
 import { nextInt } from './rng.ts';
 import { caresAbout } from './siding.ts';
 import type { CompanionHappening, Contestant, ContestantId, DraftState, GameState, Memory, MemoryKind, Mind, Plot, Reason, Ticks } from './types.ts';
-import { fromHostility, fromTime, isAbout, refusal, situation } from './violence.ts';
+import { fromGoalAgainst, fromHostility, fromTime, isAbout, refusal, situation } from './violence.ts';
 
 /** How NPCs come to plan the killing of a companion in their sleep, what they let slip of it, and why they give it up. */
 
@@ -78,21 +79,19 @@ function fromHeartAndHunger(me: Npc, other: Contestant, now: Ticks): Factor[] {
 
 export function weighPlot(state: GameState, me: Npc, other: Contestant, firm?: Plot['firm']): Verdict {
   const { mind } = me;
-  const { goal } = mind;
   const { time } = state;
   const rules = RULES.plot;
   if (refusesToKill(mind)) return refusal(REFUSES_TO_KILL);
   const isGrave = memoriesAbout(mind, other.id, GRAVE).length > 0;
-  const isProtected = isAbout(mind, other.id) && goal.kind === 'protect';
+  const isProtected = isAbout(mind, other.id) && wants(mind, 'find');
   const isDear = !firm && !isGrave && caresAbout(me, other.id, time);
   if (isProtected || isDear) return refusal(because('cares-about', other.id));
-  const goalPoints = isAbout(mind, other.id) ? ATTACK.target.score : ATTACK.goals[goal.kind];
   const fewer = Math.max(0, rules.fewLeft.below - state.contestants.filter(isAlive).length - (state.aliveElsewhere ?? 0));
   return judge([
     situation(rules.reluctance, 'used-to-company', other.id),
     ...fromTraits(mind, rules),
     fromValue(mind, rules),
-    { points: goalPoints, reason: { type: 'goal', goal: goal.kind, target: goal.target } },
+    ...fromGoalAgainst(mind, 'attack', other.id),
     ...(firm ?? fromHeartAndHunger(me, other, time)),
     fromTime(me, time, rules.byPressure),
     { points: fewer * rules.fewLeft.each, reason: because('few-left') },

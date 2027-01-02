@@ -74,9 +74,6 @@ export const violence = {
     values: { family: -5, fairness: -18, 'own-life': 18 },
     /** They never attack, but judge the attacks of companions by these numbers too. */
     refusesToKill: 0,
-    goals: { survive: 24, home: 4, refuse: -60, protect: 0, company: -30, escape: -6, truth: -10, score: 0 },
-    /** The person they want to get even with, or to protect. */
-    target: { score: 90, protect: -200 },
     ties: { family: -80, partner: -80, friend: -60, coworker: -25, ex: 5, rival: 12 },
     noFood: 10,
     hungry: 18,
@@ -105,8 +102,6 @@ export const violence = {
     determinismPercent: -10,
     values: { family: 0, fairness: 0, 'own-life': 10 },
     refusesToKill: 18,
-    goals: { survive: 0, home: 8, refuse: 25, protect: 0, company: 8, escape: 6, truth: 4, score: -10 },
-    target: { score: -50, protect: 200 },
     wasAttacked: 12,
     outlook: { steady: 0, 'seek-company': 10, 'give-up': 0, 'take-risks': -18 },
   },
@@ -126,7 +121,6 @@ export const violence = {
     temptationPercent: -10,
     values: { family: 0, fairness: 12, 'own-life': 0 },
     refusesToKill: 60,
-    target: { score: -90, protect: 200 },
     wasAttacked: 16,
   },
   /**
@@ -143,9 +137,6 @@ export const violence = {
       attacking: { temptationPercent: -25 },
       values: { family: 0, fairness: 0, 'own-life': -12 },
       refusesToKill: -30,
-      goals: { survive: -8, home: -4, refuse: -25, protect: 0, company: 8, escape: 0, truth: 0, score: 0 },
-      /** Someone they want to get even with is on the other side, or someone they want to protect on theirs. */
-      target: { score: 80, protect: 80 },
       companionAttacked: 16,
       notTheirQuarrel: -60,
       perDoubling: 8,
@@ -170,9 +161,6 @@ export const violence = {
       temptationPercent: 35,
       values: { family: 0, fairness: 0, 'own-life': 14 },
       refusesToKill: 0,
-      goals: { survive: 8, home: 6, refuse: 8, protect: 0, company: -8, escape: 4, truth: 0, score: -6 },
-      /** Someone they want to protect is on their side. */
-      protects: -200,
       notTheirQuarrel: 10,
       perDoubling: 10,
       mostFromStrength: 20,
@@ -190,7 +178,6 @@ export const violence = {
       temptationPercent: -30,
       values: { family: 4, fairness: 4, 'own-life': -20 },
       refusesToKill: 18,
-      target: 70,
       inDangerPercent: 90,
       hurtPercent: -120,
       notTheirQuarrel: -30,

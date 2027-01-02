@@ -1,4 +1,4 @@
-import type { BaseKind, Characteristic, DrawnModifier, GoalKind, ModifierKind, Quality, Trait } from '../types.ts';
+import type { BaseKind, Characteristic, DrawnModifier, GoalKind, GoalReason, ModifierKind, Quality, Trait } from '../types.ts';
 
 /** Placeholder: the kinds of people there are, and what makes them differ from their kind. */
 
@@ -7,12 +7,17 @@ export interface Range {
   readonly max: number;
 }
 
+interface BaseGoals {
+  readonly strength: Range;
+  /** How common each goal is that is not about anyone else on the island, and for which reason. */
+  readonly kinds: Readonly<Partial<Record<GoalKind, Readonly<Partial<Record<GoalReason, number>>>>>>;
+}
+
 interface Base {
   /** How many there are in a full run. */
   readonly number: Range;
   readonly traits: Readonly<Record<Trait, Range>>;
-  /** How common each goal is that is not about anyone else on the island. */
-  readonly goals: Readonly<Partial<Record<GoalKind, number>>>;
+  readonly goals: BaseGoals | null;
   readonly refusesToKill?: true;
 }
 
@@ -32,49 +37,49 @@ export const bases: Readonly<Record<BaseKind, Base>> = {
   ordinary: {
     number: NOT_DRAWN,
     traits: { empathy: MIDDLE, aggression: LOW_TO_MIDDLE, determinism: MIDDLE, temptation: MIDDLE },
-    goals: { survive: 4, home: 3, refuse: 1, company: 3, escape: 2, truth: 2 },
+    goals: { strength: MIDDLE, kinds: { survive: { itself: 4, home: 1 }, leave: { itself: 2, home: 2, answers: 2 }, company: { itself: 3 }, 'stop-killing': { itself: 1 } } },
   },
   protector: {
     number: { min: 5, max: 9 },
     traits: { empathy: HIGH, aggression: MIDDLE, determinism: HIGH, temptation: LOW },
-    goals: { survive: 1, home: 3, refuse: 2, company: 3, truth: 1 },
+    goals: { strength: MIDDLE_TO_HIGH, kinds: { survive: { itself: 1, home: 2 }, leave: { home: 1, answers: 1 }, company: { itself: 3 }, 'stop-killing': { itself: 2 } } },
   },
   opportunist: {
     number: { min: 5, max: 9 },
     traits: { empathy: LOW, aggression: LOW_TO_MIDDLE, determinism: MIDDLE, temptation: HIGH },
-    goals: { survive: 5, escape: 4 },
+    goals: { strength: MIDDLE, kinds: { survive: { itself: 5 }, leave: { itself: 4 } } },
   },
   hothead: {
     number: { min: 4, max: 8 },
     traits: { empathy: MIDDLE, aggression: HIGH, determinism: LOW, temptation: MIDDLE },
-    goals: { survive: 3, home: 1, escape: 3, truth: 2 },
+    goals: { strength: MIDDLE, kinds: { survive: { itself: 3, home: 1 }, leave: { itself: 3, answers: 2 } } },
   },
   frightened: {
     number: { min: 4, max: 8 },
     traits: { empathy: MIDDLE, aggression: LOW, determinism: LOW, temptation: MIDDLE_TO_HIGH },
-    goals: { survive: 3, home: 2, refuse: 3, company: 4 },
+    goals: { strength: LOW_TO_MIDDLE, kinds: { survive: { itself: 3, home: 2 }, company: { itself: 5 }, 'stop-killing': { itself: 2 } } },
   },
   obsessive: {
     number: { min: 3, max: 5 },
     traits: { empathy: LOW_TO_MIDDLE, aggression: MIDDLE, determinism: VERY_HIGH, temptation: LOW },
-    goals: { home: 2, escape: 4, truth: 4 },
+    goals: { strength: VERY_HIGH, kinds: { leave: { itself: 4, home: 2, answers: 4 } } },
   },
   pacifist: {
     number: { min: 2, max: 4 },
     traits: { empathy: HIGH, aggression: VERY_LOW, determinism: HIGH, temptation: LOW },
-    goals: { home: 1, refuse: 4, company: 1, truth: 1 },
+    goals: { strength: MIDDLE_TO_HIGH, kinds: { leave: { home: 1, answers: 1 }, company: { itself: 1 }, 'stop-killing': { itself: 4 } } },
     refusesToKill: true,
   },
   /** `killers.number` says how many there are. */
   killer: {
     number: NOT_DRAWN,
     traits: { empathy: VERY_LOW, aggression: VERY_HIGH, determinism: VERY_HIGH, temptation: LOW },
-    goals: { survive: 1 },
+    goals: null,
   },
   joker: {
     number: { min: 1, max: 1 },
     traits: { empathy: ANY, aggression: ANY, determinism: ANY, temptation: ANY },
-    goals: { survive: 1, home: 1, refuse: 1, company: 1, escape: 1, truth: 1 },
+    goals: null,
   },
 };
 

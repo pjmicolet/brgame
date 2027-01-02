@@ -12,6 +12,7 @@ import { lastTime } from '../memories.ts';
 import { exchangeNews } from '../revenge/asking.ts';
 import { isAfter } from '../revenge/grudge.ts';
 import { noteFound } from '../revenge/leads.ts';
+import { targetOf, wants } from '../own-goals.ts';
 import { confront, haveHadItOut, wantsToConfront } from '../revenge/words.ts';
 import type { Contestant, ContestantId, DraftState, GameEvent, GameState, Reason } from '../types.ts';
 import { weighAttacking } from '../violence.ts';
@@ -158,7 +159,7 @@ function propose(draft: DraftState, id: ContestantId, otherId: ContestantId): Pr
   if (mine.length + theirs.length <= maxGroup) return { mine, theirs, reasons };
 
   // Some leave their group for the one they came for, and relatives do so for each other.
-  const isLeavingForThem = me.mind.goal.kind === 'protect' && me.mind.goal.target === otherId;
+  const isLeavingForThem = wants(me.mind, 'find') && targetOf(me.mind) === otherId;
   if (mine.length > 1 && theirs.length < maxGroup && (isLeavingForThem || isForKin)) return { mine: [id], theirs, reasons };
   if (!isForKin) return null;
   const alone = weighJoining(me, [someone(draft, otherId)], draft.time);

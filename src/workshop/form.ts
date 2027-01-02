@@ -1,6 +1,6 @@
 import type { BaseKind, Feeling, GoalKind, PersonInScene, SceneStage, SmallScene, Traits } from '../sim/index.ts';
 import type { PlainItemType } from '../sim/items.ts';
-import { NEEDS_TARGET } from '../sim/small-scene-check.ts';
+import { needsTarget } from '../sim/own-goals.ts';
 
 /**
  * A scene as the form holds it, and back. People are referred to by a key, so that renaming or
@@ -61,7 +61,7 @@ export function sceneOf({ scene, people }: Form): SmallScene {
 function personOf(person: PersonForm, names: ReadonlyMap<Who, string>): PersonInScene {
   const { name, base, traits, modifiers, goal, items, was } = person;
   const { base: _base, traits: hadTraits, modifiers: hadModifiers, goal: _goal, target: _target, items: hadItems, feels: hadFeels, ...kept }: Partial<PersonInScene> = was ?? {};
-  const target = goal !== '' && NEEDS_TARGET[goal] && person.target !== null ? names.get(person.target) : undefined;
+  const target = goal !== '' && needsTarget(goal) && person.target !== null ? names.get(person.target) : undefined;
   const feels = person.feels.flatMap(([who, felt]) => {
     const other = names.get(who);
     return other === undefined ? [] : [[other, felt] as const];

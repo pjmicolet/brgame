@@ -1,3 +1,4 @@
+import { required } from './assert.ts';
 import { CONFIG } from './config.ts';
 import { drawWeighted } from './items.ts';
 import { fromTraits, sumOf } from './judge.ts';
@@ -5,7 +6,7 @@ import { qualityOf } from './qualities.ts';
 import { between, nextInt, shuffle, type Rng } from './rng.ts';
 import type { Range } from './config/characters.ts';
 import type {
-  BaseKind, DrawnModifier, Feeling, Goal, GoalKind, Mind, Modifier, ModifierKind, Temperament, Tie, Traits, Value,
+  Aim, BaseKind, DrawnModifier, Feeling, Goal, GoalKind, GoalReason, Mind, Modifier, ModifierKind, Temperament, Tie, Traits, Value,
 } from './types.ts';
 
 /** Who an NPC is when the run starts. */
@@ -56,20 +57,30 @@ export const drawTraits = (rng: Rng, base: BaseKind): Traits =>
 export const fromPast = (kind: ModifierKind, told: 'job' | 'belief'): Modifier =>
   ({ kind, cause: { type: 'past', told }, gained: 0, until: null, percent: 100 });
 
-function drawGoal(rng: Rng, base: BaseKind, ties: readonly Tie[]): Goal {
-  const { protectPercent, scorePercent } = CONFIG.character;
+/** Null for those who have no goals. */
+export function drawGoal(rng: Rng, base: BaseKind, ties: readonly Tie[]): Goal | null {
+  const { goals } = CONFIG.bases[base];
+  if (!goals) return null;
+  const aim = drawTiedGoal(rng, ties) ?? drawOwnGoal(rng, { base });
+  return { ...aim, strength: between(rng, goals.strength.min, goals.strength.max) };
+}
+
+function drawTiedGoal(rng: Rng, ties: readonly Tie[]): Aim | null {
+  const { findPercent, killPercent } = CONFIG.character;
   for (const { kind, with: target } of ties) {
     const roll = nextInt(rng, 100);
-    if (roll < protectPercent[kind]) return { kind: 'protect', target };
-    if (roll < protectPercent[kind] + scorePercent[kind]) return { kind: 'score', target };
+    if (roll < findPercent[kind]) return { kind: 'find', target, why: 'itself' };
+    if (roll < findPercent[kind] + killPercent[kind]) return { kind: 'kill', target, why: 'itself' };
   }
-  return drawOwnGoal(rng, { base });
+  return null;
 }
 
 /** A goal that is not about anyone else on the island. */
-export function drawOwnGoal(rng: Rng, { base }: Pick<Mind, 'base'>): Goal {
-  const goals = Object.entries(CONFIG.bases[base].goals) as [GoalKind, number][];
-  return { kind: drawWeighted(rng, goals.map(([type, weight]) => ({ type, weight }))), target: null };
+export function drawOwnGoal(rng: Rng, { base }: Pick<Mind, 'base'>): Aim {
+  const { kinds } = required(CONFIG.bases[base].goals, `A ${base} has no goals`);
+  const table = (Object.keys(kinds) as GoalKind[]).flatMap((kind) =>
+    Object.entries(kinds[kind] ?? {}).map(([why, weight]) => ({ type: { kind, target: null, why: why as GoalReason }, weight })));
+  return drawWeighted(rng, table);
 }
 
 const mapValues = <Key extends string, From, To>(record: Readonly<Record<Key, From>>, change: (value: From) => To): Record<Key, To> =>

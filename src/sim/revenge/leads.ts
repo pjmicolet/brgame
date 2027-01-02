@@ -6,6 +6,7 @@ import { record, updateMind } from '../groups.ts';
 import { because } from '../judge.ts';
 import { distance, quadrantAt } from '../map.ts';
 import { notices, showing } from '../noticing.ts';
+import { targetOf } from '../own-goals.ts';
 import { buildingOf } from '../places.ts';
 import { nextInt } from '../rng.ts';
 import type { Bearing, ContestantId, DraftState, Lead, Position } from '../types.ts';
@@ -25,7 +26,7 @@ export function bearingTo(from: Position, to: Position): Bearing | null {
 /** The only place where a hunter gets to know anything about where the other is, apart from what others tell them. */
 export function lookForThem(draft: DraftState, id: ContestantId): void {
   const { position, mind } = npcOf(draft, id) as Npc;
-  const { target } = mind.goal;
+  const target = targetOf(mind);
   if (!mind.revenge || target === null) return;
   const heading = bearingTo(position, someone(draft, target).position);
   if (heading !== mind.revenge.heading) {
@@ -60,7 +61,8 @@ export function spot(draft: DraftState, id: ContestantId, target: ContestantId):
 /** Take in where the other was seen, if that is news. True if it is. */
 export function see(draft: DraftState, id: ContestantId, lead: Lead): boolean {
   const { mind } = npcOf(draft, id) as Npc;
-  const { revenge, goal } = mind;
+  const { revenge } = mind;
+  const target = targetOf(mind);
   if (!revenge || (revenge.lead && revenge.lead.time >= lead.time && !lead.isChecked)) return false;
   const area = quadrantAt(lead.position);
   const areas = revenge.areas.filter((one) => distance(one, area) > 0);
@@ -71,8 +73,8 @@ export function see(draft: DraftState, id: ContestantId, lead: Lead): boolean {
   // Someone they keep in view is not news every time.
   const before = revenge.lead;
   const isSame = lead.from === null && before?.from === null && lead.time - before.time < hoursToTicks(1);
-  const reason = lead.from === null ? because('seen-far-off', goal.target) : because('told-by', lead.from);
-  if (!isSame) record(draft, id, 'got-lead', [goal.target as ContestantId], [reason]);
+  const reason = lead.from === null ? because('seen-far-off', target) : because('told-by', lead.from);
+  if (!isSame) record(draft, id, 'got-lead', [target as ContestantId], [reason]);
   return true;
 }
 
@@ -80,7 +82,7 @@ export function see(draft: DraftState, id: ContestantId, lead: Lead): boolean {
 export function noteFound(draft: DraftState, id: ContestantId, otherId: ContestantId): void {
   const me = npcOf(draft, id);
   const revenge = me?.mind.revenge;
-  if (!me || !revenge || revenge.setOutAt === null || me.mind.goal.target !== otherId) return;
+  if (!me || !revenge || revenge.setOutAt === null || targetOf(me.mind) !== otherId) return;
   const { lead } = revenge;
   const isLed = lead !== null && lead.time > revenge.wrong.time;
   const reason = !isLed ? because('searched-area', otherId) : lead.from === null ? because('seen-far-off', otherId) : because('told-by', lead.from);

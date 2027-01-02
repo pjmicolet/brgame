@@ -28,6 +28,7 @@ import { areCompanions, groupOf, unite } from '../../src/sim/groups.ts';
 import { createItem, type PlainItemType } from '../../src/sim/items.ts';
 import { undergo } from '../../src/sim/lives.ts';
 import { createRng } from '../../src/sim/rng.ts';
+import { goalOf } from '../../src/sim/staging/basics.ts';
 import { copyState, playNpcs } from '../../src/sim/step.ts';
 import { noticeLosses } from '../../src/sim/suspicion.ts';
 import { weighAttacking } from '../../src/sim/violence.ts';
@@ -39,10 +40,10 @@ const range = (count: number) => Array.from({ length: count }, (_, i) => i);
 const carrying = (...types: PlainItemType[]) => ({ items: types.map((type) => createItem(type)) });
 const KNIFE = carrying('knife');
 const WEAK = { health: 20 };
-const TRUTH = { kind: 'truth', target: null } as const;
+const TRUTH = goalOf('leave', null, 'answers');
 const FIERCE: Changes = {
   traits: { empathy: 10, aggression: 100, determinism: 95, temptation: 80 },
-  mind: { value: 'own-life', goal: { kind: 'survive', target: null } },
+  mind: { value: 'own-life', goal: goalOf('survive') },
   ...carrying('axe'),
 };
 const TIMID: Changes = { traits: { aggression: 30, determinism: 0 }, mind: { value: 'own-life', goal: TRUTH } };

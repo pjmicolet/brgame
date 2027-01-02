@@ -7,6 +7,7 @@ import { makeKiller } from '../../src/sim/killers.ts';
 import { undergo } from '../../src/sim/lives.ts';
 import { endViolence } from '../../src/sim/modifiers.ts';
 import { createRng } from '../../src/sim/rng.ts';
+import { goalOf } from '../../src/sim/staging/basics.ts';
 import { weighAttacking } from '../../src/sim/violence.ts';
 import { wantsToWarn } from '../../src/sim/warnings.ts';
 import { playerOf } from './helpers.ts';
@@ -17,7 +18,7 @@ const carrying = (...types: PlainItemType[]) => ({ items: types.map((type) => cr
 const DESPERATE: Changes = {
   ...STILL, ...carrying('knife'), nourishedUntil: 0,
   traits: { empathy: 30, aggression: 85, determinism: 75, temptation: 100 },
-  mind: { value: 'own-life', goal: { kind: 'survive', target: null } },
+  mind: { value: 'own-life', goal: goalOf('survive') },
 };
 
 const npcIn = (draft: DraftState, id = 1) => draft.contestants[id] as Npc;
@@ -58,7 +59,7 @@ describe('someone desperate who meets the player', () => {
   });
 
   it('attacks without a word if they are out for revenge on the player', () => {
-    const goal = { kind: 'score', target: 0 } as const;
+    const goal = goalOf('kill', 0);
     expect(meeting(person(1, { ...DESPERATE, mind: { value: 'own-life', goal } }))).toBe('fight');
   });
 

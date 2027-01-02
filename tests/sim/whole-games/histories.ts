@@ -32,7 +32,7 @@ export function checkHistories(games: readonly WholeGame[]): void {
               return mind.value === reason.value;
             case 'goal': {
               const hasChanged = history.some((e) => e.who === who && e.type === 'changed-goal');
-              return hasChanged || mind.goal.kind === reason.goal;
+              return hasChanged || mind.goal?.kind === reason.goal;
             }
             case 'feeling': {
               // `mind.feelings` leaves out what they remember, and some of what they remembered then is forgotten by now.

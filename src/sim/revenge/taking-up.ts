@@ -4,6 +4,7 @@ import { areKin, type Npc, npcOf, someone } from '../factors.ts';
 import { feelingToward } from '../feelings.ts';
 import { areCompanions, record, updateMind } from '../groups.ts';
 import { because, type Factor, fromTraits, fromValue, judge, type Verdict } from '../judge.ts';
+import { fromGoal, isDevoted, targetOf, wants } from '../own-goals.ts';
 import { qualityOf } from '../qualities.ts';
 import { changeGoal } from '../lives.ts';
 import { lastTime } from '../memories.ts';
@@ -20,14 +21,14 @@ const GRAVITY: Readonly<Record<WrongKind, number>> = { 'stole-food': 0, hurt: 1,
 /** Whether to want revenge for something. What the other did must be in their memory already. */
 export function weighRevenge(me: Npc, target: ContestantId, wrong: Wrong, now: number): Verdict {
   const { mind } = me;
-  const { goal, outlook } = mind;
+  const { outlook } = mind;
   const rules = RULES.takeUp;
   if (qualityOf(mind, 'aggression') < RULES.timidBelow) return refusal({ type: 'trait', trait: 'aggression', isHigh: false });
   const { victim } = wrong;
   const factors: Factor[] = [
     ...fromTraits(mind, victim === null ? rules.hurt : rules.killed),
     fromValue(mind, rules),
-    { points: rules.goals[goal.kind], reason: { type: 'goal', goal: goal.kind, target: goal.target } },
+    ...fromGoal(mind, 'avenge', victim === null ? [] : [victim]),
     { points: rules.outlook[outlook], reason: { type: 'outlook', outlook } },
     ...fromHostility(me, { id: target } as Contestant, now),
   ];
@@ -38,7 +39,7 @@ export function weighRevenge(me: Npc, target: ContestantId, wrong: Wrong, now: n
       wrong.wasAttacked ? situation(rules.wasAttacked, 'was-attacked', target) : situation(rules.startedIt, 'started-it', target),
     );
   } else {
-    const loss = areKin(me, victim) ? 'lost-kin' : 'lost-a-friend';
+    const loss = lossOf(me, victim);
     const fondness = (feelingToward(mind, victim, now).affection * rules.fondPercent) / 100;
     factors.push(
       situation(rules.killed.base, 'no-harm-in-it', target),
@@ -48,11 +49,14 @@ export function weighRevenge(me: Npc, target: ContestantId, wrong: Wrong, now: n
   return judge(factors);
 }
 
-/** Those who live for someone else have no time for it, unless it was their own partner or family. */
-function mayTakeUp({ mind, isKiller }: Npc, { kind }: Wrong): boolean {
-  if (isKiller) return false;
-  const { goal, revenge } = mind;
-  if ((goal.kind === 'protect' || goal.kind === 'home') && kind !== 'killed-kin') return false;
+const lossOf = (me: Npc, victim: ContestantId) => (areKin(me, victim) ? 'lost-kin' : 'lost-a-friend');
+
+/** Those who live for someone else have no time for it, unless it was that person, or their own partner or family. */
+function mayTakeUp({ mind, isKiller }: Npc, { kind, victim }: Wrong): boolean {
+  if (isKiller || !mind.goal) return false;
+  const { revenge } = mind;
+  const isTheirs = kind === 'killed-kin' || (victim !== null && victim === targetOf(mind));
+  if (isDevoted(mind) && !isTheirs) return false;
   return !revenge || GRAVITY[kind] > GRAVITY[revenge.wrong.kind];
 }
 
@@ -74,10 +78,10 @@ function takeUp(draft: DraftState, id: ContestantId, target: ContestantId, wrong
     foundAt: null,
     isConfronting: false,
   };
-  const { goal } = (npcOf(draft, id) as Npc).mind;
+  const { mind } = npcOf(draft, id) as Npc;
   const others = wrong.victim === null ? [target] : [target, wrong.victim];
-  if (goal.kind === 'score' && goal.target === target) updateMind(draft, id, (mind) => ({ ...mind, revenge }));
-  else changeGoal(draft, id, { kind: 'score', target }, reasons, target, revenge);
+  if (wants(mind, 'kill') && targetOf(mind) === target) updateMind(draft, id, (current) => ({ ...current, revenge }));
+  else changeGoal(draft, id, { kind: 'kill', target, why: 'itself' }, reasons, target, revenge);
   record(draft, id, 'took-up-revenge', others, reasons, { wrong: wrong.kind });
 }
 
@@ -91,7 +95,10 @@ export function considerAvenging(draft: DraftState, id: ContestantId, victim: Co
   const wrong: Wrong = { kind, victim, harm: 0, wasAttacked: false, time, position, toldBy };
   if (!mayTakeUp(me, wrong)) return;
   const { isYes, reasons } = weighRevenge(me, by, wrong, draft.time);
-  if (isYes) takeUp(draft, id, by, wrong, reasons);
+  if (!isYes) return;
+  const loss = lossOf(me, victim);
+  const others = reasons.filter((reason) => reason.type !== 'situation' || reason.situation !== loss);
+  takeUp(draft, id, by, wrong, [because(loss, victim), ...others]);
 }
 
 /** `by` took their food, in their sleep or by threat. */
@@ -108,9 +115,8 @@ export function takeStock(draft: DraftState, fight: Fight): void {
   for (const id of everyone) {
     const me = npcOf(draft, id);
     if (!me || !isAlive(me)) continue;
-    const { goal, revenge } = me.mind;
-    if (revenge && goal.target !== null && everyone.includes(goal.target)) {
-      const { target } = goal;
+    const target = targetOf(me.mind);
+    if (me.mind.revenge && target !== null && everyone.includes(target)) {
       if (madePeace(me, target, draft.time)) {
         giveUp(draft, id, [{ type: 'memory', memory: 'made-peace', of: target, time: draft.time }]);
         continue;
@@ -143,8 +149,8 @@ function considerHarm(draft: DraftState, id: ContestantId, { harm = [], between 
     position: me.position,
     toldBy: null,
   };
-  const { goal, revenge } = me.mind;
-  if (revenge && goal.target === worst.by) {
+  const { revenge } = me.mind;
+  if (revenge && targetOf(me.mind) === worst.by) {
     // Beaten again. Either that makes it worse, or they have had enough.
     const { isYes, reasons } = weighRevenge(me, worst.by, wrong, draft.time);
     if (!isYes) return giveUp(draft, id, [because('badly-hurt', worst.by), ...reasons]);

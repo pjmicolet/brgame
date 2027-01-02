@@ -5,7 +5,7 @@ import type { Facts, Node, Tree, When } from './types.ts';
 export const LIMITS = { says: 110, line: 60, exchanges: 5 } as const;
 
 type Need = { readonly [K in keyof Facts]?: readonly Facts[K][] };
-const SEEKER: readonly Need[] = [{ seeking: [true] }, { guarding: [true] }, { goal: ['protect'] }, { sought: ['seen', 'heard', 'with-you', 'killed'] }];
+const SEEKER: readonly Need[] = [{ seeking: [true] }, { guarding: [true] }, { goal: ['find'] }, { sought: ['seen', 'heard', 'with-you', 'killed'] }];
 const TOLD_WHERE = ['seen', 'heard', 'met', 'glad', 'unwilling', 'killed-someone'] as const;
 /** Lines that bring news to someone can only follow on a goal, and so can the answers to them. */
 const ASKED: readonly Need[] = [

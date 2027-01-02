@@ -10,12 +10,15 @@ import { distance } from '../map.ts';
 import { createPasts } from '../pasts.ts';
 import { deriveRng, RNG_STREAM, shuffle, type Rng } from '../rng.ts';
 import { copyState, playNpcs } from '../step.ts';
-import type { Action, Contestant, ContestantId, DraftState, GameState, Item, Past, Position } from '../types.ts';
+import type { Action, Contestant, ContestantId, DraftState, GameState, Goal, GoalKind, GoalReason, Item, Past, Position } from '../types.ts';
 
 /**
  * Tools to set up the situations in scenarios. They only decide who is where, in what shape and of
  * what character. Everything that then happens between people follows from the ordinary rules.
  */
+
+/** A goal as strong as is usual. */
+export const goalOf = (kind: GoalKind, target: ContestantId | null = null, why: GoalReason = 'itself'): Goal => ({ kind, target, why, strength: 50 });
 
 export type Persona = Pick<Character, 'base' | 'traits' | 'value' | 'goal'>;
 

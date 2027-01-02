@@ -4,9 +4,10 @@ import { isPlainItem } from './items.ts';
 import { isLarge, largeKinds } from './large-places.ts';
 import { isWalkable, TERRAIN_CODES } from './map.ts';
 import { isObject, show } from './outside-data.ts';
+import { needsTarget } from './own-goals.ts';
 import { isJobModifier } from './pasts.ts';
 import { landOf } from './small-scene-land.ts';
-import type { GoalKind, OrdinarySite, PersonInScene, PlaceInScene, SmallScene, Terrain, ThingInScene } from './types.ts';
+import type { OrdinarySite, PersonInScene, PlaceInScene, SmallScene, Terrain, ThingInScene } from './types.ts';
 
 /** Checks on a scene, which may come from any file. */
 
@@ -70,18 +71,6 @@ const modifier: Check = (value, where) => {
   oneOf('modifier', names)(value, where);
 };
 
-/** Which goals are about someone. */
-export const NEEDS_TARGET: Readonly<Record<GoalKind, boolean>> = {
-  survive: false,
-  home: false,
-  refuse: false,
-  company: false,
-  escape: false,
-  truth: false,
-  protect: true,
-  score: true,
-};
-
 const ORDINARY_SITES: readonly OrdinarySite[] = ['lot', 'cache', 'food'];
 
 const percent = number(0, 100);
@@ -98,8 +87,9 @@ const person = fields({
   base: oneOf('base', Object.keys(CONFIG.bases)),
   traits: fields({ empathy: percent, aggression: percent, determinism: percent, temptation: percent }),
   modifiers: listOf(modifier),
-  goal: oneOf('goal', Object.keys(NEEDS_TARGET)),
+  goal: oneOf('goal', Object.keys(CONFIG.ownGoals.kinds)),
   target: text,
+  strength: percent,
   items: listOf(item),
   at: place,
   feels: feelings,
@@ -154,14 +144,16 @@ const givenName = (name: string): string => name.trim().split(/\s+/)[0] as strin
 function checkPeople(people: readonly PersonInScene[]): void {
   const taken = new Set(['player', CONFIG.contestant.name.given]);
   const names = ['player', ...people.map(({ name }) => name)];
-  for (const [i, { name, modifiers = [], goal, target, feels = {} }] of people.entries()) {
+  for (const [i, { name, modifiers = [], base = 'ordinary', goal, target, strength, feels = {} }] of people.entries()) {
     const where = `people[${i}]`;
     demand(!taken.has(givenName(name)), `${where}.name`, `"${givenName(name)}" is someone else already`);
     taken.add(givenName(name));
     const isOther = (other: string) => other !== name && names.includes(other);
     demand(new Set(modifiers).size === modifiers.length, `${where}.modifiers`, 'has one of them twice');
-    const needsTarget = goal !== undefined && NEEDS_TARGET[goal];
-    demand(needsTarget === (target !== undefined), `${where}.target`, needsTarget ? `"${goal}" needs the name of whom it is about` : 'only goes with the goals protect and score');
+    const mayHaveGoal = CONFIG.bases[base].goals !== null || (goal === undefined && strength === undefined);
+    demand(mayHaveGoal, `${where}.base`, `a ${base} has no goal`);
+    const isAboutSomeone = goal !== undefined && needsTarget(goal);
+    demand(isAboutSomeone === (target !== undefined), `${where}.target`, isAboutSomeone ? `"${goal}" needs the name of whom it is about` : 'only goes with the goals find and kill');
     demand(target === undefined || isOther(target), `${where}.target`, `there is nobody else called ${show(target)}`);
     for (const other of Object.keys(feels)) demand(isOther(other), `${where}.feels`, `there is nobody else called ${show(other)}`);
   }

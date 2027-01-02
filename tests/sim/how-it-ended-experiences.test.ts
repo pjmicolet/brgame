@@ -8,6 +8,7 @@ import { breakOffFlight, dropFlight } from '../../src/sim/getaway.ts';
 import { unite } from '../../src/sim/groups.ts';
 import { createItem, type PlainItemType } from '../../src/sim/items.ts';
 import { undergo } from '../../src/sim/lives.ts';
+import { goalOf } from '../../src/sim/staging/basics.ts';
 import type { Ending } from '../../src/sim/moves.ts';
 import { qualityOf } from '../../src/sim/qualities.ts';
 import { kill } from '../../src/sim/run.ts';
@@ -117,7 +118,7 @@ describe('a threat', () => {
   });
 
   it('that they answer with an attack is settled by how the fight ends', () => {
-    const vengeful: Changes = { ...carrying('bread', 'axe'), mind: { value: 'own-life', goal: { kind: 'score', target: 0 } } };
+    const vengeful: Changes = { ...carrying('bread', 'axe'), mind: { value: 'own-life', goal: goalOf('kill', 0) } };
     expect(modifiersIn(answered(vengeful, 'attacked', 'pot-lid'))).toEqual(['bad-deed']);
   });
 

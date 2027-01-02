@@ -1,10 +1,10 @@
 import { CONFIG, type BaseKind, type GoalKind, type Traits } from '../sim/index.ts';
 import { isPlainItem, type PlainItemType } from '../sim/items.ts';
+import { needsTarget } from '../sim/own-goals.ts';
 import { isJobModifier } from '../sim/pasts.ts';
 import { ITEMS } from '../ui/text.ts';
 import { button, choose, labelled, make } from './dom.ts';
 import { addPerson, removePerson, type Form, type ModifierChoice, type PersonForm } from './form.ts';
-import { NEEDS_TARGET } from '../sim/small-scene-check.ts';
 
 /** The controls for the people. */
 
@@ -14,7 +14,7 @@ const BASES = Object.keys(CONFIG.bases) as BaseKind[];
 const MODIFIERS = Object.keys(CONFIG.modifiers.kinds).filter(
   (kind) => isJobModifier(kind) || Object.hasOwn(CONFIG.modifiers.drawn, kind),
 ) as ModifierChoice[];
-const GOALS = Object.keys(NEEDS_TARGET) as GoalKind[];
+const GOALS = Object.keys(CONFIG.ownGoals.kinds) as GoalKind[];
 const THINGS = Object.keys(ITEMS).filter(isPlainItem);
 
 const itemWords = (type: PlainItemType): string => ITEMS[type]?.[0] ?? type;
@@ -96,7 +96,7 @@ function showGoal(form: Form, person: PersonForm, again: () => void): HTMLElemen
     again();
   });
   const shown = [labelled('goal', goal)];
-  if (person.goal === '' || !NEEDS_TARGET[person.goal]) return shown;
+  if (person.goal === '' || !needsTarget(person.goal)) return shown;
   const others = form.people.filter(({ key }) => key !== person.key);
   const targets: [string, string][] = [['', 'choose'], ['player', 'the player'], ...others.map(({ key, name }): [string, string] => [String(key), name])];
   const target = choose(targets, String(person.target ?? ''), (value) => {

@@ -27,6 +27,7 @@ import { undergo } from '../../src/sim/lives.ts';
 import { newTalk } from '../../src/sim/conversation.ts';
 import { decide, viewOf } from '../../src/sim/npc.ts';
 import { considerOthers } from '../../src/sim/social/considering.ts';
+import { goalOf } from '../../src/sim/staging/basics.ts';
 import { copyState } from '../../src/sim/step.ts';
 import { accept, FOOD, lived, playerOf, roundTrip, withoutModifiers } from './helpers.ts';
 import { HERE, HOUR, linesOf, outcomeOf, person, replyOf, say, scene, STILL, talking, type Changes, type Npc } from './people.ts';
@@ -40,15 +41,15 @@ const FOND = { affection: 60, trust: 50, fear: 0 };
 const ASK = ['just-talk', 'ask-goal', 'offer-help'];
 
 const asker = (more: Changes = {}, kind: TieKind = 'family') =>
-  person(1, { sex: 'female', age: 38, ...more, ties: [{ kind, with: 2 }], mind: { goal: { kind: 'protect', target: 2 }, feelings: [{ toward: 2, ...FOND }], ...more.mind } });
+  person(1, { sex: 'female', age: 38, ...more, ties: [{ kind, with: 2 }], mind: { goal: goalOf('find', 2), feelings: [{ toward: 2, ...FOND }], ...more.mind } });
 const sought = (more: Changes = {}, kind: TieKind = 'family') =>
   person(2, { ...LOOKS, position: FAR, ...more, ties: [{ kind, with: 1 }], mind: { feelings: [{ toward: 1, ...FOND }], ...more.mind } });
 const lookalike = (more: Changes = {}) => person(3, { ...LOOKS, position: FAR, ...more });
 const other = (more: Changes = {}) => person(4, { sex: 'female', age: 20, position: FAR, ...more });
 const everyone = (a: Changes = {}, b: Changes = {}): Npc[] => [asker(a), sought(b), lookalike(), other()];
 
-const goalOf = (state: GameState): GoalView => goalsView(state)[0] as GoalView;
-const known = (state: GameState) => goalOf(state).known.map(({ text }) => text);
+const firstGoal = (state: GameState): GoalView => goalsView(state)[0] as GoalView;
+const known = (state: GameState) => firstGoal(state).known.map(({ text }) => text);
 const goalEvents = (events: readonly GameEvent[]) => events.flatMap((event) => (event.type === 'goal' ? [[event.what, event.text]] : []));
 const historyOf = (state: GameState, who: ContestantId) => withoutModifiers(state).filter((entry) => entry.who === who).map(({ type }) => type);
 const memoriesOf = (state: GameState, id: ContestantId) => memoriesIn((state.contestants[id] as Npc).mind).filter(({ who }) => who === 0).map(({ kind }) => kind);
@@ -83,7 +84,7 @@ describe('taking on a goal', () => {
 
     const taken = say(start.state, 'take-favour');
     expect(goalEvents(taken.events)).toEqual([['taken', 'Given1 asked you to find Given2, her brother, a man of about 40.']]);
-    expect(goalOf(taken.state)).toMatchObject({
+    expect(firstGoal(taken.state)).toMatchObject({
       id: 0, status: 'open', title: 'Find Given2', known: [], ending: null,
       asker: { id: 1, name: 'Given1', isWithYou: false },
       sought: { id: null, name: 'Given2', relation: 'her brother', sex: 'male', apparentAge: 40, isWithYou: false },
@@ -93,7 +94,7 @@ describe('taking on a goal', () => {
       [1, 'asked-to-look', [0, 2]],
       [0, 'promised-to-look', [1, 2]],
     ]);
-    expect(taken.state.history[0]?.reasons).toEqual([{ type: 'goal', goal: 'protect', target: 2 }]);
+    expect(taken.state.history[0]?.reasons).toEqual([{ type: 'goal', goal: 'find', target: 2, why: 'itself' }]);
   });
 
   it('is never offered by anyone who is not looking for somebody', () => {
@@ -108,7 +109,7 @@ describe('taking on a goal', () => {
     const contact = { between: [1, 2], noticedBy: [1], position: AT, time: HOUR } as const;
     const told = (setUp: (draft: DraftState) => void) => {
       const { state } = say(talking(everyone(), {}, setUp), ...ASK, 'take-favour');
-      return goalOf(state).told[1];
+      return firstGoal(state).told[1];
     };
     expect(told((draft) => void draft.contacts.push(contact))).toBe('The last place Given1 knows of is C4, today.');
     // It was the other who noticed them.
@@ -121,9 +122,9 @@ describe('taking on a goal', () => {
       const state = createGame(seed, { scenario: 'with-seeker', contestants: 12 });
       const [goal] = state.goals as [GameState['goals'][number]];
       const me = state.contestants[goal.asker] as Npc;
-      expect(me.mind.goal).toEqual({ kind: 'protect', target: goal.target });
+      expect(me.mind.goal).toEqual(goalOf('find', goal.target));
       expect(me.ties.map((tie) => tie.with)).toContain(goal.target);
-      expect(state.contestants[goal.target]?.name.given).toBe(goalOf(state).sought.name);
+      expect(state.contestants[goal.target]?.name.given).toBe(firstGoal(state).sought.name);
     }
   });
 
@@ -133,7 +134,7 @@ describe('taking on a goal', () => {
     notice(draft, 2, [2], HERE);
     takeOn(draft, 1);
     expect(known(draft)).toEqual(Array(2).fill('You saw a man of about 40 in C4, today. It may be Given2.'));
-    expect(goalOf(draft).sought.id).toBeNull();
+    expect(firstGoal(draft).sought.id).toBeNull();
   });
 
   it('calls people what they are to each other, for the player', () => {
@@ -150,7 +151,7 @@ describe('finding out more', () => {
       const draft = searching();
       notice(draft, id, noticedBy);
       const events = follow(draft);
-      return { events, view: goalOf(draft) };
+      return { events, view: firstGoal(draft) };
     };
     const seen = after(2);
     expect(seen.events).toEqual([['progress', 'You saw a man of about 40 in C4, today. It may be Given2.']]);
@@ -200,14 +201,14 @@ describe('finding out more', () => {
     expect(known(draft)).toHaveLength(1);
     nameOf(draft, 2);
     expect(follow(draft)).toEqual([['progress', 'You met Given2 in C4, today.']]);
-    expect(goalOf(draft)).toMatchObject({ known: [{}], sought: { id: 2 } });
+    expect(firstGoal(draft)).toMatchObject({ known: [{}], sought: { id: 2 } });
   });
 
   it('comes from asking those who fit', () => {
     const { state, events } = say(talkTo(searching(), 3), 'wanted-maybe');
     expect(replyOf({ state, events })).toBe("No. That's not me. I hope you find whoever it is.");
     expect(goalEvents(events)).toEqual([]);
-    expect(goalOf(state).sought.id).toBeNull();
+    expect(firstGoal(state).sought.id).toBeNull();
     // They are not asked again, and someone who does not fit never is.
     expect(linesOf(talkTo(copyState({ ...state, encounter: null }), 3))).not.toContain('wanted-maybe');
     expect(linesOf(talkTo(searching(), 4)).some((id) => id.startsWith('wanted'))).toBe(false);
@@ -221,7 +222,7 @@ describe('finding out more', () => {
     expect(follow(draft)).toEqual([]);
     draft.time = DAY;
     expect(follow(draft)).toEqual([['progress', 'Given2 is dead. The name was read out at dawn, today.']]);
-    expect(goalOf(draft).status).toBe('open');
+    expect(firstGoal(draft).status).toBe('open');
     expect(follow(draft)).toEqual([]);
   });
 
@@ -245,7 +246,7 @@ describe('telling the one who is sought', () => {
     expect(replyOf({ state, events })).toBe("Given1 is looking for me? She's alive? Where is she?");
     expect(goalEvents(events)).toEqual([['progress', 'Given2 knows that Given1 is looking for him, and is glad of it.']]);
     const told = say(state, 'tell-where').state;
-    expect((told.contestants[2] as Npc).mind.goal).toEqual({ kind: 'protect', target: 1 });
+    expect((told.contestants[2] as Npc).mind.goal).toEqual(goalOf('find', 1));
     expect(historyOf(told, 2)).toEqual(['glad-to-be-sought', 'changed-goal']);
     // It is easier to get them to come along, too.
     expect(outcomeOf(say(state, 'come-to-seeker'))).toBe('joins');
@@ -278,7 +279,7 @@ describe('how a goal ends', () => {
     follow(draft);
     const { state, events } = report(draft, 'tell-met');
     expect(goalEvents(events)).toEqual([['fulfilled', 'You told Given1 that Given2 is alive.']]);
-    expect(goalOf(state)).toMatchObject({ status: 'fulfilled', ending: { how: 'told-alive' } });
+    expect(firstGoal(state)).toMatchObject({ status: 'fulfilled', ending: { how: 'told-alive' } });
     expect(memoriesOf(state, 1)).toEqual(['helped']);
     expect(historyOf(state, 0)).toEqual(['promised-to-look', 'brought-word']);
     expect(withoutModifiers(state).at(-1)).toMatchObject({ who: 1, type: 'took-well', with: [0, 2], news: 'met' });
@@ -293,7 +294,7 @@ describe('how a goal ends', () => {
     const told = copyState(accept(step(say(talkTo(draft, 2), 'wanted-maybe').state, { type: 'walk-away' })));
     expect(sees(told)).toEqual(expect.arrayContaining(['tell-unwilling', 'tell-met']));
     const { state, events } = report(told, 'tell-unwilling');
-    expect(goalOf(state)).toMatchObject({ status: 'fulfilled', ending: { how: 'told-unwilling' } });
+    expect(firstGoal(state)).toMatchObject({ status: 'fulfilled', ending: { how: 'told-unwilling' } });
     expect(goalEvents(events)[0]?.[1]).toBe('You told Given1 that Given2 does not want to be found.');
   });
 
@@ -308,7 +309,7 @@ describe('how a goal ends', () => {
       return report(draft, 'tell-dead');
     };
     const calm = tell({ traits: { empathy: 80, aggression: 30, determinism: 75, temptation: 90 } });
-    expect(goalOf(calm.state)).toMatchObject({ status: 'fulfilled', ending: { how: 'told-dead' } });
+    expect(firstGoal(calm.state)).toMatchObject({ status: 'fulfilled', ending: { how: 'told-dead' } });
     expect(memoriesIn((calm.state.contestants[1] as Npc).mind).map(({ kind, who }) => [kind, who])).toEqual([['death', 2], ['helped', 0]]);
     const bitter = tell({ traits: { empathy: 20, aggression: 65, determinism: 10, temptation: 5 } });
     expect(memoriesOf(bitter.state, 1)).toEqual(['let-down']);
@@ -323,7 +324,7 @@ describe('how a goal ends', () => {
     follow(draft, [{ type: 'you-killed', contestantId: 0, otherId: 2, weapon: null }]);
     expect(sees(draft)).not.toContain('tell-dead');
     const { state, events } = report(draft, 'tell-killed');
-    expect(goalOf(state)).toMatchObject({ status: 'failed', ending: { how: 'confessed' } });
+    expect(firstGoal(state)).toMatchObject({ status: 'failed', ending: { how: 'confessed' } });
     expect(outcomeOf({ state, events })).toBe('leaves');
     expect(memoriesOf(state, 1)).toEqual(['let-down']);
   });
@@ -337,7 +338,7 @@ describe('how a goal ends', () => {
     const start = report(draft);
     expect(goalEvents(start.events)).toEqual([['progress', 'Given2 is dead. Given1 knew already.']]);
     const { state } = say(start.state, 'share-loss');
-    expect(goalOf(state)).toMatchObject({ status: 'failed', ending: { how: 'died-first' } });
+    expect(firstGoal(state)).toMatchObject({ status: 'failed', ending: { how: 'died-first' } });
     expect(memoriesOf(state, 1)).toEqual(['helped']);
   });
 
@@ -368,13 +369,13 @@ describe('how a goal ends', () => {
         follow(one);
         one.goals = one.goals.map((goal) => ({ ...goal, clues: goal.clues.map((clue) => ({ ...clue, isTold: true })) }));
       });
-      expect(goalOf(report(draft, 'tell-alive').state)).toMatchObject({ status: 'fulfilled', ending: { how: 'told-alive' } });
+      expect(firstGoal(report(draft, 'tell-alive').state)).toMatchObject({ status: 'fulfilled', ending: { how: 'told-alive' } });
     });
 
     it('can be told after giving up, which stays so', () => {
       const { state, events } = report(mourned((draft) => void dropGoal(draft, 0)), 'tell-alive');
       expect(goalEvents(events)).toEqual([]);
-      expect(goalOf(state).status).toBe('dropped');
+      expect(firstGoal(state).status).toBe('dropped');
       expect(isMourning(state)).toBe(false);
     });
 
@@ -382,7 +383,7 @@ describe('how a goal ends', () => {
       const draft = mourned((one) => unite(one, [0, 1]), STILL);
       const talk = accept(step(roundTrip(draft), { type: 'talk-to', companion: 1 }));
       const { state } = say(talk, 'raise-goal', 'tell-alive');
-      expect(goalOf(state).status).toBe('open');
+      expect(firstGoal(state).status).toBe('open');
       expect(isMourning(state)).toBe(false);
     });
   });
@@ -391,7 +392,7 @@ describe('how a goal ends', () => {
     const draft = searching();
     die(draft, 1);
     expect(follow(draft)).toEqual([]);
-    expect(goalOf(draft).status).toBe('open');
+    expect(firstGoal(draft).status).toBe('open');
     draft.time = DAY;
     expect(follow(draft)).toEqual([['failed', 'Given1 is dead. Nobody is waiting for word of Given2 any more.']]);
     const killed = searching();
@@ -402,12 +403,12 @@ describe('how a goal ends', () => {
   it('fulfilled without the player: they found each other', () => {
     const draft = searching(everyone(), (one) => unite(one, [1, 2]));
     expect(sees(draft)).toEqual(['share-joy', 'not-the-time', 'just-came-by']);
-    expect(goalOf(report(draft, 'share-joy').state)).toMatchObject({ status: 'fulfilled', ending: { how: 'found-alone' } });
+    expect(firstGoal(report(draft, 'share-joy').state)).toMatchObject({ status: 'fulfilled', ending: { how: 'found-alone' } });
   });
 
   it('dropped: to their face', () => {
     const trusting = report(searching(everyone({ traits: { empathy: 90, aggression: 25, determinism: 85, temptation: 100 } })), 'give-up-looking');
-    expect(goalOf(trusting.state).ending).toMatchObject({ how: 'dropped' });
+    expect(firstGoal(trusting.state).ending).toMatchObject({ how: 'dropped' });
     expect(memoriesOf(trusting.state, 1)).toEqual([]);
     const bitter = report(searching(everyone({ traits: { empathy: 60 } })), 'give-up-looking');
     expect(memoriesOf(bitter.state, 1)).toEqual(['let-down']);
@@ -437,7 +438,7 @@ describe('how a goal ends', () => {
     follow(draft);
     expect(sees(draft)).toEqual(['tell-seen', 'give-up-looking', 'not-the-time', 'just-came-by']);
     const { state } = report(draft, 'tell-seen', 'leave-it-there');
-    expect(goalOf(state).status).toBe('open');
+    expect(firstGoal(state).status).toBe('open');
     expect(sees(copyState(state))).toContain('tell-nothing');
   });
 });
@@ -455,7 +456,7 @@ describe('bringing them together', () => {
   it('is what happens when they meet, and both remember it', () => {
     const draft = reunion();
     expect(follow(draft)).toEqual([['fulfilled', 'Given1 and Given2 have found each other.']]);
-    expect(goalOf(draft)).toMatchObject({ ending: { how: 'reunited' }, sought: { id: 2 } });
+    expect(firstGoal(draft)).toMatchObject({ ending: { how: 'reunited' }, sought: { id: 2 } });
     expect([1, 2].map((id) => memoriesOf(draft, id))).toEqual([['helped'], ['helped']]);
     expect(historyOf(draft, 1)).toContain('found-each-other');
     expect(historyOf(draft, 2)).toEqual(['glad-to-be-sought']);
@@ -519,7 +520,7 @@ describe('waiting for word', () => {
     expect(restless.state.history.some(({ type, reasons }) => type === 'would-not-wait' && reasons.length > 0)).toBe(true);
     const calm = ask({ traits: { empathy: 60, aggression: 25, determinism: 85, temptation: 70 }, items: [FOOD, FOOD, FOOD, FOOD, FOOD] });
     expect(replyOf(calm)).toMatch(/for a day/);
-    expect(goalOf(calm.state).told[2]).toBe('Given1 said she would stay around F6 until day 2.'.replace('F6', areaOfHere));
+    expect(firstGoal(calm.state).told[2]).toBe('Given1 said she would stay around F6 until day 2.'.replace('F6', areaOfHere));
 
     const next = (changes: Partial<GameState>, position: Position) => {
       const draft = copyState({ ...calm.state, ...changes });
@@ -537,7 +538,7 @@ describe('waiting for word', () => {
 
 describe('several goals', () => {
   it('are kept apart, also when they are about the same person', () => {
-    const second = person(5, { sex: 'male', age: 60, position: FAR, ties: [{ kind: 'friend', with: 2 }], mind: { goal: { kind: 'protect', target: 2 } } });
+    const second = person(5, { sex: 'male', age: 60, position: FAR, ties: [{ kind: 'friend', with: 2 }], mind: { goal: goalOf('find', 2) } });
     const draft = searching([...everyone(), second]);
     takeOn(draft, 5);
     expect(goalsView(draft).map(({ asker: by, sought: who }) => [by.name, who.name, who.relation])).toEqual([
@@ -561,14 +562,14 @@ describe('talking about it with a companion', () => {
     const talk = (state: GameState, ...lines: string[]) => say(accept(step(state, { type: 'talk-to', companion: 1 })), ...lines);
     const taken = talk(roundTrip(draft), 'what-next', 'offer-help', 'take-favour');
     expect(outcomeOf(taken)).toBe('stays');
-    expect(goalOf(taken.state)).toMatchObject({ status: 'open', asker: { isWithYou: true } });
+    expect(firstGoal(taken.state)).toMatchObject({ status: 'open', asker: { isWithYou: true } });
     const later = copyState(taken.state);
     nameOf(later, 2);
     notice(later, 2);
     follow(later);
     // The search is not over before they have found each other.
     const { state } = talk(later, 'raise-goal', 'tell-met', 'leave-it-there');
-    expect(goalOf(state).status).toBe('open');
+    expect(firstGoal(state).status).toBe('open');
     expect(linesOf(talk(state, 'raise-goal').state)).toContain('give-up-looking');
   });
 });

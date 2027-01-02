@@ -2,6 +2,7 @@ import { roomKindsOf } from '../building.ts';
 import { hoursToTicks } from '../clock.ts';
 import { CONFIG } from '../config.ts';
 import { because, fromTraits, judge, type Factor } from '../judge.ts';
+import { fromGoal, wants } from '../own-goals.ts';
 import { refusesToKill } from '../qualities.ts';
 import { isMedicine } from '../items.ts';
 import { isHeldBySoldiers, isLarge, largePlaceOf } from '../large-places.ts';
@@ -69,7 +70,7 @@ export function seekMedicine(ctx: Context): Decision | null {
 
 /** Lie in wait in a large place, or see what is there. Only where they have never been. */
 export function lookForOthersOrAnswers(ctx: Context): Decision | null {
-  const mayAttack = !refusesToKill(ctx.mind) && ctx.mind.goal.kind !== 'refuse' && !ctx.isHurt;
+  const mayAttack = !refusesToKill(ctx.mind) && !wants(ctx.mind, 'stop-killing') && !ctx.isHurt;
   return (mayAttack ? setOut(ctx, 'ambush', forAmbush(ctx)) : null) ?? setOut(ctx, 'look-around', forLookingAround(ctx));
 }
 
@@ -219,30 +220,26 @@ function forMedicine(ctx: Context): Factor[] {
 }
 
 function forAmbush(ctx: Context): Factor[] {
-  const { chance, reluctance, armed, survive, ownLife, recklessBonus } = RULES.ambush;
-  const { goal, value } = ctx.mind;
+  const { chance, reluctance, armed, ownLife, recklessBonus } = RULES.ambush;
+  const { value } = ctx.mind;
   const isArmed = ctx.view.me.items.some(({ kind }) => kind === 'weapon');
   return [
     { points: chance, reason: because('others-will-come') },
     { points: reluctance, reason: { type: 'value', value } },
     ...fromTraits(ctx.mind, RULES.ambush),
     { points: isArmed ? armed : 0, reason: because('well-armed') },
-    { points: goal.kind === 'survive' ? survive : 0, reason: { type: 'goal', goal: goal.kind, target: goal.target } },
+    ...fromGoal(ctx.mind, 'ambush'),
     { points: value === 'own-life' ? ownLife : 0, reason: { type: 'value', value } },
     ifReckless(ctx, recklessBonus),
   ];
 }
 
 function forLookingAround(ctx: Context): Factor[] {
-  const { danger, truth, nowhereElse, wary, recklessBonus } = RULES['look-around'];
-  const { goal } = ctx.mind;
-  const becauseOfGoal: Reason = { type: 'goal', goal: goal.kind, target: goal.target };
-  const isWary = goal.kind === 'refuse' || goal.kind === 'home';
+  const { danger, nowhereElse, recklessBonus } = RULES['look-around'];
   return [
     { points: danger, reason: because('others-will-come') },
     ...fromTraits(ctx.mind, RULES['look-around']),
-    { points: goal.kind === 'truth' ? truth : 0, reason: becauseOfGoal },
-    { points: isWary ? wary : 0, reason: becauseOfGoal },
+    ...fromGoal(ctx.mind, 'lookAround'),
     // They get this far without enough food only if there was nothing left to search nearby.
     { points: isFed(ctx) ? 0 : nowhereElse, reason: because('nowhere-else') },
     ifReckless(ctx, recklessBonus),

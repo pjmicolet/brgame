@@ -1,4 +1,5 @@
 import { createItem } from '../items.ts';
+import { goalOf } from '../staging/basics.ts';
 import type { Persona } from '../staging/basics.ts';
 import type { Traits } from '../types.ts';
 
@@ -7,10 +8,10 @@ export const FEARFUL: Traits = { empathy: 0, aggression: 40, determinism: 0, tem
 const RUTHLESS: Traits = { empathy: 10, aggression: 85, determinism: 85, temptation: 90 };
 
 /** Would travel with the player if asked. */
-export const DEVOTED = { base: 'protector', traits: TRUSTING, value: 'fairness', goal: { kind: 'company', target: null } } as const;
+export const DEVOTED = { base: 'protector', traits: TRUSTING, value: 'fairness', goal: goalOf('company') } as const;
 
 /** Attacks on sight rather than threaten anyone. */
-export const KILLER = { base: 'hothead', traits: { ...RUTHLESS, empathy: 0, aggression: 100 }, value: 'own-life', goal: { kind: 'survive', target: null } } as const;
+export const KILLER = { base: 'hothead', traits: { ...RUTHLESS, empathy: 0, aggression: 100 }, value: 'own-life', goal: goalOf('survive') } as const;
 /** Whoever lacks nothing has no reason to threaten the player first. */
 export const WANTS_NOTHING = [createItem('knife'), createItem('bread')];
 
@@ -20,16 +21,16 @@ export const AGGRESSIVE = [10, 40, 70, 95].flatMap((empathy) =>
     base: 'hothead',
     traits: { ...RUTHLESS, empathy, aggression: 90 - 5 * i },
     value: 'family',
-    goal: { kind: 'survive', target: null },
+    goal: goalOf('survive'),
   }) as const),
 );
 
 /** Hard, but ready to talk. */
 export const TOUGH: readonly Persona[] = [
-  { base: 'ordinary', traits: { empathy: 45, aggression: 70, determinism: 70, temptation: 30 }, value: 'own-life', goal: { kind: 'truth', target: null } },
-  { base: 'ordinary', traits: { empathy: 45, aggression: 50, determinism: 70, temptation: 20 }, value: 'family', goal: { kind: 'truth', target: null } },
-  { base: 'ordinary', traits: { empathy: 49, aggression: 43, determinism: 75, temptation: 15 }, value: 'fairness', goal: { kind: 'company', target: null } },
+  { base: 'ordinary', traits: { empathy: 45, aggression: 70, determinism: 70, temptation: 30 }, value: 'own-life', goal: goalOf('leave', null, 'answers') },
+  { base: 'ordinary', traits: { empathy: 45, aggression: 50, determinism: 70, temptation: 20 }, value: 'family', goal: goalOf('leave', null, 'answers') },
+  { base: 'ordinary', traits: { empathy: 49, aggression: 43, determinism: 75, temptation: 15 }, value: 'fairness', goal: goalOf('company') },
 ];
 
-export const LOYAL = { base: 'protector', traits: { empathy: 65, aggression: 60, determinism: 85, temptation: 30 }, value: 'fairness', goal: { kind: 'company', target: null } } as const;
-export const TIMID = { base: 'frightened', traits: { empathy: 45, aggression: 25, determinism: 0, temptation: 40 }, value: 'own-life', goal: { kind: 'home', target: null } } as const;
+export const LOYAL = { base: 'protector', traits: { empathy: 65, aggression: 60, determinism: 85, temptation: 30 }, value: 'fairness', goal: goalOf('company') } as const;
+export const TIMID = { base: 'frightened', traits: { empathy: 45, aggression: 25, determinism: 0, temptation: 40 }, value: 'own-life', goal: goalOf('survive', null, 'home') } as const;

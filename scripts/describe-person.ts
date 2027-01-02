@@ -1,4 +1,4 @@
-import { CONFIG, type ContestantId, type GameState, type Goal, type HistoryEntry, type Mind, type Reason } from '../src/sim/index.ts';
+import { CONFIG, type ContestantId, type GameState, type Goal, type GoalReason, type HistoryEntry, type Mind, type Reason } from '../src/sim/index.ts';
 import { required } from '../src/sim/assert.ts';
 import { qualityOf, refusesToKill } from '../src/sim/qualities.ts';
 import { findPerson, nameOf } from './explain.ts';
@@ -31,7 +31,7 @@ export function describePerson(state: GameState, id: ContestantId): string[] {
     `  traits: ${TRAITS.map((trait) => describeQuality(mind, trait)).join(', ')}`,
     `  ${describeQuality(mind, 'honesty')}`,
     ...section('modifiers', mind.modifiers.map((modifier) => describeModifier(state, mind, modifier))),
-    `  goal: ${describeGoal(state, mind.goal)}; value: ${mind.value}; outlook: ${mind.outlook}`,
+    `  goal: ${mind.goal ? describeGoal(state, mind.goal) : 'none'}; value: ${mind.value}; outlook: ${mind.outlook}`,
     ...section('history', history.map((entry) => describeEntry(state, entry))),
   ];
 }
@@ -66,8 +66,10 @@ function describeCause(state: GameState, cause: Modifier['cause']): string {
   return `${cause.kind}${cause.who === null ? '' : ` ${nameOf(state, cause.who)}`}`;
 }
 
-const describeGoal = (state: GameState, { kind, target }: Goal): string =>
-  `${kind}${target === null ? '' : ` ${nameOf(state, target)}`}`;
+const describeGoal = (state: GameState, { kind, target, why, strength }: Goal): string =>
+  `${kind}${target === null ? '' : ` ${nameOf(state, target)}`}${describeWhy(why)}, strength ${strength}`;
+
+const describeWhy = (why: GoalReason): string => (why === 'itself' ? '' : ` for ${why}`);
 
 function describeEntry(state: GameState, entry: HistoryEntry): string {
   const { time, type, reasons, goal, modifier, cause, wrong, outlook, news, visit, item } = entry;
@@ -96,7 +98,7 @@ export function describeReason(state: GameState, reason: Reason): string {
     case 'refuses-to-kill':
       return 'refuses to kill';
     case 'goal':
-      return `goal: ${reason.goal}${about(reason.target)}`;
+      return `goal: ${reason.goal}${about(reason.target)}${describeWhy(reason.why)}`;
     case 'feeling':
       return `${reason.isHigh ? 'high' : 'low'} ${reason.feeling} towards${about(reason.toward)}`;
     case 'memory':

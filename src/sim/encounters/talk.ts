@@ -1,6 +1,7 @@
 import { runFrom } from '../alarm.ts';
 import { CONFIG } from '../config.ts';
 import { isAboutRevenge, newTalk, rememberTalk, weighLettingGo } from '../conversation.ts';
+import { targetOf } from '../own-goals.ts';
 import { unwillingFor, WILL_NOT_TALK } from '../dialogue/remarks.ts';
 import type { Npc } from '../factors.ts';
 import { word } from '../facts.ts';
@@ -42,8 +43,7 @@ export function startTalking(draft: DraftState): GameEvent[] {
 }
 
 function treeFor(state: GameState, other: Npc): Talk['tree'] {
-  const { goal, revenge } = other.mind;
-  if (!revenge || goal.target !== state.playerId) return 'stranger';
+  if (!other.mind.revenge || targetOf(other.mind) !== state.playerId) return 'stranger';
   return hasHadWords(state, other) ? 'hunter-again' : 'hunter';
 }
 

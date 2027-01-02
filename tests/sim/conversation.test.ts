@@ -29,13 +29,14 @@ import { separate, unite } from '../../src/sim/groups.ts';
 import { considerOthers } from '../../src/sim/social/considering.ts';
 import { leave } from '../../src/sim/social/leaving.ts';
 import { meet } from '../../src/sim/social/meeting.ts';
+import { goalOf } from '../../src/sim/staging/basics.ts';
 import { copyState } from '../../src/sim/step.ts';
 import { accept, FOOD, lived, playerOf, roundTrip, WEAPON } from './helpers.ts';
 import { ASLEEP, arrive, HERE, HOUR, linesOf, noticed, outcomeOf, person, replyOf, say, scene, STILL, talking, type Changes, type Npc, type Said } from './people.ts';
 
-const WARM: Changes = { traits: { empathy: 95, aggression: 35, determinism: 65, temptation: 35 }, mind: { goal: { kind: 'company', target: null } } };
-const WARY: Changes = { traits: {  }, items: [FOOD], mind: { goal: { kind: 'truth', target: null } } };
-const COLD: Changes = { traits: { empathy: 0, aggression: 65, determinism: 35, temptation: 0 }, items: [FOOD], mind: { goal: { kind: 'survive', target: null } } };
+const WARM: Changes = { traits: { empathy: 95, aggression: 35, determinism: 65, temptation: 35 }, mind: { goal: goalOf('company') } };
+const WARY: Changes = { traits: {  }, items: [FOOD], mind: { goal: goalOf('leave', null, 'answers') } };
+const COLD: Changes = { traits: { empathy: 0, aggression: 65, determinism: 35, temptation: 0 }, items: [FOOD], mind: { goal: goalOf('survive') } };
 
 const groupOf = (state: GameState) => state.groups.find(({ members }) => members.includes(0));
 
@@ -119,26 +120,26 @@ describe('talking', () => {
 
 describe('what the player knows', () => {
   const brother = { kind: 'family', with: 2 } as const;
-  const seeker = (more: Changes = {}) => person(1, { ...more, ties: [brother], mind: { goal: { kind: 'protect', target: 2 } } });
+  const seeker = (more: Changes = {}) => person(1, { ...more, ties: [brother], mind: { goal: goalOf('find', 2) } });
   const sought = person(2, { sex: 'male', age: 41, position: { x: 80, y: 80 }, ties: [{ kind: 'family', with: 1 }] });
   const at = { x: 2 * 16 + 3, y: 3 * 16 + 3 };
-  const goalOf = (setUp?: (draft: DraftState) => void) => say(talking([seeker(), sought], {}, setUp), 'just-talk', 'ask-goal').state;
+  const askForGoal = (setUp?: (draft: DraftState) => void) => say(talking([seeker(), sought], {}, setUp), 'just-talk', 'ask-goal').state;
   const textOf = (state: GameState, id: string) => conversationView(state)?.lines.find((line) => line.id === id)?.text;
 
   it('is only offered when it is true, with the real place and day', () => {
-    const none = goalOf();
+    const none = askForGoal();
     expect(conversationView(none)?.says).toBe('...My brother. A man of about 40. Have you seen him?');
     expect(linesOf(none)).toContain('not-seen-them');
     expect(linesOf(none)).not.toContain('saw-them');
 
     const contact = (noticedBy: number[]) => (draft: DraftState) => void draft.contacts.push({ between: [0, 2], noticedBy, position: at, time: HOUR });
-    const seen = goalOf(contact([0]));
+    const seen = askForGoal(contact([0]));
     expect(textOf(seen, 'saw-them')).toBe('I saw a man of about 40 in C4, today.');
     expect(linesOf(seen)).not.toContain('not-seen-them');
     // He noticed the player, but not the other way round.
-    expect(linesOf(goalOf(contact([2])))).not.toContain('saw-them');
+    expect(linesOf(askForGoal(contact([2])))).not.toContain('saw-them');
 
-    const heard = goalOf((draft) => void (draft.heard = [{ who: 2, from: 3, position: at, time: HOUR }]));
+    const heard = askForGoal((draft) => void (draft.heard = [{ who: 2, from: 3, position: at, time: HOUR }]));
     expect(textOf(heard, 'heard-of-them')).toBe('I heard of a man of about 40. C4, today.');
     const thanked = say(seen, 'saw-them');
     expect(replyOf(thanked)).toMatch(/^C4\./);
@@ -325,7 +326,7 @@ describe('every way through', () => {
   });
 
   it('can end in an attack by someone hard who is pushed too far', () => {
-    const touchy = person(1, { traits: { empathy: 30, aggression: 65, determinism: 95, temptation: 25 }, items: [FOOD], mind: { value: 'own-life', goal: { kind: 'home', target: null } } });
+    const touchy = person(1, { traits: { empathy: 30, aggression: 65, determinism: 95, temptation: 25 }, items: [FOOD], mind: { value: 'own-life', goal: goalOf('survive', null, 'home') } });
     const state = talking([touchy]);
     expect(factsOf(state, 1, null).manner).toBe('hard');
     expect(outcomeOf(say(state, 'show-hands'))).toBe('attacks');
@@ -348,7 +349,7 @@ function checkClaim(state: GameState, line: string, text: string): void {
     'give-own-name': text === `I'm ${me.name.given}.`,
     'ask-their-name': !state.acquaintances.some(({ id, isNamed }) => id === state.encounter?.other && isNamed),
   };
-  const target = (state.contestants[state.encounter?.other as number] as Npc).mind.goal.target;
+  const target = (state.contestants[state.encounter?.other as number] as Npc).mind.goal?.target;
   const isAbout = ({ between, noticedBy }: GameState['contacts'][number]) => between.includes(target as number) && noticedBy.includes(0);
   if (line === 'saw-them' || line === 'companion-seen') claims[line] = state.contacts.some(isAbout);
   if (line === 'not-seen-them') {
@@ -506,7 +507,7 @@ describe('travelling with a companion', () => {
     const killer = person(2, {
       traits: { empathy: 10, aggression: 100, determinism: 95, temptation: 80 },
       items: [WEAPON],
-      mind: { value: 'own-life', goal: { kind: 'survive', target: null } },
+      mind: { value: 'own-life', goal: goalOf('survive') },
     });
     const attacked = (companion: Changes) => {
       const draft = group([person(1, { ...companion, mind: { base: 'pacifist' } })], ASLEEP);

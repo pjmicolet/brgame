@@ -27,7 +27,8 @@ const VALUES: { readonly [K in keyof Facts]: readonly Facts[K][] } = {
   manner: ['frightened', 'friendly', 'hard', 'grieving', 'plain'],
   value: ['family', 'fairness', 'own-life'],
   refusesToKill: [true, false],
-  goal: ['survive', 'home', 'refuse', 'protect', 'company', 'escape', 'truth', 'score'],
+  goal: ['survive', 'leave', 'find', 'kill', 'recover', 'company', 'stop-killing', 'none'],
+  goalWhy: ['home', 'answers', 'itself', 'none'],
   outlook: ['steady', 'seek-company', 'give-up', 'take-risks'],
   likes: ['low', 'middle', 'high'],
   trusts: ['low', 'middle', 'high'],
@@ -103,8 +104,8 @@ function anyone(changes: Partial<Facts> = {}): Facts {
   const facts = Object.fromEntries(
     Object.entries(VALUES).map(([key, values]) => [key, values[nextInt(rng, values.length)]]),
   ) as unknown as Facts;
-  const seeking = facts.goal === 'protect' && facts.seeking;
-  const guarding = facts.goal === 'protect' && !seeking && facts.guarding;
+  const seeking = facts.goal === 'find' && facts.seeking;
+  const guarding = facts.goal === 'find' && !seeking && facts.guarding;
   return { ...facts, seeking, guarding, sought: seeking ? facts.sought : 'unknown', ...changes };
 }
 const PEOPLE = Array.from({ length: 3000 }, () => anyone());
@@ -160,10 +161,10 @@ describe('the dialogue as written', () => {
     expect(new Set(all).size).toBe(all.length);
 
     const about = { of: 0, time: 0 };
-    expect(unwillingFor([{ type: 'trait', trait: 'empathy', isHigh: false }, { type: 'goal', goal: 'survive', target: null }])).toBe('uncaring');
-    expect(unwillingFor([{ type: 'trait', trait: 'aggression', isHigh: true }, { type: 'goal', goal: 'survive', target: null }])).toBe('aggressive');
+    expect(unwillingFor([{ type: 'trait', trait: 'empathy', isHigh: false }, { type: 'goal', goal: 'survive', target: null, why: 'itself' }])).toBe('uncaring');
+    expect(unwillingFor([{ type: 'trait', trait: 'aggression', isHigh: true }, { type: 'goal', goal: 'survive', target: null, why: 'itself' }])).toBe('aggressive');
     expect(unwillingFor([{ type: 'feeling', feeling: 'trust', isHigh: false, toward: 0 }])).toBe('distrust');
-    expect(unwillingFor([{ type: 'goal', goal: 'survive', target: null }])).toBe('survival');
+    expect(unwillingFor([{ type: 'goal', goal: 'survive', target: null, why: 'itself' }])).toBe('survival');
     expect(unwillingFor([{ type: 'feeling', feeling: 'fear', isHigh: true, toward: 0 }])).toBe('fear');
     expect(unwillingFor([{ type: 'memory', memory: 'stole-food', ...about }])).toBe('wronged');
     expect(unwillingFor([{ type: 'memory', memory: 'parted', ...about }])).toBe('history');
@@ -209,7 +210,7 @@ describe('the dialogue as written', () => {
 
   it('sounds different for each kind of person, at every turn', () => {
     const manners: Manner[] = ['frightened', 'friendly', 'hard', 'grieving'];
-    const base = anyone({ day: 1, night: false, met: false, hungry: false, company: false, seeking: false, helping: 'none', missing: 'none', mournsLiving: false, found: 'none', wanted: 'no', reunited: 'no', warned: false, insisted: 'no', said: '', health: 'unhurt', goal: 'truth', obstacle: 'none', warning: false, hunting: false, asking: false, accused: false, score: 'none' });
+    const base = anyone({ day: 1, night: false, met: false, hungry: false, company: false, seeking: false, helping: 'none', missing: 'none', mournsLiving: false, found: 'none', wanted: 'no', reunited: 'no', warned: false, insisted: 'no', said: '', health: 'unhurt', goal: 'leave', goalWhy: 'answers', obstacle: 'none', warning: false, hunting: false, asking: false, accused: false, score: 'none' });
     for (const name of ['opening', 'know', 'question', 'not-yet', 'refuses', 'joins', 'leaves', 'attacks', 'parted']) {
       const { says } = STRANGER.nodes[name] as Node;
       const texts = manners.map((manner) => spoken(says, { ...base, manner }));

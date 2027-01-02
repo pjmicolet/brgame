@@ -1,7 +1,7 @@
 import { CONFIG } from '../config.ts';
 import { dreadOf } from '../demeanour.ts';
 import { createItem } from '../items.ts';
-import { playerIn } from '../staging/basics.ts';
+import { goalOf, playerIn } from '../staging/basics.ts';
 import { faceDoubter, faceRuthless, faceThreat, faceWithWeapon } from '../staging/threats.ts';
 import { FEARFUL, LOYAL, TOUGH } from './characters.ts';
 import type { Scenario } from './scenario.ts';
@@ -9,12 +9,12 @@ import type { Scenario } from './scenario.ts';
 const RULES = CONFIG.scenarios;
 
 /** Not the kind to fight over a loaf of bread. */
-const WEARY = { base: 'pacifist', traits: { empathy: 40, aggression: 35, determinism: 30, temptation: 25 }, value: 'family', goal: { kind: 'truth', target: null } } as const;
+const WEARY = { base: 'pacifist', traits: { empathy: 40, aggression: 35, determinism: 30, temptation: 25 }, value: 'family', goal: goalOf('leave', null, 'answers') } as const;
 
 /** Driven to threaten people, but not to attack them out of the blue. */
-const STEADY = { base: 'ordinary', traits: { empathy: 55, aggression: 55, determinism: 90, temptation: 75 }, value: 'family', goal: { kind: 'refuse', target: null } } as const;
+const STEADY = { base: 'ordinary', traits: { empathy: 55, aggression: 55, determinism: 90, temptation: 75 }, value: 'family', goal: goalOf('stop-killing') } as const;
 const FRIGHTENED = { ...STEADY, base: 'frightened', traits: { ...FEARFUL, empathy: 40, temptation: 80 } } as const;
-const COLD = { base: 'opportunist', traits: { empathy: 25, aggression: 60, determinism: 95, temptation: 100 }, value: 'family', goal: { kind: 'refuse', target: null } } as const;
+const COLD = { base: 'opportunist', traits: { empathy: 25, aggression: 60, determinism: 95, temptation: 100 }, value: 'family', goal: goalOf('stop-killing') } as const;
 
 export const THREATS = {
   'threat-gun': {

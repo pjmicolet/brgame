@@ -11,6 +11,7 @@ import { companionsOf } from '../../src/sim/groups.ts';
 import { weighHope } from '../../src/sim/lives.ts';
 import { firstSeed } from '../firstSeed.ts';
 import { lived, patchContestant } from '../sim/helpers.ts';
+import { goalOf } from '../../src/sim/staging/basics.ts';
 
 type Person = Contestant & { mind: Mind };
 
@@ -133,7 +134,7 @@ describe('who someone is', () => {
     base: 'protector',
     traits: { empathy: 62, aggression: 40, determinism: 70, temptation: 20 },
     modifiers: [fromPast('nurse', 'job'), suffered],
-    goal: { kind: 'protect', target: other.id },
+    goal: goalOf('find', other.id),
     past: { ...me.mind.past, job: 'nurse' },
   };
   const gained = { time: 2 * HOUR, at: me.position, who: me.id, type: 'gained-modifier', with: [other.id], reasons: [], modifier: 'violence-fought-off', cause } as const;
@@ -147,7 +148,7 @@ describe('who someone is', () => {
       '  modifiers:',
       '    nurse: empathy +20 (job: nurse)',
       `    violence-fought-off: empathy -20, aggression +40, determinism +7.5 (robbed ${nameOfOther}, ${timeLabel(2 * HOUR)})`,
-      `  goal: protect ${nameOfOther}; value: ${mind.value}; outlook: ${mind.outlook}`,
+      `  goal: find ${nameOfOther}, strength 50; value: ${mind.value}; outlook: ${mind.outlook}`,
       '  history:',
       `    ${timeLabel(2 * HOUR)} gained-modifier: ${nameOfOther}, violence-fought-off, robbed ${nameOfOther}`,
     ]);

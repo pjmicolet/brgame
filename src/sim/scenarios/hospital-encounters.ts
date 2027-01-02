@@ -2,7 +2,7 @@ import { CONFIG } from '../config.ts';
 import { weighChasing } from '../getaway.ts';
 import { HOSPITAL_ROOMS } from '../hospital.ts';
 import { deriveRng, RNG_STREAM } from '../rng.ts';
-import { playerIn } from '../staging/basics.ts';
+import { goalOf, playerIn } from '../staging/basics.ts';
 import { isFaceOff } from '../staging/meeting.ts';
 import { restockHospital } from '../staging/places.ts';
 import { enterAmongVisitors } from '../staging/visitors.ts';
@@ -68,7 +68,7 @@ export const HOSPITAL_ENCOUNTERS = {
       room: 'stairs',
       strangerNeeds: 'tinned-food',
       suits: (state, stranger) => isPeaceful(state, stranger) && !talks(state, stranger) && !joins(state, stranger),
-      characters: [{ base: 'pacifist', traits: FEARFUL, value: 'family', goal: { kind: 'survive', target: null } }],
+      characters: [{ base: 'pacifist', traits: FEARFUL, value: 'family', goal: goalOf('survive') }],
       isRight: isFaceOff,
     }),
     then: (state) => act(state, { type: 'talk' }),
