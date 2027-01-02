@@ -1,8 +1,8 @@
 import field from '../../tests/scripts/scenes/field.json';
-import { isValidSeed, type SmallScene } from '../sim/index.ts';
+import { CONFIG, isValidSeed, type SceneStage, type SmallScene } from '../sim/index.ts';
 import { readSmallScene } from '../sim/small-scene-check.ts';
-import { byId } from './dom.ts';
-import { formOf, sceneOf, type Form } from './form.ts';
+import { byId, choose } from './dom.ts';
+import { chooseStage, formOf, sceneOf, type Form } from './form.ts';
 import { Game } from './game.ts';
 import { showPeople } from './people.ts';
 
@@ -18,6 +18,19 @@ let form: Form;
 function load(scene: SmallScene): void {
   form = formOf(scene);
   showPeople(people, form);
+  showStage();
+}
+
+function showStage(): void {
+  const { day, stage = '' } = form.scene;
+  const leftOut = day === undefined ? 'left out (start)' : `from day ${day}`;
+  const stages = Object.keys(CONFIG.smallScene.stages).map((name) => [name, name] as const);
+  const select = choose([['', leftOut], ...stages], stage, (value) => {
+    chooseStage(form, value as SceneStage | '');
+    showStage();
+  });
+  select.id = 'stage';
+  byId('stage').replaceWith(select);
 }
 
 /** Show whatever is wrong with what was asked for. */

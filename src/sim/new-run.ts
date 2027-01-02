@@ -33,7 +33,7 @@ export function createContestant(id: ContestantId, position: Position): Contesta
   };
 }
 
-type Setting = Pick<GameState, 'time' | 'map' | 'sites' | 'contestants' | 'zones'>;
+type Setting = Pick<GameState, 'time' | 'map' | 'sites' | 'contestants' | 'zones' | 'hasNoNewZones' | 'aliveElsewhere'>;
 
 /** A run in which nothing has happened yet. */
 export function createState(seed: number, setting: Setting): GameState {

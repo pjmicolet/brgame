@@ -42,6 +42,11 @@ describe('a scene from a file', () => {
     for (const hour of [-1, 24]) expect(problemOf({ ...one({}), hour })).toContain('hour: ');
   });
 
+  it('has one of the three stages', () => {
+    for (const stage of ['start', 'middle', 'end']) expect(problemOf({ ...one({}), stage })).toBe('none');
+    expect(problemOf({ ...one({}), stage: 'late' })).toBe('stage: unknown stage "late". There are: start, middle, end');
+  });
+
   it('has each given name once', () => {
     expect(problemOf({ people: [{ name: 'Mara' }, { name: 'Mara Lind' }] })).toBe('people[1].name: "Mara" is someone else already');
     expect(problemOf({ people: [{ name: 'player' }] })).toContain('people[0].name');

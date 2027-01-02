@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG, clockAt, createGame, parseReplay, playReplay, recordAction, startReplay, step, type GameState, type SmallScene } from '../../src/sim/index.ts';
+import { startOfDay } from '../../src/sim/clock.ts';
 import { SIZE } from '../../src/sim/grid.ts';
 import { isWalkable, quadrantAt, terrainAt } from '../../src/sim/map.ts';
+import { breakDawn, endIfDecided, kill } from '../../src/sim/run.ts';
 import { onMap } from '../../src/sim/small-scene-land.ts';
+import { copyState } from '../../src/sim/step.ts';
 import { accept, playerOf } from './helpers.ts';
 
 const SEEDS = Array.from({ length: 30 }, (_, i) => i + 1);
@@ -84,6 +87,70 @@ describe('people in a scene', () => {
   });
 });
 
+describe('the stage of a scene', () => {
+  const stagedAt = (scene: Partial<SmallScene>) => {
+    const { time, aliveElsewhere } = start({ ...MARA, ...scene });
+    return { day: clockAt(time).day, aliveElsewhere };
+  };
+  const { stages } = CONFIG.smallScene;
+  const IN_SCENE = 2;
+
+  it.each(['start', 'middle', 'end'] as const)('sets the day and how many are alive elsewhere: %s', (stage) => {
+    const { day, alive } = stages[stage];
+    expect(stagedAt({ stage })).toEqual({ day, aliveElsewhere: alive - IN_SCENE });
+  });
+
+  it('is the start without a stage or a day', () => {
+    expect(stagedAt({})).toEqual(stagedAt({ stage: 'start' }));
+  });
+
+  it('leaves the day to the scene if it names one', () => {
+    expect(stagedAt({ stage: 'end', day: 2 })).toEqual({ day: 2, aliveElsewhere: stages.end.alive - IN_SCENE });
+  });
+
+  it.each([
+    [stages.middle.fromDay - 1, 'start'],
+    [stages.middle.fromDay, 'middle'],
+    [stages.end.fromDay - 1, 'middle'],
+    [stages.end.fromDay, 'end'],
+  ] as const)('follows from the day: %i is the %s', (day, stage) => {
+    expect(stagedAt({ day })).toEqual({ day, aliveElsewhere: stages[stage].alive - IN_SCENE });
+  });
+
+  it('has nobody elsewhere if the scene has as many people or more', () => {
+    const crowd = (others: number) => ({ stage: 'end', people: Array.from({ length: others }, (_, i) => ({ name: `Person${i}` })) }) as const;
+    expect(stagedAt(crowd(stages.end.alive - 2)).aliveElsewhere).toBe(1);
+    expect(stagedAt(crowd(stages.end.alive - 1)).aliveElsewhere).toBe(0);
+    expect(stagedAt(crowd(stages.end.alive)).aliveElsewhere).toBe(0);
+  });
+
+  it('does not change who has won', () => {
+    const draft = copyState(start({ ...MARA, stage: 'start' }));
+    expect(endIfDecided(draft, kill(draft, 1, 'hunger'))).toEqual([{ type: 'ended', outcome: 'sole-survivor' }]);
+  });
+
+  it('is not there in an ordinary run', () => {
+    const state = createGame(1);
+    expect(state).not.toHaveProperty('aliveElsewhere');
+    expect(state).not.toHaveProperty('hasNoNewZones');
+  });
+});
+
+describe('dawn in a scene', () => {
+  const zonesAfterDawn = (scene: Partial<SmallScene>) => {
+    const draft = copyState(start({ ...ALONE, player: { at: [0, 0] }, ...scene }));
+    draft.time = startOfDay(5);
+    breakDawn(draft);
+    return draft.zones;
+  };
+
+  it('announces no zones unless the scene names some', () => {
+    expect(zonesAfterDawn({})).toEqual({ active: [], announced: [] });
+    expect(zonesAfterDawn({ zones: { active: [], announced: [] } })).toEqual({ active: [], announced: [] });
+    expect(zonesAfterDawn({ zones: { announced: [[39, 39]] } }).announced.length).toBeGreaterThan(1);
+  });
+});
+
 describe('the rest of a scene', () => {
   it('starts at its hour, and the hours before dawn end the day', () => {
     expect(clockAt(start({ ...ALONE, day: 2, hour: 10 }).time)).toMatchObject({ day: 2, hour: 10 });
@@ -118,7 +185,7 @@ describe('the rest of a scene', () => {
 });
 
 describe('a recording of a scene', () => {
-  const scene: SmallScene = { people: [{ name: 'Mara', at: [6, 5] }, { name: 'Viktor', base: 'hothead' }], player: { at: [30, 30] } };
+  const scene: SmallScene = { stage: 'end', people: [{ name: 'Mara', at: [6, 5] }, { name: 'Viktor', base: 'hothead' }], player: { at: [30, 30] } };
   const record = () => {
     let state = start(scene);
     let replay = startReplay({ commit: 'abc1234', isDirty: false }, 1, { scene }, state);

@@ -87,7 +87,7 @@ export function weighPlot(state: GameState, me: Npc, other: Contestant, firm?: P
   const isDear = !firm && !isGrave && caresAbout(me, other.id, time);
   if (isProtected || isDear) return refusal(because('cares-about', other.id));
   const goalPoints = isAbout(mind, other.id) ? ATTACK.target.score : ATTACK.goals[goal.kind];
-  const fewer = Math.max(0, rules.fewLeft.below - state.contestants.filter(isAlive).length);
+  const fewer = Math.max(0, rules.fewLeft.below - state.contestants.filter(isAlive).length - (state.aliveElsewhere ?? 0));
   return judge([
     situation(rules.reluctance, 'used-to-company', other.id),
     ...fromTraits(mind, rules),
