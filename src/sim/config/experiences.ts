@@ -1,8 +1,8 @@
-import type { Feeling, LivedModifier, MemoryKind, UnfeltKind } from '../types.ts';
+import type { EventCategory, ExperienceKind, Feeling, LivedModifier, MemoryKind, UnfeltKind } from '../types.ts';
 
 /** Which of the kinds of events that change people it is, and how much of what those change at most it gives, in percent. */
 type LastingEffect =
-  | { readonly category: LivedModifier; readonly weight: number }
+  | { readonly category: EventCategory; readonly weight: number }
   | { readonly category: null };
 
 /** What it does to feelings towards whoever it is about and to hope, and how long until half is left. */
@@ -65,15 +65,37 @@ const kinds: Kinds = {
   'watched-base': { affection: 0, trust: 0, fear: 0, hope: -4, halfLifeHours: 24, againAfterHours: 30, category: null },
   'found-companion-killed': { category: 'loss', weight: 70 },
   'attacked-someone': { category: 'bad-deed', weight: 35 },
+  'killed-someone': { category: 'bad-deed', weight: 50 },
+  'stole-from': { category: 'bad-deed', weight: 50 },
+  'shared-with': { category: 'good-deed', weight: 25 },
+  'spared-someone': { category: 'good-deed', weight: 40 },
   'watched-attack': { category: 'violence-seen', weight: 40 },
   'watched-killing': { category: 'violence-seen', weight: 40 },
   'found-body': { category: 'violence-seen', weight: 40 },
   'fired-after-all': { category: null },
   'knows-alive': { category: null },
+  'talked-with': { category: null },
 };
+
+/** What the events of a category can give, depending on how they ended. Together they give at most 100 percent. */
+const gives: Readonly<Record<EventCategory, readonly LivedModifier[]>> = {
+  'violence-suffered': ['violence-fought-off', 'violence-given-in-to'],
+  'violence-seen': ['violence-seen-together', 'violence-seen-alone'],
+  loss: ['loss-blamed', 'loss-grieved'],
+  betrayal: ['betrayal'],
+  kindness: ['kindness'],
+  hardship: ['hardship'],
+  'good-deed': ['good-deed'],
+  'bad-deed': ['bad-deed'],
+};
+
+const comforting: readonly ExperienceKind[] = ['shared-food', 'gave-last-food', 'talked-with'];
 
 export const experiences = {
   kinds,
+  gives,
+  /** What turns blame for a loss into grief, unless it comes from whoever did it. */
+  comforting,
   /** Memories that someone keeps. The history itself has no limit. */
   most: 20,
   /** Something that keeps happening counts up to this many times. */

@@ -17,6 +17,7 @@ export function shareFood(draft: DraftState, me: Npc): Told {
     return { type: 'no-food-given', why: 'will-not-share' };
   }
   record(draft, me.id, foodOf(me) === 1 ? 'gave-last-food' : 'shared-food', [player.id], verdict.reasons);
+  undergo(draft, me.id, 'shared-with', player.id);
   return { type: 'got-food', food: handOver(draft, me.id, player.id) };
 }
 

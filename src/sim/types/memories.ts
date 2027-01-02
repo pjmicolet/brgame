@@ -1,3 +1,4 @@
+import type { LivedModifier } from './character.ts';
 import type { ContestantId, Ticks } from './world.ts';
 
 /** What became of someone who lost hope. `steady` for everyone else. */
@@ -101,6 +102,12 @@ export type UnfeltKind =
   | 'found-companion-killed'
   /** Started a fight with `who`. */
   | 'attacked-someone'
+  | 'killed-someone'
+  /** Took the food of `who` while they slept. */
+  | 'stole-from'
+  | 'shared-with'
+  /** Agreed to stop fighting when `who` asked for it. */
+  | 'spared-someone'
   /** Watched `who` attack or kill someone else, without taking part. */
   | 'watched-attack'
   | 'watched-killing'
@@ -109,7 +116,9 @@ export type UnfeltKind =
   /** `who` fired the gun that they had taken to be empty. */
   | 'fired-after-all'
   /** `who` is alive, although their name was read out at dawn or will be. */
-  | 'knows-alive';
+  | 'knows-alive'
+  /** Had a talk with `who` that ended well. */
+  | 'talked-with';
 
 export type ExperienceKind = MemoryKind | UnfeltKind;
 
@@ -125,7 +134,9 @@ export interface Experience {
   to: ContestantId | null;
   time: Ticks;
   how: Knowledge;
-  /** What it added to the modifier that it gave, in percent. It depends on who they were at the time. */
+  /** Undecided while an attack, a chase or a threat goes on. Null if it changed nothing. */
+  gave: LivedModifier | 'undecided' | null;
+  /** What it added to that modifier, in percent. It depends on who they were at the time. */
   impact: number;
 }
 

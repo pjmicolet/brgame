@@ -730,9 +730,15 @@ Agreed on 1 January 2027, as a start. Every event belongs to one of seven catego
 | Their own deeds | killed, stole, shared, spared someone | as the deed | as the deed | + | as the deed |
 
 - **How it ended decides the direction** where the table says "or", so that the player can understand why two people came out differently.
-  - Violence against them: whoever fought it off grows more aggressive, whoever ran grows timid.
-  - Violence seen: with companions around they get ready to fight, alone they become afraid.
-  - Loss: whoever knows who did it hardens and wants revenge. Otherwise, or when comforted, they cling to those who are left.
+  - Violence against them: whoever fought it off grows more aggressive and determined. Whoever ran, gave in or asked for peace grows timid. It changes
+    them once the fight, the chase or the threat is over, not at the first blow. A robbery always counts as giving in.
+  - Violence seen: with a companion awake and in sight they get ready to fight, alone they become afraid.
+  - Loss: whoever knows who did it, because they saw it or were told, hardens and wants revenge. A suspicion is not enough. Otherwise they grow softer
+    and cling to those who are left. Hearing later who did it turns grief into blame. A talk that ends well or food turns blame into grief, unless it
+    comes from whoever did it.
+  - Their own deeds: attacking, killing and stealing make them colder, more aggressive and easier to tempt. Sharing food, fighting beside
+    someone and agreeing to let someone live do the opposite. All of it makes them a little more determined.
+  - The directions of one category share its most, so that nobody is changed twice as much by being changed both ways.
 - **Each category has a most** (tune) that it can change someone in all, and each kind of event gives a part of that, less the more determined they are. The
   same kind again strengthens what is there and makes it last anew. So however often someone is fed, a theft still shows.
 - For others than ordinary people it ends after two days (tune), in one step. Hunger and loneliness last exactly as long as the state, for everyone.

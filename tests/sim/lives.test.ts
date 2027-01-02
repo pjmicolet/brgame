@@ -206,7 +206,7 @@ describe('what people go through', () => {
     const after = mindOf(draft, 1);
     expect(after.traits).toEqual(before.traits);
     expect(qualityOf(after, 'empathy')).toBeLessThan(qualityOf(before, 'empathy'));
-    expect(draft.history).toMatchObject([{ type: 'gained-modifier', with: [2], modifier: 'violence-suffered', cause: { type: 'experience', kind: 'robbed', who: 2 } }]);
+    expect(draft.history).toMatchObject([{ type: 'gained-modifier', with: [2], modifier: 'violence-given-in-to', cause: { type: 'experience', kind: 'robbed', who: 2 } }]);
   });
 });
 
@@ -280,14 +280,14 @@ describe('strangers and food', () => {
   it('is taken from a sleeper by the hungry and dishonest, who is none the wiser until later', () => {
     const draft = scene([person(1, thief), person(2, { items: [FOOD, WEAPON, FOOD], ...asleep })]);
     meet(draft, [1, 2], [1]);
-    expect(typesOf(draft)).toEqual(['1 robbed-sleeper']);
+    expect(typesOf(draft)).toEqual(['1 gained-modifier', '1 robbed-sleeper']);
     expect([foodOf(draft, 1), foodOf(draft, 2)]).toEqual([2, 0]);
     expect(draft.contestants[2]?.items).toEqual([WEAPON]);
     change(draft, 2, { activity: null });
     reflect(draft, 2);
     reflect(draft, 2);
     // They do not know who it was.
-    expect(draft.history.slice(1)).toMatchObject([{ who: 2, type: 'robbed', with: [] }, { who: 2, type: 'gained-modifier', with: [] }]);
+    expect(draft.history.slice(2)).toMatchObject([{ who: 2, type: 'robbed', with: [] }, { who: 2, type: 'gained-modifier', with: [] }]);
     expect(memoriesOf(mindOf(draft, 2))).toMatchObject([{ kind: 'robbed', who: null }]);
   });
 

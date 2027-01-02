@@ -5,7 +5,8 @@ import { CONFIG } from './config.ts';
 import { addExperience, changedBy, type Happening } from './experiences.ts';
 import { feelingToward, isFondOf } from './feelings.ts';
 import { THINGS } from './furniture.ts';
-import { companionsOf, groupOf, record, updateMind, type Details } from './groups.ts';
+import { isAsleep } from './factors.ts';
+import { companionsInSight, companionsOf, groupOf, record, updateMind, type Details } from './groups.ts';
 import { because, fromTraits, judge, type Factor, type Verdict } from './judge.ts';
 import { qualityOf, refusesToKill } from './qualities.ts';
 import { distance, quadrantAt, terrainAt } from './map.ts';
@@ -46,6 +47,8 @@ const RULES = CONFIG.lives;
 const npcIn = (draft: DraftState, id: ContestantId): Npc => draft.contestants[id] as Npc;
 const foodOf = ({ items }: Contestant): number => items.filter(({ kind }) => kind === 'food').length;
 
+const isTogether = (draft: DraftState, id: ContestantId): boolean => companionsInSight(draft, id).some((one) => !isAsleep(one));
+
 /** Live through something, and be changed by it a little. */
 export function undergo(
   draft: DraftState,
@@ -54,14 +57,14 @@ export function undergo(
   who: ContestantId | null = null,
   known: Pick<Happening, 'to' | 'how'> = {},
 ): void {
-  changeMind(draft, id, (mind) => addExperience(mind, { kind, who, time: draft.time, ...known }));
+  changeMind(draft, id, (mind) => addExperience(mind, { kind, who, time: draft.time, isTogether: isTogether(draft, id), ...known }));
 }
 
 /** Remember and record something. If much the same happened not long ago, it only changes them. */
 function goThrough(draft: DraftState, id: ContestantId, kind: SoloKind, details?: Details): void {
   const { againAfterHours = 0 } = CONFIG.experiences.kinds[kind];
   if (draft.time - lastTime(npcIn(draft, id).mind, kind, null) < hoursToTicks(againAfterHours)) {
-    changeMind(draft, id, (mind) => changedBy(mind, { kind, who: null, time: draft.time }));
+    changeMind(draft, id, (mind) => changedBy(mind, { kind, who: null, time: draft.time, isTogether: isTogether(draft, id) }));
     return;
   }
   record(draft, id, kind, [], [], details);

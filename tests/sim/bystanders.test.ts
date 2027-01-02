@@ -93,8 +93,8 @@ describe('watching violence', () => {
 
   it('does not count for those who take part', () => {
     const draft = kill(attack(about()));
-    expect(changedBy(draft, 2)).toEqual(['attacked-someone']);
-    expect(changedBy(draft, 3)).toEqual(['attacked']);
+    expect(changedBy(draft, 2)).toEqual(['attacked-someone', 'killed-someone']);
+    expect(changedBy(draft, 3)).toEqual([]);
   });
 
   it('counts for a companion of the attacker who stands by, noticed or not', () => {
@@ -240,7 +240,7 @@ describe('finding a body', () => {
     findBodies(draft, 1);
     findBodies(draft, 2);
     expect(changedBy(draft)).toEqual(['watched-killing']);
-    expect(changedBy(draft, 2)).toEqual([]);
+    expect(changedBy(draft, 2)).toEqual(['killed-someone']);
   });
 
   it('happens as someone walks up to it', () => {

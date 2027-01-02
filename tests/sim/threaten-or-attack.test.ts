@@ -5,6 +5,7 @@ import { record } from '../../src/sim/groups.ts';
 import { createItem, type PlainItemType } from '../../src/sim/items.ts';
 import { makeKiller } from '../../src/sim/killers.ts';
 import { undergo } from '../../src/sim/lives.ts';
+import { endViolence } from '../../src/sim/modifiers.ts';
 import { createRng } from '../../src/sim/rng.ts';
 import { weighAttacking } from '../../src/sim/violence.ts';
 import { wantsToWarn } from '../../src/sim/warnings.ts';
@@ -21,10 +22,11 @@ const DESPERATE: Changes = {
 
 const npcIn = (draft: DraftState, id = 1) => draft.contestants[id] as Npc;
 const after = (time: number) => (draft: DraftState) => { draft.time = time; };
-/** By someone other than the player, once in each of the last hours. */
+/** By someone other than the player, once in each of the last hours. They fought it off each time. */
 const attackedBefore = (draft: DraftState) => {
   for (let hour = 0; hour < 4; hour++) {
     undergo(draft, 1, 'attacked', 2);
+    endViolence(draft, 1, 'fought-off');
     draft.time += HOUR;
   }
 };

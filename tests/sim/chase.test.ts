@@ -839,7 +839,7 @@ describe('a hospital full of people', () => {
       items: [FOOD],
       traits: { empathy: trait(), aggression: trait(), determinism: trait(), temptation: trait() },
       // By day 5 they have been through something, or few would attack anyone.
-      mind: { base: pick(BASES), value: pick(VALUES), goal: { kind: pick(KINDS), target: null }, modifiers: [fromPast('violence-suffered', 'belief')] },
+      mind: { base: pick(BASES), value: pick(VALUES), goal: { kind: pick(KINDS), target: null }, modifiers: [fromPast('violence-fought-off', 'belief')] },
     }));
     const items = [FOOD, { kind: 'weapon', type: 'bat', owner: null } as const];
     const draft = copyState({ ...inside(pick(HOSPITAL_ROOMS), others, { items }), time: 4 * DAY + 2 * HOUR, meetings: [] });

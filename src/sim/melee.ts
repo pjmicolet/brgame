@@ -1,3 +1,4 @@
+import { makePeace } from './aftermath.ts';
 import { isAsleep, npcOf, type Npc } from './factors.ts';
 import { escapeOdds, firstBlowOf, handOver, someone, strike } from './blows.ts';
 import { CONFIG } from './config.ts';
@@ -218,15 +219,10 @@ export function takeMeleeTurn(draft: DraftState, before: Fight, by: ContestantId
       const food = before.offer === 'food' ? handOver(draft, offer.id, by) : null;
       if (offer.isForAll) return { fight, ending: { end: 'truce', by: offer.id } };
       if (isTold) events.push({ type: 'made-peace', contestantId: playerId, otherId: offer.id, food });
-      makePeace(draft, by, offer.id);
+      makePeace(draft, offer.id, by);
       return after(patchFighter(fight, offer.id, { stance: 'stopped' }), by);
     }
   }
-}
-
-function makePeace(draft: DraftState, a: ContestantId, b: ContestantId): void {
-  undergo(draft, a, 'made-peace', b);
-  undergo(draft, b, 'made-peace', a);
 }
 
 /** Someone is out of it. Whatever they offered is off the table, and nobody has to protect them any more. */

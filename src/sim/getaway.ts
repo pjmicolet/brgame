@@ -6,6 +6,7 @@ import { doorTaken, goThrough, nextDoor, wayDeeper, wayOut } from './doors.ts';
 import { fromFeelings, isAsleep, npcOf, type Npc } from './factors.ts';
 import { companionsOf, groupOf, record } from './groups.ts';
 import { because, judge, type Factor, type Verdict } from './judge.ts';
+import { endViolence } from './modifiers.ts';
 import { refusesToKill } from './qualities.ts';
 import { isLarge } from './large-places.ts';
 import { distance, siteAt } from './map.ts';
@@ -54,7 +55,7 @@ export function getAway(
     else record(draft, before.pursuer, 'stopped-chasing', [id], [because('someone-else-there', from)]);
     stopChase(draft, id);
   }
-  dropFlight(draft, id);
+  breakOffFlight(draft, id);
   if (isWalking || typeof room === 'number') {
     if (room !== undefined) startActivity(draft, id, { type, room });
     draft.flights = [...(draft.flights ?? []), { runner: id, from, since: draft.time, pursuer: null, rooms: 0, reasons: [] }];
@@ -89,7 +90,14 @@ export function patchFlight(draft: DraftState, runner: ContestantId, changes: Pa
   draft.flights = draft.flights.map((one) => (one.runner === runner ? { ...one, ...changes } : one));
 }
 
+/** Someone is not on the run any more, and has got away. */
 export function dropFlight(draft: DraftState, runner: ContestantId): void {
+  if (flightOf(draft, runner)) endViolence(draft, runner, 'gave-in');
+  breakOffFlight(draft, runner);
+}
+
+/** The same, but what they ran from goes on, so that it is too early to say how it ended. */
+export function breakOffFlight(draft: DraftState, runner: ContestantId): void {
   const left = draft.flights?.filter((one) => one.runner !== runner) ?? [];
   if (left.length > 0) draft.flights = left;
   else delete draft.flights;

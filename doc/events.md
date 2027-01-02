@@ -44,7 +44,8 @@ Once the event is part of the game, move it to `src/sim/scenarios/`, so that the
 ## A scene: a few people on a patch of land
 
 To see what certain people do and why, write them in a JSON file and give that file instead of a scenario. All options work, but for
-`--contestants`. `tests/scripts/scenes/` has two: `field.json`, and `one-pistol.json` with two people and one pistol between them.
+`--contestants`. `tests/scripts/scenes/` has three: `field.json`, `one-pistol.json` with two people and one pistol between them, and `robbed.json` with someone to rob.
+With `--do "demand-food"` she is left alone afterwards, with `--do "demand-food talk give-food give-food walk-away"` she is fed.
 
 ```
 npm run event -- tests/scripts/scenes/field.json --hours 12 --person all         what happened, and everyone with their history

@@ -3,9 +3,10 @@ import {
   CONFIG, createGame, encounterChoices, parseReplay, playReplay, recordAction, startReplay, step,
   type BaseKind, type DraftState, type ExperienceKind, type LivedModifier, type Mind, type Trait, type Traits,
 } from '../../src/sim/index.ts';
-import { startFight, takeFightTurn } from '../../src/sim/fight.ts';
+import { concludeFight, startFight, takeFightTurn } from '../../src/sim/fight.ts';
 import { unite } from '../../src/sim/groups.ts';
 import { reflect, undergo } from '../../src/sim/lives.ts';
+import { endViolence } from '../../src/sim/modifiers.ts';
 import { qualityOf } from '../../src/sim/qualities.ts';
 import { patchFighter } from '../../src/sim/sides.ts';
 import { weighAttacking } from '../../src/sim/violence.ts';
@@ -25,11 +26,12 @@ const modifiersIn = (draft: DraftState) => mindIn(draft).modifiers.map(({ kind, 
 const impactsIn = (draft: DraftState) => mindIn(draft).experiences.map(({ impact }) => impact);
 const historyIn = (draft: DraftState) => draft.history.filter(({ type }) => type === 'gained-modifier' || type === 'lost-modifier');
 
-/** An hour apart, all by the same person. */
+/** An hour apart, all by the same person. Whatever is violent, they fight off at once. */
 function goThrough(draft: DraftState, ...what: ExperienceKind[]): DraftState {
   for (const kind of what) {
     draft.time += HOUR;
     undergo(draft, 1, kind, 2);
+    endViolence(draft, 1, 'fought-off');
   }
   return draft;
 }
@@ -142,7 +144,7 @@ describe('more of the same category', () => {
   it('strengthens the modifier that the same kind gave before', () => {
     const draft = goThrough(withSomeone('ordinary'), 'threatened', 'threatened');
     const [first = 0, second = 0] = impactsIn(draft);
-    expect(modifiersIn(draft)).toEqual([{ kind: 'violence-suffered', percent: first + second }]);
+    expect(modifiersIn(draft)).toEqual([{ kind: 'violence-fought-off', percent: first + second }]);
   });
 
   it.each(Object.keys(kinds) as ExperienceKind[])('never changes them by more than all of it, for %s', (kind) => {
@@ -160,7 +162,7 @@ describe('more of the same category', () => {
 
 describe('the history', () => {
   const cause = { type: 'experience', kind: 'attacked', who: 2 } as const;
-  const modifier: LivedModifier = 'violence-suffered';
+  const modifier: LivedModifier = 'violence-fought-off';
 
   it('has what changed them, each time, and by what', () => {
     const draft = goThrough(withSomeone('protector'), 'attacked', 'attacked');
@@ -175,7 +177,10 @@ describe('the history', () => {
 });
 
 describe('one fight', () => {
-  const attack = (draft: DraftState, ...by: number[]) => by.forEach((who) => undergo(draft, 1, 'attacked', who));
+  const attack = (draft: DraftState, ...by: number[]) => {
+    for (const who of by) undergo(draft, 1, 'attacked', who);
+    endViolence(draft, 1, 'fought-off');
+  };
   const countedIn = (draft: DraftState) => impactsIn(draft).filter((impact) => impact > 0).length;
 
   it('counts once, however many blows', () => {
@@ -201,6 +206,7 @@ describe('one fight', () => {
       fight = takeFightTurn(draft, fight, 2, { type: 'attack', target: 1 }, []).fight;
       fight = patchFighter(fight, 2, { about: null });
     }
+    concludeFight(draft, fight, { end: 'broke-off', by: 2 });
     expect(mindIn(draft).experiences.filter(({ kind }) => kind === 'attacked').length).toBeGreaterThan(1);
     expect(countedIn(draft)).toBe(1);
   });
@@ -215,7 +221,7 @@ describe('the death of someone', () => {
   };
 
   it('is a loss if they were fond of them', () => {
-    expect(losing([LOVED], 'death')).toEqual(['loss']);
+    expect(losing([LOVED], 'death')).toEqual(['loss-grieved']);
     expect(losing([], 'death')).toEqual([]);
   });
 

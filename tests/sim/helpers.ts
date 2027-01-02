@@ -73,7 +73,7 @@ export const NO_PAST: Past = { job: 'baker', home: 'lives here', reason: 'wants 
 
 /** Something that someone went through, or that `who` did to them. */
 export const lived = (kind: Experience['kind'], time: number, who: Experience['who'] = null): Experience =>
-  ({ kind, who, to: null, time, how: 'suffered', impact: 0 });
+  ({ kind, who, to: null, time, how: 'suffered', gave: null, impact: 0 });
 
 /**
  * Do something as the player, on foot where they are in a large place: going to a room, leaving and

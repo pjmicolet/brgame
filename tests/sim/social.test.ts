@@ -366,8 +366,8 @@ describe('living together', () => {
 
     draft.contestants[2] = { ...(draft.contestants[2] as Contestant), ...asleep };
     considerOthers(draft, 1);
-    expect(typesOf(draft)).toEqual(['1 planned-to-leave', '1 stole-food', '2 gained-modifier']);
-    expect(draft.history[1]?.reasons).toEqual(draft.history[0]?.reasons);
+    expect(typesOf(draft)).toEqual(['1 planned-to-leave', '1 gained-modifier', '1 stole-food', '2 gained-modifier']);
+    expect(draft.history[2]?.reasons).toEqual(draft.history[0]?.reasons);
     expect([foodOf(draft, 1), foodOf(draft, 2)]).toEqual([2, 0]);
     expect(draft.groups).toEqual([]);
     expect(memoriesOf(mindOf(draft, 2))).toMatchObject([{ kind: 'stole-food', who: 1 }]);
@@ -397,7 +397,7 @@ describe('living together', () => {
     state = accept(takeTurn(state, 2, rest));
     expect(state.contestants[2]?.death?.cause).toBe('hunger');
     expect(state.groups).toEqual([]);
-    expect(typesOf(state)).toEqual(['2 died']);
+    expect(typesOf(state)).toEqual(['1 gained-modifier', '2 died']);
     const draft = { ...start, ...state } as DraftState;
     considerOthers(draft, 1);
     expect(mindOf(draft, 1).goal.kind).not.toBe('protect');

@@ -102,6 +102,7 @@ function fromWeariness({ time, playerId }: GameState, me: Npc, percent: number):
 export function makePeace(draft: DraftState, id: ContestantId, reasons: readonly Reason[]): void {
   const { playerId, time } = draft;
   undergo(draft, id, 'made-peace', playerId);
+  undergo(draft, id, 'spared-someone', playerId);
   record(draft, id, 'made-peace', [playerId], reasons);
   giveUp(draft, id, [{ type: 'memory', memory: 'made-peace', of: playerId, time }]);
 }

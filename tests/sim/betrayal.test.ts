@@ -289,7 +289,7 @@ describe('someone who sees it', () => {
   });
 
   it('may run at once', () => {
-    const state = seenBy(TIMID);
+    const state = seenBy({ ...TIMID, traits: { aggression: 0, determinism: 35 } });
     expect(historyOf(state, 2)).toContain('took-fright');
     expect(npc(state, 2).activity?.action.type).not.toBe('rest');
   });
@@ -322,7 +322,7 @@ describe('someone who slept through it', () => {
   const trustIn = (state: GameState, id: ContestantId) => feelingToward(npc(state, id).mind, 0, state.time).trust;
 
   it('is changed by finding the body', () => {
-    expect(npc(wakeAfterwards([asleep(2)], 2), 2).mind.modifiers).toContainEqual(expect.objectContaining({ kind: 'loss', cause: { type: 'experience', kind: 'found-companion-killed', who: null } }));
+    expect(npc(wakeAfterwards([asleep(2)], 2), 2).mind.modifiers).toContainEqual(expect.objectContaining({ kind: 'loss-grieved', cause: { type: 'experience', kind: 'found-companion-killed', who: null } }));
   });
 
   it('finds the body, and suspects the only one who was there', () => {

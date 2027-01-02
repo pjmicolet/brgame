@@ -127,7 +127,7 @@ describe('who someone is', () => {
   const [me, other] = peopleIn(start) as [Person, Person];
   const nameOfOther = `${other.name.given} ${other.name.family} #${other.id}`;
   const cause = { type: 'experience', kind: 'robbed', who: other.id } as const;
-  const suffered = { kind: 'violence-suffered', cause, gained: 2 * HOUR, until: null, percent: 50 } as const;
+  const suffered = { kind: 'violence-fought-off', cause, gained: 2 * HOUR, until: null, percent: 50 } as const;
   const mind: Mind = {
     ...me.mind,
     base: 'protector',
@@ -136,20 +136,20 @@ describe('who someone is', () => {
     goal: { kind: 'protect', target: other.id },
     past: { ...me.mind.past, job: 'nurse' },
   };
-  const gained = { time: 2 * HOUR, at: me.position, who: me.id, type: 'gained-modifier', with: [other.id], reasons: [], modifier: 'violence-suffered', cause } as const;
+  const gained = { time: 2 * HOUR, at: me.position, who: me.id, type: 'gained-modifier', with: [other.id], reasons: [], modifier: 'violence-fought-off', cause } as const;
   const state = patchContestant({ ...start, history: [gained, { ...gained, who: other.id }] }, me.id, { mind });
 
   it('has the base, what the modifiers make of it and why, the goal and the history', () => {
     expect(describePerson(state, me.id).slice(1)).toEqual([
       '  base: protector',
-      '  traits: empathy 62 -> 65, aggression 40 -> 73, determinism 70 -> 75, temptation 20',
-      '  honesty 78 -> 80',
+      '  traits: empathy 62, aggression 40 -> 80, determinism 70 -> 78, temptation 20',
+      '  honesty 78',
       '  modifiers:',
       '    nurse: empathy +20 (job: nurse)',
-      `    violence-suffered: empathy -17.5, aggression +32.5, determinism +5 (robbed ${nameOfOther}, ${timeLabel(2 * HOUR)})`,
+      `    violence-fought-off: empathy -20, aggression +40, determinism +7.5 (robbed ${nameOfOther}, ${timeLabel(2 * HOUR)})`,
       `  goal: protect ${nameOfOther}; value: ${mind.value}; outlook: ${mind.outlook}`,
       '  history:',
-      `    ${timeLabel(2 * HOUR)} gained-modifier: ${nameOfOther}, violence-suffered, robbed ${nameOfOther}`,
+      `    ${timeLabel(2 * HOUR)} gained-modifier: ${nameOfOther}, violence-fought-off, robbed ${nameOfOther}`,
     ]);
   });
 

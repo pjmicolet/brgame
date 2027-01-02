@@ -5,6 +5,7 @@ import { doorTaken, goThrough, roomsAround, wayDeeper, wayOut } from './doors.ts
 import { attackPlayer, end, fightBetween, isInteractive, runDown, seeThemRun } from './encounters.ts';
 import { npcOf, type Npc } from './factors.ts';
 import {
+  breakOffFlight,
   comeAfter,
   dropFlight,
   enterRoom,
@@ -120,7 +121,8 @@ function decideAgain(draft: DraftState, { runner, pursuer: id, rooms }: Flight):
   const { isYes, reasons } = weighChasing(draft, npcOf(draft, pursuer) as Npc, someone(draft, runner), rooms, true);
   record(draft, pursuer, isYes ? 'caught-up' : 'stopped-chasing', [runner], isYes ? [] : reasons);
   stopChase(draft, runner);
-  dropFlight(draft, runner);
+  if (isYes) breakOffFlight(draft, runner);
+  else dropFlight(draft, runner);
   if (!isYes) return [];
   record(draft, pursuer, 'attacked', [runner], reasons);
   return fightBetween(draft, pursuer, runner, false);
@@ -288,7 +290,7 @@ function catchUp(draft: DraftState, flight: Flight): GameEvent[] {
   }
   const entered = comeIn(draft, pursuer, someone(draft, runner).location?.room as number);
   stopChase(draft, runner);
-  dropFlight(draft, runner);
+  breakOffFlight(draft, runner);
   record(draft, pursuer, 'caught-up', [runner]);
   if (isPlayer(draft, pursuer)) return [...entered, ...runDown(draft, runner)];
   if (isPlayer(draft, runner)) return attackPlayer(draft, pursuer, true, reasons, true);

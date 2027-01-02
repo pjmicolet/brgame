@@ -1,5 +1,5 @@
 import { interrupt } from './actions.ts';
-import { concludeMelee } from './aftermath.ts';
+import { concludeMelee, endFight, makePeace } from './aftermath.ts';
 import { escapeOdds, firstBlowOf, handOver, someone, strike } from './blows.ts';
 import { learnAlive } from './awareness.ts';
 import { watchAttack } from './bystanders.ts';
@@ -173,7 +173,11 @@ export function concludeFight(draft: DraftState, fight: Fight, ending: Ending): 
   if (fight.melee) concludeMelee(draft, fight, ending);
   else concludeDuel(draft, fight, ending);
   takeStock(draft, fight);
-  if (ending.end !== 'flight') return;
+  if (ending.end === 'flight') seeThemOff(draft, fight, ending);
+  endFight(draft, fight, ending);
+}
+
+function seeThemOff(draft: DraftState, fight: Fight, ending: Ending): void {
   // One of those they ran from decides for all whether to go after them.
   const by = ownLeader(draft, fight, ending.by) ?? ending.by;
   const leader = groupOf(draft, frontOf(fight, by))?.leader;
@@ -199,10 +203,7 @@ function concludeDuel(draft: DraftState, fight: Fight, ending: Ending): void {
     record(draft, by, 'killed', [foe], [], weapon ? { item: weapon } : {});
     if (npcOf(draft, by)) takeEverything(draft, by, foe);
   }
-  if (end === 'truce') {
-    undergo(draft, by, 'made-peace', foe);
-    undergo(draft, foe, 'made-peace', by);
-  }
+  if (end === 'truce') makePeace(draft, by, foe);
   if (end === 'broke-off') for (const id of between) record(draft, id, 'broke-off', [opponentOf(fight, id)]);
 }
 

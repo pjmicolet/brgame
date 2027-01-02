@@ -85,6 +85,7 @@ export function takeFood(draft: DraftState, id: ContestantId, victimId: Contesta
   const victim = draft.contestants[victimId] as Contestant;
   draft.contestants[victimId] = { ...victim, items: victim.items.filter((item) => !isFood(item)) };
   draft.contestants[id] = { ...me, items: [...me.items, ...victim.items.filter(isFood)] };
+  undergo(draft, id, 'stole-from', victimId);
 }
 
 /** Someone who starves asks a person they come across for food, unless they asked not long ago. */
@@ -153,6 +154,7 @@ function give(
     const items = [...taker.items, ...giver.items.slice(index, index + 1)];
     draft.contestants[takerId] = { ...taker, items };
     draft.contestants[giverId] = { ...giver, items: giver.items.filter((_, i) => i !== index) };
+    undergo(draft, giverId, 'shared-with', takerId);
   }
   updateMind(draft, takerId, (mind) => ({ ...mind, askedAt: draft.time }));
   undergo(draft, takerId, kind, giverId);
