@@ -128,6 +128,6 @@ Tools in `scripts/`, described in `doc/playtesting.md`.
 
 Vitest loads each test file by itself, so what is slow to make is shared within one file. Put a check here if it only reads what it needs.
 - `tests/sim/every-seed/`: checks on the starts of 50 games, by subject, called by `every-seed.test.ts`. `games.ts` makes each start once.
-- `tests/sim/whole-games/`: checks on 10 finished games of NPCs, by subject, called by `whole-games.test.ts`. `all.ts` joins them. `minds.ts` keeps what people were like at each line of the history.
+- `tests/sim/whole-games/`: checks on 10 finished games of NPCs, by subject, called by `whole-games.test.ts`. `all.ts` joins them. `minds.ts` keeps what people were like when they weighed the reasons in the history.
 - `tests/wide/`: the same checks on up to 600 starts and 30 other games, with `npm run test:wide`. `npm test` leaves them out.
 - `former-rules.ts`: the rules of before the large places, for comparing with old fingerprints. `lone-way.ts`: the way past the soldiers of the harbour at night.

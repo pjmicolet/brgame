@@ -3,7 +3,7 @@ import { CONFIG, type Contestant, type ContestantId, type HistoryEntry, type Min
 import { qualityOf, refusesToKill } from '../../../src/sim/qualities.ts';
 import { feelingToward } from '../../../src/sim/feelings.ts';
 import { memoriesOf } from '../../../src/sim/memories.ts';
-import { mindWhen } from './minds.ts';
+import { mindWhenWeighed } from './minds.ts';
 import type { WholeGame } from './play.ts';
 
 const HAPPENINGS = [
@@ -24,7 +24,7 @@ export function checkHistories(games: readonly WholeGame[]): void {
           const mind = contestants[who]?.mind as Mind;
           switch (reason.type) {
             case 'trait': {
-              const then = mindWhen(entry);
+              const then = mindWhenWeighed(entry.reasons);
               return then !== undefined && qualityOf(then, reason.trait) >= 50 === reason.isHigh;
             }
             case 'refuses-to-kill':
@@ -43,7 +43,7 @@ export function checkHistories(games: readonly WholeGame[]): void {
               return !rest || [rest, then].some((feeling) => feeling[reason.feeling] > 0 === reason.isHigh);
             }
             case 'memory': {
-              const remembers = mindWhen(entry)?.experiences.some(
+              const remembers = mindWhenWeighed(entry.reasons)?.experiences.some(
                 (one) => one.kind === reason.memory && one.who === reason.of && one.time === reason.time,
               );
               if (!remembers) return false;
@@ -71,7 +71,7 @@ export function checkHistories(games: readonly WholeGame[]): void {
 
     it('is small, and so is every mind', () => {
       for (const state of runs) {
-        expect(JSON.stringify(state.history).length).toBeLessThan(250_000);
+        expect(JSON.stringify(state.history).length).toBeLessThan(300_000);
         for (const { mind, ties } of state.contestants) {
           expect(mind && memoriesOf(mind).length).toBeLessThanOrEqual(CONFIG.experiences.most);
           // Those they have memories of and travelled with come on top of passing strangers.

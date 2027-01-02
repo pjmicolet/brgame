@@ -68,8 +68,8 @@ function upsetCompanions(draft: DraftState, victimId: ContestantId): void {
     const { isYes, reasons } = weighMinding(draft, me, playerId, victimId);
     if (!isYes) continue;
     const hasSaidSo = lastTime(me.mind, 'threatened-someone', playerId) === draft.time;
-    undergo(draft, id, 'threatened-someone', playerId, { to: victimId, how: 'saw' });
     record(draft, id, 'disapproved', [playerId, victimId], reasons);
+    undergo(draft, id, 'threatened-someone', playerId, { to: victimId, how: 'saw' });
     if (!hasSaidSo) tellPlayer(draft, id, 'argued', [playerId], because('was-threatened', victimId));
   }
 }
@@ -94,11 +94,12 @@ function answerThreat(draft: DraftState, id: ContestantId, demand: Demand): Game
   const player = playerIn(draft);
   const { isYes, reasons } = weighGivingIn(draft, me, player, demand, encounterIn(draft).hasFired ?? false);
   const provocation = fromProvocation(me, playerId, draft.time);
+  const hasNone = demand === 'food' && foodOf(me) === 0;
+  if (isYes && !hasNone) record(draft, id, 'gave-in', [playerId], reasons);
   undergo(draft, id, 'threatened', playerId);
   if (isYes) endViolence(draft, id, 'gave-in');
-  if (demand === 'food' && foodOf(me) === 0 && isYes) return [answer(draft, id, 'has-none')];
+  if (isYes && hasNone) return [answer(draft, id, 'has-none')];
   if (isYes) {
-    record(draft, id, 'gave-in', [playerId], reasons);
     if (demand === 'food') return [answer(draft, id, 'gave-food', giveUpFood(draft, id, playerId))];
     return [answer(draft, id, 'gave-weapon', [giveUpWeapon(draft, id, playerId, weaponSeenOn(player, me))])];
   }
@@ -106,13 +107,13 @@ function answerThreat(draft: DraftState, id: ContestantId, demand: Demand): Game
   if (attack) return attack;
   const flight = weighRunningOff(draft, me, player);
   if (flight.isYes) {
-    endViolence(draft, id, 'gave-in');
     record(draft, id, 'walked-off', [playerId], flight.reasons);
+    endViolence(draft, id, 'gave-in');
     return [answer(draft, id, 'ran'), ...walkOff(draft, id)];
   }
   endViolence(draft, id, 'fought-off');
   record(draft, id, 'stood-firm', [playerId], reasons);
-  return [answer(draft, id, demand === 'food' && foodOf(me) === 0 ? 'has-none' : 'refused')];
+  return [answer(draft, id, hasNone ? 'has-none' : 'refused')];
 }
 
 /** Null if they would rather not. */
