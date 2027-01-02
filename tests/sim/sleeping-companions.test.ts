@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIG, createGame, playReplay, quadrantAt, recordAction, sleepersLeftBehind, startReplay, step, type Action, type GameState } from '../../src/sim/index.ts';
+import { CONFIG, createGame, DIRECTIONS, isWalkable, nextTile, playReplay, quadrantAt, recordAction, sleepersLeftBehind, startReplay, step, terrainAt, type Action, type Direction, type GameState } from '../../src/sim/index.ts';
 import { wake } from '../../src/sim/actions.ts';
 import { required } from '../../src/sim/assert.ts';
 import { describePlace, placeOfSite } from '../../src/sim/places.ts';
@@ -163,7 +163,7 @@ describe('waking them', () => {
 describe('staying up once woken', () => {
   const { staysUpAfterWakingHours } = CONFIG.npc;
   const REST: Action = { type: 'rest' };
-  /** The way north is open there, and no dawn wakes them because their own area will close. */
+  /** No dawn wakes them because their own area will close. */
   const SEEDS = [2, 3, 7, 9, 11];
 
   const companionsOf = (state: GameState) => required(groupOf(state, state.playerId), 'No group').members.filter((id) => id !== state.playerId);
@@ -177,10 +177,21 @@ describe('staying up once woken', () => {
   }
   const act = (start: GameState, ...actions: Action[]) => actions.reduce((state, action) => perform(state, action).state, start);
 
+  const STEPS = 4;
+  function isOpen({ map, contestants, playerId }: GameState, direction: Direction): boolean {
+    let { position } = required(contestants[playerId], 'No player');
+    for (let i = 0; i < STEPS; i++) {
+      position = nextTile(position, direction);
+      if (!isWalkable(terrainAt(map, position))) return false;
+    }
+    return true;
+  }
+
   it.each(SEEDS)('has them come along however tired they are, seed %i', (seed) => {
-    const north: Action = { type: 'move', direction: 'north' };
     for (const hoursAwake of [18, 28]) {
-      const state = act(woken(seed, hoursAwake), north, north, north, north);
+      const start = woken(seed, hoursAwake);
+      const direction = required(DIRECTIONS.find((one) => isOpen(start, one)), 'There is no way to go');
+      const state = act(start, ...Array.from({ length: STEPS }, () => ({ type: 'move', direction }) as const));
       const companions = companionsOf(state);
       const player = required(state.contestants[state.playerId], 'No player');
       expect(sleepersIn(state, companions)).toEqual([]);
