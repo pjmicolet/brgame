@@ -1,0 +1,8 @@
+{
+  "land": [",,,,,,,,,,", ",,,,,,,,,,", ",,,,,,,,,,", ",,,,,,,,,,", ",,,,,,,,,,", ",,,,,,,,,,", ",,,,,,,,,,", ",,,,,,,,,,"],
+  "hour": 8,
+  "player": { "at": [4, 4], "items": ["axe", "bread"] },
+  "people": [
+    { "name": "Mara", "sex": "female", "traits": { "empathy": 50, "aggression": 40, "determinism": 40, "temptation": 50 }, "goal": "truth", "items": ["bread"], "at": [4, 4] }
+  ]
+}

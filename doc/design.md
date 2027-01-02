@@ -117,7 +117,7 @@ The game never states that escape is possible. It is only hinted at in the world
 - The player sees it from 8 tiles away (tune), by day or night. Once seen it stays on the map, local and global.
 - Standing on it, the player reads the name, the day and time of death, and how they died, but never who killed them. This can
   come before the dawn announcement. Several people on one tile share one stone, which lists them all.
-- Looking costs no time. Graves hold nothing. Someone who comes upon a person who was killed is hardened by it ("Threatening"), but
+- Looking costs no time. Graves hold nothing. Someone who comes upon a person who was killed is changed by it ("Threatening"), but
   other people don't react to graves in any other way yet.
 
 ## Kill zones
@@ -307,20 +307,14 @@ Asked for by the user on 29 December 2026.
     Who they are decides how far down they must be. Killers never do it, as they just attack. Companions don't threaten their own group for now.
   - **Nobody tries it when clearly outmatched**, by weapon or by numbers: not a bat against a gun, nor one knife against three or four people.
   - **Threaten or attack: what they have lived through decides** (the user's idea, 30 December 2026), not the day. Someone desperate without a grudge
-    threatens first. Each time they are attacked, robbed or threatened, or lose a companion to violence, it hardens them, and the hardened attack
-    without a word. So people come to kill more as the days pass, except those who met nobody or were left in peace.
+    threatens first. Violence makes people more aggressive ("What events do to people"), and the most aggressive attack without a word.
     - It holds towards everyone, not only towards whoever did it, from the next meeting on: a timid witness still runs in the moment itself.
-      Proposed: it never counts towards family, a partner or whoever they mean to protect. Friends are not spared.
-    - **It sinks in**: the longer they survive after it, the more it counts, so what happened on day 1 shows little that day and fully some days later.
-      It goes by the time since it happened, never by the date. That is what makes the killing rise towards the end ("Pace").
-    - **Seeing violence hardens people too** (agreed on 30 December 2026), less than suffering it: watching someone be attacked or killed, or finding
-      a body. Proposed: about a third as much.
+    - **Seeing violence changes people too** (agreed on 30 December 2026), less than suffering it: watching someone be attacked or killed, or finding
+      a body.
       - A fight counts once for whoever watches it, even if it ends in a killing. Those who take part don't count as watching.
       - A body is found from a few steps away (3, tune), and counts once for each person. Only people who were killed count, not those who died of
         hunger or in a zone, and it is nothing new to whoever was there.
-      - Losing a companion to violence, seen or found (also if they come upon the body later), counts as much as being attacked,
-        and not as watching too.
-    - Proposed: it doesn't wear off, and gentle people harden more slowly.
+      - Losing a companion to violence, seen or found (also if they come upon the body later), counts as a loss, once, and not as watching too.
     - Killers, and people out for revenge, attack as before. Those who refuse to kill still do.
   - The player should meet it once or twice in a full game. That is a target for tuning, not a quota: it depends on their weapon and company.
   - Proposed: they demand only what they see or have good reason to expect.
@@ -737,9 +731,19 @@ Agreed on 1 January 2027, as a start. Every event belongs to one of seven catego
 | Their own deeds | killed, stole, shared, spared someone | as the deed | as the deed | + | as the deed |
 
 - **How it ended decides the direction** where the table says "or", so that the player can understand why two people came out differently.
-  - Violence against them: whoever fought it off grows more aggressive, whoever ran grows timid.
-  - Violence seen: with companions around they get ready to fight, alone they become afraid.
-  - Loss: whoever knows who did it hardens and wants revenge. Otherwise, or when comforted, they cling to those who are left.
+  - Violence against them: whoever fought it off grows more aggressive and determined. Whoever ran, gave in or asked for peace grows timid. It changes
+    them once the fight, the chase or the threat is over, not at the first blow. A robbery always counts as giving in.
+  - Violence seen: with a companion awake and in sight they get ready to fight, alone they become afraid.
+  - Loss: whoever knows who did it, because they saw it or were told, hardens and wants revenge. A suspicion is not enough. Otherwise they grow softer
+    and cling to those who are left. Hearing later who did it turns grief into blame. A talk that ends well or food turns blame into grief, unless it
+    comes from whoever did it.
+  - Their own deeds: attacking, killing and stealing make them colder, more aggressive and easier to tempt. Sharing food, fighting beside
+    someone and agreeing to let someone live do the opposite. All of it makes them a little more determined.
+  - The directions of one category share its most, so that nobody is changed twice as much by being changed both ways.
+- **Each category has a most** (tune) that it can change someone in all, and each kind of event gives a part of that, less the more determined they are. The
+  same kind again strengthens what is there and makes it last anew. So however often someone is fed, a theft still shows.
+- For others than ordinary people it ends after two days (tune), in one step. Hunger and loneliness last exactly as long as the state, for everyone.
+- Someone's death is a loss only to those who were fond of them, or travelled with them when they were killed. Each death counts once.
 - **It sticks only for ordinary people.** They keep each change, and it makes the next of its kind easier, so they can end up much like a protector, an
   opportunist or nearly a killer. For the other bases most changes fade, and they drift back to who they were.
 
@@ -806,8 +810,8 @@ Agreed on 1 January 2027. Someone breaks when the modifiers from what happened a
 - The break lasts a few hours (tune). A permanent mark stays, for every base. Calming someone shortens the break and softens the mark.
 - It can be seen coming: they sleep badly, snap or stop talking. Talking, food and rest lower the pressure, so it can be prevented.
 - At most once for each person, and about one in four people over a run (tune). Killers and the joker don't break.
-- **Breaking replaces hope completely**, and the changes by events replace hardening (the user, 1 January 2027). Losing hope no longer makes anyone take risks or seek
-  company. Until this is built, the sections on hope and hardening apply.
+- **Breaking replaces hope completely**, and the changes by events have replaced hardening (the user, 1 January 2027). Losing hope no longer makes anyone take risks or seek
+  company. Until this is built, the sections on hope apply.
 - A pacifist who breaks can kill, usually whoever murdered the person they were protecting.
 
 ##### Companions among themselves

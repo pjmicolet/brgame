@@ -1,7 +1,6 @@
 import { learnAlive } from './awareness.ts';
 import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
-import { addExperience } from './experiences.ts';
 import { qualityOf } from './qualities.ts';
 import { distance } from './map.ts';
 import type {
@@ -152,16 +151,3 @@ const UNSEEN = {
   watched: null,
   'killed-sleeper': null,
 } as const;
-
-/** Someone in a group died. Those who were there know it at once, unless they slept through it. */
-export function loseToDeath(draft: DraftState, id: ContestantId): void {
-  const others = companionsOf(draft, id).map((companion) => companion.id);
-  if (others.length === 0) return;
-  for (const { id: witness, mind } of companionsInSight(draft, id)) {
-    if (mind?.missed.some(({ victim }) => victim === id)) continue;
-    updateMind(draft, witness, (mind) => addExperience(mind, { kind: 'death', who: id, how: 'saw', time: draft.time }));
-  }
-  tellPlayer(draft, id, 'died', others);
-  separate(draft, id);
-  record(draft, id, 'died', others);
-}

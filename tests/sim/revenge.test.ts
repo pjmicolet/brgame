@@ -34,7 +34,7 @@ import { considerOthers } from '../../src/sim/social/considering.ts';
 import { meet } from '../../src/sim/social/meeting.ts';
 import { createRng } from '../../src/sim/rng.ts';
 import { weighAttacking } from '../../src/sim/violence.ts';
-import { FOOD } from './helpers.ts';
+import { FOOD, withoutModifiers } from './helpers.ts';
 import { ASLEEP, HERE, HOUR, person, scene, type Changes, type Npc } from './people.ts';
 
 const RULES = CONFIG.revenge;
@@ -42,8 +42,8 @@ const SIZE = 16;
 const wants = (kind: Goal['kind'], target: ContestantId | null = null): Goal => ({ kind, target });
 const BOLD: Changes = { traits: { aggression: 85, determinism: 65 }, mind: { value: 'own-life', goal: wants('survive') } };
 const mindOf = (state: GameState, id: ContestantId) => state.contestants[id]?.mind as Mind;
-const typesOf = ({ history }: GameState, who?: ContestantId) =>
-  history.filter((entry) => who === undefined || entry.who === who).map(({ type }) => type);
+const typesOf = (state: GameState, who?: ContestantId) =>
+  withoutModifiers(state).filter((entry) => who === undefined || entry.who === who).map(({ type }) => type);
 const entryOf = ({ history }: GameState, type: string) => history.find((entry) => entry.type === type);
 const inQuadrant = (x: number, y: number): Position => ({ x: x * SIZE + 8, y: y * SIZE + 8 });
 const memory = (kind: Memory['kind'], time: number, who: ContestantId | null): Memory => ({ kind, who, time, count: 1 });

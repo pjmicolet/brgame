@@ -15,6 +15,7 @@ import {
   type Value,
 } from '../../src/sim/index.ts';
 import { memoriesOf as memoriesIn } from '../../src/sim/memories.ts';
+import { fromPast } from '../../src/sim/character.ts';
 import { updateContacts } from '../../src/sim/contacts.ts';
 import { chooseMove, concludeFight, fightItOut, startFight, takeFightTurn } from '../../src/sim/fight.ts';
 import { unite } from '../../src/sim/groups.ts';
@@ -23,7 +24,7 @@ import { createRng } from '../../src/sim/rng.ts';
 import { meet } from '../../src/sim/social/meeting.ts';
 import { reflect } from '../../src/sim/lives.ts';
 import { bestWeapon, weighAttacking, weighSparing, weighStopping, weighTruce } from '../../src/sim/violence.ts';
-import { accept, deepFreeze, FOOD, lived, patchContestant, playerOf, roundTrip } from './helpers.ts';
+import { accept, deepFreeze, FOOD, lived, patchContestant, playerOf, roundTrip, withoutModifiers } from './helpers.ts';
 import {
   arrive, ASLEEP, HERE, HOUR, noticed, person, scene, stageOf, STILL, typesOf, until, type Changes, type Npc,
 } from './people.ts';
@@ -40,7 +41,7 @@ const KILLER: Changes = {
 };
 const FAR = { position: { x: 100, y: 100 } };
 const dice = (i: number) => createRng(i, 0);
-const historyOf = ({ history }: GameState) => history.map(({ who, type }) => `${who} ${type}`);
+const historyOf = (state: GameState) => withoutModifiers(state).map(({ who, type }) => `${who} ${type}`);
 const memoriesOf = (state: GameState, id: ContestantId) =>
   memoriesIn((state.contestants[id] as Npc).mind).map(({ kind, who }) => `${kind} ${who}`);
 const healthOf = (state: GameState, id: ContestantId) => state.contestants[id]?.health as number;
@@ -71,7 +72,7 @@ describe('whether someone attacks', () => {
     const fed = { items: [FOOD] };
     expect(score({ nourishedUntil: 0 })).toBeGreaterThan(score({}));
     expect(score({})).toBeGreaterThan(score(fed));
-    expect(score({ mind: { value: 'fairness', experiences: [lived('violent-past', -7 * DAY, null, 200)] } })).toBeGreaterThan(0);
+    expect(score({ mind: { value: 'fairness', modifiers: [fromPast('violence-fought-off', 'belief')] } })).toBeGreaterThan(score({ mind: { value: 'fairness' } }));
     expect(score(carrying('axe'))).toBeGreaterThan(score({}));
     expect(score({}, carrying('pistol'))).toBeLessThan(score({}));
     expect(score({}, { health: 30 })).toBeGreaterThan(score({}));
@@ -274,7 +275,7 @@ describe('fights between others', () => {
     // Near enough to see it, but not to take part.
     const position = { x: HERE.x + CONFIG.fighting.joinRange + 1, y: HERE.y };
     const brave = person(3, { position, traits: { aggression: 85, determinism: 65 }, mind: { value: 'family' } });
-    const timid = person(4, { position, traits: { aggression: 15, determinism: 35 }, mind: { value: 'family' } });
+    const timid = person(4, { position, traits: { aggression: 0, determinism: 35 }, mind: { value: 'family' } });
     const asleep = person(5, { ...ASLEEP, position });
     const { killed: { draft } } = run(KILLER, { health: 40 }, false, [brave, timid, asleep]);
     for (const id of [3, 4]) {

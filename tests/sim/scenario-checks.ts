@@ -52,7 +52,7 @@ import { distance } from '../../src/sim/map.ts';
 import { describePlace, hoardsIn } from '../../src/sim/places.ts';
 import { weighJoining } from '../../src/sim/social/joining.ts';
 import { weighAttacking } from '../../src/sim/violence.ts';
-import { accept, deepFreeze, perform, playerOf, roundTrip } from './helpers.ts';
+import { accept, deepFreeze, perform, playerOf, roundTrip, withoutModifiers } from './helpers.ts';
 
 type Npc = Contestant & { mind: Mind };
 
@@ -90,7 +90,7 @@ const expectFight = (condition: string) => (state: GameState) => {
   // They started it, and nobody has struck yet.
   expect(state.encounter?.fight).toMatchObject({ between: [otherIn(state).id, 0], turns: 0, isSurprise: false });
   expect(playerOf(state).health).toBe(playerOf(state).maxHealth);
-  expect(state.history.at(-1)).toMatchObject({ who: otherIn(state).id, type: 'attacked', with: [0] });
+  expect(withoutModifiers(state).at(-1)).toMatchObject({ who: otherIn(state).id, type: 'attacked', with: [0] });
 };
 
 /** So many people with the player and with the stranger, who has attacked. */
@@ -338,7 +338,7 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
     expect(expectHunter(state).id).toBe(otherIn(state).id);
     expect(encounterView(state)).toMatchObject({ stage: 'fight', hasMet: true });
     expect(state.encounter?.fight).toMatchObject({ between: [otherIn(state).id, 0], turns: 0, isSurprise: false });
-    expect(state.history.at(-1)).toMatchObject({ who: otherIn(state).id, type: 'attacked', with: [0] });
+    expect(withoutModifiers(state).at(-1)).toMatchObject({ who: otherIn(state).id, type: 'attacked', with: [0] });
   },
   'threat-gun': (state) => {
     expectFaceOff(state);

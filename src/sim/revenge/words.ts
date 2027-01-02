@@ -101,8 +101,9 @@ function fromWeariness({ time, playerId }: GameState, me: Npc, percent: number):
 /** The player has talked them out of it. */
 export function makePeace(draft: DraftState, id: ContestantId, reasons: readonly Reason[]): void {
   const { playerId, time } = draft;
-  undergo(draft, id, 'made-peace', playerId);
   record(draft, id, 'made-peace', [playerId], reasons);
+  undergo(draft, id, 'made-peace', playerId);
+  undergo(draft, id, 'spared-someone', playerId);
   giveUp(draft, id, [{ type: 'memory', memory: 'made-peace', of: playerId, time }]);
 }
 

@@ -7,19 +7,17 @@ import { timeLabel } from './replay-report.ts';
 
 type Entry = Explanation['history'][number];
 
-const COLUMNS = '  no  when          hardening   hope  affection  trust   fear  what happened';
+const COLUMNS = '  no  when            change   hope  affection  trust   fear  what happened';
 
 export function explainText(state: GameState, explained: Explanation): string[] {
-  const { me, companions, history, hardening, hope, feelings } = explained;
+  const { me, companions, history, hope, feelings } = explained;
   const { lostBelow, foundFrom } = CONFIG.lives.hope;
   return [
     ...describePerson(state, me.id),
     `  companions: ${companions.map((id) => nameOf(state, id)).join(', ') || 'none'}`,
     '',
-    'Experiences (hardening: now/once it has sunk in; feelings: towards the first person named)',
+    'Experiences (change: how much it added to its modifier; feelings: towards the first person named)',
     ...(history.length > 0 ? [COLUMNS, ...history.map((entry, i) => entryLine(state, entry, i + 1))] : ['  nothing']),
-    '',
-    `Hardening ${signed(hardening.now)}, and ${signed(hardening.later)} once all has sunk in`,
     '',
     `Hope ${signed(hope.total)} (lost below ${lostBelow}, found again from ${foundFrom})`,
     `  ${signed(sumOfMemories(history))} memories, as above`,
@@ -34,11 +32,11 @@ function entryLine(state: GameState, entry: Entry, number: number): string {
   const { recollection } = entry;
   const columns = recollection.type === 'carries' ? [recollection.hope, ...pointsOf(recollection.feeling)] : [0, 0, 0, 0];
   const [hope, affection, trust, fear] = columns.map((points) => (points === 0 ? '.' : signed(points)));
-  const hardening = entry.hardening === 0 ? '.' : `${entry.hardeningNow.toFixed(1)}/${entry.hardening}`;
+  const change = entry.impact === 0 ? '.' : `+${entry.impact}%`;
   return [
     String(number).padStart(4),
     timeLabel(entry.time).padEnd(12),
-    hardening.padStart(10),
+    change.padStart(10),
     hope?.padStart(6),
     affection?.padStart(10),
     trust?.padStart(6),

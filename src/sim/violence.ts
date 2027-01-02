@@ -1,9 +1,8 @@
 import { slowdown } from './condition.ts';
 import { CONFIG } from './config.ts';
-import { areKin, foodOf, fromFeelings, isAsleep, isHungry, nervesOf, type Npc } from './factors.ts';
+import { foodOf, fromFeelings, isAsleep, isHungry, nervesOf, type Npc } from './factors.ts';
 import { companionsInSight } from './groups.ts';
 import { asSeenBy } from './gun-looks.ts';
-import { fromHardening } from './hardening.ts';
 import { isGun, isShooter } from './items.ts';
 import { because, fromTraits, fromValue, judge, REFUSES_TO_KILL, type Factor, type Verdict } from './judge.ts';
 import { qualityOf, refusesToKill } from './qualities.ts';
@@ -124,10 +123,6 @@ export function isAbout({ goal, revenge }: Pick<Npc['mind'], 'goal' | 'revenge'>
   return goal.kind === 'protect' || (goal.kind === 'score' && revenge?.stage !== 'recovering');
 }
 
-/** Whether nothing that others did to them can turn them against this person. */
-const isPrecious = (me: Npc, id: ContestantId): boolean =>
-  areKin(me, id) || (me.mind.goal.kind === 'protect' && me.mind.goal.target === id);
-
 /** Everything about someone that speaks for or against attacking them. */
 export function attackFactors(state: GameState, me: Npc, other: Contestant): Factor[] {
   const { mind } = me;
@@ -144,7 +139,6 @@ export function attackFactors(state: GameState, me: Npc, other: Contestant): Fac
     { points: goalPoints, reason: { type: 'goal', goal: goal.kind, target: goal.target } },
     { points: rules.outlook[outlook], reason: { type: 'outlook', outlook } },
     ...fromHostility(me, other, time),
-    ...(isPrecious(me, other.id) ? [] : [fromHardening(mind, time)]),
     situation(edge, edge > 0 ? 'easy-target' : 'outmatched', other.id),
     ...hasTie(me, other.id).map(({ kind }) =>
       situation(rules.ties[kind], rules.ties[kind] > 0 ? 'bad-blood' : 'familiar-face', other.id)),

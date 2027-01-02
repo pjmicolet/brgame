@@ -27,7 +27,7 @@ export function campWithPlotter(draft: DraftState, rng: Rng, plannedHoursAgo: nu
   giveCharacter(draft, id, PLOTTER);
   change(draft, id, { activity: null, fatigue: 0, items: [createItem('bat')], ties: [], nourishedUntil: time });
   change(draft, playerId, { ties: playerIn(draft).ties.filter((tie) => tie.with !== id), items: [...playerIn(draft).items, createItem('bread')] });
-  updateMind(draft, id, (mind) => ({ ...mind, experiences: mind.experiences.map((one) => ({ ...one, kind: 'violent-past' })), feelings: [{ toward: playerId, ...RULES.feels }] }));
+  updateMind(draft, id, (mind) => ({ ...mind, experiences: [], feelings: [{ toward: playerId, ...RULES.feels }] }));
 
   const me = npcOf(draft, id) as Npc;
   const player = playerIn(draft);

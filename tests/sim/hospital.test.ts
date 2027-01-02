@@ -54,15 +54,15 @@ describe('the rest of the island', () => {
   it('is lived on as before, by everyone, when the large places are taken away', { timeout: 60_000 }, () => {
     useFormerGun();
     // `simulateGame` for each seed, from the commit before a cache became a single crate, but with people made from nine bases who decide by their four traits, with nobody readier to attack as the days run out, and with danger zones that close in. Caches are food sources here, which have not changed since.
-    const BEFORE = { 1: '8643221b64fff764', 2: '07d710fd8fa099a5' };
-    // Food lasted less long and sleep did not heal anyone then, there were no killers, anyone could tell an empty gun, nobody was out for revenge or killed a sleeping companion, nothing hardened anyone, a hidden site underfoot could be missed, being unaware made no difference beyond the free first blow, and failing to run did not make it easier.
+    const BEFORE = { 1: 'ba055b7f3963b3a1', 2: '08aa12e8e45e5892' };
+    // Food lasted less long and sleep did not heal anyone then, there were no killers, anyone could tell an empty gun, nobody was out for revenge or killed a sleeping companion, nothing changed who anyone was, a hidden site underfoot could be missed, being unaware made no difference beyond the free first blow, and failing to run did not make it easier.
     const { sleep, hunger, npc, revenge, killers, threats, fighting, encounters, betrayal, experiences: { kinds } } = CONFIG;
-    const hardening = Object.values(kinds).map((effect) => ({ effect, before: effect.hardening }));
+    const categories = Object.values(kinds).map((effect) => ({ effect, category: effect.category }));
     const { hoursPerFood } = hunger;
     const [critical, flee, startled] = [fighting.critical, fighting.flee, encounters.alarm.startled];
     const [healing, hurtSleepsEarlierHours] = [sleep.healing, npc.hurtSleepsEarlierHours];
     onTestFinished(() => {
-      for (const { effect, before } of hardening) Object.assign(effect, { hardening: before });
+      for (const { effect, category } of categories) Object.assign(effect, { category });
       Object.assign(revenge, { isOn: true });
       Object.assign(killers, { isOn: true });
       Object.assign(betrayal, { isOn: true });
@@ -73,7 +73,7 @@ describe('the rest of the island', () => {
       Object.assign(hunger, { hoursPerFood });
       Object.assign(npc, { hurtSleepsEarlierHours });
     });
-    for (const { effect } of hardening) Object.assign(effect, { hardening: 0 });
+    for (const { effect } of categories) Object.assign(effect, { category: null });
     Object.assign(revenge, { isOn: false });
     Object.assign(killers, { isOn: false });
     Object.assign(betrayal, { isOn: false });
@@ -108,7 +108,7 @@ describe('the rest of the island', () => {
       const people = state.contestants.map((one) => {
         const { revenge: none, visit, visitedAt, missed, experiences, ...mind } = one.mind as Mind;
         expect([none, visit, visitedAt, missed]).toEqual([null, null, {}, []]);
-        expect(experiences.every((experience) => experience.hardening === 0)).toBe(true);
+        expect(experiences.every((experience) => experience.impact === 0)).toBe(true);
         return { ...one, mind: { ...mind, memories: memoriesOf({ experiences }) } };
       });
       // Who took what was not kept track of.

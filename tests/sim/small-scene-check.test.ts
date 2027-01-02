@@ -21,7 +21,7 @@ describe('a scene from a file', () => {
   it.each([
     [{ modifiers: ['nurse', 'nurze'] }, 'people[0].modifiers[1]: unknown modifier "nurze"'],
     [{ modifiers: ['nurse', 'nurse'] }, 'people[0].modifiers: has one of them twice'],
-    [{ modifiers: ['wronged'] }, 'people[0].modifiers[0]: "wronged" only comes from what happens during the run'],
+    [{ modifiers: ['betrayal'] }, 'people[0].modifiers[0]: "betrayal" only comes from what happens during the run'],
     [{ base: 'toString' }, 'people[0].base: unknown base "toString"'],
     [{ goal: 'win' }, 'people[0].goal: unknown goal "win"'],
     [{ items: ['bred'] }, 'people[0].items[0]: unknown item "bred"'],

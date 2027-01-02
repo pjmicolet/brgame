@@ -44,7 +44,8 @@ Once the event is part of the game, move it to `src/sim/scenarios/`, so that the
 ## A scene: a few people on a patch of land
 
 To see what certain people do and why, write them in a JSON file and give that file instead of a scenario. All options work, but for
-`--contestants`. `tests/scripts/scenes/` has two: `field.json`, and `one-pistol.json` with two people and one pistol between them.
+`--contestants`. `tests/scripts/scenes/` has three: `field.json`, `one-pistol.json` with two people and one pistol between them, and `robbed.json` with someone to rob.
+With `--do "demand-food"` she is left alone afterwards, with `--do "demand-food talk give-food give-food walk-away"` she is fed.
 
 ```
 npm run event -- tests/scripts/scenes/field.json --hours 12 --person all         what happened, and everyone with their history
@@ -71,7 +72,7 @@ Only `people` and their `name` are needed. A mistake is an error that names the 
 | `player` | no items | |
 | `at` | anywhere on the land | Column and row in `land`, from 0. People notice each other within one tile, also right at the start. |
 | `base` | `ordinary` | |
-| `modifiers` | none | Not those that only come from what happens in a run, such as `wronged`. |
+| `modifiers` | none | Not those that only come from what happens in a run, such as `betrayal`. |
 | `sex`, `traits`, `goal` | drawn from the seed | `protect` and `score` need a `target`: a name, or `player`. |
 | `feels` | nothing | `affection` and `trust` from -100 to 100, `fear` from 0 to 100. By name as written, or `player`. |
 | `things` | none | An `item` lies in the site at its place, or else in a crate that everyone knows of. A `site` is `lot` (a building), `cache`, `food` or a large place such as `hospital`. Without `items` its contents are drawn. |

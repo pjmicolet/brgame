@@ -41,7 +41,7 @@ export const threats = {
   /** The chance in percent that someone says a gun isn't loaded. */
   bluff: { base: 6, aggressionPercent: 30, determinismPercent: 65, most: 70 },
   /** Towards attacking the player at first sight, for someone who wants something badly enough to threaten for it. */
-  wouldRatherDemand: -100,
+  wouldRatherDemand: -80,
   /** Towards attacking the player for it, and as much again as they were threatened before. */
   provoked: 12,
   /** Towards attacking someone whose gun has just clicked. */

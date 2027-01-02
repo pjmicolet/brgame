@@ -27,7 +27,7 @@ import { memoriesOf } from '../../src/sim/memories.ts';
 import { tellCompanionNews } from '../../src/sim/companions.ts';
 import { newTalk, weighLettingGo } from '../../src/sim/conversation.ts';
 import { end } from '../../src/sim/encounters.ts';
-import { areaOf, factsOf, looksOf } from '../../src/sim/facts.ts';
+import { areaOf, factsOf, looksOf, mannerOf } from '../../src/sim/facts.ts';
 import { feelingToward } from '../../src/sim/feelings.ts';
 import { unite } from '../../src/sim/groups.ts';
 import { undergo } from '../../src/sim/lives.ts';
@@ -302,6 +302,13 @@ describe('the first words of someone who is after the player', () => {
     expect(textOf(events)).toHaveLength(1);
     expect(textOf(events)[0]).toMatch(text);
     expect(draft.accusations).toEqual([expect.objectContaining({ by: 1, wrong: mindOf(draft, 1).revenge?.wrong.kind, time: draft.time })]);
+  });
+
+  it('stay as they were said, though attacking makes them harder', () => {
+    const { events, draft } = meets(hunter(1, { harm: 80 }));
+    expect(mannerOf(draft.contestants[1] as Npc, draft.time)).toBe('hard');
+    expect(textOf(events)).toEqual(["You left me for dead. I didn't die."]);
+    expect(encounterView(draft)?.accusation).toBe(textOf(events)[0]);
   });
 
   it('come with a surprise attack as well', () => {

@@ -10,6 +10,7 @@ import { noticeLoaded } from '../gun-looks.ts';
 import { because, type Factor } from '../judge.ts';
 import { undergo } from '../lives.ts';
 import { lastTime } from '../memories.ts';
+import { endViolence } from '../modifiers.ts';
 import { giveUp } from '../revenge/grudge.ts';
 import { goOnHunting } from '../revenge/words.ts';
 import { nextInt } from '../rng.ts';
@@ -67,8 +68,8 @@ function upsetCompanions(draft: DraftState, victimId: ContestantId): void {
     const { isYes, reasons } = weighMinding(draft, me, playerId, victimId);
     if (!isYes) continue;
     const hasSaidSo = lastTime(me.mind, 'threatened-someone', playerId) === draft.time;
-    undergo(draft, id, 'threatened-someone', playerId, { to: victimId, how: 'saw' });
     record(draft, id, 'disapproved', [playerId, victimId], reasons);
+    undergo(draft, id, 'threatened-someone', playerId, { to: victimId, how: 'saw' });
     if (!hasSaidSo) tellPlayer(draft, id, 'argued', [playerId], because('was-threatened', victimId));
   }
 }
@@ -93,10 +94,12 @@ function answerThreat(draft: DraftState, id: ContestantId, demand: Demand): Game
   const player = playerIn(draft);
   const { isYes, reasons } = weighGivingIn(draft, me, player, demand, encounterIn(draft).hasFired ?? false);
   const provocation = fromProvocation(me, playerId, draft.time);
+  const hasNone = demand === 'food' && foodOf(me) === 0;
+  if (isYes && !hasNone) record(draft, id, 'gave-in', [playerId], reasons);
   undergo(draft, id, 'threatened', playerId);
-  if (demand === 'food' && foodOf(me) === 0 && isYes) return [answer(draft, id, 'has-none')];
+  if (isYes) endViolence(draft, id, 'gave-in');
+  if (isYes && hasNone) return [answer(draft, id, 'has-none')];
   if (isYes) {
-    record(draft, id, 'gave-in', [playerId], reasons);
     if (demand === 'food') return [answer(draft, id, 'gave-food', giveUpFood(draft, id, playerId))];
     return [answer(draft, id, 'gave-weapon', [giveUpWeapon(draft, id, playerId, weaponSeenOn(player, me))])];
   }
@@ -105,17 +108,19 @@ function answerThreat(draft: DraftState, id: ContestantId, demand: Demand): Game
   const flight = weighRunningOff(draft, me, player);
   if (flight.isYes) {
     record(draft, id, 'walked-off', [playerId], flight.reasons);
+    endViolence(draft, id, 'gave-in');
     return [answer(draft, id, 'ran'), ...walkOff(draft, id)];
   }
+  endViolence(draft, id, 'fought-off');
   record(draft, id, 'stood-firm', [playerId], reasons);
-  return [answer(draft, id, demand === 'food' && foodOf(me) === 0 ? 'has-none' : 'refused')];
+  return [answer(draft, id, hasNone ? 'has-none' : 'refused')];
 }
 
 /** Null if they would rather not. */
 function strikeBack(draft: DraftState, id: ContestantId, how: ThreatAnswer, reason: Factor): GameEvent[] | null {
   const words = answer(draft, id, how);
   const attack = considerAttack(draft, id, false, [reason]);
-  return attack && [words, ...attack];
+  return attack ? [words, ...attack] : null;
 }
 
 // After they have called the bluff
@@ -140,6 +145,7 @@ function clickEmpty(draft: DraftState, id: ContestantId, weapon: Item['type']): 
   const reason = situation(RULES.sawEmpty, 'gun-not-loaded', playerId);
   const attack = strikeBack(draft, id, 'attacks-empty', reason);
   if (attack) return [click, ...attack];
+  endViolence(draft, id, 'fought-off');
   record(draft, id, 'walked-off', [playerId], [reason.reason]);
   return [click, answer(draft, id, 'leaves-empty'), ...walkOff(draft, id)];
 }
@@ -148,6 +154,7 @@ export function backDown(draft: DraftState): GameEvent[] {
   const { other: id } = encounterIn(draft);
   record(draft, draft.playerId, 'backed-down', [id]);
   undergo(draft, id, 'threatened', draft.playerId);
+  endViolence(draft, id, 'fought-off');
   undergo(draft, id, 'backed-down', draft.playerId);
   change(draft, { stage: 'face-off' });
   return [answer(draft, id, 'saw-back-down')];

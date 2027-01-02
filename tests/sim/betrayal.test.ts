@@ -289,15 +289,16 @@ describe('someone who sees it', () => {
   });
 
   it('may run at once', () => {
-    const state = seenBy(TIMID);
+    const state = seenBy({ ...TIMID, traits: { aggression: 0, determinism: 35 } });
     expect(historyOf(state, 2)).toContain('took-fright');
     expect(npc(state, 2).activity?.action.type).not.toBe('rest');
   });
 
   it('is readier to attack anyone they meet later', () => {
     const state = seenBy(TIMID);
-    const readiness = (time: number) => weighAttacking({ ...state, time }, npc(state, 2), person(3)).score;
-    expect(readiness(state.time + HOUR) - readiness(state.time)).toBeGreaterThan(0);
+    const me = npc(state, 2);
+    const unchanged = { ...me, mind: { ...me.mind, modifiers: [] } };
+    expect(weighAttacking(state, me, person(3)).score).toBeGreaterThan(weighAttacking(state, unchanged, person(3)).score);
   });
 
   it('may attack once the player is done with the body', () => {
@@ -320,8 +321,8 @@ describe('someone who sees it', () => {
 describe('someone who slept through it', () => {
   const trustIn = (state: GameState, id: ContestantId) => feelingToward(npc(state, id).mind, 0, state.time).trust;
 
-  it('is hardened by finding the body', () => {
-    expect(npc(wakeAfterwards([asleep(2)], 2), 2).mind.experiences).toContainEqual(expect.objectContaining({ kind: 'found-companion-killed', hardening: CONFIG.experiences.kinds['found-companion-killed'].hardening }));
+  it('is changed by finding the body', () => {
+    expect(npc(wakeAfterwards([asleep(2)], 2), 2).mind.modifiers).toContainEqual(expect.objectContaining({ kind: 'loss-grieved', cause: { type: 'experience', kind: 'found-companion-killed', who: null } }));
   });
 
   it('finds the body, and suspects the only one who was there', () => {

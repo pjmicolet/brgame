@@ -1,9 +1,11 @@
 import { wake } from './actions.ts';
 import { isAwareOf, learnAlive } from './awareness.ts';
+import { loseToDeath } from './bystanders.ts';
 import { clockAt, startOfDay } from './clock.ts';
 import { isAlive, isCountedDead, nextHungerLoss } from './condition.ts';
 import { CONFIG } from './config.ts';
-import { areCompanions, loseToDeath } from './groups.ts';
+import { areCompanions } from './groups.ts';
+import { undergo } from './lives.ts';
 import { forgetOldTraces } from './places.ts';
 import type {
   Death,
@@ -112,6 +114,7 @@ export function kill(
   draft.contestants[id] = { ...contestant, health: 0, activity: null, death };
   // Those who are left when time runs out stayed together to the end.
   if (cause !== 'detonation') loseToDeath(draft, id);
+  if (killer) undergo(draft, killer.by, 'killed-someone', id);
   const died: GameEvent = { type: 'died', contestantId: id, cause, ...killer };
   const { encounter, playerId } = draft;
   if (encounter?.other === id && isAlive(draft.contestants[playerId] as Contestant)) draft.seenDead = [...draft.seenDead, id];

@@ -8,6 +8,7 @@ import { record } from '../groups.ts';
 import { createItem } from '../items.ts';
 import { because } from '../judge.ts';
 import { undergo } from '../lives.ts';
+import { endViolence } from '../modifiers.ts';
 import { updateRevenge } from '../revenge/grudge.ts';
 import { pursueRevenge } from '../revenge/pursuing.ts';
 import { takeStock } from '../revenge/taking-up.ts';
@@ -84,6 +85,7 @@ function attackAndLetGo(draft: DraftState, culprit: ContestantId, id: Contestant
   record(draft, culprit, 'attacked', [id], culprit === playerId ? [] : [because('easy-target', id)]);
   undergo(draft, id, 'attacked', culprit);
   record(draft, id, 'fled', [culprit], [because('badly-hurt', culprit)]);
+  endViolence(draft, id, 'gave-in');
   const turns = 6;
   draft.fights.push({ between, position, time, isSurprise: false, turns, end: 'flight', by: id });
   const harm = [{ by: culprit, to: id, health: Math.ceil((maxHealth * RULES.grudge.harmPercent) / 100) }];

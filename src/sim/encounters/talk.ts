@@ -123,6 +123,7 @@ export function finishTalk(draft: DraftState, outcome: TalkOutcome, reasons: rea
     case 'parted':
     case 'stays':
       record(draft, other, 'talked', [playerId], [because('they-ended-it', playerId)]);
+      undergo(draft, other, 'talked-with', playerId);
       break;
     default:
   }

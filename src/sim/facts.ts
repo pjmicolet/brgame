@@ -484,7 +484,8 @@ function accusationWords(state: GameState, id: ContestantId): string | null {
 
 export function accusationOf(state: GameState, id: ContestantId): string | null {
   const words = accusationWords(state, id);
-  return words === null ? null : fill(words, state, id, null);
+  if (words === null) return null;
+  return state.accusations.findLast(({ by }) => by === id)?.text ?? fill(words, state, id, null);
 }
 
 /** What the player can make of these words. */

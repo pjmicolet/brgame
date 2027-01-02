@@ -1,7 +1,7 @@
 import { CONFIG } from '../config.ts';
 import { playerIn } from '../staging/basics.ts';
 import type { Company } from '../staging/companions.ts';
-import { KILLER, LOYAL, TIMID } from './characters.ts';
+import { KILLER, LOYAL, TIMID, WANTS_NOTHING } from './characters.ts';
 import { attacks } from './dispositions.ts';
 import { encounter, seenFirst, type Scenario } from './scenario.ts';
 
@@ -13,6 +13,7 @@ const fight = (label: string, healthPercent: number): Scenario =>
   encounter(label, RULES.dayHours, {
     healthPercent,
     playerNeeds: 'knife',
+    strangerHas: WANTS_NOTHING,
     suits: (state, stranger) => attacks(state, stranger, playerIn(state)),
     characters: [KILLER],
     isRight: ({ encounter }) => encounter?.fight?.isSurprise === false,
@@ -23,6 +24,7 @@ const groupFight = (label: string, company: Company): Scenario => ({
   ...encounter(label, RULES.dayHours, {
     healthPercent: 100,
     playerNeeds: 'knife',
+    strangerHas: WANTS_NOTHING,
     company,
     suits: (state, stranger) => attacks(state, stranger, playerIn(state)),
     characters: [KILLER],

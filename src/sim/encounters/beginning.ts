@@ -90,11 +90,12 @@ export function greet(draft: DraftState, id: ContestantId): Greeting {
 export function speakUp(draft: DraftState, id: ContestantId): Greeting {
   if (!accuse(draft, id)) return {};
   const said = detailsOf(draft, id);
-  // The accusation that was added just now.
-  draft.accusations = draft.accusations.map((one, i, all) => (i === all.length - 1 ? { ...one, said } : one));
-  noteLooks(draft, id);
   const text = accusationOf(draft, id);
-  return text === null ? {} : { text };
+  if (text === null) return {};
+  // The accusation that was added just now.
+  draft.accusations = draft.accusations.map((one, i, all) => (i === all.length - 1 ? { ...one, text, said } : one));
+  noteLooks(draft, id);
+  return { text };
 }
 
 function callOut(draft: DraftState, id: ContestantId): Greeting {
