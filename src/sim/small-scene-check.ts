@@ -115,6 +115,7 @@ const thing: Check = (value, where) => {
 
 const checkFields = fields({
   land: listOf(text),
+  stage: oneOf('stage', Object.keys(CONFIG.smallScene.stages)),
   day: number(1, CONFIG.run.days),
   hour: number(0, CONFIG.time.hoursPerDay - 1),
   player: fields({ at: place, items: listOf(item) }),

@@ -34,7 +34,7 @@ export function breakDawn(draft: DraftState): GameEvent[] {
   if (day > CONFIG.run.days) return endLastDay(draft);
 
   const active = draft.zones.announced;
-  const announced = drawZones(draft, active, day + 1);
+  const announced = draft.hasNoNewZones ? [] : drawZones(draft, active, day + 1);
   draft.zones = { active, announced };
   forgetOldTraces(draft);
 
