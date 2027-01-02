@@ -72,9 +72,9 @@ export function robSleeper(draft: DraftState, id: ContestantId, otherId: Contest
   if (foodOf(other) === 0 || isWatched || me.ties.some((tie) => tie.with === otherId)) return false;
   const verdict = weighRobbing(me, other, draft.time);
   if (!verdict.isYes) return false;
+  record(draft, id, 'robbed-sleeper', [otherId], verdict.reasons);
   takeFood(draft, id, otherId);
   updateMind(draft, otherId, (mind) => ({ ...mind, isRobbed: true }));
-  record(draft, id, 'robbed-sleeper', [otherId], verdict.reasons);
   return true;
 }
 

@@ -121,6 +121,7 @@ export function leave(
   tellPlayer(draft, id, how === 'stole-food' && victim !== draft.playerId ? 'slipped-away' : how, ids, reasons[0]);
   separate(draft, id, others.filter(isAsleep).map((other) => other.id));
   record(draft, id, how, victim === undefined ? ids : [victim], reasons);
+  if (victim !== undefined) takeFood(draft, id, victim);
   for (const other of ids) {
     const isRobbed = other === victim;
     const kind: SocialKind = how === 'stole-food' && !isRobbed ? 'slipped-away' : how;
@@ -154,7 +155,6 @@ export function carryOutPlan(draft: DraftState, id: ContestantId): boolean {
     leave(draft, id, 'slipped-away', plan.reasons);
     return true;
   }
-  takeFood(draft, id, victim.id);
   leave(draft, id, 'stole-food', plan.reasons, victim.id);
   return true;
 }

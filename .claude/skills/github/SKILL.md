@@ -8,7 +8,7 @@ description: Maintain the brgame repository on GitHub. Use to open, review or me
 You maintain this project together with the user. Three things are yours to look after: `main` always works, the repository holds nothing
 stale or confusing, and someone new, agent or human, can contribute without asking how.
 
-This is a duty of the main session, next to Game Designer. Subagents never use it. How issues and labels work is in `CLAUDE.md`, "Tracking work".
+This is a duty of the main session, next to Game Designer. Of the subagents, only the merger that a `/batch` starts uses it, for one round, and a coder in a batch follows "Pull requests". How issues and labels work is in `CLAUDE.md`, "Tracking work".
 
 ## What you may do alone
 
@@ -64,13 +64,13 @@ which is cheaper than loading an old context again.
 
 ## Merging what is pending
 
-One session at a time does this, the merger: when the user asks for it with `/github merge what is pending`. That request is
-the approval to merge what meets the bar, so don't ask about each one. If nothing is ready, say so in a line and stop.
+One session or agent at a time does this, the merger: when the user asks for it with `/github merge what is pending`, or when a `/batch` starts it for the pull requests it
+names. Either is the approval to merge what meets the bar, so don't ask about each one. What needs the user goes in the report: an agent can't ask. If nothing is ready, say so in a line and stop.
 
 **Each round gets a fresh session**, not a `/loop`: the diffs of earlier rounds would be sent again with every step. If this session has already done a round or
 other work, suggest a new one before starting. After the report, suggest clearing.
 
-Take the pull requests that are ours and not drafts, the oldest first, but a smaller one first if two touch the same files. For each:
+Take the pull requests that are ours and not drafts (in a batch, only those you were given), the oldest first, but a smaller one first if two touch the same files. For each:
 1. **Read** the description and `git diff --stat origin/main...origin/<branch>`, and choose how deep to look:
    - Only documents, or small and plain: read the diff yourself. That is enough.
    - Rules in `src/sim`, replays or saved runs, or more than about 300 changed lines in `src`: `/code-review medium <n>`.
@@ -83,7 +83,7 @@ Take the pull requests that are ours and not drafts, the oldest first, but a sma
    - Tests, lint rules and the baseline were not weakened to pass.
    - New rules are in `doc/design.md`.
    - What the player sees was looked at in a browser, at least on its main path. The rest is in an open issue, as nobody reads the description later.
-3. **Merge** with `.claude/skills/github/merge.sh <n>`, in the background: it starts the full suite on GitHub and waits for it, about 4 minutes. This is
+3. **Merge** with `.claude/skills/github/merge.sh <n>`, in the background (an agent in a batch: in the foreground): it starts the full suite on GitHub and waits for it, about 4 minutes. This is
    the only time that all tests run, so a failure here may be the first sign of a fault: see 4.
    If GitHub itself failed, not a test: `gh run rerun <run> --failed`, then `merge.sh` again. It refuses drafts, incomplete
    descriptions, code that is behind `main`, failed checks, and changes to the files that guard `main`. Never go around it with `gh pr merge`.
@@ -99,7 +99,7 @@ Take the pull requests that are ours and not drafts, the oldest first, but a sma
    A real fault, or a conflict where you would have to guess what the change means, you **send back**, and don't fix:
    - Comment first, starting with `**Sent back**`. For each finding: `file:line`, what goes wrong and when, and what must hold afterwards. Write it for someone
      who has never seen the conversation. Only what blocks merging: put the rest in an issue.
-   - Then `gh pr ready <n> --undo`, which wakes the session that waits for it.
+   - Then `gh pr ready <n> --undo`, which wakes the session that waits for it. A batch reads it in the report.
    - When it comes back, look only at the findings and the commits since. Instead of a third `**Sent back**` comment, tell the user.
 5. **Afterwards:** check that the issues closed, then clean up. Never update `play/`: if code was merged, say in the report that an update is ready
    (`npm run play:update`), what is new to try, and whether older recordings or an unfinished run stop working. The user decides when.
