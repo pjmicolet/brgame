@@ -63,6 +63,6 @@ export const CONFIG = {
   visits, // npc.ts: why NPCs go to large places, and how long they stay
   contestant, // body.ts: the player, and stats and health to start with
   scenarios, // tools.ts: the debug scenarios
-  smallScene, // tools.ts: the land of a scene that has none of its own
+  smallScene, // tools.ts: the land of a scene that has none of its own, and the stages of a run
   replay, // tools.ts: limits on replay files
 } as const;

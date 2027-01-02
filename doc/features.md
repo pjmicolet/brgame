@@ -92,6 +92,7 @@ A rough version (#93), without a look of its own. It borrows that of the power s
 - Every run is recorded, and any moment can be recreated: `doc/replays.md`. `npm run replay -- <file> --explain <name>` says
   what made someone as they are (#87).
 - A few people on a patch of land, from a JSON file, to see what they do and why: `npm run event -- <file>.json --hours 12`, in `doc/events.md` (#167).
+  It says whether it is the start, the middle or the end of a run (#191).
 - `npm run workshop`: a page with a form for the people beside the game, to design them and watch them (#168).
 - `?debug` lists 103 situations to start in, sorted by action and location (#63).
 - `npm run simulate` plays runs without a player and prints figures. `npm run playtest` plays with scripted players, records the runs and flags odd
