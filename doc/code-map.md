@@ -52,9 +52,9 @@ Find the file you need here, then search in it. Import types from `types.ts` and
 
 **People**
 - `cast.ts`: names, ages, ties and stats. `names.ts`: the lists of names. `character.ts`: dealing out the bases, and drawing traits, goals and first impressions.
-- `qualities.ts`: how much someone has of a trait by now, and whether they refuse to kill. `modifiers.ts`: gaining and losing what makes them differ from their base.
+- `qualities.ts`: how much someone has of a trait by now, and whether they refuse to kill. `modifiers.ts`: recording what they gain and lose of what makes them differ from their base.
 - `pasts.ts`: giving everyone a past. `past-texts.ts`: its words, and what a job has made of them. `modifier-texts.ts`: the words for each modifier from a past.
-- `experiences.ts`: adding to someone's history. `memories.ts`: what they still remember of it, how strongly, and the questions that decisions ask about it (when someone last did something, who is dead, who wronged them). `hardening.ts`: how it makes them readier to attack. `bystanders.ts`: who sees violence between others, and who finds a body later. What each kind of experience does is in `config/experiences.ts`.
+- `experiences.ts`: adding to someone's history, and how that changes their traits. `memories.ts`: what they still remember of it, how strongly, and the questions that decisions ask about it (when someone last did something, who is dead, who wronged them). `bystanders.ts`: who sees violence and death among others, and who finds a body later. What each kind of experience does is in `config/experiences.ts`.
 - `feelings.ts`: feelings from memories, and what those say of deaths and suspicion. `lives.ts`: what people go through, changing goals and losing hope.
 
 **NPC decisions**

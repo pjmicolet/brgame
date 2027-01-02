@@ -70,7 +70,7 @@ Only `people` and their `name` are needed. A mistake is an error that names the 
 | `player` | no items | |
 | `at` | anywhere on the land | Column and row in `land`, from 0. People notice each other within one tile, also right at the start. |
 | `base` | `ordinary` | |
-| `modifiers` | none | Not those that only come from what happens in a run, such as `wronged`. |
+| `modifiers` | none | Not those that only come from what happens in a run, such as `betrayal`. |
 | `sex`, `traits`, `goal` | drawn from the seed | `protect` and `score` need a `target`: a name, or `player`. |
 | `feels` | nothing | `affection` and `trust` from -100 to 100, `fear` from 0 to 100. By name as written, or `player`. |
 | `things` | none | An `item` lies in the site at its place, or else in a crate that everyone knows of. A `site` is `lot` (a building), `cache`, `food` or a large place such as `hospital`. Without `items` its contents are drawn. |

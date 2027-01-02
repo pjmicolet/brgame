@@ -24,8 +24,16 @@ export type BaseKind =
 export type JobModifier = 'nurse' | 'teacher' | 'guard' | 'inspector' | 'haggler';
 /** From what happened to them before all this, or what they made of it. */
 export type DrawnModifier = 'liar' | 'refuses-to-kill' | 'brawler' | 'gambler' | 'betrayed' | 'steeled' | 'shaken';
-/** From what happened to them during the run. */
-export type LivedModifier = 'treated-well' | 'wronged' | 'relieved' | 'rattled';
+/** From what happened to them during the run: one for each category of events, and two for their own deeds. */
+export type LivedModifier =
+  | 'violence-suffered'
+  | 'violence-seen'
+  | 'loss'
+  | 'betrayal'
+  | 'kindness'
+  | 'hardship'
+  | 'good-deed'
+  | 'bad-deed';
 export type ModifierKind = JobModifier | DrawnModifier | LivedModifier;
 
 export type Cause =

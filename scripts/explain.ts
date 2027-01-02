@@ -3,7 +3,6 @@ import { required } from '../src/sim/assert.ts';
 import { effectOf, memoriesAbout, memoriesOf } from '../src/sim/memories.ts';
 import { feelingToward, firstFeeling } from '../src/sim/feelings.ts';
 import { companionsOf } from '../src/sim/groups.ts';
-import { fromHardening, hardeningFrom } from '../src/sim/hardening.ts';
 import type { Factor } from '../src/sim/judge.ts';
 import { hopeFactors, weighHope } from '../src/sim/lives.ts';
 
@@ -63,10 +62,8 @@ export function explain(state: GameState, me: Person) {
     companions,
     history: mind.experiences.map((experience, i) => ({
       ...experience,
-      hardeningNow: hardeningFrom(experience, now),
       recollection: recollect(mind, i, factors, now),
     })),
-    hardening: { now: fromHardening(mind, now).points, later: fromHardening(mind, Number.POSITIVE_INFINITY).points },
     hope: {
       total: weighHope(me, isAlone, now).score,
       others: factors.filter(({ reason }) => reason.type !== 'memory'),

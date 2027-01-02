@@ -137,10 +137,10 @@ describe('what people go through', () => {
     draft.time += 1;
     reflect(draft, 1);
     reflect(draft, 1);
-    expect(typesOf(draft)).toEqual(['1 starving']);
+    expect(typesOf(draft)).toEqual(['1 starving', '1 gained-modifier']);
     change(draft, 1, { items: [FOOD], mind: { ...mindOf(draft, 1), searched: { found: [FOOD], pickedClean: false } } });
     reflect(draft, 1);
-    expect(typesOf(draft)).toEqual(['1 starving', '1 saved-by-food', '1 gained-modifier']);
+    expect(typesOf(draft)).toEqual(['1 starving', '1 gained-modifier', '1 saved-by-food', '1 lost-modifier']);
     expect(mindOf(draft, 1).isStarving).toBe(false);
   });
 
@@ -160,13 +160,13 @@ describe('what people go through', () => {
     const found = [WEAPON, FOOD, createItem('radar')];
     const draft = scene([person(1, { nourishedUntil: 0, items: found, mind: { isStarving: true, searched: { found, pickedClean: false } } })], DAY);
     reflect(draft, 1);
-    expect(typesOf(draft)).toEqual(['1 found-weapon', '1 saved-by-food', '1 gained-modifier']);
+    expect(typesOf(draft)).toEqual(['1 found-weapon', '1 saved-by-food']);
   });
 
   it('gets out of a closing area at the last moment, or in good time', () => {
     const area = quadrantAt({ x: 40, y: 40 });
     const { closeCallHours } = CONFIG.lives;
-    for (const [left, expected] of [[closeCallHours, ['1 close-call', '1 gained-modifier']], [closeCallHours + 0.1, []]] as const) {
+    for (const [left, expected] of [[closeCallHours, ['1 close-call']], [closeCallHours + 0.1, []]] as const) {
       const draft = scene([person(1)], DAY - left * HOUR);
       draft.zones = { active: [], announced: [area] };
       reflect(draft, 1);
@@ -185,7 +185,7 @@ describe('what people go through', () => {
       return draft;
     };
     const { aloneHours } = CONFIG.lives;
-    expect(typesOf(wait({ empathy: 85, aggression: 40, determinism: 80 }, aloneHours))).toEqual(['1 lonely']);
+    expect(typesOf(wait({ empathy: 85, aggression: 40, determinism: 80 }, aloneHours))).toEqual(['1 lonely', '1 gained-modifier']);
     expect(typesOf(wait({ empathy: 0, aggression: 60, determinism: 30, temptation: 60 }, aloneHours))).toEqual(['1 at-peace']);
     expect(typesOf(wait({ empathy: 85, aggression: 40, temptation: 90 }, aloneHours - 0.1))).toEqual([]);
   });
@@ -206,7 +206,7 @@ describe('what people go through', () => {
     const after = mindOf(draft, 1);
     expect(after.traits).toEqual(before.traits);
     expect(qualityOf(after, 'empathy')).toBeLessThan(qualityOf(before, 'empathy'));
-    expect(draft.history).toMatchObject([{ type: 'gained-modifier', with: [2], modifier: 'wronged', cause: { type: 'experience', kind: 'robbed', who: 2 } }]);
+    expect(draft.history).toMatchObject([{ type: 'gained-modifier', with: [2], modifier: 'violence-suffered', cause: { type: 'experience', kind: 'robbed', who: 2 } }]);
   });
 });
 

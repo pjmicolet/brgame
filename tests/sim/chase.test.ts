@@ -25,6 +25,7 @@ import {
   type Mind,
   type Site,
 } from '../../src/sim/index.ts';
+import { fromPast } from '../../src/sim/character.ts';
 import { caughtOdds, closeIn, keepUp } from '../../src/sim/chase.ts';
 import { wayOut } from '../../src/sim/doors.ts';
 import { answerFlight, flightOf, getAway, weighChasing } from '../../src/sim/getaway.ts';
@@ -36,7 +37,7 @@ import { createRng, nextInt } from '../../src/sim/rng.ts';
 import { copyState } from '../../src/sim/step.ts';
 import { justInside, playerInRoom } from '../../src/sim/walking.ts';
 import { walkFor } from '../../src/sim/ways.ts';
-import { deepFreeze, FOOD, lived, patchContestant, perform, playerOf, roundTrip, soloGame, unlocked, WELL_FED } from './helpers.ts';
+import { deepFreeze, FOOD, patchContestant, perform, playerOf, roundTrip, soloGame, unlocked, WELL_FED } from './helpers.ts';
 import { GUARDED, person, typesOf, type Changes } from './people.ts';
 
 const HOUR = 3600;
@@ -680,7 +681,7 @@ describe('companions in a large place', () => {
   it('come together again after a fight that the player ran from, unless they part over it', () => {
     const start = facing(threatened('stairs'));
     let count = 0;
-    for (const i of range(120)) {
+    for (const i of range(160)) {
       let { state } = take(roll(start, i), { type: 'attack' });
       while (state.encounter?.stage === 'fight' && isIn(state, 0, 'stairs')) ({ state } = take(state, flee('back-corridor')));
       if (state.encounter || !isIn(state, 0, 'back-corridor') || state.contestants[2]?.death) continue;
@@ -838,7 +839,7 @@ describe('a hospital full of people', () => {
       items: [FOOD],
       traits: { empathy: trait(), aggression: trait(), determinism: trait(), temptation: trait() },
       // By day 5 they have been through something, or few would attack anyone.
-      mind: { base: pick(BASES), value: pick(VALUES), goal: { kind: pick(KINDS), target: null }, experiences: [lived('violent-past', 0, null, 70)] },
+      mind: { base: pick(BASES), value: pick(VALUES), goal: { kind: pick(KINDS), target: null }, modifiers: [fromPast('violence-suffered', 'belief')] },
     }));
     const items = [FOOD, { kind: 'weapon', type: 'bat', owner: null } as const];
     const draft = copyState({ ...inside(pick(HOSPITAL_ROOMS), others, { items }), time: 4 * DAY + 2 * HOUR, meetings: [] });

@@ -90,7 +90,7 @@ const expectFight = (condition: string) => (state: GameState) => {
   // They started it, and nobody has struck yet.
   expect(state.encounter?.fight).toMatchObject({ between: [otherIn(state).id, 0], turns: 0, isSurprise: false });
   expect(playerOf(state).health).toBe(playerOf(state).maxHealth);
-  expect(state.history.at(-1)).toMatchObject({ who: otherIn(state).id, type: 'attacked', with: [0] });
+  expect(state.history.findLast(({ type }) => type !== 'gained-modifier')).toMatchObject({ who: otherIn(state).id, type: 'attacked', with: [0] });
 };
 
 /** So many people with the player and with the stranger, who has attacked. */
@@ -338,7 +338,7 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
     expect(expectHunter(state).id).toBe(otherIn(state).id);
     expect(encounterView(state)).toMatchObject({ stage: 'fight', hasMet: true });
     expect(state.encounter?.fight).toMatchObject({ between: [otherIn(state).id, 0], turns: 0, isSurprise: false });
-    expect(state.history.at(-1)).toMatchObject({ who: otherIn(state).id, type: 'attacked', with: [0] });
+    expect(state.history.findLast(({ type }) => type !== 'gained-modifier')).toMatchObject({ who: otherIn(state).id, type: 'attacked', with: [0] });
   },
   'threat-gun': (state) => {
     expectFaceOff(state);

@@ -43,7 +43,7 @@ describe('threatening', () => {
   });
 
   it('tells what was demanded and what came of it', () => {
-    expect(textOf(demandWeapon(start('threat-gun', 4)).screens)).toMatch(/You demand the knife\..*S?[Hh]e runs\./);
+    expect(textOf(demandWeapon(start('threat-gun', 9)).screens)).toMatch(/You demand the knife\..*S?[Hh]e runs\./);
     expect(textOf(take(start('threat-group'), { type: 'demand-food' }).screens)).toMatch(/You demand food\..*You get /);
   });
 

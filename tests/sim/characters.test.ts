@@ -127,8 +127,8 @@ describe('a modifier with an end', () => {
   const cause = { type: 'experience', kind: 'robbed', who: 2 } as const;
   const UNTIL = 3 * 3600;
   const after = (time: number) => {
-    const wronged = { ...fromPast('wronged', 'belief'), cause, until: UNTIL };
-    const draft = { ...scene([person(1, { mind: { modifiers: [fromPast('nurse', 'job'), wronged] } }), person(2)]), time };
+    const suffered = { ...fromPast('violence-suffered', 'belief'), cause, until: UNTIL };
+    const draft = { ...scene([person(1, { mind: { modifiers: [fromPast('nurse', 'job'), suffered] } }), person(2)]), time };
     reflect(draft, 1);
     return { kinds: draft.contestants[1]?.mind?.modifiers.map(({ kind }) => kind), history: draft.history };
   };
@@ -136,10 +136,10 @@ describe('a modifier with an end', () => {
   it('is lost then, and the history says what had caused it', () => {
     const { kinds, history } = after(UNTIL);
     expect(kinds).toEqual(['nurse']);
-    expect(history).toContainEqual(expect.objectContaining({ who: 1, type: 'lost-modifier', with: [2], modifier: 'wronged', cause }));
+    expect(history).toContainEqual(expect.objectContaining({ who: 1, type: 'lost-modifier', with: [2], modifier: 'violence-suffered', cause }));
   });
 
   it('is in force until then', () => {
-    expect(after(UNTIL - 1).kinds).toEqual(['nurse', 'wronged']);
+    expect(after(UNTIL - 1).kinds).toEqual(['nurse', 'violence-suffered']);
   });
 });

@@ -1,9 +1,10 @@
 import { wake } from './actions.ts';
 import { isAwareOf, learnAlive } from './awareness.ts';
+import { loseToDeath } from './bystanders.ts';
 import { clockAt, startOfDay } from './clock.ts';
 import { isAlive, isCountedDead, nextHungerLoss } from './condition.ts';
 import { CONFIG } from './config.ts';
-import { areCompanions, loseToDeath } from './groups.ts';
+import { areCompanions } from './groups.ts';
 import { forgetOldTraces } from './places.ts';
 import type {
   Death,

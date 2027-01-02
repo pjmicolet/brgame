@@ -1,5 +1,4 @@
-import { hoursToTicks } from '../clock.ts';
-import { CONFIG } from '../config.ts';
+import { createItem } from '../items.ts';
 import type { Persona } from '../staging/basics.ts';
 import type { Traits } from '../types.ts';
 
@@ -10,10 +9,10 @@ const RUTHLESS: Traits = { empathy: 10, aggression: 85, determinism: 85, temptat
 /** Would travel with the player if asked. */
 export const DEVOTED = { base: 'protector', traits: TRUSTING, value: 'fairness', goal: { kind: 'company', target: null } } as const;
 
-const VIOLENT_PAST = { kind: 'violent-past', who: null, to: null, how: 'suffered', time: -hoursToTicks(CONFIG.experiences.hardening.sinksInHours), hardening: 100 } as const;
-
 /** Attacks on sight rather than threaten anyone. */
-export const KILLER = { base: 'hothead', traits: RUTHLESS, value: 'own-life', goal: { kind: 'survive', target: null }, violentPast: VIOLENT_PAST } as const;
+export const KILLER = { base: 'hothead', traits: { ...RUTHLESS, empathy: 0, aggression: 100 }, value: 'own-life', goal: { kind: 'survive', target: null } } as const;
+/** Whoever lacks nothing has no reason to threaten the player first. */
+export const WANTS_NOTHING = [createItem('knife'), createItem('bread')];
 
 /** From someone who would attack almost anyone to someone who only just would. */
 export const AGGRESSIVE = [10, 40, 70, 95].flatMap((empathy) =>

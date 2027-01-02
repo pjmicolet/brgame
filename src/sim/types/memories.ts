@@ -99,13 +99,13 @@ export type MemoryKind = SocialKind | SoloKind;
 export type UnfeltKind =
   /** Found the body of someone who was their companion when they were killed. */
   | 'found-companion-killed'
+  /** Started a fight with `who`. */
+  | 'attacked-someone'
   /** Watched `who` attack or kill someone else, without taking part. */
   | 'watched-attack'
   | 'watched-killing'
   /** Came upon the body of someone who was killed. */
   | 'found-body'
-  /** Only in scenarios: things they no longer remember. */
-  | 'violent-past'
   /** `who` fired the gun that they had taken to be empty. */
   | 'fired-after-all'
   /** `who` is alive, although their name was read out at dawn or will be. */
@@ -125,8 +125,8 @@ export interface Experience {
   to: ContestantId | null;
   time: Ticks;
   how: Knowledge;
-  /** Points towards attacking anyone, once it has sunk in. They depend on who they were at the time. */
-  hardening: number;
+  /** What it added to the modifier that it gave, in percent. It depends on who they were at the time. */
+  impact: number;
 }
 
 /** What is left in someone's mind of all the times that one thing happened. See `memoriesOf`. */

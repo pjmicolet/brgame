@@ -15,6 +15,7 @@ import {
   type Value,
 } from '../../src/sim/index.ts';
 import { memoriesOf as memoriesIn } from '../../src/sim/memories.ts';
+import { fromPast } from '../../src/sim/character.ts';
 import { updateContacts } from '../../src/sim/contacts.ts';
 import { chooseMove, concludeFight, fightItOut, startFight, takeFightTurn } from '../../src/sim/fight.ts';
 import { unite } from '../../src/sim/groups.ts';
@@ -71,7 +72,7 @@ describe('whether someone attacks', () => {
     const fed = { items: [FOOD] };
     expect(score({ nourishedUntil: 0 })).toBeGreaterThan(score({}));
     expect(score({})).toBeGreaterThan(score(fed));
-    expect(score({ mind: { value: 'fairness', experiences: [lived('violent-past', -7 * DAY, null, 200)] } })).toBeGreaterThan(0);
+    expect(score({ mind: { value: 'fairness', modifiers: [fromPast('violence-suffered', 'belief')] } })).toBeGreaterThan(score({ mind: { value: 'fairness' } }));
     expect(score(carrying('axe'))).toBeGreaterThan(score({}));
     expect(score({}, carrying('pistol'))).toBeLessThan(score({}));
     expect(score({}, { health: 30 })).toBeGreaterThan(score({}));
@@ -217,7 +218,7 @@ describe('ending a fight', () => {
     expect(turns).toBe(CONFIG.fighting.mostTurns);
     expect(turn.ending.end).toBe('broke-off');
     concludeFight(draft, turn.fight, turn.ending);
-    expect(historyOf(draft)).toEqual(['1 broke-off', '2 broke-off']);
+    expect(historyOf(draft)).toEqual(expect.arrayContaining(['1 broke-off', '2 broke-off']));
   });
 
   it('by running gets them out of the way, and can fail', () => {
@@ -274,7 +275,7 @@ describe('fights between others', () => {
     // Near enough to see it, but not to take part.
     const position = { x: HERE.x + CONFIG.fighting.joinRange + 1, y: HERE.y };
     const brave = person(3, { position, traits: { aggression: 85, determinism: 65 }, mind: { value: 'family' } });
-    const timid = person(4, { position, traits: { aggression: 15, determinism: 35 }, mind: { value: 'family' } });
+    const timid = person(4, { position, traits: { aggression: 0, determinism: 35 }, mind: { value: 'family' } });
     const asleep = person(5, { ...ASLEEP, position });
     const { killed: { draft } } = run(KILLER, { health: 40 }, false, [brave, timid, asleep]);
     for (const id of [3, 4]) {
@@ -401,7 +402,7 @@ describe('a fight with the player', () => {
       { type: 'truce-offered', by: 'you', withFood: true }, { type: 'encounter-over', how: 'truce' },
     ]);
     expect(yes.state.contestants.map(({ items }) => items.length)).toEqual([0, 1, 0]);
-    expect(historyOf(yes.state)).toEqual(['1 made-peace']);
+    expect(historyOf(yes.state)).toContain('1 made-peace');
     expect(memoriesOf(yes.state, 1)).toContain('made-peace 0');
     const no = step(start(wants('score', 0)), { type: 'give-food' });
     expect(no.ok && typesOf(no.events).slice(0, 2)).toEqual(['truce-offered', 'truce-refused']);

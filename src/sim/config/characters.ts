@@ -98,11 +98,15 @@ const kinds: Readonly<Record<ModifierKind, ModifierRule>> = {
   betrayed: { changes: { empathy: -20 } },
   steeled: { changes: { determinism: 20 } },
   shaken: { changes: { determinism: -20 } },
-  // From what happens during the run: see `shift` in experiences.ts.
-  'treated-well': { changes: { empathy: 10, aggression: -6 } },
-  wronged: { changes: { empathy: -10, aggression: 6 } },
-  relieved: { changes: { determinism: 5 } },
-  rattled: { changes: { determinism: -5 } },
+  // From what happens during the run: see `category` in experiences.ts. This is the most that each category changes in all.
+  'violence-suffered': { changes: { empathy: -35, aggression: 65, determinism: 10 } },
+  'violence-seen': { changes: { empathy: -30, aggression: 60, determinism: -10 } },
+  loss: { changes: { empathy: 10, aggression: 40, determinism: 10 } },
+  betrayal: { changes: { empathy: -35, aggression: 15, temptation: 15 } },
+  kindness: { changes: { empathy: 35, aggression: -15, determinism: 10, temptation: -15 } },
+  hardship: { changes: { empathy: -10, determinism: -25, temptation: 25 } },
+  'good-deed': { changes: { empathy: 15, aggression: -10, determinism: 5, temptation: -10 } },
+  'bad-deed': { changes: { empathy: -15, aggression: 10, determinism: 5, temptation: 10 } },
 };
 
 /** How many people in a full run have each of these from their past. */

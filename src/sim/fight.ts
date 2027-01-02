@@ -48,6 +48,7 @@ export function startFight(draft: DraftState, attackerId: ContestantId, victimId
   }
   learnAlive(draft, victimId, attackerId);
   undergo(draft, victimId, 'attacked', attackerId);
+  undergo(draft, attackerId, 'attacked-someone', victimId);
   tellWitnesses(draft, victimId, attackerId, 'attacked-companion');
   watchAttack(draft, victimId, attackerId, fighting);
   const fight: Fight = {

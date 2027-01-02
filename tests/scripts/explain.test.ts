@@ -8,7 +8,6 @@ import { createGame, type Contestant, type Experience, type Feeling, type GameSt
 import { fromPast } from '../../src/sim/character.ts';
 import { feelingToward } from '../../src/sim/feelings.ts';
 import { companionsOf } from '../../src/sim/groups.ts';
-import { fromHardening } from '../../src/sim/hardening.ts';
 import { weighHope } from '../../src/sim/lives.ts';
 import { firstSeed } from '../firstSeed.ts';
 import { lived, patchContestant } from '../sim/helpers.ts';
@@ -39,13 +38,6 @@ const sum = (points: readonly number[]) => points.reduce((total, one) => total +
 
 describe.each([['the middle', MIDDLE], ['the end', END]])('everyone in %s of a run', (_, state) => {
   const explained = peopleIn(state).map((me) => explain(state, me));
-
-  it('has parts of hardening that add up', () => {
-    for (const { me, history, hardening } of explained) {
-      expect(sum(history.map(({ hardeningNow }) => hardeningNow))).toBeCloseTo(fromHardening(me.mind, nowFor(state, me)).points);
-      expect(sum(history.map((entry) => entry.hardening))).toBeCloseTo(hardening.later);
-    }
-  });
 
   it('has parts of hope that add up', () => {
     for (const { me, companions, history, hope } of explained) {
@@ -135,29 +127,29 @@ describe('who someone is', () => {
   const [me, other] = peopleIn(start) as [Person, Person];
   const nameOfOther = `${other.name.given} ${other.name.family} #${other.id}`;
   const cause = { type: 'experience', kind: 'robbed', who: other.id } as const;
-  const wronged = { kind: 'wronged', cause, gained: 2 * HOUR, until: null, percent: 50 } as const;
+  const suffered = { kind: 'violence-suffered', cause, gained: 2 * HOUR, until: null, percent: 50 } as const;
   const mind: Mind = {
     ...me.mind,
     base: 'protector',
     traits: { empathy: 62, aggression: 40, determinism: 70, temptation: 20 },
-    modifiers: [fromPast('nurse', 'job'), wronged],
+    modifiers: [fromPast('nurse', 'job'), suffered],
     goal: { kind: 'protect', target: other.id },
     past: { ...me.mind.past, job: 'nurse' },
   };
-  const gained = { time: 2 * HOUR, at: me.position, who: me.id, type: 'gained-modifier', with: [other.id], reasons: [], modifier: 'wronged', cause } as const;
+  const gained = { time: 2 * HOUR, at: me.position, who: me.id, type: 'gained-modifier', with: [other.id], reasons: [], modifier: 'violence-suffered', cause } as const;
   const state = patchContestant({ ...start, history: [gained, { ...gained, who: other.id }] }, me.id, { mind });
 
   it('has the base, what the modifiers make of it and why, the goal and the history', () => {
     expect(describePerson(state, me.id).slice(1)).toEqual([
       '  base: protector',
-      '  traits: empathy 62 -> 77, aggression 40 -> 43, determinism 70, temptation 20',
-      '  honesty 78 -> 87',
+      '  traits: empathy 62 -> 65, aggression 40 -> 73, determinism 70 -> 75, temptation 20',
+      '  honesty 78 -> 80',
       '  modifiers:',
       '    nurse: empathy +20 (job: nurse)',
-      `    wronged: empathy -5, aggression +3 (robbed ${nameOfOther}, ${timeLabel(2 * HOUR)})`,
+      `    violence-suffered: empathy -17.5, aggression +32.5, determinism +5 (robbed ${nameOfOther}, ${timeLabel(2 * HOUR)})`,
       `  goal: protect ${nameOfOther}; value: ${mind.value}; outlook: ${mind.outlook}`,
       '  history:',
-      `    ${timeLabel(2 * HOUR)} gained-modifier: ${nameOfOther}, wronged, robbed ${nameOfOther}`,
+      `    ${timeLabel(2 * HOUR)} gained-modifier: ${nameOfOther}, violence-suffered, robbed ${nameOfOther}`,
     ]);
   });
 

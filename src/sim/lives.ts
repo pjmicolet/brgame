@@ -2,7 +2,7 @@ import { drawOwnGoal } from './character.ts';
 import { clockAt, hoursToTicks, startOfDay } from './clock.ts';
 import { isCountedDead, isStarving } from './condition.ts';
 import { CONFIG } from './config.ts';
-import { addExperience, type Happening } from './experiences.ts';
+import { addExperience, changedBy, type Happening } from './experiences.ts';
 import { feelingToward, isFondOf } from './feelings.ts';
 import { THINGS } from './furniture.ts';
 import { companionsOf, groupOf, record, updateMind, type Details } from './groups.ts';
@@ -10,7 +10,7 @@ import { because, fromTraits, judge, type Factor, type Verdict } from './judge.t
 import { qualityOf, refusesToKill } from './qualities.ts';
 import { distance, quadrantAt, terrainAt } from './map.ts';
 import { isBelievedAlive, isKnownAlive, lastTime, memoriesAbout, memoriesOf, recall, strengthOf } from './memories.ts';
-import { gainModifier, loseModifiers } from './modifiers.ts';
+import { changeMind, loseModifiers } from './modifiers.ts';
 import { buildingOf, visibleScene } from './places.ts';
 import { pressureAt } from './pressure.ts';
 import { avengeTheft } from './revenge/taking-up.ts';
@@ -54,15 +54,16 @@ export function undergo(
   who: ContestantId | null = null,
   known: Pick<Happening, 'to' | 'how'> = {},
 ): void {
-  updateMind(draft, id, (mind) => addExperience(mind, { kind, who, time: draft.time, ...known }));
-  const { shift } = CONFIG.experiences.kinds[kind];
-  if (shift) gainModifier(draft, id, shift.modifier, shift.percent, { type: 'experience', kind, who });
+  changeMind(draft, id, (mind) => addExperience(mind, { kind, who, time: draft.time, ...known }));
 }
 
-/** Remember and record something, unless much the same happened not long ago. */
+/** Remember and record something. If much the same happened not long ago, it only changes them. */
 function goThrough(draft: DraftState, id: ContestantId, kind: SoloKind, details?: Details): void {
   const { againAfterHours = 0 } = CONFIG.experiences.kinds[kind];
-  if (draft.time - lastTime(npcIn(draft, id).mind, kind, null) < hoursToTicks(againAfterHours)) return;
+  if (draft.time - lastTime(npcIn(draft, id).mind, kind, null) < hoursToTicks(againAfterHours)) {
+    changeMind(draft, id, (mind) => changedBy(mind, { kind, who: null, time: draft.time }));
+    return;
+  }
   record(draft, id, kind, [], [], details);
   undergo(draft, id, kind);
 }
@@ -70,7 +71,6 @@ function goThrough(draft: DraftState, id: ContestantId, kind: SoloKind, details?
 /** Take in what has happened since they were last free. */
 export function reflect(draft: DraftState, id: ContestantId): void {
   if (!draft.contestants[id]?.mind) return;
-  loseModifiers(draft, id);
   hearNews(draft, id);
   noticeTheft(draft, id);
   noticeFinds(draft, id);
@@ -79,6 +79,7 @@ export function reflect(draft: DraftState, id: ContestantId): void {
   noticePlace(draft, id);
   noticeProgress(draft, id);
   noticeSolitude(draft, id);
+  loseModifiers(draft, id);
   takeHeart(draft, id);
 }
 
