@@ -55,13 +55,14 @@ export function getAway(
     else record(draft, before.pursuer, 'stopped-chasing', [id], [because('someone-else-there', from)]);
     stopChase(draft, id);
   }
-  breakOffFlight(draft, id);
   if (isWalking || typeof room === 'number') {
+    breakOffFlight(draft, id);
     if (room !== undefined) startActivity(draft, id, { type, room });
     draft.flights = [...(draft.flights ?? []), { runner: id, from, since: draft.time, pursuer: null, rooms: 0, reasons: [] }];
     return;
   }
 
+  dropFlight(draft, id);
   const { position } = draft.contestants[id] as Contestant;
   const { position: threat } = draft.contestants[from] as Contestant;
   const { active, announced } = draft.zones;
