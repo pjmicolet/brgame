@@ -70,7 +70,7 @@ names. Either is the approval to merge what meets the bar, so don't ask about ea
 **Each round gets a fresh session**, not a `/loop`: the diffs of earlier rounds would be sent again with every step. If this session has already done a round or
 other work, suggest a new one before starting. After the report, suggest clearing.
 
-Take the pull requests that are ours and not drafts, the oldest first, but a smaller one first if two touch the same files. For each:
+Take the pull requests that are ours and not drafts (in a batch, only those you were given), the oldest first, but a smaller one first if two touch the same files. For each:
 1. **Read** the description and `git diff --stat origin/main...origin/<branch>`, and choose how deep to look:
    - Only documents, or small and plain: read the diff yourself. That is enough.
    - Rules in `src/sim`, replays or saved runs, or more than about 300 changed lines in `src`: `/code-review medium <n>`.
@@ -83,7 +83,7 @@ Take the pull requests that are ours and not drafts, the oldest first, but a sma
    - Tests, lint rules and the baseline were not weakened to pass.
    - New rules are in `doc/design.md`.
    - What the player sees was looked at in a browser, at least on its main path. The rest is in an open issue, as nobody reads the description later.
-3. **Merge** with `.claude/skills/github/merge.sh <n>`, in the background: it starts the full suite on GitHub and waits for it, about 4 minutes. This is
+3. **Merge** with `.claude/skills/github/merge.sh <n>`, in the background (an agent in a batch: in the foreground): it starts the full suite on GitHub and waits for it, about 4 minutes. This is
    the only time that all tests run, so a failure here may be the first sign of a fault: see 4.
    If GitHub itself failed, not a test: `gh run rerun <run> --failed`, then `merge.sh` again. It refuses drafts, incomplete
    descriptions, code that is behind `main`, failed checks, and changes to the files that guard `main`. Never go around it with `gh pr merge`.

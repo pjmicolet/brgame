@@ -40,6 +40,8 @@ Only if the brief says so. You then work without a lead who checks you, and the 
    Start the `reviewer` in the foreground. It is the only agent you may start. If it can't start, say so in the report.
 3. Skip `wait.sh`. Never merge, and never write or close issues.
 
+**"Only commit":** step 1 above, then commit on the branch. Another agent goes on from there.
+
 **"Repair this pull request":** steps 1 to 4 of "When it is sent back" there, without `wait.sh`. Fix the findings that are right, with a test that fails without the fix where
 possible, and nothing beyond them.
 
