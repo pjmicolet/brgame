@@ -15,7 +15,7 @@
     "test": "vitest run",
     "test:wide": "vitest run --mode wide",
     "test:watch": "vitest",
-    "typecheck": "tsc -p src/sim && tsc -p src/ui && tsc -p tsconfig.json",
+    "typecheck": "tsc -p src/sim && tsc -p src/ui && tsc -p src/workshop && tsc -p tsconfig.json",
     "lint": "node scripts/lint.ts",
     "unused": "knip --no-progress",
     "check": "npm run typecheck && npm run lint && npm run unused",
@@ -25,7 +25,8 @@
     "playtest": "node scripts/playtest.ts",
     "replay": "node scripts/replay.ts",
     "simulate": "node scripts/simulate.ts",
-    "usage": "node scripts/usage.ts"
+    "usage": "node scripts/usage.ts",
+    "workshop": "vite --mode workshop"
   },
   "dependencies": {
     "phaser": "^4.3.0"

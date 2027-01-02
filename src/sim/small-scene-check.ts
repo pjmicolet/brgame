@@ -70,7 +70,8 @@ const modifier: Check = (value, where) => {
   oneOf('modifier', names)(value, where);
 };
 
-const NEEDS_TARGET: Readonly<Record<GoalKind, boolean>> = {
+/** Which goals are about someone. */
+export const NEEDS_TARGET: Readonly<Record<GoalKind, boolean>> = {
   survive: false,
   home: false,
   refuse: false,
