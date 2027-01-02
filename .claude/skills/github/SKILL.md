@@ -49,7 +49,7 @@ and don't start on them.
    - what was checked, with the result, and **what was not checked**;
    - whether older replays or unfinished runs stop working;
    - what the user should try, with the `?scenario=` to start from.
-6. **Wait for the full suite:** `gh pr checks <n> --watch`, about 3 minutes, in the background (an agent: in the foreground). Fix what fails now, while you know the
+6. **Wait for the full suite:** `gh pr checks <n> --watch`, about 4 minutes, in the background (an agent: in the foreground). Fix what fails now, while you know the
    code: a test that only depended on a lucky seed sets up its situation directly. If it says that there are no checks yet, try again after a few seconds.
 7. **Mark it ready** once they pass (`gh pr ready <n>`). Not a draft means finished, with all tests passing: the merger takes it from there. Tell the user the number.
    Don't merge. Run `.claude/skills/github/wait.sh <n>` in the background and stop: it costs nothing while it waits, and wakes you once, when the pull
