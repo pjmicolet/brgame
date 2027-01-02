@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Merges one of our own pull requests into main if it meets the bar, and says what is missing if not.
-# It starts the full run of the tests, which nothing else does: see .github/workflows/checks.yml.
+# The tests run on GitHub at every push, see .github/workflows/checks.yml: this only waits for them.
 # Usage: merge.sh <number> [--dry-run] [--user-agreed]
 #   --dry-run      check everything, don't merge
 #   --user-agreed  the user asked for this change to the files under "needs the user" below
@@ -67,12 +67,6 @@ checks_state() {
   gh api "repos/{owner}/{repo}/commits/$head/check-runs?check_name=checks" \
     --jq '.check_runs | sort_by(.started_at) | last | if . == null then "none" else (.conclusion // .status) end'
 }
-if [ "$(checks_state)" = none ]; then
-  echo "Starting all tests on ${head:0:7}"
-  # Setting the label is what starts them. Taken off at once, it can be set again for a later commit.
-  gh api "repos/{owner}/{repo}/issues/$number/labels" -f 'labels[]=full-tests' --silent
-  gh api -X DELETE "repos/{owner}/{repo}/issues/$number/labels/full-tests" --silent
-fi
 state=
 echo "Waiting for the checks on ${head:0:7}"
 for _ in $(seq 60); do

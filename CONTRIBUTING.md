@@ -18,8 +18,8 @@ Report a security problem [privately](https://github.com/pjmicolet/brgame/securi
 2. **Fork the repository and branch** from `main`, with one subject per branch.
 3. **Find your way** with the table below.
 4. **Check it:** `npm run check` (types, lint and unused code, in seconds), `npm run build`, and the test files around your change:
-   `npx vitest run tests/sim/clock.test.ts`. All of them, `npm test`, take a few minutes and run on GitHub before merging. If you only changed documents, skip this step.
-5. **Open a pull request.** The quick checks run there once the owner has allowed them, and all tests when it is about to be merged.
+   `npx vitest run tests/sim/clock.test.ts`. All of them, `npm test`, take a few minutes and run on GitHub at every push. If you only changed documents, skip this step.
+5. **Open a pull request.** All checks and tests run there once the owner has allowed them.
 
 There is no licence yet. If you plan a larger contribution, ask in the issue how yours may be used.
 
