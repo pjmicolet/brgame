@@ -1,19 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import {
   step,
-  type Contestant, type ContestantId, type DraftState, type EncounterAction, type Fight, type GameEvent, type GameState, type Mind, type Trait,
+  type Contestant, type ContestantId, type DraftState, type EncounterAction, type Fight, type GameEvent, type GameState, type Mind, type Site, type Trait,
 } from '../../src/sim/index.ts';
 import { concludeFight, startFight } from '../../src/sim/fight.ts';
-import { breakOffFlight, dropFlight } from '../../src/sim/getaway.ts';
+import { breakOffFlight, dropFlight, flightOf, getAway } from '../../src/sim/getaway.ts';
 import { unite } from '../../src/sim/groups.ts';
+import { HOSPITAL_ROOMS } from '../../src/sim/hospital.ts';
 import { createItem, type PlainItemType } from '../../src/sim/items.ts';
 import { undergo } from '../../src/sim/lives.ts';
 import type { Ending } from '../../src/sim/moves.ts';
+import { placeOfSite } from '../../src/sim/places.ts';
 import { qualityOf } from '../../src/sim/qualities.ts';
 import { kill } from '../../src/sim/run.ts';
 import { patchFighter } from '../../src/sim/sides.ts';
 import { helpOut, takeFood } from '../../src/sim/social/food.ts';
-import { accept } from './helpers.ts';
+import { accept, soloGame } from './helpers.ts';
 import { ASLEEP, HOUR, person, scene, STILL, talking, until, type Changes, type Npc } from './people.ts';
 
 /** In every scene, 2 does something to 1, or to 3 before the eyes of 1. */
@@ -86,6 +88,19 @@ describe('a chase', () => {
   it('counts as running once they are away', () => {
     const draft = chased();
     dropFlight(draft, 1);
+    expect(modifiersIn(draft)).toEqual(['violence-given-in-to']);
+  });
+
+  it('counts as running once they leave the hospital to get away from someone else', () => {
+    const draft = chased();
+    const { map, sites } = soloGame(1);
+    const hospital = sites.find(({ kind }) => kind === 'hospital') as Site;
+    Object.assign(draft, { map, sites });
+    const location = { place: placeOfSite(hospital), room: HOSPITAL_ROOMS.indexOf('entrance-hall') };
+    draft.contestants = draft.contestants.map((one) => ({ ...one, position: hospital.position, location }));
+    getAway(draft, 1, 3, 'flee');
+    expect(draft.contestants[1]?.activity?.action).toEqual({ type: 'flee', room: 'outside' });
+    expect(flightOf(draft, 1)).toBeUndefined();
     expect(modifiersIn(draft)).toEqual(['violence-given-in-to']);
   });
 
