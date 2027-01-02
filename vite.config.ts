@@ -7,6 +7,8 @@ export default defineConfig(({ mode }) => ({
   plugins: [buildPlugin(), replayPlugin()],
   // Phaser alone is over the default 500 kB warning limit.
   build: { chunkSizeWarningLimit: 2000 },
+  // `npm run workshop`: a port of its own, and a cache that the dev server and other worktrees don't share.
+  ...(mode === 'workshop' && { cacheDir: '.scratch/workshop-vite', server: { port: 5190, open: '/workshop.html' } }),
   // `tests/wide` has the checks of `tests/sim` on many more seeds: `npm run test:wide`.
   test:
     mode === 'wide'

@@ -84,6 +84,13 @@ Only `people` and their `name` are needed. A mistake is an error that names the 
   Don't judge a character by that.
 - **Zones after the first day:** every dawn announces new ones, as in any run, so a large patch loses areas from day 3. A scene can't turn that off.
 
+## The workshop: design people and watch them
+
+`npm run workshop` opens a page on port 5190 with a form for the people of a scene on the left, the game on the right, and below why each of them acts
+as they do. It starts with `field.json`. **Run** starts the scene anew with the seed shown, and **Let hours pass** does what `--hours` does.
+**Save scene** and **Load scene** use the files above. What the form doesn't show, such as land, things, feelings and positions, is kept as loaded.
+A tool for development only: the build has none of it (`src/workshop`).
+
 ## What it is not for
 
 How often something happens, and balance: that takes many whole runs, by the `tuner`. It doesn't replace tests of the rules either: they can start

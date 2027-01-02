@@ -16,7 +16,7 @@ const WAYS_OUT: Readonly<Record<Encounter['stage'], readonly Action['type'][]>> 
 };
 
 /** Rest for so many hours, and get out of every encounter that comes up. `take` is for each action. Returns how it went. */
-export function waitHours(run: Run, hours: number, take: (action: Action) => void): string {
+export function waitHours(run: Pick<Run, 'state'>, hours: number, take: (action: Action) => void): string {
   const until = run.state.time + hoursToTicks(hours);
   let encounters = run.state.encounter ? 1 : 0;
   while (run.state.time < until && run.state.outcome === null) {
