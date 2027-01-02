@@ -159,6 +159,8 @@ export interface Accusation {
   by: ContestantId;
   wrong: WrongKind;
   time: Ticks;
+  /** Word for word. It stays as they said it, whatever changes them while the two face each other. */
+  text?: string;
   /** The details that they gave. */
   said?: AccusationDetails;
   /** What the player saw of them, up to the end of the last encounter with them. */

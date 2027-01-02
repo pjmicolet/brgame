@@ -106,8 +106,10 @@ export function fightBetween(draft: DraftState, attackerId: ContestantId, victim
 function standUp(draft: DraftState, otherId: ContestantId, between: Fight['between'], isSurprise: boolean, isRunDown: boolean): GameEvent[] {
   const [attacker, victim] = between;
   const events = begin(draft, otherId, 'they-attacked');
+  // Before attacking changes who they are.
+  const words = speakUp(draft, attacker);
   const fight = startFight(draft, attacker, victim, isSurprise, isRunDown);
-  events.push(...opening(draft, otherId, fight, speakUp(draft, attacker)));
+  events.push(...opening(draft, otherId, fight, words));
   const turn = isSurprise ? takeFightTurn(draft, fight, attacker, { type: 'attack' }, events) : { fight, ending: null };
   goOn(draft, turn, victim, events);
   return events;

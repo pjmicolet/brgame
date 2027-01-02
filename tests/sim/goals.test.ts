@@ -28,7 +28,7 @@ import { newTalk } from '../../src/sim/conversation.ts';
 import { decide, viewOf } from '../../src/sim/npc.ts';
 import { considerOthers } from '../../src/sim/social/considering.ts';
 import { copyState } from '../../src/sim/step.ts';
-import { accept, FOOD, lived, playerOf, roundTrip } from './helpers.ts';
+import { accept, FOOD, lived, playerOf, roundTrip, withoutModifiers } from './helpers.ts';
 import { HERE, HOUR, linesOf, outcomeOf, person, replyOf, say, scene, STILL, talking, type Changes, type Npc } from './people.ts';
 
 /** Person 1 asks the player to find person 2. Person 3 looks like person 2, and person 4 does not. */
@@ -50,7 +50,7 @@ const everyone = (a: Changes = {}, b: Changes = {}): Npc[] => [asker(a), sought(
 const goalOf = (state: GameState): GoalView => goalsView(state)[0] as GoalView;
 const known = (state: GameState) => goalOf(state).known.map(({ text }) => text);
 const goalEvents = (events: readonly GameEvent[]) => events.flatMap((event) => (event.type === 'goal' ? [[event.what, event.text]] : []));
-const historyOf = (state: GameState, who: ContestantId) => state.history.filter((entry) => entry.who === who).map(({ type }) => type);
+const historyOf = (state: GameState, who: ContestantId) => withoutModifiers(state).filter((entry) => entry.who === who).map(({ type }) => type);
 const memoriesOf = (state: GameState, id: ContestantId) => memoriesIn((state.contestants[id] as Npc).mind).filter(({ who }) => who === 0).map(({ kind }) => kind);
 
 /** The player has taken it on, and is on their own again. */
@@ -281,7 +281,7 @@ describe('how a goal ends', () => {
     expect(goalOf(state)).toMatchObject({ status: 'fulfilled', ending: { how: 'told-alive' } });
     expect(memoriesOf(state, 1)).toEqual(['helped']);
     expect(historyOf(state, 0)).toEqual(['promised-to-look', 'brought-word']);
-    expect(state.history.at(-1)).toMatchObject({ who: 1, type: 'took-well', with: [0, 2], news: 'met' });
+    expect(withoutModifiers(state).at(-1)).toMatchObject({ who: 1, type: 'took-well', with: [0, 2], news: 'met' });
     // They go and look there.
     const { looked } = (state.contestants[1] as Npc).mind;
     expect(looked).toHaveLength(CONFIG.map.quadrants ** 2 - 1);
@@ -312,7 +312,7 @@ describe('how a goal ends', () => {
     expect(memoriesIn((calm.state.contestants[1] as Npc).mind).map(({ kind, who }) => [kind, who])).toEqual([['death', 2], ['helped', 0]]);
     const bitter = tell({ traits: { empathy: 20, aggression: 65, determinism: 10, temptation: 5 } });
     expect(memoriesOf(bitter.state, 1)).toEqual(['let-down']);
-    expect(bitter.state.history.at(-1)).toMatchObject({ type: 'took-badly', news: 'dead' });
+    expect(withoutModifiers(bitter.state).at(-1)).toMatchObject({ type: 'took-badly', news: 'dead' });
     expect(replyOf(bitter)).not.toBe(replyOf(calm));
   });
 
@@ -409,7 +409,7 @@ describe('how a goal ends', () => {
     const trusting = report(searching(everyone({ traits: { empathy: 90, aggression: 25, determinism: 85, temptation: 100 } })), 'give-up-looking');
     expect(goalOf(trusting.state).ending).toMatchObject({ how: 'dropped' });
     expect(memoriesOf(trusting.state, 1)).toEqual([]);
-    const bitter = report(searching(), 'give-up-looking');
+    const bitter = report(searching(everyone({ traits: { empathy: 60 } })), 'give-up-looking');
     expect(memoriesOf(bitter.state, 1)).toEqual(['let-down']);
     expect(replyOf(bitter)).toBe('You gave me your word. You gave me your word!');
   });

@@ -56,6 +56,10 @@ export const WELL_FED = { nourishedUntil: 8 * 24 * 3600 } as const;
 export const FOOD: Item = { kind: 'food', type: 'bread', owner: null };
 export const WEAPON: Item = { kind: 'weapon', type: 'bat', owner: null };
 
+/** The history without what changed people, for tests of something else. */
+export const withoutModifiers = ({ history }: Pick<GameState, 'history'>): GameState['history'] =>
+  history.filter(({ type }) => type !== 'gained-modifier' && type !== 'lost-modifier');
+
 /** The state after a step that is expected to succeed. */
 export function accept(result: StepResult): GameState {
   if (!result.ok) throw new Error(`Rejected: ${result.reason}`);

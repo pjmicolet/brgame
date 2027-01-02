@@ -24,7 +24,7 @@ import { createRng } from '../../src/sim/rng.ts';
 import { meet } from '../../src/sim/social/meeting.ts';
 import { reflect } from '../../src/sim/lives.ts';
 import { bestWeapon, weighAttacking, weighSparing, weighStopping, weighTruce } from '../../src/sim/violence.ts';
-import { accept, deepFreeze, FOOD, lived, patchContestant, playerOf, roundTrip } from './helpers.ts';
+import { accept, deepFreeze, FOOD, lived, patchContestant, playerOf, roundTrip, withoutModifiers } from './helpers.ts';
 import {
   arrive, ASLEEP, HERE, HOUR, noticed, person, scene, stageOf, STILL, typesOf, until, type Changes, type Npc,
 } from './people.ts';
@@ -41,7 +41,7 @@ const KILLER: Changes = {
 };
 const FAR = { position: { x: 100, y: 100 } };
 const dice = (i: number) => createRng(i, 0);
-const historyOf = ({ history }: GameState) => history.map(({ who, type }) => `${who} ${type}`);
+const historyOf = (state: GameState) => withoutModifiers(state).map(({ who, type }) => `${who} ${type}`);
 const memoriesOf = (state: GameState, id: ContestantId) =>
   memoriesIn((state.contestants[id] as Npc).mind).map(({ kind, who }) => `${kind} ${who}`);
 const healthOf = (state: GameState, id: ContestantId) => state.contestants[id]?.health as number;
@@ -218,7 +218,7 @@ describe('ending a fight', () => {
     expect(turns).toBe(CONFIG.fighting.mostTurns);
     expect(turn.ending.end).toBe('broke-off');
     concludeFight(draft, turn.fight, turn.ending);
-    expect(historyOf(draft)).toEqual(expect.arrayContaining(['1 broke-off', '2 broke-off']));
+    expect(historyOf(draft)).toEqual(['1 broke-off', '2 broke-off']);
   });
 
   it('by running gets them out of the way, and can fail', () => {
@@ -402,7 +402,7 @@ describe('a fight with the player', () => {
       { type: 'truce-offered', by: 'you', withFood: true }, { type: 'encounter-over', how: 'truce' },
     ]);
     expect(yes.state.contestants.map(({ items }) => items.length)).toEqual([0, 1, 0]);
-    expect(historyOf(yes.state)).toContain('1 made-peace');
+    expect(historyOf(yes.state)).toEqual(['1 made-peace']);
     expect(memoriesOf(yes.state, 1)).toContain('made-peace 0');
     const no = step(start(wants('score', 0)), { type: 'give-food' });
     expect(no.ok && typesOf(no.events).slice(0, 2)).toEqual(['truce-offered', 'truce-refused']);
