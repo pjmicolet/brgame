@@ -9,6 +9,7 @@ import { lighthouse, mine, powerStation } from './config/large-places.ts';
 import { locks } from './config/locks.ts';
 import { npc, social, visits } from './config/npc.ts';
 import { cast, character, lives } from './config/people.ts';
+import { ownGoals } from './config/own-goals.ts';
 import { revenge } from './config/revenge.ts';
 import { replay, scenarios, smallScene } from './config/tools.ts';
 import { threats } from './config/threats.ts';
@@ -52,8 +53,9 @@ export const CONFIG = {
   bases, // characters.ts: the kinds of people there are, with their traits and goals
   modifiers, // characters.ts: what makes people differ from their base
   formulas, // characters.ts: what follows from the traits
+  ownGoals, // own-goals.ts: what each goal of an NPC does to their decisions
   character, // people.ts: values, first impressions and goals of NPCs
-  experiences, // experiences.ts: what each kind does to feelings, hope and character, and how it fades and hardens
+  experiences, // experiences.ts: what each kind does to feelings, hope and character, and how it fades
   lives, // people.ts: what people go through by themselves
   revenge, // revenge.ts: taking up revenge, hunting, and how it ends
   killers, // killers.ts: how many there are, their weapons, and when they back down

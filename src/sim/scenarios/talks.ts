@@ -1,5 +1,6 @@
 import { CONFIG } from '../config.ts';
 import { newTalk, weighAsking } from '../conversation.ts';
+import { goalOf } from '../staging/basics.ts';
 import type { Manner } from '../dialogue/types.ts';
 import { insistenceWith, mannerOf } from '../facts.ts';
 import type { Persona } from '../staging/basics.ts';
@@ -13,8 +14,8 @@ const RULES = CONFIG.scenarios;
 
 /** They talk to strangers, but would rather go their own way. */
 const RESERVED: readonly Persona[] = [
-  { base: 'ordinary', traits: { empathy: 40, aggression: 35, determinism: 70, temptation: 25 }, value: 'own-life', goal: { kind: 'truth', target: null } },
-  { base: 'pacifist', traits: { empathy: 55, aggression: 30, determinism: 75, temptation: 35 }, value: 'family', goal: { kind: 'truth', target: null } },
+  { base: 'ordinary', traits: { empathy: 40, aggression: 35, determinism: 70, temptation: 25 }, value: 'own-life', goal: goalOf('leave', null, 'answers') },
+  { base: 'pacifist', traits: { empathy: 55, aggression: 30, determinism: 75, temptation: 35 }, value: 'family', goal: goalOf('leave', null, 'answers') },
 ];
 
 /** Someone the player is talking to already, who comes across in a certain way. */
@@ -37,8 +38,8 @@ const seeker = (label: string, meeting: Pick<Meeting, 'seeks'> & Partial<Meeting
     healthPercent: 100,
     suits: (state, stranger) => isPeaceful(state, stranger) && talks(state, stranger),
     characters: [
-      { base: 'ordinary', traits: TRUSTING, value: 'family', goal: { kind: 'company', target: null } },
-      { base: 'pacifist', traits: TRUSTING, value: 'family', goal: { kind: 'company', target: null } },
+      { base: 'ordinary', traits: TRUSTING, value: 'family', goal: goalOf('company') },
+      { base: 'pacifist', traits: TRUSTING, value: 'family', goal: goalOf('company') },
     ],
     isRight: isFaceOff,
     ...meeting,
@@ -73,11 +74,11 @@ export const TALKS = {
       ),
   },
   'talk-frightened': talk('Talk: frightened', 'frightened', [
-    { base: 'pacifist', traits: { empathy: 60, aggression: 35, determinism: 15, temptation: 35 }, value: 'family', goal: { kind: 'home', target: null } },
-    { base: 'pacifist', traits: { empathy: 80, aggression: 30, determinism: 35, temptation: 60 }, value: 'family', goal: { kind: 'company', target: null } },
+    { base: 'pacifist', traits: { empathy: 60, aggression: 35, determinism: 15, temptation: 35 }, value: 'family', goal: goalOf('survive', null, 'home') },
+    { base: 'pacifist', traits: { empathy: 80, aggression: 30, determinism: 35, temptation: 60 }, value: 'family', goal: goalOf('company') },
   ]),
   'talk-friendly': talk('Talk: friendly', 'friendly', [
-    { base: 'protector', traits: { ...TRUSTING, empathy: 80 }, value: 'fairness', goal: { kind: 'company', target: null } },
+    { base: 'protector', traits: { ...TRUSTING, empathy: 80 }, value: 'fairness', goal: goalOf('company') },
   ]),
   // Those further down are less likely to attack, or more likely to talk.
   'talk-hard': talk('Talk: hard', 'hard', TOUGH),
@@ -85,8 +86,8 @@ export const TALKS = {
     'Talk: grieving',
     'grieving',
     [
-      { base: 'ordinary', traits: { empathy: 60, aggression: 45, determinism: 55, temptation: 35 }, value: 'family', goal: { kind: 'home', target: null } },
-      { base: 'pacifist', traits: { empathy: 85, aggression: 35, determinism: 55, temptation: 60 }, value: 'family', goal: { kind: 'truth', target: null } },
+      { base: 'ordinary', traits: { empathy: 60, aggression: 45, determinism: 55, temptation: 35 }, value: 'family', goal: goalOf('survive', null, 'home') },
+      { base: 'pacifist', traits: { empathy: 85, aggression: 35, determinism: 55, temptation: 60 }, value: 'family', goal: goalOf('leave', null, 'answers') },
     ],
     3,
   ),

@@ -8,6 +8,7 @@ import { undergo } from '../../src/sim/lives.ts';
 import { considerPlot, isReadyToKill, whyKilledAsleep } from '../../src/sim/plotting.ts';
 import { firstDayWith } from '../../src/sim/pressure.ts';
 import { createRng } from '../../src/sim/rng.ts';
+import { goalOf } from '../../src/sim/staging/basics.ts';
 import { noticeLosses } from '../../src/sim/suspicion.ts';
 import { accept, lived, playerOf, roundTrip } from './helpers.ts';
 import { ASLEEP, HERE, HOUR, person, scene, STILL, typesOf, type Changes, type Npc } from './people.ts';
@@ -18,7 +19,7 @@ const LATE = 5 * DAY + 2 * HOUR;
 const range = (count: number) => Array.from({ length: count }, (_, i) => i);
 const carrying = (...types: PlainItemType[]) => ({ items: types.map((type) => createItem(type)) });
 const feeling = (toward: ContestantId, n: number) => ({ toward, affection: n, trust: n, fear: 0 });
-const RUTHLESS = { traits: { empathy: 0, aggression: 90, determinism: 75, temptation: 100 }, mind: { value: 'own-life', goal: { kind: 'survive', target: null } } } as const satisfies Changes;
+const RUTHLESS = { traits: { empathy: 0, aggression: 90, determinism: 75, temptation: 100 }, mind: { value: 'own-life', goal: goalOf('survive') } } as const satisfies Changes;
 const ruthless = (id: ContestantId, { mind, ...changes }: Changes = {}) => person(id, { ...RUTHLESS, ...STILL, ...changes, mind: { ...RUTHLESS.mind, ...mind } });
 
 /** Everyone travels together, late in the run, and nobody is hungry. */
@@ -88,7 +89,7 @@ describe('planning to kill a companion', () => {
     ['refuse to kill', { mind: { base: 'pacifist' } }],
     ['are fond of them', { mind: { feelings: [feeling(0, 90)] } }],
     ['are family', { ties: [{ with: 0, kind: 'family' }] as unknown as Npc['ties'] }],
-    ['protect them', { mind: { goal: { kind: 'protect', target: 0 } } }],
+    ['live for them', { mind: { goal: goalOf('find', 0) } }],
   ])('is not for those who %s', (_, changes) => {
     const draft = camp([ruthless(1, changes)]);
     considerPlot(draft, 1);
@@ -147,7 +148,7 @@ describe('giving the plan up', () => {
 
   it('takes more for the ruthless', () => {
     const isSwayed = (traits: NonNullable<Changes['traits']>) => {
-      const draft = camp([person(1, { ...STILL, traits, mind: { value: 'own-life', goal: { kind: 'survive', target: null }, ...plotting(0).mind, feelings: [feeling(0, 12)] } })]);
+      const draft = camp([person(1, { ...STILL, traits, mind: { value: 'own-life', goal: goalOf('survive'), ...plotting(0).mind, feelings: [feeling(0, 12)] } })]);
       considerPlot(draft, 1);
       return plotOf(draft) === undefined;
     };
@@ -380,7 +381,7 @@ it('shows the hint before the attack when the player sleeps at once, in the debu
 it('records why the companion planned it, at the time of the plan, in the debug scenario', () => {
   const state = createGame(3, { contestants: 12, scenario: 'companion-strikes' });
   const plotter = state.contestants.find(({ mind }) => mind?.plot?.victim === state.playerId);
-  const planned = state.history.find(({ type, who }) => type === 'planned-to-kill' && who === plotter?.id);
+  const planned = state.history.findLast(({ type, who }) => type === 'planned-to-kill' && who === plotter?.id);
   const { since, reasons } = plotter?.mind?.plot as Plot;
   expect(planned).toMatchObject({ who: plotter?.id, with: [state.playerId], time: since, reasons });
 });

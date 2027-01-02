@@ -10,14 +10,17 @@ import { distance } from '../map.ts';
 import { createPasts } from '../pasts.ts';
 import { deriveRng, RNG_STREAM, shuffle, type Rng } from '../rng.ts';
 import { copyState, playNpcs } from '../step.ts';
-import type { Action, Contestant, ContestantId, DraftState, Experience, GameState, Item, Past, Position } from '../types.ts';
+import type { Action, Contestant, ContestantId, DraftState, GameState, Goal, GoalKind, GoalReason, Item, Past, Position } from '../types.ts';
 
 /**
  * Tools to set up the situations in scenarios. They only decide who is where, in what shape and of
  * what character. Everything that then happens between people follows from the ordinary rules.
  */
 
-export type Persona = Pick<Character, 'base' | 'traits' | 'value' | 'goal'> & { violentPast?: Experience };
+/** A goal as strong as is usual. */
+export const goalOf = (kind: GoalKind, target: ContestantId | null = null, why: GoalReason = 'itself'): Goal => ({ kind, target, why, strength: 50 });
+
+export type Persona = Pick<Character, 'base' | 'traits' | 'value' | 'goal'>;
 
 export const playerIn = (state: GameState): Contestant => state.contestants[state.playerId] as Contestant;
 
@@ -92,8 +95,5 @@ export function giveCharacter(draft: DraftState, id: ContestantId, character: Pe
   const rng = deriveRng(draft.seed, RNG_STREAM.scenarios, 2, id);
   const [past] = createPasts(rng, [{ ...npc, ties: [] }], [{ ...character, modifiers: [], feelings: [] }]) as [Past];
   const { job, home } = npc.mind.past;
-  const { violentPast, ...changes } = character;
-  // It stands for all that hardened them, in place of what the first hours happened to bring.
-  const experiences = violentPast ? [violentPast, ...npc.mind.experiences.map((one) => ({ ...one, hardening: 0 }))] : npc.mind.experiences;
-  change(draft, id, { mind: { ...npc.mind, ...changes, modifiers: [], experiences, past: { ...past, job, home } } });
+  change(draft, id, { mind: { ...npc.mind, ...character, modifiers: [], past: { ...past, job, home } } });
 }

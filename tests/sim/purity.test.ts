@@ -20,7 +20,8 @@ const BANNED = [
   /\b(?:document|navigator|localStorage|sessionStorage|process)\b/,
   /\b(?:setTimeout|setInterval|requestAnimationFrame|fetch)\b/,
 ];
-const IMPORT = /(?:\bfrom|\bimport)\s*\(?\s*['"`]([^'"`]+)['"`]/g;
+// A hyphen comes before `from` only in names such as 'stole-from'.
+const IMPORT = /(?:(?<!-)\bfrom|\bimport)\s*\(?\s*['"`]([^'"`]+)['"`]/g;
 
 function violations(source: string, file = join(SIM_DIR, 'example.ts')): string[] {
   const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
@@ -57,11 +58,14 @@ describe('sim purity', () => {
     "import 'phaser';",
     "const p = await import('phaser');",
     "import { x } from '../ui/main.ts';",
+    "import{Game}from'phaser';",
+    "export * from 'phaser';",
+    "const kind = 'stole-from';\nimport { Game } from 'phaser';",
   ])('rejects: %s', (code) => {
     expect(violations(code)).not.toEqual([]);
   });
 
-  it.each(["const exit = 'window';", "import { x } from './rng.ts';", 'const x = Math.floor(1.5);', '// not a Date'])(
+  it.each(["const exit = 'window';", "import { x } from './rng.ts';", 'const x = Math.floor(1.5);', '// not a Date', "const kinds = ['stole-from', 'shared-with'];"])(
     'allows: %s',
     (code) => {
       expect(violations(code)).toEqual([]);

@@ -1,5 +1,5 @@
 import { createCast, type Person } from './cast.ts';
-import { createCharacters, drawOwnGoal, drawTraits, fromPast, type Character } from './character.ts';
+import { createCharacters, drawGoal, drawTraits, fromPast, type Character } from './character.ts';
 import { clockAt } from './clock.ts';
 import { CONFIG } from './config.ts';
 import type { Npc } from './factors.ts';
@@ -11,7 +11,7 @@ import { createMind } from './npc.ts';
 import { createPasts, drawJobThatGives, isJobModifier } from './pasts.ts';
 import { shuffle, type Rng } from './rng.ts';
 import { sceneRng } from './small-scene-rng.ts';
-import type { Contestant, ContestantId, Past, PersonInScene, Position, SmallScene, Ticks } from './types.ts';
+import type { Aim, Contestant, ContestantId, Goal, Past, PersonInScene, Position, SmallScene, Ticks } from './types.ts';
 
 /** The player and the people of a small scene. What the scene says of them goes before what is drawn. */
 
@@ -56,24 +56,30 @@ function createPerson(rng: Rng, { name, sex }: PersonInScene, drawnFamily: strin
 
 /** Without the first modifier that comes from a job, as their past brings that. */
 function createCharacter(rng: Rng, one: PersonInScene, people: readonly PersonInScene[]): Character {
-  const { base = 'ordinary', traits, modifiers = [], goal, target, feels = {} } = one;
+  const { base = 'ordinary', traits, modifiers = [], feels = {} } = one;
   const idOf = (name: string): ContestantId => (name === 'player' ? PLAYER_ID : people.findIndex((other) => other.name === name) + 1);
-  const ownGoal = drawOwnGoal(rng, { base });
   const job = modifiers.find(isJobModifier);
   return {
     base,
     traits: { ...drawTraits(rng, base), ...traits },
     modifiers: modifiers.filter((kind) => kind !== job).map((kind) => fromPast(kind, isJobModifier(kind) ? 'job' : 'belief')),
     value: drawWeighted(rng, CONFIG.character.values),
-    goal: goal ? { kind: goal, target: target === undefined ? null : idOf(target) } : ownGoal,
+    goal: createGoal(rng, one, idOf),
     feelings: Object.entries(feels).map(([name, felt]) => ({ toward: idOf(name), affection: 0, trust: 0, fear: 0, ...felt })),
   };
+}
+
+function createGoal(rng: Rng, { base = 'ordinary', goal, target, strength }: PersonInScene, idOf: (name: string) => ContestantId): Goal | null {
+  const drawn = drawGoal(rng, base, []);
+  if (!drawn) return null;
+  const aim: Aim = goal ? { kind: goal, target: target === undefined ? null : idOf(target), why: 'itself' } : drawn;
+  return { ...aim, strength: strength ?? drawn.strength };
 }
 
 function createNpc(rng: Rng, id: ContestantId, one: PersonInScene, npc: Npc): Contestant {
   const equipped = { ...npc, items: itemsOf(id, one) };
   if (one.base !== 'killer') return equipped;
   const killer = makeKiller(equipped, rng) as Npc;
-  const { traits, goal } = npc.mind;
-  return { ...killer, items: one.items ? equipped.items : killer.items, mind: { ...killer.mind, traits, goal } };
+  const { traits } = npc.mind;
+  return { ...killer, items: one.items ? equipped.items : killer.items, mind: { ...killer.mind, traits } };
 }

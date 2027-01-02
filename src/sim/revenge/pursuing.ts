@@ -3,6 +3,7 @@ import { CONFIG } from '../config.ts';
 import { type Npc, npcOf } from '../factors.ts';
 import { record } from '../groups.ts';
 import { because } from '../judge.ts';
+import { targetOf } from '../own-goals.ts';
 import { refusesToKill } from '../qualities.ts';
 import type { Contestant, ContestantId, DraftState, Reason, Revenge } from '../types.ts';
 import { bestWeapon, profileOf } from '../violence.ts';
@@ -34,7 +35,7 @@ export function pursueRevenge(draft: DraftState, id: ContestantId): void {
 
 /** Why someone gives up, or null if they go on. */
 function reasonsToGiveUp({ mind, health, maxHealth }: Npc, revenge: Revenge, now: number): readonly Reason[] | null {
-  const { target } = mind.goal;
+  const target = targetOf(mind);
   const hours = (since: number) => (now - since) / hoursToTicks(1);
   if (mind.outlook === 'give-up') return [{ type: 'outlook', outlook: mind.outlook }];
   if (revenge.setOutAt === null) return hours(revenge.since) > RULES.recoverHours ? [because('never-recovered', target)] : null;
@@ -48,8 +49,8 @@ const isReallyArmed = (me: Contestant): boolean => profileOf(me.items, bestWeapo
 
 function setOut(draft: DraftState, id: ContestantId, reasons: readonly Reason[]): void {
   const me = npcOf(draft, id) as Npc;
-  const { goal, revenge } = me.mind;
-  const { target } = goal;
+  const { revenge } = me.mind;
+  const target = targetOf(me.mind);
   updateRevenge(draft, id, { stage: 'hunting', setOutAt: draft.time, newsAt: draft.time });
   const health = because(revenge?.wrong.kind === 'hurt' ? 'fit-again' : 'fit-enough', target);
   record(draft, id, 'set-out', [target as ContestantId], [grudgeOf(me), health, ...reasons]);

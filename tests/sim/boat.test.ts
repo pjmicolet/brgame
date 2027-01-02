@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { boatView, createGame, parseReplay, playReplay, recordAction, startReplay, step, takeTurn, type Contestant, type ContestantId, type DraftState, type EscapeItemType, type GameState, type LargeKind, type Site } from '../../src/sim/index.ts';
+import { required } from '../../src/sim/assert.ts';
 import { checkBoat } from '../../src/sim/boat.ts';
+import { isAlive } from '../../src/sim/condition.ts';
+import { companionsOf } from '../../src/sim/groups.ts';
 import { createItem } from '../../src/sim/items.ts';
 import { describePlace, hoardsIn, placeOfSite } from '../../src/sim/places.ts';
 import { inspect } from '../../src/sim/search.ts';
@@ -10,6 +13,8 @@ import { ASLEEP } from './people.ts';
 
 const leave = (...chosen: ContestantId[]) => ({ type: 'leave-by-boat', with: chosen }) as const;
 const GROUP = scenario('boat-group', 2);
+const [FIRST, SECOND] = companionsOf(GROUP, GROUP.playerId).map(({ id }) => id) as [ContestantId, ContestantId];
+const STRANGER = required(GROUP.contestants.find((one) => isAlive(one) && ![GROUP.playerId, FIRST, SECOND].includes(one.id)), 'Nobody else is alive').id;
 const STURDY = { health: 10_000, maxHealth: 10_000 };
 
 const deadSoldiers = (from: number) => Object.fromEntries(SOLDIERS.slice(from).map((soldier) => [soldier, RULES.soldier.health]));
@@ -38,8 +43,8 @@ describe('leaving by boat', () => {
   });
 
   it('takes those who were chosen, and nobody else', () => {
-    expect(perform(GROUP, leave(1, 2)).state).toMatchObject({ outcome: 'escaped', aboard: [1, 2] });
-    expect(perform(GROUP, leave(2)).state).toMatchObject({ outcome: 'escaped', aboard: [2] });
+    expect(perform(GROUP, leave(FIRST, SECOND)).state).toMatchObject({ outcome: 'escaped', aboard: [FIRST, SECOND] });
+    expect(perform(GROUP, leave(SECOND)).state).toMatchObject({ outcome: 'escaped', aboard: [SECOND] });
   });
 
   it('is an escape even if nobody else is left alive', () => {
@@ -48,16 +53,16 @@ describe('leaving by boat', () => {
   });
 
   it('kills whoever has a live collar at sea, and nobody gets away', () => {
-    const { state, events } = perform(patchContestant(GROUP, 0, { collar: 'live' }), leave(1, 2));
+    const { state, events } = perform(patchContestant(GROUP, 0, { collar: 'live' }), leave(FIRST, SECOND));
     expect(typesOf(events)).toEqual(['left-by-boat', 'died', 'ended']);
     expect(playerOf(state).death).toMatchObject({ cause: 'detonation' });
-    expect(state).toMatchObject({ outcome: 'died', aboard: [1, 2] });
+    expect(state).toMatchObject({ outcome: 'died', aboard: [FIRST, SECOND] });
   });
 
   it('plays back exactly from a replay', () => {
     const options = { scenario: 'boat-group' } as const;
-    const state = accept(step(GROUP, leave(1, 2)));
-    const replay = recordAction(startReplay({ commit: 'a', isDirty: false }, GROUP.seed, options, GROUP), leave(1, 2), state);
+    const state = accept(step(GROUP, leave(FIRST, SECOND)));
+    const replay = recordAction(startReplay({ commit: 'a', isDirty: false }, GROUP.seed, options, GROUP), leave(FIRST, SECOND), state);
     const parsed = parseReplay(JSON.stringify(replay));
     if (!parsed.ok) throw new Error(parsed.error);
     const played = playReplay(parsed.replay);
@@ -75,10 +80,10 @@ describe('soldiers at the quay', () => {
   });
 
   it('may kill someone who was chosen, and the others leave without them', () => {
-    const start = [0, 2].reduce((state, id) => patchContestant(state, id, STURDY), patchContestant(GROUP, 1, { health: 1 }));
-    const { state } = perform(withLuck(underFire(start), 1), leave(1, 2));
-    expect(state.contestants[1]?.death?.cause).toBe('soldiers');
-    expect(state).toMatchObject({ outcome: 'escaped', aboard: [2] });
+    const start = [0, SECOND].reduce((state, id) => patchContestant(state, id, STURDY), patchContestant(GROUP, FIRST, { health: 1 }));
+    const { state } = perform(withLuck(underFire(start), 4), leave(FIRST, SECOND));
+    expect(state.contestants[FIRST]?.death?.cause).toBe('soldiers');
+    expect(state).toMatchObject({ outcome: 'escaped', aboard: [SECOND] });
   });
 
   it('may kill the player, and the boat never leaves', () => {
@@ -115,17 +120,17 @@ describe('the boat cannot leave', () => {
   });
 
   it('during an encounter', () => {
-    const encounter = { other: 5, stage: 'face-off', isWatched: false, cameToTalk: false, asked: [], fight: null } as const;
+    const encounter = { other: STRANGER, stage: 'face-off', isWatched: false, cameToTalk: false, asked: [], fight: null } as const;
     expect(reasonFor({ ...GROUP, encounter })).toBe('in-encounter');
   });
 
   it('with more people than seats', () => {
     expect(RULES.boat.seats).toBe(3);
-    expect(reasonFor(GROUP, 1, 2, 3)).toBe('boat-full');
+    expect(reasonFor(GROUP, FIRST, SECOND, STRANGER)).toBe('boat-full');
   });
 
   it('with a stranger', () => {
-    expect(reasonFor(GROUP, 5)).toBe('cannot-come');
+    expect(reasonFor(GROUP, STRANGER)).toBe('cannot-come');
   });
 
   it('with a companion who is far, asleep, or has a live collar', () => {
@@ -135,19 +140,19 @@ describe('the boat cannot leave', () => {
       ['live-collar', { collar: 'live' }],
     ] as const;
     for (const [whyNot, changes] of cases) {
-      const state = patchContestant(GROUP, 1, changes as Partial<Contestant>);
-      expect(boatView(state)?.companions).toEqual([{ id: 1, canCome: false, whyNot }, { id: 2, canCome: true }]);
-      expect(reasonFor(state, 1, 2)).toBe('cannot-come');
-      expect(reasonFor(state, 2)).toBeNull();
+      const state = patchContestant(GROUP, FIRST, changes as Partial<Contestant>);
+      expect(boatView(state)?.companions).toEqual([{ id: FIRST, canCome: false, whyNot }, { id: SECOND, canCome: true }]);
+      expect(reasonFor(state, FIRST, SECOND)).toBe('cannot-come');
+      expect(reasonFor(state, SECOND)).toBeNull();
     }
   });
 
   it('with a list that makes no sense, or for anyone but the player', () => {
-    for (const chosen of [[1, 1], [0.5], '1', undefined]) {
+    for (const chosen of [[FIRST, FIRST], [0.5], '1', undefined]) {
       expect(step(GROUP, { type: 'leave-by-boat', with: chosen as number[] })).toMatchObject({ ok: false, reason: 'invalid-action' });
     }
-    expect(checkBoat(GROUP, GROUP.contestants[1] as Contestant, leave())).toBe('invalid-action');
-    expect(takeTurn(GROUP, 1, leave()).ok).toBe(false);
+    expect(checkBoat(GROUP, GROUP.contestants[FIRST] as Contestant, leave())).toBe('invalid-action');
+    expect(takeTurn(GROUP, FIRST, leave()).ok).toBe(false);
   });
 });
 

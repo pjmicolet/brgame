@@ -15,6 +15,7 @@ import {
   type Value,
 } from '../../src/sim/index.ts';
 import { memoriesOf as memoriesIn } from '../../src/sim/memories.ts';
+import { fromPast } from '../../src/sim/character.ts';
 import { updateContacts } from '../../src/sim/contacts.ts';
 import { chooseMove, concludeFight, fightItOut, startFight, takeFightTurn } from '../../src/sim/fight.ts';
 import { unite } from '../../src/sim/groups.ts';
@@ -22,8 +23,9 @@ import { createItem, type PlainItemType } from '../../src/sim/items.ts';
 import { createRng } from '../../src/sim/rng.ts';
 import { meet } from '../../src/sim/social/meeting.ts';
 import { reflect } from '../../src/sim/lives.ts';
+import { goalOf } from '../../src/sim/staging/basics.ts';
 import { bestWeapon, weighAttacking, weighSparing, weighStopping, weighTruce } from '../../src/sim/violence.ts';
-import { accept, deepFreeze, FOOD, lived, patchContestant, playerOf, roundTrip } from './helpers.ts';
+import { accept, deepFreeze, FOOD, lived, patchContestant, playerOf, roundTrip, withoutModifiers } from './helpers.ts';
 import {
   arrive, ASLEEP, HERE, HOUR, noticed, person, scene, stageOf, STILL, typesOf, until, type Changes, type Npc,
 } from './people.ts';
@@ -31,16 +33,15 @@ import {
 const DAY = 24 * HOUR;
 const LATE = 6 * DAY + HOUR;
 const carrying = (...types: PlainItemType[]) => ({ items: types.map((type) => createItem(type)) });
-const wants = (kind: Goal['kind'], target: ContestantId | null = null) => ({ kind, target });
 /** Attacks anyone, and does not let go. */
 const KILLER: Changes = {
   traits: { empathy: 10, aggression: 100, determinism: 95, temptation: 80 },
-  mind: { value: 'own-life', goal: wants('survive') },
+  mind: { value: 'own-life', goal: goalOf('survive') },
   ...carrying('axe'),
 };
 const FAR = { position: { x: 100, y: 100 } };
 const dice = (i: number) => createRng(i, 0);
-const historyOf = ({ history }: GameState) => history.map(({ who, type }) => `${who} ${type}`);
+const historyOf = (state: GameState) => withoutModifiers(state).map(({ who, type }) => `${who} ${type}`);
 const memoriesOf = (state: GameState, id: ContestantId) =>
   memoriesIn((state.contestants[id] as Npc).mind).map(({ kind, who }) => `${kind} ${who}`);
 const healthOf = (state: GameState, id: ContestantId) => state.contestants[id]?.health as number;
@@ -52,14 +53,14 @@ describe('whether someone attacks', () => {
     draft.time = time;
     return weighAttacking(draft, draft.contestants[1] as Npc, draft.contestants[2] as Contestant).score;
   };
-  const minded = (value: Value, goal: Goal = wants('truth')) => ({ mind: { value, goal } });
+  const minded = (value: Value, goal: Goal = goalOf('leave', null, 'answers')) => ({ mind: { value, goal } });
 
   it('follows from who they are', () => {
     expect(score(KILLER)).toBeGreaterThan(0);
     expect(score({})).toBeLessThan(0);
     expect(score(minded('own-life'))).toBeGreaterThan(score(minded('fairness')));
-    expect(score(minded('fairness', wants('survive')))).toBeGreaterThan(score(minded('fairness', wants('refuse'))));
-    expect(score(minded('fairness', wants('score', 2)))).toBeGreaterThan(score(minded('fairness', wants('score', 9))));
+    expect(score(minded('fairness', goalOf('survive')))).toBeGreaterThan(score(minded('fairness', goalOf('stop-killing'))));
+    expect(score(minded('fairness', goalOf('kill', 2)))).toBeGreaterThan(score(minded('fairness', goalOf('kill', 9))));
     expect(score({ mind: { value: 'fairness', outlook: 'take-risks' } })).toBeGreaterThan(score({}));
     expect(score({ traits: { empathy: 90 } })).toBeLessThan(score({ traits: { empathy: 10 } }));
     for (const trait of ['aggression', 'temptation'] as const) {
@@ -71,7 +72,7 @@ describe('whether someone attacks', () => {
     const fed = { items: [FOOD] };
     expect(score({ nourishedUntil: 0 })).toBeGreaterThan(score({}));
     expect(score({})).toBeGreaterThan(score(fed));
-    expect(score({ mind: { value: 'fairness', experiences: [lived('violent-past', -7 * DAY, null, 200)] } })).toBeGreaterThan(0);
+    expect(score({ mind: { value: 'fairness', modifiers: [fromPast('violence-fought-off', 'belief')] } })).toBeGreaterThan(score({ mind: { value: 'fairness' } }));
     expect(score(carrying('axe'))).toBeGreaterThan(score({}));
     expect(score({}, carrying('pistol'))).toBeLessThan(score({}));
     expect(score({}, { health: 30 })).toBeGreaterThan(score({}));
@@ -82,7 +83,7 @@ describe('whether someone attacks', () => {
 
   it('is ruled out by refusing to kill, whatever else', () => {
     const { mind: _, ...rest } = KILLER;
-    expect(score({ ...rest, nourishedUntil: 0, mind: { base: 'pacifist', goal: wants('score', 2) } }, ASLEEP, LATE)).toBe(-Infinity);
+    expect(score({ ...rest, nourishedUntil: 0, mind: { base: 'pacifist', goal: goalOf('kill', 2) } }, ASLEEP, LATE)).toBe(-Infinity);
   });
 
   it('is less likely in front of everyone, and with friends', () => {
@@ -179,7 +180,7 @@ describe('ending a fight', () => {
     expect(stopping({ health: 20 })).toBeGreaterThan(stopping({ health: hurtBelow }));
     expect(stopping({ health: 20 })).toBeGreaterThan(0);
     expect(stopping({ traits: { aggression: 15, determinism: 35 } })).toBeGreaterThan(stopping({ traits: { aggression: 85, determinism: 65 } }));
-    expect(stopping({ mind: { goal: wants('score', 2) } })).toBeLessThan(stopping({ mind: { goal: wants('home') } }));
+    expect(stopping({ mind: { goal: goalOf('kill', 2) } })).toBeLessThan(stopping({ mind: { goal: goalOf('survive', null, 'home') } }));
     expect(stopping({}, 2)).toBeGreaterThan(stopping({}, 1));
     expect(stopping({}, 1, LATE)).toBeLessThan(stopping({}));
   });
@@ -194,7 +195,7 @@ describe('ending a fight', () => {
     expect(agreeing({}, false, 9)).toBeGreaterThan(agreeing({}, false, 2));
     // They never attack, so they are always the one who was attacked.
     expect(agreeing({ mind: { base: 'pacifist' } }, false, 5, [2, 1])).toBeGreaterThan(0);
-    expect(agreeing({ mind: { value: 'family', goal: wants('score', 2) } }, true, 10)).toBeLessThan(0);
+    expect(agreeing({ mind: { value: 'family', goal: goalOf('kill', 2) } }, true, 10)).toBeLessThan(0);
     const gain = (changes: Changes) => agreeing(changes, true) - agreeing(changes);
     expect(gain({ items: [] })).toBeGreaterThan(gain({ items: [FOOD] }));
   });
@@ -206,7 +207,7 @@ describe('ending a fight', () => {
     expect(spares({}, person(2, { health: CONFIG.violence.spare.belowPercent }))).toBe(false);
     expect(spares({ mind: { value: 'own-life' } })).toBe(false);
     expect(spares({ mind: { value: 'own-life' }, traits: { empathy: 100, aggression: 60, temptation: 85 } })).toBe(true);
-    expect(spares({ mind: { goal: wants('score', 2) } })).toBe(false);
+    expect(spares({ mind: { goal: goalOf('kill', 2) } })).toBe(false);
   });
 
   it('comes in the end even if neither ever gives in', () => {
@@ -274,24 +275,24 @@ describe('fights between others', () => {
     // Near enough to see it, but not to take part.
     const position = { x: HERE.x + CONFIG.fighting.joinRange + 1, y: HERE.y };
     const brave = person(3, { position, traits: { aggression: 85, determinism: 65 }, mind: { value: 'family' } });
-    const timid = person(4, { position, traits: { aggression: 15, determinism: 35 }, mind: { value: 'family' } });
+    const timid = person(4, { position, traits: { aggression: 0, determinism: 35 }, mind: { value: 'family' } });
     const asleep = person(5, { ...ASLEEP, position });
     const { killed: { draft } } = run(KILLER, { health: 40 }, false, [brave, timid, asleep]);
     for (const id of [3, 4]) {
       expect(memoriesOf(draft, id)).toEqual(expect.arrayContaining(['attacked-companion 1', 'killed-companion 1', 'death 2']));
     }
     expect(memoriesOf(draft, 5)).not.toContain('killed-companion 1');
-    expect(draft.contestants[3]?.mind?.goal).toEqual(wants('score', 1));
-    expect(draft.contestants[4]?.mind?.goal.kind).toBe('truth');
+    expect(draft.contestants[3]?.mind?.goal).toEqual(goalOf('kill', 1));
+    expect(draft.contestants[4]?.mind?.goal?.kind).toBe('leave');
     // They took no part in it.
     expect([healthOf(draft, 3), healthOf(draft, 4)]).toEqual([100, 100]);
   });
 
   it('give up a score once it is settled', () => {
-    const avenger = { ...KILLER, mind: { value: 'own-life', goal: wants('score', 2) } } as const;
+    const avenger = { ...KILLER, mind: { value: 'own-life', goal: goalOf('kill', 2) } } as const;
     const { killed: { draft } } = run(avenger, { health: 30 });
     reflect(draft, 1);
-    expect(draft.contestants[1]?.mind?.goal.target).toBeNull();
+    expect(draft.contestants[1]?.mind?.goal?.target).toBeNull();
     expect(draft.history.at(-1)).toMatchObject({ who: 1, type: 'changed-goal', reasons: [{ memory: 'death', of: 2 }] });
   });
 
@@ -337,7 +338,7 @@ describe('a fight with the player', () => {
   });
 
   it('can start at the base, where nothing else does', () => {
-    const start = scene([person(1, { ...KILLER, mind: { value: 'own-life', goal: wants('score', 0) } })]);
+    const start = scene([person(1, { ...KILLER, mind: { value: 'own-life', goal: goalOf('kill', 0) } })]);
     start.sites = [{ id: 0, kind: 'base', position: HERE, items: [] }];
     expect(stageOf(arrive(start, 1, noticed(0, 1)).state)).toBe('fight');
   });
@@ -396,14 +397,14 @@ describe('a fight with the player', () => {
       draft.encounter = { other: 1, stage: 'fight', isWatched: true, cameToTalk: false, asked: [], fight };
       return deepFreeze(draft) as GameState;
     };
-    const yes = step(start(wants('home')), { type: 'give-food' });
+    const yes = step(start(goalOf('leave', null, 'home')), { type: 'give-food' });
     expect(yes.ok && yes.events).toMatchObject([
       { type: 'truce-offered', by: 'you', withFood: true }, { type: 'encounter-over', how: 'truce' },
     ]);
     expect(yes.state.contestants.map(({ items }) => items.length)).toEqual([0, 1, 0]);
     expect(historyOf(yes.state)).toEqual(['1 made-peace']);
     expect(memoriesOf(yes.state, 1)).toContain('made-peace 0');
-    const no = step(start(wants('score', 0)), { type: 'give-food' });
+    const no = step(start(goalOf('kill', 0)), { type: 'give-food' });
     expect(no.ok && typesOf(no.events).slice(0, 2)).toEqual(['truce-offered', 'truce-refused']);
     expect(playerOf(no.state).items).toEqual([FOOD]);
   });

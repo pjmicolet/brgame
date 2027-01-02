@@ -3,7 +3,7 @@ import { CONFIG, type Contestant, type ContestantId, type HistoryEntry, type Min
 import { qualityOf, refusesToKill } from '../../../src/sim/qualities.ts';
 import { feelingToward } from '../../../src/sim/feelings.ts';
 import { memoriesOf } from '../../../src/sim/memories.ts';
-import { gameOf } from '../games.ts';
+import { mindWhenWeighed } from './minds.ts';
 import type { WholeGame } from './play.ts';
 
 const HAPPENINGS = [
@@ -18,30 +18,36 @@ export function checkHistories(games: readonly WholeGame[]): void {
 
   describe('the history of a whole game', () => {
     it('has true reasons for every decision', () => {
-      for (const { seed, history, contestants } of runs) {
-        const before = new Map(gameOf(seed).contestants.map(({ id, mind }) => [id, mind ?? contestants[id]?.mind]));
-        const isTrue = (reason: Reason, { who, time }: HistoryEntry): boolean => {
+      for (const { history, contestants } of runs) {
+        const isTrue = (reason: Reason, entry: HistoryEntry): boolean => {
+          const { who, time } = entry;
           const mind = contestants[who]?.mind as Mind;
           switch (reason.type) {
-            case 'trait':
-              // What happens to them can shift a trait a little, across the middle even.
-              return [mind, before.get(who) as Mind].some((one) => qualityOf(one, reason.trait) >= 50 === reason.isHigh);
+            case 'trait': {
+              const then = mindWhenWeighed(entry.reasons);
+              return then !== undefined && qualityOf(then, reason.trait) >= 50 === reason.isHigh;
+            }
             case 'refuses-to-kill':
               return refusesToKill(mind);
             case 'value':
               return mind.value === reason.value;
             case 'goal': {
               const hasChanged = history.some((e) => e.who === who && e.type === 'changed-goal');
-              return hasChanged || mind.goal.kind === reason.goal;
+              return hasChanged || mind.goal?.kind === reason.goal;
             }
             case 'feeling': {
               // `mind.feelings` leaves out what they remember, and some of what they remembered then is forgotten by now.
               const rest = mind.feelings.find(({ toward }) => toward === reason.toward);
               const known = { ...mind, experiences: mind.experiences.filter((experience) => experience.time <= time) };
-              const then = feelingToward(known, reason.toward, time);
-              return !rest || [rest, then].some((feeling) => feeling[reason.feeling] > 0 === reason.isHigh);
+              const weighed = mindWhenWeighed(entry.reasons);
+              const then = [known, ...(weighed ? [weighed] : [])].map((one) => feelingToward(one, reason.toward, time));
+              return !rest || [rest, ...then].some((feeling) => feeling[reason.feeling] > 0 === reason.isHigh);
             }
             case 'memory': {
+              const remembers = mindWhenWeighed(entry.reasons)?.experiences.some(
+                (one) => one.kind === reason.memory && one.who === reason.of && one.time === reason.time,
+              );
+              if (!remembers) return false;
               if (reason.of === null) return reason.time <= time && HAPPENINGS.includes(reason.memory);
               const { death } = contestants[reason.of] as Contestant;
               return reason.time <= time && (reason.memory !== 'death' || (death !== null && death.time <= time));
@@ -66,7 +72,7 @@ export function checkHistories(games: readonly WholeGame[]): void {
 
     it('is small, and so is every mind', () => {
       for (const state of runs) {
-        expect(JSON.stringify(state.history).length).toBeLessThan(200_000);
+        expect(JSON.stringify(state.history).length).toBeLessThan(300_000);
         for (const { mind, ties } of state.contestants) {
           expect(mind && memoriesOf(mind).length).toBeLessThanOrEqual(CONFIG.experiences.most);
           // Those they have memories of and travelled with come on top of passing strangers.

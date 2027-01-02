@@ -47,7 +47,7 @@ export function makeKiller(one: Npc, rng: Rng): Contestant {
       base: 'killer',
       traits: drawTraits(rng, 'killer'),
       value: 'own-life',
-      goal: { kind: 'survive', target: null },
+      goal: null,
       prowl: { heading: null, cameBy: null, lead: null, areas: [], spots: [] },
     },
   };

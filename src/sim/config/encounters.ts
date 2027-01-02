@@ -44,7 +44,6 @@ export const encounters = {
     empathyPercent: 40,
     aggressionPercent: -30,
     /** On top of what they feel, as in `social.feelingPercent`. */
-    goals: { survive: -12, home: 0, refuse: -5, protect: 5, company: 20, escape: 5, truth: 15, score: -5 },
     noFood: 15,
     /** How often someone who will not talk leaves without a word. */
     silentPercent: 12,
@@ -149,7 +148,7 @@ export const goals = {
   /** On top of joining, for someone who was told that a person they care about is looking for them. */
   toTheirOwn: 35,
   /** Whether someone wants to be found, on top of what they feel for the one who looks for them. */
-  beFound: { familiar: 6, score: -80, protect: 60 },
+  beFound: { familiar: 6 },
   /** How the one who asked takes the news, on top of what they feel for the player. */
   news: {
     glad: 35,

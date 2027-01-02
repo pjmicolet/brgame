@@ -1,4 +1,4 @@
-import type { Admission, EncounterView, Feeling, GoalKind, GoalNews, Outlook, Quality, TalkOutcome, Testimony, Value, WrongKind } from '../types.ts';
+import type { Admission, EncounterView, Feeling, GoalKind, GoalNews, GoalReason, Outlook, Quality, TalkOutcome, Testimony, Value, WrongKind } from '../types.ts';
 
 /** What dialogue is made of. How to write it is in doc/dialogue.md. */
 
@@ -14,7 +14,8 @@ export interface Facts extends Readonly<Record<Quality, Level>> {
   manner: Manner;
   value: Value;
   refusesToKill: boolean;
-  goal: GoalKind;
+  goal: GoalKind | 'none';
+  goalWhy: GoalReason | 'none';
   outlook: Outlook;
   /** What they feel about the player. */
   likes: Level;

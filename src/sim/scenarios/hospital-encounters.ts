@@ -2,14 +2,14 @@ import { CONFIG } from '../config.ts';
 import { weighChasing } from '../getaway.ts';
 import { HOSPITAL_ROOMS } from '../hospital.ts';
 import { deriveRng, RNG_STREAM } from '../rng.ts';
-import { playerIn } from '../staging/basics.ts';
+import { goalOf, playerIn } from '../staging/basics.ts';
 import { isFaceOff } from '../staging/meeting.ts';
 import { restockHospital } from '../staging/places.ts';
 import { enterAmongVisitors } from '../staging/visitors.ts';
 import { step } from '../step.ts';
 import type { Action, GameState } from '../types.ts';
 import { walkFor } from '../ways.ts';
-import { AGGRESSIVE, DEVOTED, FEARFUL, KILLER, TIMID } from './characters.ts';
+import { AGGRESSIVE, DEVOTED, FEARFUL, KILLER, TIMID, WANTS_NOTHING } from './characters.ts';
 import { attacks, comesAlong, isPeaceful, joins, talks } from './dispositions.ts';
 import { act, askAlong } from './player-turns.ts';
 import { encounter, type Scenario } from './scenario.ts';
@@ -22,6 +22,7 @@ const attackedInHospital = (label: string): Scenario =>
     room: 'basement-corridor',
     healthPercent: 100,
     playerNeeds: 'knife',
+    strangerHas: WANTS_NOTHING,
     suits: (state, stranger) =>
       attacks(state, stranger, playerIn(state)) && weighChasing(state, stranger, playerIn(state), 1, true).isYes,
     characters: [KILLER, ...AGGRESSIVE],
@@ -67,7 +68,7 @@ export const HOSPITAL_ENCOUNTERS = {
       room: 'stairs',
       strangerNeeds: 'tinned-food',
       suits: (state, stranger) => isPeaceful(state, stranger) && !talks(state, stranger) && !joins(state, stranger),
-      characters: [{ base: 'pacifist', traits: FEARFUL, value: 'family', goal: { kind: 'survive', target: null } }],
+      characters: [{ base: 'pacifist', traits: FEARFUL, value: 'family', goal: goalOf('survive') }],
       isRight: isFaceOff,
     }),
     then: (state) => act(state, { type: 'talk' }),

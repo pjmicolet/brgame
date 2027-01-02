@@ -1,12 +1,13 @@
 import { hoursToTicks } from '../clock.ts';
 import { isStarving } from '../condition.ts';
 import { CONFIG } from '../config.ts';
-import { foodOf, fromFamily, fromFeelings, fromGoal, isAsleep, isHungry, type Npc, npcOf } from '../factors.ts';
+import { foodOf, fromFamily, fromFeelings, isAsleep, isHungry, type Npc, npcOf } from '../factors.ts';
 import { companionsInSight, record, tellPlayer, updateMind } from '../groups.ts';
 import { because, type Factor, fromTraits, judge, type Verdict } from '../judge.ts';
 import { rethinkGoal, undergo } from '../lives.ts';
 import { distance } from '../map.ts';
 import { memoriesAbout } from '../memories.ts';
+import { fromGoal } from '../own-goals.ts';
 import type { Contestant, ContestantId, DraftState, Reason } from '../types.ts';
 import { impress } from './impressions.ts';
 
@@ -23,7 +24,7 @@ export function weighSharing(
   const { outlook } = me.mind;
   const factors: Factor[] = [
     ...fromFeelings(me, [other], now),
-    fromGoal(me, [other], 'share'),
+    ...fromGoal(me.mind, 'share', [other.id]),
     ...fromFamily(me, [other]),
     ...fromTraits(me.mind, RULES.share),
     { points: RULES.outlook[outlook].share, reason: { type: 'outlook', outlook } },
@@ -53,15 +54,13 @@ export function weighRobbing(me: Npc, other: Contestant, now: number): Verdict {
     { points: rules.stranger, reason: because('stranger', other.id) },
     ...fromFeelings(me, [other], now).map(({ points, reason }) => ({ points: -points, reason })),
     ...fromTraits(mind, rules),
+    ...fromGoal(mind, 'rob'),
   ];
   if (foodOf(me) === 0) factors.push({ points: rules.noFood, reason: { type: 'need', need: 'no-food' } });
   if (isHungry(me, now)) factors.push({ points: rules.hungry, reason: { type: 'need', need: 'hungry' } });
-  const { value, goal } = mind;
+  const { value } = mind;
   if (value === 'fairness') factors.push({ points: rules.fairness, reason: { type: 'value', value } });
   if (value === 'own-life') factors.push({ points: rules.ownLife, reason: { type: 'value', value } });
-  if (goal.kind === 'survive' || goal.kind === 'refuse') {
-    factors.push({ points: rules[goal.kind], reason: { type: 'goal', goal: goal.kind, target: null } });
-  }
   return judge(factors);
 }
 
@@ -73,9 +72,9 @@ export function robSleeper(draft: DraftState, id: ContestantId, otherId: Contest
   if (foodOf(other) === 0 || isWatched || me.ties.some((tie) => tie.with === otherId)) return false;
   const verdict = weighRobbing(me, other, draft.time);
   if (!verdict.isYes) return false;
+  record(draft, id, 'robbed-sleeper', [otherId], verdict.reasons);
   takeFood(draft, id, otherId);
   updateMind(draft, otherId, (mind) => ({ ...mind, isRobbed: true }));
-  record(draft, id, 'robbed-sleeper', [otherId], verdict.reasons);
   return true;
 }
 
@@ -85,6 +84,7 @@ export function takeFood(draft: DraftState, id: ContestantId, victimId: Contesta
   const victim = draft.contestants[victimId] as Contestant;
   draft.contestants[victimId] = { ...victim, items: victim.items.filter((item) => !isFood(item)) };
   draft.contestants[id] = { ...me, items: [...me.items, ...victim.items.filter(isFood)] };
+  undergo(draft, id, 'stole-from', victimId);
 }
 
 /** Someone who starves asks a person they come across for food, unless they asked not long ago. */
@@ -153,6 +153,7 @@ function give(
     const items = [...taker.items, ...giver.items.slice(index, index + 1)];
     draft.contestants[takerId] = { ...taker, items };
     draft.contestants[giverId] = { ...giver, items: giver.items.filter((_, i) => i !== index) };
+    undergo(draft, giverId, 'shared-with', takerId);
   }
   updateMind(draft, takerId, (mind) => ({ ...mind, askedAt: draft.time }));
   undergo(draft, takerId, kind, giverId);

@@ -33,8 +33,10 @@ export interface PersonInScene {
   traits?: Partial<Traits>;
   modifiers?: readonly (JobModifier | DrawnModifier)[];
   goal?: GoalKind;
-  /** The name of whom they want to protect or get even with, or `player`. */
+  /** The name of whom they want to find or get even with, or `player`. */
   target?: string;
+  /** How much their goal drives them, from 0 to 100. */
+  strength?: number;
   items?: readonly PlainItemType[];
   at?: PlaceInScene;
   /** By name, or `player`. */

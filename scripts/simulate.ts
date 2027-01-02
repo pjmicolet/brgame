@@ -2,7 +2,6 @@
 import { parseArgs } from 'node:util';
 import { isValidSeed, simulateGame } from '../src/sim/index.ts';
 import { addGroups, emptyGroupStats, reportGroups } from './group-stats.ts';
-import { addHardening, emptyHardeningStats, reportHardening } from './hardening-stats.ts';
 import { addKillers, emptyKillerStats, reportKillers } from './killer-stats.ts';
 import { addRevenge, emptyRevengeStats, reportRevenge } from './revenge-stats.ts';
 import { addRun, emptyStats, report } from './stats.ts';
@@ -25,7 +24,6 @@ const stats = emptyStats();
 const groups = emptyGroupStats();
 const revenge = emptyRevengeStats();
 const killers = emptyKillerStats();
-const hardening = emptyHardeningStats();
 const startedAt = performance.now();
 for (let i = 0; i < runs; i++) {
   const run = simulateGame(first + i);
@@ -33,7 +31,6 @@ for (let i = 0; i < runs; i++) {
   addGroups(groups, run);
   addRevenge(revenge, run);
   addKillers(killers, run);
-  addHardening(hardening, run);
 }
 const seconds = (performance.now() - startedAt) / 1000;
 
@@ -42,5 +39,4 @@ console.log(report(stats));
 console.log(`\n${reportGroups(groups)}`);
 console.log(`\n${reportRevenge(revenge)}`);
 console.log(`\n${reportKillers(killers)}`);
-console.log(`\n${reportHardening(hardening)}`);
 console.log(`\nTook ${seconds.toFixed(1)} s, ${((1000 * seconds) / runs).toFixed(0)} ms per run`);

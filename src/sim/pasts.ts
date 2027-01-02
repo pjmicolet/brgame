@@ -2,26 +2,26 @@ import { CONFIG } from './config.ts';
 import { MODIFIER_TEXTS } from './modifier-texts.ts';
 import { GIVEN_NAMES } from './names.ts';
 import {
+  ANSWERS,
   BELIEFS,
   COMPANY,
-  ESCAPE,
+  FIND,
+  HOMES,
   HOME_CHILD,
   HOME_GRANDCHILD,
   HOME_OTHER,
   HOME_PARENT,
-  HOMES,
-  PROTECT,
-  REFUSE,
-  SCORE,
+  KILL,
+  LEAVE,
+  STOP_KILLING,
   SURVIVE,
-  TRUTH,
   WORKPLACES,
   type Text,
 } from './past-texts.ts';
 import type { Person } from './cast.ts';
 import { fromPast, type Character } from './character.ts';
 import { between, nextInt, type Rng } from './rng.ts';
-import type { DrawnModifier, JobModifier, Modifier, Past, Tie, TieKind } from './types.ts';
+import type { DrawnModifier, Goal, GoalKind, JobModifier, Modifier, Past, Tie, TieKind } from './types.ts';
 
 /** Give everyone a past that fits their age, ties, value and goal, without repeating any part. */
 export function createPasts(
@@ -62,7 +62,7 @@ export function createPasts(
     const { goal } = characters[id] as Character;
     const tieOf = (kind: TieKind): Tie | undefined => person.ties.find((tie) => tie.kind === kind);
     const partner = tieOf('partner');
-    const isSettled = partner !== undefined || goal.kind === 'home';
+    const isSettled = partner !== undefined || goal?.why === 'home';
 
     const theirs = partner && characters[partner.with];
     // A couple has one home, and one family in it.
@@ -70,18 +70,18 @@ export function createPasts(
     homes[id] = home;
 
     let reason: string;
-    if (goal.target !== null) {
+    if (goal && goal.target !== null) {
       const kind = person.ties.find((tie) => tie.with === goal.target)?.kind ?? 'friend';
-      const texts = (goal.kind === 'score' ? SCORE : PROTECT)[kind] ?? (PROTECT.friend as readonly Text[]);
+      const texts = (goal.kind === 'kill' ? KILL : FIND)[kind] ?? (FIND.friend as readonly Text[]);
       const name = cast[goal.target]?.name.given ?? '';
       reason = fill(pick(texts, person, isSettled).text, person, { name });
-    } else if (goal.kind === 'home') {
-      const isShared = partner && partner.with < id && theirs?.goal.kind === 'home';
+    } else if (goal?.why === 'home') {
+      const isShared = partner && partner.with < id && theirs?.goal?.why === 'home';
       reason = isShared
         ? (reasons[partner.with] as string)
         : fillHome(person, partner !== undefined);
     } else {
-      reason = fill(pick(OWN_REASONS[goal.kind], person, isSettled).text, person);
+      reason = fill(pick(ownReasons(goal), person, isSettled).text, person);
     }
     reasons[id] = reason;
     const belief = fill(pick(beliefsOf(characters[id] as Character), person, isSettled).text, person);
@@ -133,16 +133,22 @@ export function fromJob({ job }: Past): readonly Modifier[] {
   return gives ? [fromPast(gives, 'job')] : [];
 }
 
-const OWN_REASONS = {
+/** Without a goal, there is still what they live for. */
+const ownReasons = (goal: Goal | null): readonly Text[] => {
+  if (goal?.why === 'answers') return ANSWERS;
+  return OWN_REASONS[goal?.kind ?? 'survive'];
+};
+
+const OWN_REASONS: Readonly<Record<GoalKind, readonly Text[]>> = {
   survive: SURVIVE,
-  refuse: REFUSE,
+  leave: LEAVE,
   company: COMPANY,
-  escape: ESCAPE,
-  truth: TRUTH,
+  'stop-killing': STOP_KILLING,
+  recover: SURVIVE,
   // These always have a target, except that a run can take the target away. See `drawOwnGoal`.
-  protect: COMPANY,
-  score: SURVIVE,
-} as const;
+  find: COMPANY,
+  kill: SURVIVE,
+};
 
 const suits = ({ from = 0, to = 200 }: Text, { age }: Pick<Person, 'age'>): boolean => age >= from && age <= to;
 

@@ -166,7 +166,7 @@ export const SURVIVE: readonly Text[] = [
   { text: 'has never finished anything, and means to finish this' },
 ];
 
-export const REFUSE: readonly Text[] = [
+export const STOP_KILLING: readonly Text[] = [
   { text: 'was a soldier and swore an oath never to raise a weapon again', from: 24 },
   { text: 'turned down a fortune once rather than sign a lie', from: 26 },
   { text: 'sat in a tree for forty days to stop a road' },
@@ -208,7 +208,7 @@ export const COMPANY: readonly Text[] = [
   { text: 'has stood beside six friends at their weddings and never been asked', from: 27, isSingle: true },
 ];
 
-export const ESCAPE: readonly Text[] = [
+export const LEAVE: readonly Text[] = [
   { text: 'crossed a sea in a rubber boat as a child, and knows it can be done' },
   { text: 'broke out of a locked ward at nineteen', from: 21 },
   { text: 'has built two boats and sunk one', from: 25 },
@@ -229,7 +229,7 @@ export const ESCAPE: readonly Text[] = [
   { text: 'has walked out of six jobs, always at noon', from: 25 },
 ];
 
-export const TRUTH: readonly Text[] = [
+export const ANSWERS: readonly Text[] = [
   { text: 'had a neighbour who vanished, and nobody would say where' },
   { text: 'spent three years proving a mine had been unsafe', from: 27 },
   { text: 'has a drawer of letters that no ministry ever answered' },
@@ -251,7 +251,7 @@ export const TRUTH: readonly Text[] = [
 ];
 
 /** Reasons that are about someone else on the island, by the tie between them. */
-export const PROTECT: Readonly<Record<string, readonly Text[]>> = {
+export const FIND: Readonly<Record<string, readonly Text[]>> = {
   family: [
     { text: 'carried {name} out of a burning house once and would do it again' },
     { text: 'promised at a bedside that {name} would never be left alone' },
@@ -288,7 +288,7 @@ export const PROTECT: Readonly<Record<string, readonly Text[]>> = {
   ],
 };
 
-export const SCORE: Readonly<Record<string, readonly Text[]>> = {
+export const KILL: Readonly<Record<string, readonly Text[]>> = {
   rival: [
     { text: 'lost a business to {name}, who smiled through it' },
     { text: 'was cheated out of a prize by {name}' },

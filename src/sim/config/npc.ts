@@ -17,20 +17,6 @@ export const social = {
   minorReasonPercent: 20,
   /** From this much affection on, people look for each other and wake each other up. */
   fondFrom: 25,
-  /** What a goal adds for joining and staying, and how much of the pressure of time it lets in. */
-  goals: {
-    survive: { join: -15, stay: -22, share: -20, pressurePercent: 130, foodWanted: 2 },
-    home: { join: -8, stay: -5, share: -5, pressurePercent: 120, foodWanted: 1 },
-    refuse: { join: -12, stay: 6, share: 10, pressurePercent: 40, foodWanted: 0 },
-    /** For anyone but their target. */
-    protect: { join: -12, stay: -12, share: -10, pressurePercent: 80, foodWanted: 1 },
-    company: { join: 22, stay: 22, share: 10, pressurePercent: 25, foodWanted: 0 },
-    escape: { join: 12, stay: 10, share: 5, pressurePercent: 60, foodWanted: 0 },
-    truth: { join: 4, stay: -4, share: 0, pressurePercent: 90, foodWanted: 0 },
-    score: { join: -12, stay: -12, share: -5, pressurePercent: 100, foodWanted: 0 },
-  },
-  /** Instead of the above, towards the person that the goal is about. */
-  target: { protect: 60, score: -80 },
   feelingPercent: { affection: 35, trust: 25, fear: -30 },
   /** Fairness makes being refused food, and unequal treatment, count this much more. */
   fairnessPercent: 200,
@@ -64,8 +50,6 @@ export const social = {
     hungry: 22,
     fairness: -25,
     ownLife: 10,
-    survive: 10,
-    refuse: -15,
   },
   stay: {
     usedToCompany: 6,
@@ -99,8 +83,8 @@ export const social = {
   playerAnswerHours: 2,
   /** Hurt enough to slow the others down. */
   slowBelowHealthPercent: 60,
-  /** Extra hours to wait outside the base for someone they want to protect. */
-  protectLingerHours: 2,
+  /** Extra hours to wait outside the base for someone they want to find. */
+  seekerLingerHours: 2,
 } as const;
 
 /** Placeholder: everything about how NPCs behave. */
@@ -217,7 +201,6 @@ export const visits = {
     determinismPercent: 20,
     temptationPercent: 10,
     armed: 15,
-    survive: 20,
     ownLife: 15,
     recklessBonus: 20,
   },
@@ -225,10 +208,7 @@ export const visits = {
     danger: -30,
     aggressionPercent: 40,
     determinismPercent: 10,
-    truth: 25,
     nowhereElse: 25,
-    /** For those who want to stay out of all this. */
-    wary: -30,
     recklessBonus: 15,
   },
 } as const;

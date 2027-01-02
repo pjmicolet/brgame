@@ -1,6 +1,6 @@
 import { CONFIG } from '../config.ts';
 import { weighAnswering } from '../encounters.ts';
-import { playerIn } from '../staging/basics.ts';
+import { goalOf, playerIn } from '../staging/basics.ts';
 import { isFaceOff } from '../staging/meeting.ts';
 import { bestWeapon } from '../violence.ts';
 import { AGGRESSIVE, FEARFUL, TRUSTING } from './characters.ts';
@@ -16,14 +16,14 @@ export const MEETINGS = {
       talks(state, stranger) &&
       joins(state, stranger) &&
       weighAnswering(stranger, playerIn(state), 'name', state.time).isYes,
-    characters: [{ base: 'protector', traits: TRUSTING, value: 'fairness', goal: { kind: 'company', target: null } }],
+    characters: [{ base: 'protector', traits: TRUSTING, value: 'fairness', goal: goalOf('company') }],
     isRight: isFaceOff,
   }),
   'meet-wary': encounter('Meet: wary', RULES.dayHours, {
     strangerNeeds: 'tinned-food',
     suits: (state, stranger) =>
       isWary(state, stranger) && !talks(state, stranger) && !joins(state, stranger),
-    characters: [{ base: 'pacifist', traits: { ...FEARFUL, aggression: 60 }, value: 'family', goal: { kind: 'survive', target: null } }],
+    characters: [{ base: 'pacifist', traits: { ...FEARFUL, aggression: 60 }, value: 'family', goal: goalOf('survive') }],
     isRight: isFaceOff,
   }),
   /**

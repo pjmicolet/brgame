@@ -1,5 +1,6 @@
 import { CONFIG } from '../config.ts';
 import { distance } from '../map.ts';
+import { wants } from '../own-goals.ts';
 import { nearest } from '../paths.ts';
 import { nextInt } from '../rng.ts';
 import type { Position } from '../types.ts';
@@ -43,9 +44,9 @@ function waitAround(ctx: Context, place: Position): Decision | null {
   return walkTo(ctx, reach, nearest(reach, (tile) => distance(tile, place) <= CONFIG.goals.waitSteps));
 }
 
-/** Stay hidden if they refuse to take part, or look for whoever they want to find. */
+/** Stay hidden if they want no killing, or look for whoever they want to find. */
 export function pursueGoal(ctx: Context): Decision | null {
-  if (ctx.mind.goal.kind === 'refuse') return hide(ctx);
+  if (wants(ctx.mind, 'stop-killing')) return hide(ctx);
   return ctx.sought === null ? null : lookElsewhere(ctx);
 }
 

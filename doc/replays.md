@@ -29,5 +29,5 @@ uncommitted changes), seed, game options, and the ordered list of player actions
   With `--story [--from <action or flag>] [--to <action or flag>]` it tells what happened in order. See `doc/playtesting.md`.
   With `--explain <name or id>` it says why someone is as they are at that moment. It starts with the same lines as
   `npm run event -- <scenario> --person <name or id>`: base, traits, modifiers with their cause, goal and history. Then come their experiences,
-  and what each adds to hardening, hope and feelings. The dead are shown as they were when they died.
+  and what each adds to its modifier, hope and feelings. The dead are shown as they were when they died.
 - In the game: load a replay, play, pause, change speed, step, jump to an action, a day or a flag, and take over from there.

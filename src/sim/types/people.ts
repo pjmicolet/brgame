@@ -45,25 +45,37 @@ export type Value = 'family' | 'fairness' | 'own-life';
 export type GoalKind =
   /** Live, whatever it costs others. */
   | 'survive'
-  /** Get back to someone who is waiting at home. */
-  | 'home'
-  /** Refuse to play: hide and hurt nobody. */
-  | 'refuse'
-  /** Find `target` and see them through this. */
-  | 'protect'
+  /** Get off the island. */
+  | 'leave'
+  /** Find `target`, and then stay with them and protect them. */
+  | 'find'
+  /** Settle a score with `target`. */
+  | 'kill'
+  /** Get back something that was taken from them. Nobody has this yet. */
+  | 'recover'
   /** Not to spend the last days alone. */
   | 'company'
-  /** Get off the island. */
-  | 'escape'
-  /** Find out who is behind this. */
-  | 'truth'
-  /** Settle a score with `target`. */
-  | 'score';
+  /** See to it that nobody else dies. */
+  | 'stop-killing';
+
+/** What is behind a goal. */
+export type GoalReason =
+  /** Someone is waiting for them. */
+  | 'home'
+  /** They want to know who is behind this. */
+  | 'answers'
+  /** Nothing but the goal. */
+  | 'itself';
 
 export interface Goal {
   kind: GoalKind;
   target: ContestantId | null;
+  /** How much it drives them, from 0 to 100. Theirs for good, whatever their goal becomes. */
+  strength: number;
+  why: GoalReason;
 }
+
+export type Aim = Omit<Goal, 'strength'>;
 
 /** How someone feels about another. The other may feel quite differently. */
 export interface Feeling {

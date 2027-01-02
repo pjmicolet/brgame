@@ -30,6 +30,7 @@ import { createPasts } from '../../src/sim/pasts.ts';
 import { directionOf, explore } from '../../src/sim/paths.ts';
 import { describePlace, placeOfSite, wayBack, type Place, type Room } from '../../src/sim/places.ts';
 import { createRng, RNG_STREAM } from '../../src/sim/rng.ts';
+import { goalOf } from '../../src/sim/staging/basics.ts';
 import { playNpcs } from '../../src/sim/step.ts';
 import { drawZones } from '../../src/sim/zones.ts';
 import { playerInRoom } from '../../src/sim/walking.ts';
@@ -53,16 +54,16 @@ const numberOf = (kind: HospitalRoomKind) => HOSPITAL_ROOMS.indexOf(kind);
 describe('the rest of the island', () => {
   it('is lived on as before, by everyone, when the large places are taken away', { timeout: 60_000 }, () => {
     useFormerGun();
-    // `simulateGame` for each seed, from the commit before a cache became a single crate, but with people made from nine bases who decide by their four traits, with nobody readier to attack as the days run out, and with danger zones that close in. Caches are food sources here, which have not changed since.
-    const BEFORE = { 1: '8643221b64fff764', 2: '07d710fd8fa099a5' };
-    // Food lasted less long and sleep did not heal anyone then, there were no killers, anyone could tell an empty gun, nobody was out for revenge or killed a sleeping companion, nothing hardened anyone, a hidden site underfoot could be missed, being unaware made no difference beyond the free first blow, and failing to run did not make it easier.
+    // `simulateGame` for each seed, from the commit before a cache became a single crate, but with people made from nine bases who decide by their four traits, with nobody readier to attack as the days run out, with danger zones that close in, and with seven goals of different strength. Caches are food sources here, which have not changed since.
+    const BEFORE = { 1: '88fe191c3d253e2c', 2: '69f55b55beb08736' };
+    // Food lasted less long and sleep did not heal anyone then, there were no killers, anyone could tell an empty gun, nobody was out for revenge or killed a sleeping companion, nothing changed who anyone was, a hidden site underfoot could be missed, being unaware made no difference beyond the free first blow, and failing to run did not make it easier.
     const { sleep, hunger, npc, revenge, killers, threats, fighting, encounters, betrayal, experiences: { kinds } } = CONFIG;
-    const hardening = Object.values(kinds).map((effect) => ({ effect, before: effect.hardening }));
+    const categories = Object.values(kinds).map((effect) => ({ effect, category: effect.category }));
     const { hoursPerFood } = hunger;
     const [critical, flee, startled] = [fighting.critical, fighting.flee, encounters.alarm.startled];
     const [healing, hurtSleepsEarlierHours] = [sleep.healing, npc.hurtSleepsEarlierHours];
     onTestFinished(() => {
-      for (const { effect, before } of hardening) Object.assign(effect, { hardening: before });
+      for (const { effect, category } of categories) Object.assign(effect, { category });
       Object.assign(revenge, { isOn: true });
       Object.assign(killers, { isOn: true });
       Object.assign(betrayal, { isOn: true });
@@ -73,7 +74,7 @@ describe('the rest of the island', () => {
       Object.assign(hunger, { hoursPerFood });
       Object.assign(npc, { hurtSleepsEarlierHours });
     });
-    for (const { effect } of hardening) Object.assign(effect, { hardening: 0 });
+    for (const { effect } of categories) Object.assign(effect, { category: null });
     Object.assign(revenge, { isOn: false });
     Object.assign(killers, { isOn: false });
     Object.assign(betrayal, { isOn: false });
@@ -108,7 +109,7 @@ describe('the rest of the island', () => {
       const people = state.contestants.map((one) => {
         const { revenge: none, visit, visitedAt, missed, experiences, ...mind } = one.mind as Mind;
         expect([none, visit, visitedAt, missed]).toEqual([null, null, {}, []]);
-        expect(experiences.every((experience) => experience.hardening === 0)).toBe(true);
+        expect(experiences.every((experience) => experience.impact === 0)).toBe(true);
         return { ...one, mind: { ...mind, memories: memoriesOf({ experiences }) } };
       });
       // Who took what was not kept track of.
@@ -245,8 +246,8 @@ const TRAITS: Record<Temperament, Traits> = {
   bold: { ...ORDINARY, aggression: 80 },
   restless: { ...ORDINARY, determinism: 10 },
 };
-const mindOf = (temperament: Temperament, goal: 'truth' | 'refuse' = 'truth') => ({
-  ...createMind({ base: 'ordinary', modifiers: [], traits: TRAITS[temperament], value: 'fairness', goal: { kind: goal, target: null }, feelings: [] }, NO_PAST, 0),
+const mindOf = (temperament: Temperament, goal: 'leave' | 'stop-killing' = 'leave') => ({
+  ...createMind({ base: 'ordinary', modifiers: [], traits: TRAITS[temperament], value: 'fairness', goal: goalOf(goal, null, goal === 'leave' ? 'answers' : 'itself'), feelings: [] }, NO_PAST, 0),
   lingerUntil: 0,
   hasScattered: true,
 });
@@ -278,7 +279,7 @@ describe('NPCs in the hospital', () => {
   });
 
   it.each(['cautious', 'bold', 'restless'] as const)('walk out by themselves from the deepest room when %s', (temperament) => {
-    for (const goal of ['truth', 'refuse'] as const) {
+    for (const goal of ['leave', 'stop-killing'] as const) {
       for (const seed of range(8)) {
         let state = withNpc(seed, deepest, 6 * HOUR, { mind: mindOf(temperament, goal) });
         for (let hour = 0; hour < 12 && npcIn(state).location !== null; hour++) state = accept(step(state, REST));

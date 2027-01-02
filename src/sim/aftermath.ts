@@ -1,10 +1,12 @@
 import { moveItem, someone } from './blows.ts';
 import { foodOf, isAsleep, npcOf } from './factors.ts';
+import { flightOf } from './getaway.ts';
 import { record } from './groups.ts';
 import { isGun } from './items.ts';
 import { undergo } from './lives.ts';
+import { endViolence } from './modifiers.ts';
 import type { Ending } from './moves.ts';
-import { foesOf, isIn, isPrincipal, partyIn } from './sides.ts';
+import { foesOf, isIn, isPrincipal, partyIn, sideOf } from './sides.ts';
 import { weighMinding } from './siding.ts';
 import type { Contestant, ContestantId, DraftState, Fight, Fighter, Item, Melee, Spoils } from './types.ts';
 import { bestWeapon, lossOf } from './violence.ts';
@@ -19,16 +21,33 @@ export function concludeMelee(draft: DraftState, fight: Fight, { end, by }: Endi
   const { position } = someone(draft, by);
   draft.fights.push({ between, position, time: draft.time, isSurprise, turns, end, by, sides, dead: gone('died'), fled: gone('fled') });
   if (end === 'truce') {
-    for (const foe of foesOf(fight, by)) {
-      undergo(draft, by, 'made-peace', foe);
-      undergo(draft, foe, 'made-peace', by);
-    }
+    for (const foe of foesOf(fight, by)) makePeace(draft, by, foe);
   }
   if (end === 'broke-off') {
     for (const { id } of people.filter(({ out }) => out === null)) record(draft, id, 'broke-off', foesOf(fight, id));
   }
   for (const side of [0, 1] as const) lookBack(draft, fight, people.filter((one) => one.side === side));
   for (const id of gone('died')) divide(draft, fight, id);
+}
+
+export function makePeace(draft: DraftState, asked: ContestantId, agreed: ContestantId): void {
+  undergo(draft, asked, 'made-peace', agreed);
+  undergo(draft, agreed, 'made-peace', asked);
+  undergo(draft, agreed, 'spared-someone', asked);
+}
+
+/** Those who ran or asked for peace gave in, and everyone else fought it off. Whoever is still on the run has yet to see. */
+export function endFight(draft: DraftState, fight: Fight, ending: Ending): void {
+  for (const id of [...partyIn(fight, 0), ...partyIn(fight, 1)]) {
+    if (!flightOf(draft, id)) endViolence(draft, id, hasGivenIn(fight, ending, id) ? 'gave-in' : 'fought-off');
+  }
+}
+
+function hasGivenIn(fight: Fight, { end, by }: Ending, id: ContestantId): boolean {
+  if (end === 'truce' && sideOf(fight, by) === sideOf(fight, id)) return true;
+  const me = fight.melee?.people.find((one) => one.id === id);
+  if (!me) return end === 'flight' && by === id;
+  return me.out?.how === 'fled' || (me.stance === 'stopped' && me.hasPleaded);
 }
 
 /** Companions remember who stood by them, and who did not. So do those who did not. */

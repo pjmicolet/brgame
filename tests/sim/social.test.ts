@@ -26,6 +26,7 @@ import { tilesWhere, toPosition } from '../../src/sim/grid.ts';
 import { companionsOf, separate, unite } from '../../src/sim/groups.ts';
 import { createMind, decide, viewOf } from '../../src/sim/npc.ts';
 import { createRng } from '../../src/sim/rng.ts';
+import { goalOf } from '../../src/sim/staging/basics.ts';
 import { playNpcs } from '../../src/sim/step.ts';
 import { considerOthers } from '../../src/sim/social/considering.ts';
 import { weighSharing } from '../../src/sim/social/food.ts';
@@ -37,7 +38,7 @@ import { accept, FOOD, lived, NO_PAST, patchContestant, roundTrip, soloGame, WEL
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
-const NOTHING: Goal = { kind: 'truth', target: null };
+const NOTHING: Goal = goalOf('leave', null, 'answers');
 
 type Changes = Partial<Omit<Contestant, 'mind'>> & {
   traits?: Partial<Traits>;
@@ -129,7 +130,7 @@ describe('one difference between two people', () => {
     weighJoining(person(1, { items: [FOOD], ...changes }), [other], time).score;
   const sharing = (changes: Changes) =>
     weighSharing(person(1, { items: [FOOD, FOOD], ...changes }), other, 2 * HOUR).score;
-  const goal = (kind: Goal['kind'], target: ContestantId | null = null) => ({ mind: { goal: { kind, target } } });
+  const goal = (kind: Goal['kind'], target: ContestantId | null = null) => ({ mind: { goal: goalOf(kind, target) } });
 
   it('decides who stays', () => {
     expect(staying({ traits: { determinism: 75, temptation: 0 } })).toBeGreaterThan(staying({ traits: { determinism: 25, temptation: 100 } }));
@@ -137,8 +138,8 @@ describe('one difference between two people', () => {
     expect(staying({ traits: { aggression: 15, determinism: 35 } })).toBeGreaterThan(staying({ traits: {  } }));
     expect(staying({ mind: { base: 'pacifist' } })).toBeGreaterThan(staying({ mind: { value: 'own-life' } }));
     expect(staying(goal('company'))).toBeGreaterThan(staying(goal('survive')));
-    expect(staying(goal('protect', 2))).toBeGreaterThan(staying(goal('protect', 9)));
-    expect(staying(goal('score', 9))).toBeGreaterThan(staying(goal('score', 2)));
+    expect(staying(goal('find', 2))).toBeGreaterThan(staying(goal('find', 9)));
+    expect(staying(goal('kill', 9))).toBeGreaterThan(staying(goal('kill', 2)));
     expect(staying({ mind: liking(2, 60) })).toBeGreaterThan(staying({ mind: liking(2, -20) }));
     expect(staying({}, DAY)).toBeGreaterThan(staying({}, LATE));
   });
@@ -148,7 +149,7 @@ describe('one difference between two people', () => {
     const cost = (changes: Changes) => staying(changes, LATE) - staying(changes, LATE, hurt);
     expect(cost({ traits: { empathy: 0, aggression: 40, temptation: 15 } })).toBeGreaterThan(cost({ traits: { empathy: 100, aggression: 60, temptation: 85 } }));
     expect(cost({ traits: { empathy: 100, aggression: 60, temptation: 85 } })).toBeGreaterThan(0);
-    expect(cost(goal('protect', 2))).toBe(0);
+    expect(cost(goal('find', 2))).toBe(0);
     expect(staying({ nourishedUntil: LATE })).toBe(staying({}) + CONFIG.social.stay.hungry);
     const grieving = (empathy: number) =>
       staying({ traits: { empathy }, mind: { ...liking(7, 60), experiences: [lived('death', LATE, 7)] } });
@@ -179,7 +180,7 @@ describe('one difference between two people', () => {
     expect(sharing({ traits: { empathy: 100, aggression: 60, temptation: 85 } })).toBeGreaterThan(0);
     expect(sharing({ traits: { empathy: 0, aggression: 40, temptation: 15 } })).toBeLessThan(0);
     expect(sharing({ mind: { value: 'fairness' } })).toBeGreaterThan(sharing({ mind: { value: 'own-life' } }));
-    expect(sharing(goal('protect', 2))).toBeGreaterThan(sharing(goal('survive')));
+    expect(sharing(goal('find', 2))).toBeGreaterThan(sharing(goal('survive')));
     expect(sharing({ items: [FOOD] })).toBeLessThan(sharing({}));
   });
 
@@ -251,7 +252,7 @@ describe('meeting', () => {
   });
 
   it('is no fight between people who became companions a moment ago', () => {
-    const killer = { traits: { empathy: 0, aggression: 90, determinism: 75, temptation: 100 }, mind: { value: 'own-life' as const, goal: { kind: 'score' as const, target: 2 } } };
+    const killer = { traits: { empathy: 0, aggression: 90, determinism: 75, temptation: 100 }, mind: { value: 'own-life' as const, goal: goalOf('kill', 2) } };
     const start = () => scene([person(1, killer), person(2, { health: 20 })]);
     const enemies = start();
     meet(enemies, [1, 2], [1]);
@@ -280,7 +281,7 @@ describe('meeting', () => {
     meet(draft, [1, 4], [1, 4]);
     expect(draft.groups).toMatchObject([{ members: [1, 2, 3] }]);
 
-    const devoted = person(1, { mind: { ...liking(4, 80), goal: { kind: 'protect', target: 4 } } });
+    const devoted = person(1, { mind: { ...liking(4, 80), goal: goalOf('find', 4) } });
     const torn = together([devoted, b, c]);
     torn.contestants.push(person(4, friendly));
     meet(torn, [1, 4], [1]);
@@ -289,7 +290,7 @@ describe('meeting', () => {
   });
 
   it('does not join people whom a companion has brought together a moment ago', () => {
-    const [devoted, other] = [1, 2].map((id) => person(id, { mind: { ...liking(3 - id, 80), goal: { kind: 'protect', target: 3 - id } } })) as [Npc, Npc];
+    const [devoted, other] = [1, 2].map((id) => person(id, { mind: { ...liking(3 - id, 80), goal: goalOf('find', 3 - id) } })) as [Npc, Npc];
     const draft = together([devoted, other]);
     meet(draft, [1, 2], [1, 2]);
     expect(draft.groups).toMatchObject([{ members: [1, 2] }]);
@@ -366,7 +367,7 @@ describe('living together', () => {
 
     draft.contestants[2] = { ...(draft.contestants[2] as Contestant), ...asleep };
     considerOthers(draft, 1);
-    expect(typesOf(draft)).toEqual(['1 planned-to-leave', '1 stole-food', '2 gained-modifier']);
+    expect(typesOf(draft)).toEqual(['1 planned-to-leave', '1 stole-food', '1 gained-modifier', '2 gained-modifier']);
     expect(draft.history[1]?.reasons).toEqual(draft.history[0]?.reasons);
     expect([foodOf(draft, 1), foodOf(draft, 2)]).toEqual([2, 0]);
     expect(draft.groups).toEqual([]);
@@ -379,7 +380,7 @@ describe('living together', () => {
     considerOthers(draft, 1);
     expect(mindOf(draft, 1).plan).not.toBeNull();
     const { mind, ...rest } = draft.contestants[1] as Npc;
-    draft.contestants[1] = { ...rest, mind: { ...mind, traits: { ...mind.traits, determinism: 85, temptation: 0 }, goal: { kind: 'protect', target: 2 } } };
+    draft.contestants[1] = { ...rest, mind: { ...mind, traits: { ...mind.traits, determinism: 85, temptation: 0 }, goal: goalOf('find', 2) } };
     draft.time = LATE + DAY;
     considerOthers(draft, 1);
     expect(mindOf(draft, 1).plan).toBeNull();
@@ -388,7 +389,7 @@ describe('living together', () => {
 
   it('ends with a death, which takes away the goal of whoever lived for them', () => {
     const start = together([
-      person(1, { mind: { ...liking(2, 80), goal: { kind: 'protect', target: 2 } } }),
+      person(1, { mind: { ...liking(2, 80), goal: goalOf('find', 2) } }),
       person(2, { health: 1, nourishedUntil: HOUR, activity: null }),
     ]);
     const rest = { type: 'rest' } as const;
@@ -397,10 +398,10 @@ describe('living together', () => {
     state = accept(takeTurn(state, 2, rest));
     expect(state.contestants[2]?.death?.cause).toBe('hunger');
     expect(state.groups).toEqual([]);
-    expect(typesOf(state)).toEqual(['2 died']);
+    expect(typesOf(state)).toEqual(['1 gained-modifier', '2 died']);
     const draft = { ...start, ...state } as DraftState;
     considerOthers(draft, 1);
-    expect(mindOf(draft, 1).goal.kind).not.toBe('protect');
+    expect(mindOf(draft, 1).goal?.kind).not.toBe('find');
     expect(draft.history.at(-1)).toMatchObject({
       type: 'changed-goal',
       with: [2],
@@ -564,15 +565,15 @@ describe('what goals change by themselves', () => {
   const steps = (events: ReturnType<typeof alone>) => events.filter(({ type }) => type === 'moved').length;
 
   it('hiding keeps someone in place, and looking for someone does not', () => {
-    const hiding = steps(alone({ kind: 'refuse', target: null }));
-    const looking = steps(alone({ kind: 'protect', target: 0 }));
+    const hiding = steps(alone(goalOf('stop-killing')));
+    const looking = steps(alone(goalOf('find', 0)));
     expect(hiding).toBe(0);
     expect(looking).toBeGreaterThan(30);
   });
 
   it('those set on surviving gather more food first', () => {
     const searches = (kind: Goal['kind']) =>
-      alone({ kind, target: null }, [FOOD, FOOD, FOOD, FOOD]).filter(({ type }) => type === 'inspected').length;
+      alone(goalOf(kind), [FOOD, FOOD, FOOD, FOOD]).filter(({ type }) => type === 'inspected').length;
     expect(searches('survive')).toBeGreaterThan(searches('company'));
   });
 });

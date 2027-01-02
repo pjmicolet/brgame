@@ -28,6 +28,7 @@ import { isReadOut } from '../../src/sim/player-goals.ts';
 import { breakDawn, kill } from '../../src/sim/run.ts';
 import { inspect } from '../../src/sim/search.ts';
 import { beSpokenTo } from '../../src/sim/social/impressions.ts';
+import { goalOf } from '../../src/sim/staging/basics.ts';
 import { copyState } from '../../src/sim/step.ts';
 import { accept, patchContestant, playerOf, roundTrip } from './helpers.ts';
 import { ASLEEP, busy, HERE, HOUR, person, scene, STILL, typesOf, type Changes, type Npc } from './people.ts';
@@ -328,7 +329,7 @@ describe('those who knew them', () => {
   });
 
   it('hear nothing about themselves', () => {
-    const start = group({ mind: { goal: { kind: 'protect', target: 1 } } });
+    const start = group({ mind: { goal: goalOf('find', 1) } });
     expect(believes(heard(tryCodes(start, 1, RIGHT).state, 1), 1, 1)).toBe(true);
   });
 

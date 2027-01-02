@@ -7,6 +7,7 @@ import { quadrantAt } from '../../src/sim/map.ts';
 import { decide, viewOf } from '../../src/sim/npc.ts';
 import { placeOfSite } from '../../src/sim/places.ts';
 import { createRng } from '../../src/sim/rng.ts';
+import { goalOf } from '../../src/sim/staging/basics.ts';
 import { playNpcs } from '../../src/sim/step.ts';
 import { startOfDay } from '../../src/sim/clock.ts';
 import { FOOD, patchContestant, unlocked } from './helpers.ts';
@@ -21,7 +22,7 @@ const KILLER: Changes = {
   ...KNOWS,
   items: [...FOODS, createItem('knife')],
   traits: { empathy: 0, aggression: 95, determinism: 80, temptation: 30 },
-  mind: { value: 'own-life', goal: { kind: 'survive', target: null } },
+  mind: { value: 'own-life', goal: goalOf('survive') },
 };
 const CURIOUS: Changes = { ...KNOWS, traits: { aggression: 85, determinism: 65 } };
 
@@ -145,7 +146,7 @@ describe('others', () => {
   it('look around if they are bold and want answers', () => {
     expect(kindChosen(meadow(CURIOUS))).toBe('look-around');
     expect(kindChosen(meadow({ ...CURIOUS, traits: { aggression: 15, determinism: 35 } }))).toBeNull();
-    expect(kindChosen(meadow({ ...CURIOUS, mind: { goal: { kind: 'home', target: null } } }))).toBeNull();
+    expect(kindChosen(meadow({ ...CURIOUS, mind: { goal: goalOf('survive', null, 'home') } }))).toBeNull();
   });
 
   it('do so only once', () => {

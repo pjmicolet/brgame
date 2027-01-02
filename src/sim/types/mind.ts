@@ -53,8 +53,9 @@ export interface Mind {
   /** Those in force, oldest first. Never changed in place: see `qualityOf`. */
   modifiers: readonly Modifier[];
   value: Value;
-  goal: Goal;
-  /** Only while their goal is a `score` that they have taken up during the run. */
+  /** Null for killers and the joker. Ask own-goals.ts about it. */
+  goal: Goal | null;
+  /** Only while their goal is a `kill` that they have taken up during the run. */
   revenge: Revenge | null;
   /** How the search for anyone at all is going. Only for the killers. */
   prowl?: Search;

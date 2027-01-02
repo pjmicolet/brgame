@@ -2,6 +2,7 @@ import { clockAt, hoursToTicks } from '../clock.ts';
 import { CONFIG } from '../config.ts';
 import { isFondOf } from '../feelings.ts';
 import { distance } from '../map.ts';
+import { wants } from '../own-goals.ts';
 import { nearest } from '../paths.ts';
 import type { Activity, Clash, Position } from '../types.ts';
 import { act, REST, type Context, type Decision } from './context.ts';
@@ -28,7 +29,7 @@ export function linger(ctx: Context): Decision | null {
   const { me, time, companions } = view;
   if (mind.lingerUntil === null) {
     const isExpecting = me.ties.some((tie) => isFondOf(mind, tie.with, time));
-    const extra = sought === null ? 0 : CONFIG.social.protectLingerHours;
+    const extra = sought === null ? 0 : CONFIG.social.seekerLingerHours;
     mind.lingerUntil = time + (isExpecting ? hoursToTicks(temper.lingerHours + extra) : 0);
   }
   return time < mind.lingerUntil && companions.length === 0 ? act(ctx, REST) : null;
@@ -123,6 +124,6 @@ function objection(ctx: Context): Clash | null {
   const { view, mind, revenge, sought, mustLeave, food } = ctx;
   if (revenge?.stage === 'hunting') return 'wanted-to-hunt';
   if (sought !== null) return view.isHelped ? null : 'wanted-to-look';
-  if (mind.goal.kind === 'refuse' && !mustLeave) return 'wanted-to-hide';
+  if (wants(mind, 'stop-killing') && !mustLeave) return 'wanted-to-hide';
   return food === 0 && hasWork(ctx, view.me.position) ? 'wanted-to-search' : null;
 }

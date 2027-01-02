@@ -232,7 +232,7 @@ describe('what stays behind', () => {
     const vengeful: Changes = { ...STILL, ...BREAD, traits: { empathy: 0, aggression: 85, determinism: 15, temptation: 30 }, mind: { value: 'fairness' } };
     const start = facing([person(1, vengeful), person(2, STILL), person(3, STILL)], PISTOL, withMates(2, 3));
     const { state } = until(start, FOOD, ({ contestants }) => contestants[1]?.mind?.revenge != null);
-    expect(state.contestants[1]?.mind?.goal.target).toBe(0);
+    expect(state.contestants[1]?.mind?.goal?.target).toBe(0);
     expect(stageOf(state)).toBe('face-off');
   });
 

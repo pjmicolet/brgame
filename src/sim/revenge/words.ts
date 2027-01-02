@@ -4,6 +4,7 @@ import { CONFIG } from '../config.ts';
 import { fromFeelings, type Npc, npcOf, someone } from '../factors.ts';
 import { record } from '../groups.ts';
 import { because, type Factor, fromTraits, fromValue, judge, REFUSES_TO_KILL, type Verdict } from '../judge.ts';
+import { targetOf } from '../own-goals.ts';
 import { refusesToKill } from '../qualities.ts';
 import { undergo } from '../lives.ts';
 import { lastTime } from '../memories.ts';
@@ -17,7 +18,7 @@ const RULES = CONFIG.revenge;
 /** Whether someone who refuses to kill has come to tell this person what they did. */
 export function wantsToConfront(state: GameState, id: ContestantId, otherId: ContestantId): boolean {
   const mind = npcOf(state, id)?.mind;
-  return mind !== undefined && refusesToKill(mind) && mind.revenge?.stage === 'hunting' && mind.goal.target === otherId;
+  return mind !== undefined && refusesToKill(mind) && mind.revenge?.stage === 'hunting' && targetOf(mind) === otherId;
 }
 
 /** Whether someone who would kill wants to hear the player out first. */
@@ -101,15 +102,16 @@ function fromWeariness({ time, playerId }: GameState, me: Npc, percent: number):
 /** The player has talked them out of it. */
 export function makePeace(draft: DraftState, id: ContestantId, reasons: readonly Reason[]): void {
   const { playerId, time } = draft;
-  undergo(draft, id, 'made-peace', playerId);
   record(draft, id, 'made-peace', [playerId], reasons);
+  undergo(draft, id, 'made-peace', playerId);
+  undergo(draft, id, 'spared-someone', playerId);
   giveUp(draft, id, [{ type: 'memory', memory: 'made-peace', of: playerId, time }]);
 }
 
 /** The player gave no answer that they could live with. Those who refuse to kill come back only once. */
 export function goOnHunting(draft: DraftState, id: ContestantId): void {
   const me = npcOf(draft, id);
-  if (!me?.mind.revenge || me.mind.goal.target !== draft.playerId) return;
+  if (!me?.mind.revenge || targetOf(me.mind) !== draft.playerId) return;
   if (refusesToKill(me.mind) && hasHadWords(draft, me)) return;
   updateRevenge(draft, id, { isConfronting: false });
 }
@@ -118,7 +120,7 @@ export function goOnHunting(draft: DraftState, id: ContestantId): void {
 export function accuse(draft: DraftState, id: ContestantId): boolean {
   const { playerId, accusations, time } = draft;
   const mind = npcOf(draft, id)?.mind;
-  if (!mind?.revenge || mind.goal.target !== playerId || accusations.some((one) => one.by === id && one.time === time)) return false;
+  if (!mind?.revenge || targetOf(mind) !== playerId || accusations.some((one) => one.by === id && one.time === time)) return false;
   draft.accusations = [...accusations, { by: id, wrong: mind.revenge.wrong.kind, time }];
   return true;
 }
@@ -134,7 +136,7 @@ export function confront(draft: DraftState, id: ContestantId, otherId: Contestan
 /** They have said what they came to say. If the other attacked them for it, it is not over, unless it was the second time. */
 export function haveHadItOut(draft: DraftState, id: ContestantId): void {
   const me = npcOf(draft, id);
-  const { target } = me?.mind.goal ?? {};
+  const target = me && targetOf(me.mind);
   if (!me?.mind.revenge?.isConfronting || target === undefined) return;
   const isCutShort = lastTime(me.mind, 'attacked', target) === draft.time && !hasHadWords(draft, me);
   // Only those who refuse to kill leave it at that.

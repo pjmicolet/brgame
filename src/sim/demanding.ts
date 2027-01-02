@@ -6,6 +6,7 @@ import { areCompanions } from './groups.ts';
 import { asSeenBy } from './gun-looks.ts';
 import { fromTraits, fromValue, judge, type Factor } from './judge.ts';
 import { kinAmong } from './social/joining.ts';
+import { targetOf } from './own-goals.ts';
 import { lookOf, threatShownTo } from './threats.ts';
 import type { Contestant, ContestantId, Demand, GameState, Reason } from './types.ts';
 import { fromHostility, situation, weaponSeenOn } from './violence.ts';
@@ -36,7 +37,7 @@ export function wouldDemand(state: GameState, me: Npc, other: Contestant): Threa
 
 function isOpenTo(state: GameState, me: Npc, other: Contestant): boolean {
   if (me.isKiller || other.isKiller || areCompanions(state, me.id, other.id) || kinAmong(state, me.id, other.id)) return false;
-  return me.mind.goal.target !== other.id;
+  return targetOf(me.mind) !== other.id;
 }
 
 const hasThreatenedLately = ({ history, time }: GameState, id: ContestantId, other: ContestantId): boolean =>

@@ -3,7 +3,7 @@ import { CONFIG, step, type Contestant, type ContestantId, type DraftState, type
 import { findBodies } from '../../src/sim/bystanders.ts';
 import { startFight } from '../../src/sim/fight.ts';
 import { areCompanions, separate, unite } from '../../src/sim/groups.ts';
-import { fromHardening } from '../../src/sim/hardening.ts';
+import { undergo } from '../../src/sim/lives.ts';
 import { memoriesOf } from '../../src/sim/memories.ts';
 import { placeOfSite } from '../../src/sim/places.ts';
 import { witnessKilling } from '../../src/sim/revenge/witnessing.ts';
@@ -15,18 +15,22 @@ import { ASLEEP, HERE, HOUR, person, scene, type Changes, type Npc } from './peo
 
 /** In every scene, 2 attacks 3 while 1 is about. */
 
-const { kinds, bodySeenSteps, hardening: { sinksInHours } } = CONFIG.experiences;
-const SEEN = kinds['watched-attack'].hardening ?? 0;
-const SUFFERED = kinds.attacked.hardening ?? 0;
-const LOSS = kinds['killed-companion'].hardening ?? 0;
+const { kinds, bodySeenSteps, changing: { determinismPercent } } = CONFIG.experiences;
+/** For the people in these scenes, who are halfway in everything and not ordinary. */
+const impactOf = (kind: 'watched-attack' | 'attacked' | 'killed-companion') => {
+  const effect = kinds[kind];
+  return effect.category === null ? 0 : Math.round((effect.weight * (100 - determinismPercent / 2)) / 100);
+};
+const SEEN = impactOf('watched-attack');
+const SUFFERED = impactOf('attacked');
+const LOSS = impactOf('killed-companion');
 const BUILDING: Site = { id: 0, kind: 'lot', position: HERE, items: [] };
 const INDOORS: Changes = { location: { place: placeOfSite(BUILDING), room: 0 } };
 
 const mindOf = (state: GameState, id: ContestantId = 1) => (state.contestants[id] as Npc).mind;
-const hardenedBy = (state: GameState, id?: ContestantId) =>
-  mindOf(state, id).experiences.filter(({ hardening }) => hardening > 0).map(({ kind }) => kind);
-/** Once all of it has sunk in. */
-const hardness = (state: GameState, id?: ContestantId) => fromHardening(mindOf(state, id), state.time + sinksInHours * HOUR).points;
+const changedBy = (state: GameState, id?: ContestantId) =>
+  mindOf(state, id).experiences.filter(({ impact }) => impact > 0).map(({ kind }) => kind);
+const changeIn = (state: GameState, id?: ContestantId) => mindOf(state, id).modifiers.reduce((sum, { percent }) => sum + percent, 0);
 
 function about(me: Changes = {}, isAware = true): DraftState {
   const draft = scene([person(1, me), person(2), person(3), person(4, { position: { x: 5, y: 5 } })]);
@@ -55,33 +59,27 @@ const away = (steps: number): Changes => ({ position: { x: HERE.x + steps, y: HE
 const OUT_OF_SIGHT = away(CONFIG.social.sight + 1);
 
 describe('watching violence', () => {
-  it('hardens a bystander who sees an attack', () => {
-    expect(hardenedBy(attack(about()))).toEqual(['watched-attack']);
+  it('changes a bystander who sees an attack', () => {
+    expect(changedBy(attack(about()))).toEqual(['watched-attack']);
   });
 
-  it('hardens a bystander who sees a killing', () => {
-    expect(hardenedBy(kill(about()))).toEqual(['watched-killing']);
+  it('changes a bystander who sees a killing', () => {
+    expect(changedBy(kill(about()))).toEqual(['watched-killing']);
   });
 
-  it('counts about a third as much as suffering it', () => {
-    expect(hardness(attack(about()))).toBe(SEEN);
-    expect(SEEN / SUFFERED).toBeCloseTo(1 / 3, 1);
-  });
-
-  it('sinks in like what they suffer', () => {
-    const draft = attack(about());
-    expect(fromHardening(mindOf(draft), draft.time).points).toBe(0);
-    expect(fromHardening(mindOf(draft), draft.time + (sinksInHours / 2) * HOUR).points).toBe(SEEN / 2);
+  it('counts less than suffering it', () => {
+    expect(changeIn(attack(about()))).toBe(SEEN);
+    expect(SEEN).toBeLessThan(SUFFERED);
   });
 
   it('counts one fight once, even if it ends in a killing', () => {
-    expect(hardness(kill(attack(attack(about()))))).toBe(SEEN);
+    expect(changeIn(kill(attack(attack(about()))))).toBe(SEEN);
   });
 
   it('counts another fight later on as well', () => {
     const draft = attack(about());
     draft.time += HOUR;
-    expect(hardness(attack(draft))).toBe(2 * SEEN);
+    expect(changedBy(attack(draft))).toEqual(['watched-attack', 'watched-attack']);
   });
 
   it.each<[string, DraftState]>([
@@ -90,20 +88,20 @@ describe('watching violence', () => {
     ['has not noticed them', about({}, false)],
     ['is out of sight', about(OUT_OF_SIGHT)],
   ])('does nothing to someone who %s', (_, draft) => {
-    expect(hardness(kill(attack(draft)))).toBe(0);
+    expect(changeIn(kill(attack(draft)))).toBe(0);
   });
 
   it('does not count for those who take part', () => {
     const draft = kill(attack(about()));
-    expect(hardenedBy(draft, 2)).toEqual([]);
-    expect(hardenedBy(draft, 3)).toEqual(['attacked']);
+    expect(changedBy(draft, 2)).toEqual(['attacked-someone', 'killed-someone']);
+    expect(changedBy(draft, 3)).toEqual([]);
   });
 
   it('counts for a companion of the attacker who stands by, noticed or not', () => {
     const draft = about({}, false);
     unite(draft, [1, 2]);
     witnessKilling(draft, 3, 2, []);
-    expect(hardenedBy(draft)).toEqual(['watched-killing']);
+    expect(changedBy(draft)).toEqual(['watched-killing']);
   });
 
   it('changes neither feelings, nor hope, nor chance', () => {
@@ -123,21 +121,20 @@ describe('losing a companion to violence', () => {
   };
 
   it('counts in full, and not as watching too', () => {
-    expect(hardness(kill(together()))).toBe(LOSS);
+    expect(changeIn(kill(together()))).toBe(LOSS);
   });
 
   it('counts in full after they watched the attack', () => {
     const draft = together();
-    const watched = { kind: 'watched-attack', who: 2, to: 3, how: 'saw', time: draft.time, hardening: SEEN } as const;
-    draft.contestants[1] = person(1, { mind: { experiences: [watched] } });
-    expect(hardness(kill(draft))).toBe(LOSS);
+    undergo(draft, 1, 'watched-attack', 2, { to: 3, how: 'saw' });
+    expect(changeIn(kill(draft))).toBe(LOSS);
   });
 
   it('does not count again as finding the body', () => {
     const draft = kill(together());
     draft.time += HOUR;
     findBodies(draft, 1);
-    expect(hardness(draft)).toBe(LOSS);
+    expect(changeIn(draft)).toBe(LOSS);
   });
 
   function comeBy(draft: DraftState): void {
@@ -158,26 +155,26 @@ describe('losing a companion to violence', () => {
   it('counts in full, once, for a companion who comes upon the body later', () => {
     const draft = kill(together(OUT_OF_SIGHT));
     expect(areCompanions(draft, 1, 3)).toBe(false);
-    expect(hardness(draft)).toBe(0);
+    expect(changeIn(draft)).toBe(0);
     comeBy(draft);
     comeBy(draft);
-    expect(hardenedBy(draft)).toEqual(['found-companion-killed']);
-    expect(hardness(draft)).toBe(LOSS);
+    expect(changedBy(draft)).toEqual(['found-companion-killed']);
+    expect(changeIn(draft)).toBe(LOSS);
   });
 
   it('counts once they walk up to the body, if they slept too far away to find it on waking', () => {
     const draft = wakeAfter(together({ ...ASLEEP, ...away(CONFIG.betrayal.bodyNearSteps + 1) }));
-    expect(hardness(draft)).toBe(0);
+    expect(changeIn(draft)).toBe(0);
     comeBy(draft);
     comeBy(draft);
-    expect(hardness(draft)).toBe(LOSS);
+    expect(changeIn(draft)).toBe(LOSS);
   });
 
   it('does not count again after they found the body on waking', () => {
     const draft = wakeAfter(together(ASLEEP));
-    expect(hardness(draft)).toBe(LOSS);
+    expect(changeIn(draft)).toBe(LOSS);
     comeBy(draft);
-    expect(hardness(draft)).toBe(LOSS);
+    expect(changeIn(draft)).toBe(LOSS);
   });
 
   it('does not count again after a witness told them on waking', () => {
@@ -185,9 +182,9 @@ describe('losing a companion to violence', () => {
     draft.contestants[4] = person(4);
     unite(draft, [1, 3, 4]);
     wakeAfter(draft);
-    expect(hardenedBy(draft)).toEqual(['killed-companion']);
+    expect(changedBy(draft)).toEqual(['killed-companion']);
     comeBy(draft);
-    expect(hardness(draft)).toBe(LOSS);
+    expect(changeIn(draft)).toBe(LOSS);
   });
 
   it('counts like any other body for someone who had left the group before', () => {
@@ -195,7 +192,7 @@ describe('losing a companion to violence', () => {
     separate(draft, 1);
     kill(draft);
     comeBy(draft);
-    expect(hardness(draft)).toBe(SEEN);
+    expect(changeIn(draft)).toBe(SEEN);
   });
 });
 
@@ -208,33 +205,33 @@ describe('finding a body', () => {
     return draft;
   }
 
-  it('hardens someone as much as watching', () => {
+  it('changes someone as much as watching', () => {
     const draft = comeBy();
-    expect(hardenedBy(draft)).toEqual(['found-body']);
-    expect(hardness(draft)).toBe(SEEN);
+    expect(changedBy(draft)).toEqual(['found-body']);
+    expect(changeIn(draft)).toBe(SEEN);
   });
 
   it('counts once for each body', () => {
     const draft = comeBy();
     draft.time += HOUR;
     findBodies(draft, 1);
-    expect(hardness(draft)).toBe(SEEN);
+    expect(changeIn(draft)).toBe(SEEN);
   });
 
   it('takes coming within a few steps', () => {
-    expect(hardness(comeBy(away(bodySeenSteps)))).toBe(SEEN);
-    expect(hardness(comeBy(away(bodySeenSteps + 1)))).toBe(0);
+    expect(changeIn(comeBy(away(bodySeenSteps)))).toBe(SEEN);
+    expect(changeIn(comeBy(away(bodySeenSteps + 1)))).toBe(0);
   });
 
   it('takes being in the same place', () => {
-    expect(hardness(comeBy(INDOORS))).toBe(0);
+    expect(changeIn(comeBy(INDOORS))).toBe(0);
   });
 
   it('is nothing if they died of hunger', () => {
     const draft = about({}, false);
     die(draft, 'hunger');
     findBodies(draft, 1);
-    expect(hardness(draft)).toBe(0);
+    expect(changeIn(draft)).toBe(0);
   });
 
   it('is nothing new to whoever killed them or watched it', () => {
@@ -242,8 +239,8 @@ describe('finding a body', () => {
     draft.time += HOUR;
     findBodies(draft, 1);
     findBodies(draft, 2);
-    expect(hardenedBy(draft)).toEqual(['watched-killing']);
-    expect(hardenedBy(draft, 2)).toEqual([]);
+    expect(changedBy(draft)).toEqual(['watched-killing']);
+    expect(changedBy(draft, 2)).toEqual(['killed-someone']);
   });
 
   it('happens as someone walks up to it', () => {
@@ -253,10 +250,10 @@ describe('finding a body', () => {
     draft.contestants[1] = person(1, { ...away(bodySeenSteps + 1), activity: walk });
     draft.contestants[2] = person(2, { position: { x: 5, y: 60 } });
     const after = accept(step(deepFreeze(draft), { type: 'rest' }));
-    expect(hardenedBy(after)).toContain('found-body');
+    expect(changedBy(after)).toContain('found-body');
   });
 });
 
 it('leaves those who met no violence as they were', () => {
-  expect(hardness(kill(attack(about())), 4)).toBe(0);
+  expect(changeIn(kill(attack(about())), 4)).toBe(0);
 });

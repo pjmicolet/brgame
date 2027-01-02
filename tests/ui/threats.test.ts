@@ -157,9 +157,9 @@ describe('being threatened', () => {
   });
 
   it('is not called unseen when they strike after all', () => {
-    const { after, screens } = take(start('threat-from-blade'), { type: 'refuse' });
+    const { after, screens } = take(start('threat-from-blade', 0), { type: 'refuse' });
     expect(encounterView(after)?.stage).toBe('fight');
-    expect(textOf(screens)).toContain('The woman attacks you!');
+    expect(textOf(screens)).toContain('The man attacks you!');
     expect(textOf(screens)).not.toContain('before you see it coming');
     expect(listLooks(encounterView(after)!).map(({ text }) => text)).not.toContain('Wants food');
   });

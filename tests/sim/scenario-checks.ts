@@ -52,7 +52,7 @@ import { distance } from '../../src/sim/map.ts';
 import { describePlace, hoardsIn } from '../../src/sim/places.ts';
 import { weighJoining } from '../../src/sim/social/joining.ts';
 import { weighAttacking } from '../../src/sim/violence.ts';
-import { accept, deepFreeze, perform, playerOf, roundTrip } from './helpers.ts';
+import { accept, deepFreeze, perform, playerOf, roundTrip, withoutModifiers } from './helpers.ts';
 
 type Npc = Contestant & { mind: Mind };
 
@@ -90,7 +90,7 @@ const expectFight = (condition: string) => (state: GameState) => {
   // They started it, and nobody has struck yet.
   expect(state.encounter?.fight).toMatchObject({ between: [otherIn(state).id, 0], turns: 0, isSurprise: false });
   expect(playerOf(state).health).toBe(playerOf(state).maxHealth);
-  expect(state.history.at(-1)).toMatchObject({ who: otherIn(state).id, type: 'attacked', with: [0] });
+  expect(withoutModifiers(state).at(-1)).toMatchObject({ who: otherIn(state).id, type: 'attacked', with: [0] });
 };
 
 /** So many people with the player and with the stranger, who has attacked. */
@@ -126,7 +126,7 @@ function expectSecondTalk(state: GameState): void {
 
 /** Someone whom the player attacked before is after them, by a way that ordinary play could have gone. */
 function expectHunter(state: GameState): Npc {
-  const [hunter, ...others] = state.contestants.filter(({ mind }) => mind?.revenge && mind.goal.target === 0) as Npc[];
+  const [hunter, ...others] = state.contestants.filter(({ mind }) => mind?.revenge && mind.goal?.target === 0) as Npc[];
   expect(others).toEqual([]);
   const { id, mind } = hunter as Npc;
   expect(mind.revenge).toMatchObject({ stage: 'hunting', wrong: { kind: 'hurt', wasAttacked: true } });
@@ -171,8 +171,8 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
   'meet-seeker': (state) => {
     expectFaceOff(state);
     const { goal } = otherIn(state).mind;
-    const sought = state.contestants[goal.target as number] as Npc;
-    expect(goal.kind).toBe('protect');
+    const sought = state.contestants[goal?.target as number] as Npc;
+    expect(goal?.kind).toBe('find');
     expect(isKeenToTalk(state)).toBe(true);
     expect(sought.health).toBeGreaterThan(0);
     expect(distance(sought.position, playerOf(state).position)).toBeLessThanOrEqual(CONFIG.scenarios.soughtFar.max);
@@ -292,12 +292,12 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
     const { mind, id } = otherIn(state);
     expect(state.encounter).toMatchObject({ stage: 'face-off', cameToTalk: true });
     expect(mind.revenge?.stage).toBe('hunting');
-    expect(mind.goal.target).not.toBe(0);
+    expect(mind.goal?.target).not.toBe(0);
     const talk = accept(step(state, { type: 'talk' }));
     expect(conversationView(talk)?.says).toMatch(/ask you something/);
     const asked = accept(step(talk, { type: 'say', line: 'just-talk' }));
     expect(asked.encounter?.talk?.node).toBe('asks');
-    expect(asked.inquiries.at(-1)).toMatchObject({ by: id, asked: 0, about: mind.goal.target });
+    expect(asked.inquiries.at(-1)).toMatchObject({ by: id, asked: 0, about: mind.goal?.target });
     expect(conversationView(asked)?.lines[0]?.id).toBe('prey-seen');
   },
   'warned-stranger': (state) => {
@@ -338,7 +338,7 @@ const people: Partial<Record<ScenarioId, (state: GameState) => void>> = {
     expect(expectHunter(state).id).toBe(otherIn(state).id);
     expect(encounterView(state)).toMatchObject({ stage: 'fight', hasMet: true });
     expect(state.encounter?.fight).toMatchObject({ between: [otherIn(state).id, 0], turns: 0, isSurprise: false });
-    expect(state.history.at(-1)).toMatchObject({ who: otherIn(state).id, type: 'attacked', with: [0] });
+    expect(withoutModifiers(state).at(-1)).toMatchObject({ who: otherIn(state).id, type: 'attacked', with: [0] });
   },
   'threat-gun': (state) => {
     expectFaceOff(state);

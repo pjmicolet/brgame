@@ -4,6 +4,7 @@ import { clockAt, hoursToTicks } from './clock.ts';
 import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { GOAL_TEXTS } from './dialogue/goals.ts';
+import { isDevoted } from './own-goals.ts';
 import type { GoalDeed } from './dialogue/types.ts';
 import { fromFeelings, isAsleep, npcOf, type Npc } from './factors.ts';
 import { areaOf, knowledgeOf, lastPlaceOf, looksOf, relationFor, relationOf, soughtBy, whatBecameOf, whenOf, WORDS } from './facts.ts';
@@ -228,7 +229,7 @@ export function takeOn(draft: DraftState, askerId: ContestantId): { goal: number
   };
   draft.goals = [...draft.goals, goal];
   update(draft, goal.id, { clues: thinkBack(draft, goal) });
-  record(draft, askerId, 'asked-to-look', [playerId, sought.id], [{ type: 'goal', goal: 'protect', target: sought.id }]);
+  record(draft, askerId, 'asked-to-look', [playerId, sought.id], [{ type: 'goal', goal: 'find', target: sought.id, why: 'itself' }]);
   record(draft, playerId, 'promised-to-look', [askerId, sought.id]);
   return { goal: goal.id, events: [tell(draft, goal, 'taken', textFor(draft, goal, 'taken'))] };
 }
@@ -399,8 +400,8 @@ function sayWhere(draft: DraftState, goal: PlayerGoal): GameEvent[] {
   const { asker, target, position, takenAt } = goal;
   const { mind } = npcOf(draft, target) as Npc;
   const known = knowledgeOf(draft, asker);
-  if (isFondOf(mind, asker, draft.time) && mind.goal.kind !== 'protect' && mind.goal.kind !== 'home') {
-    changeGoal(draft, target, { kind: 'protect', target: asker }, [because('told-where', asker)]);
+  if (isFondOf(mind, asker, draft.time) && mind.goal && !isDevoted(mind)) {
+    changeGoal(draft, target, { kind: 'find', target: asker, why: 'itself' }, [because('told-where', asker)]);
   }
   pointTo(draft, target, known && known.time > takenAt ? known.position : position);
   return [];

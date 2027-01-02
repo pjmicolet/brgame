@@ -8,13 +8,13 @@ import { impress } from '../social/impressions.ts';
 import { copyState } from '../step.ts';
 import type { Contestant, ContestantId, DraftState, Position } from '../types.ts';
 import { warningFrom } from '../warnings.ts';
-import { bring, drawPeople, giveCharacter, playerIn, type Persona } from './basics.ts';
+import { bring, drawPeople, giveCharacter, goalOf, type Persona, playerIn } from './basics.ts';
 import { holdGrudge } from './grudges.ts';
 import { groundWithin, isClear, standOutside } from './places.ts';
 
 const RULES = CONFIG.scenarios;
 
-const BOLD = { base: 'hothead', traits: { empathy: 30, aggression: 85, determinism: 65, temptation: 65 }, value: 'own-life', goal: { kind: 'survive', target: null } } as const;
+const BOLD = { base: 'hothead', traits: { empathy: 30, aggression: 85, determinism: 65, temptation: 65 }, value: 'own-life', goal: goalOf('survive') } as const;
 
 /** Put the player outdoors, with someone out for revenge so many steps away. */
 export function setHunter(draft: DraftState, rng: Rng, how: 'far' | 'near', characters: readonly Persona[]): DraftState {

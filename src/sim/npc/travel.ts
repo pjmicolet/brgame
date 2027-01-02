@@ -1,6 +1,7 @@
 import { actionCost } from '../actions.ts';
 import { CONFIG } from '../config.ts';
 import { distance, terrainAt } from '../map.ts';
+import { wants } from '../own-goals.ts';
 import { directionOf, explore, nearest, type Reach } from '../paths.ts';
 import { between } from '../rng.ts';
 import type { Action, Position } from '../types.ts';
@@ -55,13 +56,13 @@ export function lookAround({ view, mustLeave, announced }: Context, maxSteps: nu
  */
 export function wander(ctx: Context, { min, max }: { min: number; max: number }): Decision | null {
   const { map, sites } = ctx.view;
-  const { goal } = ctx.mind;
+  const wantsAnswers = ctx.mind.goal?.why === 'answers';
   const reach = lookAround(ctx, max);
   const base = sites.find(({ kind }) => kind === 'base');
   const isFar = (tile: Position, steps: number) => steps >= min && !isClosing(ctx, tile);
   const isOfInterest = (tile: Position) =>
-    (goal.kind === 'escape' && terrainAt(map, tile) === 'beach') ||
-    (goal.kind === 'truth' &&
+    (wants(ctx.mind, 'leave') && !wantsAnswers && terrainAt(map, tile) === 'beach') ||
+    (wantsAnswers &&
       base !== undefined &&
       distance(tile, base.position) <= CONFIG.npc.nearBaseTiles);
   const wanted = randomIndex(ctx, reach, (tile, steps) => isFar(tile, steps) && isOfInterest(tile));

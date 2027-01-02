@@ -46,8 +46,8 @@ export const character = {
     { type: 'own-life', weight: 3 },
   ],
   /** Chance of a goal that is about the person they are tied to, by the kind of tie. */
-  protectPercent: { family: 60, partner: 55, friend: 25, coworker: 5, ex: 5, rival: 0 },
-  scorePercent: { family: 0, partner: 0, friend: 0, coworker: 0, ex: 25, rival: 45 },
+  findPercent: { family: 60, partner: 55, friend: 25, coworker: 5, ex: 5, rival: 0 },
+  killPercent: { family: 0, partner: 0, friend: 0, coworker: 0, ex: 25, rival: 45 },
   /** How people feel about someone they are tied to, before their own share of `spread`. */
   tieFeelings: {
     family: { affection: 65, trust: 55, fear: 0 },
@@ -88,19 +88,17 @@ export const lives = {
   },
   /** What tips someone without hope one way or another. */
   turnTo: {
-    needed: -25,
-    company: 25,
     traits: {
       'take-risks': { aggressionPercent: 100, determinismPercent: 30 },
       'give-up': { aggressionPercent: -25, determinismPercent: -55 },
       'seek-company': { empathyPercent: 60, aggressionPercent: -25, determinismPercent: 20, temptationPercent: -30 },
     },
   },
-  /** Goals that losing hope takes away, and what comes instead. */
+  /** Goals that losing hope takes away, and what comes instead. Whoever has someone waiting at home keeps theirs. */
   goalAfter: {
-    'seek-company': { from: ['survive', 'refuse', 'truth'], to: 'company' },
-    'take-risks': { from: ['refuse', 'survive'], to: 'escape' },
-    'give-up': { from: ['escape', 'truth'], to: 'refuse' },
+    'seek-company': { from: ['survive', 'stop-killing', 'leave'], to: 'company' },
+    'take-risks': { from: ['stop-killing', 'survive'], to: 'leave' },
+    'give-up': { from: ['leave'], to: 'stop-killing' },
   },
   /** To want to get even with a thief, and to want to repay a life. */
   avengeFromAggression: 52,

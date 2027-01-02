@@ -50,7 +50,8 @@ All parts of an `if` must hold. A list means any of them: `manner: ['hard', 'pla
 
 - `manner`: `frightened`, `friendly`, `hard`, `grieving` or `plain`. Worked out from who they are and whom they lost.
 - `said`: the id of the line the player just said. Use it to have them react.
-- `goal`, `value`, `outlook`, `likes`, `trusts`, `fears`, `health`, `hungry`, `company`, `seeking`, `guarding`, `lost`, `day`, `night`.
+- `goal` and `goalWhy` (`home`, `answers` or `itself`), both `none` for those without a goal.
+- `value`, `outlook`, `likes`, `trusts`, `fears`, `health`, `hungry`, `company`, `seeking`, `guarding`, `lost`, `day`, `night`.
 - `met`, `last` (how the last conversation ended), `watched`. For companions `content`, `leaving` and `wary` (they suspect the player of a killing), `plotting`
   (they plan to kill someone, and the player has not asked what is wrong), `hinted` (the player could have noticed that, and has not asked),
   `cagey` (the player asked not long ago, or they dropped it by themselves) and `relented` (they gave up a plan against the player).

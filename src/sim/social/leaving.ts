@@ -5,7 +5,6 @@ import {
   fromBadBlood,
   fromFamily,
   fromFeelings,
-  fromGoal,
   fromPressure,
   isAsleep,
   isHungry,
@@ -15,6 +14,7 @@ import {
 import { feelingToward, recentDeath, suspects } from '../feelings.ts';
 import { companionsInSight, companionsOf, record, separate, tellPlayer, updateMind } from '../groups.ts';
 import { because, type Factor, fromTraits, judge, sumOf, type Verdict } from '../judge.ts';
+import { fromGoal, targetOf } from '../own-goals.ts';
 import { qualityOf } from '../qualities.ts';
 import { rethinkGoal, undergo } from '../lives.ts';
 import { distance } from '../map.ts';
@@ -31,7 +31,7 @@ export function weighStaying(me: Npc, others: readonly Contestant[], now: number
   const factors: Factor[] = [
     { points: rules.usedToCompany, reason: because('used-to-company') },
     ...fromFeelings(me, others, now),
-    fromGoal(me, others, 'stay'),
+    ...fromGoal(mind, 'stay', others.map(({ id }) => id)),
     ...fromFamily(me, others),
     ...fromTraits(mind, rules),
     fromTimidity(mind, rules.timidPercent),
@@ -51,7 +51,7 @@ export function weighStaying(me: Npc, others: readonly Contestant[], now: number
   }
   if (mind.clash) {
     const points = rules.clash.base + sumOf(fromTraits(mind, rules.clash));
-    factors.push({ points, reason: because(mind.clash, mind.goal.target) });
+    factors.push({ points, reason: because(mind.clash, targetOf(mind)) });
   }
   return judge(factors);
 }
@@ -61,7 +61,7 @@ function fromSlowness({ mind }: Npc, others: readonly Contestant[]): Factor[] {
   const { slowedDown } = RULES.stay;
   const points = Math.min(0, slowedDown.base + sumOf(fromTraits(mind, slowedDown))) / others.length;
   return others
-    .filter((other) => isSlow(other) && other.id !== mind.goal.target)
+    .filter((other) => isSlow(other) && other.id !== targetOf(mind))
     .map(({ id }) => ({ points, reason: because('slowed-down', id) }));
 }
 
@@ -121,6 +121,7 @@ export function leave(
   tellPlayer(draft, id, how === 'stole-food' && victim !== draft.playerId ? 'slipped-away' : how, ids, reasons[0]);
   separate(draft, id, others.filter(isAsleep).map((other) => other.id));
   record(draft, id, how, victim === undefined ? ids : [victim], reasons);
+  if (victim !== undefined) takeFood(draft, id, victim);
   for (const other of ids) {
     const isRobbed = other === victim;
     const kind: SocialKind = how === 'stole-food' && !isRobbed ? 'slipped-away' : how;
@@ -154,7 +155,6 @@ export function carryOutPlan(draft: DraftState, id: ContestantId): boolean {
     leave(draft, id, 'slipped-away', plan.reasons);
     return true;
   }
-  takeFood(draft, id, victim.id);
   leave(draft, id, 'stole-food', plan.reasons, victim.id);
   return true;
 }

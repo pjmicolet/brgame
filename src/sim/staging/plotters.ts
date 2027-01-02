@@ -6,7 +6,7 @@ import { createItem } from '../items.ts';
 import { hostilityTo, weighPlot } from '../plotting.ts';
 import type { Rng } from '../rng.ts';
 import type { Contestant, DraftState } from '../types.ts';
-import { change, giveCharacter, playerIn } from './basics.ts';
+import { change, giveCharacter, goalOf, playerIn } from './basics.ts';
 import { campWithCompanions } from './companions.ts';
 
 const RULES = CONFIG.scenarios.plotter;
@@ -16,7 +16,7 @@ const PLOTTER = {
   base: 'opportunist',
   traits: { empathy: 60, aggression: 100, determinism: 100, temptation: 100 },
   value: 'own-life',
-  goal: { kind: 'survive', target: null },
+  goal: goalOf('survive'),
 } as const;
 
 /** Put the player outdoors with food and a knife, beside a hungry companion with a bat who planned to kill them some hours ago. */
@@ -27,7 +27,7 @@ export function campWithPlotter(draft: DraftState, rng: Rng, plannedHoursAgo: nu
   giveCharacter(draft, id, PLOTTER);
   change(draft, id, { activity: null, fatigue: 0, items: [createItem('bat')], ties: [], nourishedUntil: time });
   change(draft, playerId, { ties: playerIn(draft).ties.filter((tie) => tie.with !== id), items: [...playerIn(draft).items, createItem('bread')] });
-  updateMind(draft, id, (mind) => ({ ...mind, experiences: mind.experiences.map((one) => ({ ...one, kind: 'violent-past' })), feelings: [{ toward: playerId, ...RULES.feels }] }));
+  updateMind(draft, id, (mind) => ({ ...mind, experiences: [], feelings: [{ toward: playerId, ...RULES.feels }] }));
 
   const me = npcOf(draft, id) as Npc;
   const player = playerIn(draft);

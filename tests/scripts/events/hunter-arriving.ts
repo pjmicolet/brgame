@@ -35,7 +35,7 @@ function withLuck(staged: DraftState, action: Action): DraftState {
 
 function sendToPlayer(draft: DraftState, inHours: number): void {
   const { position } = playerIn(draft);
-  const hunter = draft.contestants.find(({ mind }) => mind?.goal.target === draft.playerId);
+  const hunter = draft.contestants.find(({ mind }) => mind?.goal?.target === draft.playerId);
   const side = DIRECTIONS.find((direction) => isWalkable(terrainAt(draft.map, nextTile(position, direction))));
   if (!hunter || !side) throw new Error(`Seed ${draft.seed}: nobody can walk up to the player`);
   giveCharacter(draft, hunter.id, KILLER);

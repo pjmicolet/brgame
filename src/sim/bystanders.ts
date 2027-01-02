@@ -2,13 +2,13 @@ import { isAwareOf } from './awareness.ts';
 import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { isAsleep, npcOf, someone } from './factors.ts';
-import { areCompanions } from './groups.ts';
+import { areCompanions, companionsInSight, companionsOf, record, separate, tellPlayer } from './groups.ts';
 import { undergo } from './lives.ts';
 import { distance } from './map.ts';
 import { isWalledOff } from './noticing.ts';
 import type { Contestant, ContestantId, DraftState, GameState } from './types.ts';
 
-/** Violence between others: who sees it happen, and who comes upon a body later. */
+/** Violence and death among others: who sees it happen, and who comes upon a body later. */
 
 const canWatch = (state: GameState, one: Contestant, other: Contestant): boolean =>
   one.id !== other.id &&
@@ -72,4 +72,17 @@ export function findBodies(draft: DraftState, id: ContestantId): void {
 /** From here on, this body is nothing new to them. */
 export function markSeen(draft: DraftState, id: ContestantId, victim: ContestantId): void {
   draft.killings = draft.killings.map((one) => (one.victim === victim ? { ...one, seenBy: [...one.seenBy, id] } : one));
+}
+
+/** Someone in a group died. Those who were there know it at once, unless they slept through it. */
+export function loseToDeath(draft: DraftState, id: ContestantId): void {
+  const others = companionsOf(draft, id).map((companion) => companion.id);
+  if (others.length === 0) return;
+  for (const { id: witness, mind } of companionsInSight(draft, id)) {
+    if (mind?.missed.some(({ victim }) => victim === id)) continue;
+    undergo(draft, witness, 'death', id, { how: 'saw' });
+  }
+  tellPlayer(draft, id, 'died', others);
+  separate(draft, id);
+  record(draft, id, 'died', others);
 }

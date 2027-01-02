@@ -5,6 +5,7 @@ import { startFight } from '../../src/sim/fight.ts';
 import { unite } from '../../src/sim/groups.ts';
 import { createItem } from '../../src/sim/items.ts';
 import { undergo } from '../../src/sim/lives.ts';
+import { goalOf } from '../../src/sim/staging/basics.ts';
 import { weighAttacking } from '../../src/sim/violence.ts';
 import { deepFreeze, playerOf } from './helpers.ts';
 import { person, scene, type Changes, type Npc } from './people.ts';
@@ -27,7 +28,7 @@ const AFRAID = feeling({ fear: 100 });
 const ruthless = (empathy: number): Changes => ({
   ...AFRAID,
   traits: { empathy },
-  mind: { ...AFRAID.mind, value: 'own-life', goal: { kind: 'home', target: null } },
+  mind: { ...AFRAID.mind, value: 'own-life', goal: goalOf('survive', null, 'home') },
 });
 
 describe('nobody with a mood', () => {

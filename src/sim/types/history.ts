@@ -1,7 +1,7 @@
 import type { Cause, ModifierKind, Quality } from './character.ts';
 import type { GoalNews } from './goals.ts';
 import type { MemoryKind, Outlook, SoloKind } from './memories.ts';
-import type { Feeling, Goal, GoalKind, Value } from './people.ts';
+import type { Feeling, Goal, GoalKind, GoalReason, Value } from './people.ts';
 import type { WrongKind } from './revenge.ts';
 import type { ContestantId, ItemType, Position, Ticks } from './world.ts';
 
@@ -10,7 +10,7 @@ export type Reason =
   | { type: 'trait'; trait: Quality; isHigh: boolean }
   | { type: 'value'; value: Value }
   | { type: 'refuses-to-kill' }
-  | { type: 'goal'; goal: GoalKind; target: ContestantId | null }
+  | { type: 'goal'; goal: GoalKind; target: ContestantId | null; why: GoalReason }
   | { type: 'feeling'; feeling: keyof Feeling; isHigh: boolean; toward: ContestantId }
   | { type: 'memory'; memory: MemoryKind; of: ContestantId | null; time: Ticks }
   | { type: 'need'; need: 'hungry' | 'no-food' | 'last-food' | 'plenty-of-food' | 'healing' }
@@ -20,8 +20,6 @@ export type Reason =
 export type Situation =
   /** Only one can live, and there are few days left. */
   | 'days-running-out'
-  /** They have been attacked, robbed or threatened too often, or lost companions to violence. */
-  | 'hardened'
   | 'stranger'
   /** `about` is someone they knew before all this. */
   | 'familiar-face'

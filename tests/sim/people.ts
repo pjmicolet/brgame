@@ -17,6 +17,7 @@ import { updateContacts } from '../../src/sim/contacts.ts';
 import { newTalk } from '../../src/sim/conversation.ts';
 import { createMind } from '../../src/sim/npc.ts';
 import { deepFreeze, FOOD, NO_PAST, roundTrip, soloGame, WELL_FED } from './helpers.ts';
+import { goalOf } from '../../src/sim/staging/basics.ts';
 
 /** People in a meadow, for tests of what happens between them. */
 
@@ -36,7 +37,7 @@ export const personality = (mind: Changes['mind'], traits: Changes['traits']) =>
 }) as const;
 
 export function person(id: ContestantId, { traits, mind, ...rest }: Changes = {}): Npc {
-  const goal = { kind: 'truth', target: null } as const;
+  const goal = goalOf('leave', null, 'answers');
   const character = { ...personality(mind, traits), goal };
   const base = { ...createContestant(id, HERE), ...WELL_FED, name: { given: `Given${id}`, family: `Family${id}` } };
   return {
@@ -65,7 +66,7 @@ export function scene(people: Npc[], player: Partial<Contestant> = {}): DraftSta
 }
 const MANY = 300;
 /** Will not talk to a stranger. */
-export const GUARDED: Changes = { traits: { empathy: 0, aggression: 70, determinism: 65, temptation: 65 }, items: [FOOD], mind: { goal: { kind: 'survive', target: null } } };
+export const GUARDED: Changes = { traits: { empathy: 0, aggression: 70, determinism: 65, temptation: 65 }, items: [FOOD], mind: { goal: goalOf('survive') } };
 export const busy = (action: Action, startedAt = HOUR, endsAt = 9 * HOUR) => ({ activity: { action, startedAt, endsAt } });
 export const ASLEEP = busy({ type: 'sleep', hours: 8 });
 /** Everyone else stays where they are for a long time. */

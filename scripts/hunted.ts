@@ -31,7 +31,7 @@ function avoid(state: GameState): Action {
 function trial(seed: number, scenario: ScenarioId): number | string {
   let state = createGame(seed, { scenario });
   const { time: start, playerId } = state;
-  const isAfterPlayer = ({ contestants }: GameState, id: number) => contestants[id]?.mind?.goal.target === playerId && contestants[id]?.mind?.revenge;
+  const isAfterPlayer = ({ contestants }: GameState, id: number) => contestants[id]?.mind?.goal?.target === playerId && contestants[id]?.mind?.revenge;
   const hunter = state.contestants.findIndex(({ id }) => isAfterPlayer(state, id));
   while (state.outcome === null && state.time < start + LONGEST) {
     const found = state.history.find(({ who, type, with: [target] }) => who === hunter && type === 'found-target' && target === playerId);

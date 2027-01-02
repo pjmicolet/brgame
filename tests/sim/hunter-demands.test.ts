@@ -83,7 +83,7 @@ describe.each(DEMANDS)('$type in the first talk', (demand) => {
   });
 
   it('still leaves room for a second one if the two talk on right after it', () => {
-    const goesOn = accept(step(demanded({ ...PEACEFUL, traits: { empathy: 80, aggression: 60 } }), { type: 'talk' }));
+    const goesOn = accept(step(demanded({ ...PEACEFUL, traits: { empathy: 95, aggression: 60 } }), { type: 'talk' }));
     const left = accept(step(goesOn, demand));
     expect(outcomes(left)).toEqual(['parted', 'parted']);
     expect(accept(step(meetsAgain(left), { type: 'talk' })).encounter?.talk?.tree).toBe('hunter-again');

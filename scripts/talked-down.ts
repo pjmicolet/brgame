@@ -14,6 +14,7 @@ import { wantsWords } from '../src/sim/revenge/words.ts';
 import { impress } from '../src/sim/social/impressions.ts';
 import { copyState } from '../src/sim/step.ts';
 import { createItem } from '../src/sim/items.ts';
+import { goalOf } from '../src/sim/staging/basics.ts';
 
 const HOUR = CONFIG.time.ticksPerHour;
 const { values } = parseArgs({ options: { runs: { type: 'string', default: '20' }, seed: { type: 'string', default: '0' }, hours: { type: 'string', default: '10' } } });
@@ -65,7 +66,7 @@ function stage(seed: number, id: ContestantId, about: (typeof WRONGS)[string]): 
     wrong, since: wrong.time, stage: 'hunting', armUntil: null, setOutAt: draft.time - (hours * HOUR) / 2, heading: null, cameBy: null, newsAt: now,
     lead: null, areas: [], spots: [], foundAt: now, isConfronting: true,
   } as const;
-  draft.contestants[id] = { ...me, position, departsAt: 0, activity: null, health: Math.ceil(me.maxHealth * 0.75), nourishedUntil: now + 20 * HOUR, mind: { ...me.mind, goal: { kind: 'score', target: playerId }, revenge } };
+  draft.contestants[id] = { ...me, position, departsAt: 0, activity: null, health: Math.ceil(me.maxHealth * 0.75), nourishedUntil: now + 20 * HOUR, mind: { ...me.mind, goal: goalOf('kill', playerId), revenge } };
   draft.contestants[playerId] = { ...(draft.contestants[playerId] as Npc), departsAt: 0, activity: null, nourishedUntil: now + 20 * HOUR, items: [createItem('bread'), createItem('knife')] };
   if (!wantsWords(draft, id)) return draft;
   draft.encounter = { other: id, stage: 'talk', isWatched: false, cameToTalk: true, asked: [], fight: null, talk: newTalk('hunter') };

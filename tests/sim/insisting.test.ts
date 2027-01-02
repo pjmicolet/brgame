@@ -5,12 +5,13 @@ import { insistenceWith, mannerOf } from '../../src/sim/facts.ts';
 import { feelingToward } from '../../src/sim/feelings.ts';
 import { takeOn } from '../../src/sim/goals.ts';
 import { separate, unite } from '../../src/sim/groups.ts';
+import { goalOf } from '../../src/sim/staging/basics.ts';
 import { copyState } from '../../src/sim/step.ts';
 import { accept, FOOD, lived, playerOf, roundTrip } from './helpers.ts';
 import { HOUR, outcomeOf, person, replyOf, say, talking, type Changes, type Npc, type Said } from './people.ts';
 
 /** One of each manner. None of them wants to come along. */
-const NOT_KEEN = { goal: { kind: 'survive', target: null } } as const;
+const NOT_KEEN = { goal: goalOf('survive') } as const;
 const LOSS = lived('death', HOUR, 2);
 const HARD: Changes = { traits: { empathy: 35, aggression: 75, determinism: 100, temptation: 95 }, items: [FOOD], mind: { ...NOT_KEEN, value: 'own-life' } };
 const FRIGHTENED: Changes = { traits: { empathy: 20, aggression: 30, determinism: 0, temptation: 5 }, items: [FOOD], mind: NOT_KEEN };
@@ -107,12 +108,12 @@ describe('insisting', () => {
   it('now and then wears down someone who was close to yes, and nobody else', () => {
     const { wornDown } = CONFIG.encounters.conversation.insisting;
     const outcomes = (empathy: number) => {
-      const next = again(ask(start({ traits: { empathy }, items: [FOOD], mind: { goal: { kind: 'truth', target: null } } })));
+      const next = again(ask(start({ traits: { empathy }, items: [FOOD], mind: { goal: goalOf('leave', null, 'answers') } })));
       return Array.from({ length: 100 }, (_, i) => outcomeOf(ask({ ...next, rng: { a: i, b: i * 7919, c: 5, d: 1 } })));
     };
     expect(wornDown).toBeGreaterThan(0);
     // Those with the least empathy who say yes to a fair question are a little above those with the most who can be worn down.
-    const least = Array.from({ length: 100 }, (_, i) => i).find((empathy) => outcomeOf(ask(start({ traits: { empathy }, items: [FOOD], mind: { goal: { kind: 'truth', target: null } } }))) === 'joins') as number;
+    const least = Array.from({ length: 100 }, (_, i) => i).find((empathy) => outcomeOf(ask(start({ traits: { empathy }, items: [FOOD], mind: { goal: goalOf('leave', null, 'answers') } }))) === 'joins') as number;
     const joined = outcomes(least - 1).filter((outcome) => outcome === 'joins').length;
     expect(joined).toBeGreaterThan(0);
     expect(joined).toBeLessThan(40);
@@ -160,7 +161,7 @@ describe('asking again at no cost', () => {
     expect(insistenceWith(again(refused, HOUR, help('shared-food', 2)), 1).isInsisting).toBe(true);
     const hurt = ask(start({ ...HARD, health: 20 }));
     expect(insistenceWith(again(hurt), 1).isInsisting).toBe(true);
-    const looking = ask(start({ ...FRIENDLY, ties: [{ kind: 'family', with: 2 }], mind: { goal: { kind: 'protect', target: 2 } } }, (draft) => void takeOn(draft, 1)));
+    const looking = ask(start({ ...FRIENDLY, ties: [{ kind: 'family', with: 2 }], mind: { goal: goalOf('find', 2) } }, (draft) => void takeOn(draft, 1)));
     if (outcomeOf(looking) !== 'joins') expect(insistenceWith(again(looking), 1).isInsisting).toBe(true);
   });
 

@@ -5,6 +5,7 @@ import { isStarving, slowdown } from '../condition.ts';
 import { CONFIG } from '../config.ts';
 import { suspects } from '../feelings.ts';
 import { isBelievedAlive } from '../memories.ts';
+import { foodWantedFor, targetOf, wants } from '../own-goals.ts';
 import { nextInt, type Rng } from '../rng.ts';
 import type { Action, Contestant, ContestantId, Mind, Position, Revenge, Ticks, Zones } from '../types.ts';
 import { learn } from './mind.ts';
@@ -164,22 +165,18 @@ function hearAnnouncement(
 }
 
 function soughtBy({ companions }: View, mind: Mind): ContestantId | null {
-  const { goal } = mind;
-  return goal.kind === 'protect' &&
-    goal.target !== null &&
-    isBelievedAlive(mind, goal.target) &&
-    !companions.some(({ id }) => id === goal.target)
-    ? goal.target
-    : null;
+  const target = targetOf(mind);
+  if (!wants(mind, 'find') || target === null || !isBelievedAlive(mind, target)) return null;
+  return companions.some(({ id }) => id === target) ? null : target;
 }
 
 /** What they need, and how badly. Someone who hunts makes do with less. */
 function needsOf({ me, time, nearby, companions }: View, mind: Mind, temper: Temper, mustLeave: boolean) {
-  const { goal, revenge, prowl, outlook } = mind;
+  const { revenge, prowl, outlook } = mind;
   const { provisions, fitPercent } = CONFIG.revenge;
   const isRecoveringFirst = revenge?.stage === 'recovering';
   const isHunting = prowl !== undefined || (revenge !== null && !isRecoveringFirst);
-  const plenty = temper.foodWanted + CONFIG.social.goals[goal.kind].foodWanted;
+  const plenty = temper.foodWanted + foodWantedFor(mind);
   const foodWanted = outlook === 'give-up' ? 0 : isHunting ? Math.min(plenty, provisions) : plenty;
   const food = me.items.filter(({ kind }) => kind === 'food').length;
   const usualRest = prowl ? CONFIG.killers.breakOffPercent : CONFIG.npc.restBelowHealthPercent;

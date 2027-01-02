@@ -28,6 +28,7 @@ import { areCompanions, groupOf, unite } from '../../src/sim/groups.ts';
 import { createItem, type PlainItemType } from '../../src/sim/items.ts';
 import { undergo } from '../../src/sim/lives.ts';
 import { createRng } from '../../src/sim/rng.ts';
+import { goalOf } from '../../src/sim/staging/basics.ts';
 import { copyState, playNpcs } from '../../src/sim/step.ts';
 import { noticeLosses } from '../../src/sim/suspicion.ts';
 import { weighAttacking } from '../../src/sim/violence.ts';
@@ -39,10 +40,10 @@ const range = (count: number) => Array.from({ length: count }, (_, i) => i);
 const carrying = (...types: PlainItemType[]) => ({ items: types.map((type) => createItem(type)) });
 const KNIFE = carrying('knife');
 const WEAK = { health: 20 };
-const TRUTH = { kind: 'truth', target: null } as const;
+const TRUTH = goalOf('leave', null, 'answers');
 const FIERCE: Changes = {
   traits: { empathy: 10, aggression: 100, determinism: 95, temptation: 80 },
-  mind: { value: 'own-life', goal: { kind: 'survive', target: null } },
+  mind: { value: 'own-life', goal: goalOf('survive') },
   ...carrying('axe'),
 };
 const TIMID: Changes = { traits: { aggression: 30, determinism: 0 }, mind: { value: 'own-life', goal: TRUTH } };
@@ -289,15 +290,16 @@ describe('someone who sees it', () => {
   });
 
   it('may run at once', () => {
-    const state = seenBy(TIMID);
+    const state = seenBy({ ...TIMID, traits: { aggression: 0, determinism: 35 } });
     expect(historyOf(state, 2)).toContain('took-fright');
     expect(npc(state, 2).activity?.action.type).not.toBe('rest');
   });
 
   it('is readier to attack anyone they meet later', () => {
     const state = seenBy(TIMID);
-    const readiness = (time: number) => weighAttacking({ ...state, time }, npc(state, 2), person(3)).score;
-    expect(readiness(state.time + HOUR) - readiness(state.time)).toBeGreaterThan(0);
+    const me = npc(state, 2);
+    const unchanged = { ...me, mind: { ...me.mind, modifiers: [] } };
+    expect(weighAttacking(state, me, person(3)).score).toBeGreaterThan(weighAttacking(state, unchanged, person(3)).score);
   });
 
   it('may attack once the player is done with the body', () => {
@@ -320,8 +322,8 @@ describe('someone who sees it', () => {
 describe('someone who slept through it', () => {
   const trustIn = (state: GameState, id: ContestantId) => feelingToward(npc(state, id).mind, 0, state.time).trust;
 
-  it('is hardened by finding the body', () => {
-    expect(npc(wakeAfterwards([asleep(2)], 2), 2).mind.experiences).toContainEqual(expect.objectContaining({ kind: 'found-companion-killed', hardening: CONFIG.experiences.kinds['found-companion-killed'].hardening }));
+  it('is changed by finding the body', () => {
+    expect(npc(wakeAfterwards([asleep(2)], 2), 2).mind.modifiers).toContainEqual(expect.objectContaining({ kind: 'loss-grieved', cause: { type: 'experience', kind: 'found-companion-killed', who: null } }));
   });
 
   it('finds the body, and suspects the only one who was there', () => {

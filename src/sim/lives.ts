@@ -1,21 +1,25 @@
+import { required } from './assert.ts';
 import { drawOwnGoal } from './character.ts';
 import { clockAt, hoursToTicks, startOfDay } from './clock.ts';
 import { isCountedDead, isStarving } from './condition.ts';
 import { CONFIG } from './config.ts';
-import { addExperience, type Happening } from './experiences.ts';
+import { addExperience, changedBy, type Happening } from './experiences.ts';
 import { feelingToward, isFondOf } from './feelings.ts';
 import { THINGS } from './furniture.ts';
-import { companionsOf, groupOf, record, updateMind, type Details } from './groups.ts';
-import { because, fromTraits, judge, type Factor, type Verdict } from './judge.ts';
+import { isAsleep } from './factors.ts';
+import { companionsInSight, companionsOf, groupOf, record, updateMind, type Details } from './groups.ts';
+import { because, fromTraits, judge, sumOf, type Factor, type Verdict } from './judge.ts';
+import { fromGoal, isDevoted, isForHome, targetOf, wants } from './own-goals.ts';
 import { qualityOf, refusesToKill } from './qualities.ts';
 import { distance, quadrantAt, terrainAt } from './map.ts';
 import { isBelievedAlive, isKnownAlive, lastTime, memoriesAbout, memoriesOf, recall, strengthOf } from './memories.ts';
-import { gainModifier, loseModifiers } from './modifiers.ts';
+import { changeMind, loseModifiers } from './modifiers.ts';
 import { buildingOf, visibleScene } from './places.ts';
 import { pressureAt } from './pressure.ts';
 import { avengeTheft } from './revenge/taking-up.ts';
 import { isInAnnouncedZone } from './in-zone.ts';
 import type {
+  Aim,
   Contestant,
   ContestantId,
   DraftState,
@@ -46,6 +50,8 @@ const RULES = CONFIG.lives;
 const npcIn = (draft: DraftState, id: ContestantId): Npc => draft.contestants[id] as Npc;
 const foodOf = ({ items }: Contestant): number => items.filter(({ kind }) => kind === 'food').length;
 
+const isTogether = (draft: DraftState, id: ContestantId): boolean => companionsInSight(draft, id).some((one) => !isAsleep(one));
+
 /** Live through something, and be changed by it a little. */
 export function undergo(
   draft: DraftState,
@@ -54,15 +60,16 @@ export function undergo(
   who: ContestantId | null = null,
   known: Pick<Happening, 'to' | 'how'> = {},
 ): void {
-  updateMind(draft, id, (mind) => addExperience(mind, { kind, who, time: draft.time, ...known }));
-  const { shift } = CONFIG.experiences.kinds[kind];
-  if (shift) gainModifier(draft, id, shift.modifier, shift.percent, { type: 'experience', kind, who });
+  changeMind(draft, id, (mind) => addExperience(mind, { kind, who, time: draft.time, isTogether: isTogether(draft, id), ...known }));
 }
 
-/** Remember and record something, unless much the same happened not long ago. */
+/** Remember and record something. If much the same happened not long ago, it only changes them. */
 function goThrough(draft: DraftState, id: ContestantId, kind: SoloKind, details?: Details): void {
   const { againAfterHours = 0 } = CONFIG.experiences.kinds[kind];
-  if (draft.time - lastTime(npcIn(draft, id).mind, kind, null) < hoursToTicks(againAfterHours)) return;
+  if (draft.time - lastTime(npcIn(draft, id).mind, kind, null) < hoursToTicks(againAfterHours)) {
+    changeMind(draft, id, (mind) => changedBy(mind, { kind, who: null, time: draft.time, isTogether: isTogether(draft, id) }));
+    return;
+  }
   record(draft, id, kind, [], [], details);
   undergo(draft, id, kind);
 }
@@ -70,7 +77,6 @@ function goThrough(draft: DraftState, id: ContestantId, kind: SoloKind, details?
 /** Take in what has happened since they were last free. */
 export function reflect(draft: DraftState, id: ContestantId): void {
   if (!draft.contestants[id]?.mind) return;
-  loseModifiers(draft, id);
   hearNews(draft, id);
   noticeTheft(draft, id);
   noticeFinds(draft, id);
@@ -79,6 +85,7 @@ export function reflect(draft: DraftState, id: ContestantId): void {
   noticePlace(draft, id);
   noticeProgress(draft, id);
   noticeSolitude(draft, id);
+  loseModifiers(draft, id);
   takeHeart(draft, id);
 }
 
@@ -88,7 +95,7 @@ function hearNews(draft: DraftState, id: ContestantId): void {
   const { mind, ties } = npcIn(draft, id);
   if (mind.newsDay !== day) {
     const knows = (other: ContestantId) =>
-      other === mind.goal.target ||
+      other === targetOf(mind) ||
       ties.some((tie) => tie.with === other) ||
       isFondOf(mind, other, draft.time) ||
       memoriesAbout(mind, other).some(({ kind }) => kind !== 'turned-away');
@@ -108,7 +115,7 @@ function hearNews(draft: DraftState, id: ContestantId): void {
   }
 
   const now = npcIn(draft, id).mind;
-  const { target } = now.goal;
+  const target = targetOf(now);
   const loss = recall(now, 'death', target);
   if (target === null || !loss) return;
   const goal = drawOwnGoal(draft.rng, now);
@@ -118,14 +125,17 @@ function hearNews(draft: DraftState, id: ContestantId): void {
 export function changeGoal(
   draft: DraftState,
   id: ContestantId,
-  goal: Goal,
+  aim: Aim,
   reasons: readonly Reason[],
-  about: ContestantId | null = goal.target,
+  about: ContestantId | null = aim.target,
   revenge: Revenge | null = null,
 ): void {
-  const { goal: before, revenge: dropped } = npcIn(draft, id).mind;
+  const { mind } = npcIn(draft, id);
+  const { revenge: dropped } = mind;
+  const before = required(mind.goal, `Contestant ${id} has no goal to change`);
+  const goal = { ...aim, strength: before.strength };
   if (dropped && before.target !== null) record(draft, id, isSettled(before.target, reasons) ? 'settled-score' : 'gave-up-revenge', [before.target], reasons);
-  updateMind(draft, id, (mind) => ({ ...mind, goal, revenge, looked: [], pursued: [], ...(revenge || dropped ? { route: '' } : {}) }));
+  updateMind(draft, id, (current) => ({ ...current, goal, revenge, looked: [], pursued: [], ...(revenge || dropped ? { route: '' } : {}) }));
   record(draft, id, 'changed-goal', about === null ? [] : [about], reasons, { goal });
 }
 
@@ -145,16 +155,16 @@ export function rethinkGoal(
   who: ContestantId,
 ): void {
   const { mind, isKiller } = npcIn(draft, id);
-  if (!mind || isKiller || mind.goal.kind === 'protect' || mind.goal.kind === 'home') return;
+  if (!mind?.goal || isKiller || isDevoted(mind)) return;
   const { avengeFromAggression, repayFromEmpathy } = RULES;
   const reason: Reason = { type: 'memory', memory: kind, of: who, time: draft.time };
   const isWrong = kind === 'stole-food' || kind === 'robbed-by' || kind === 'killed-companion';
   if (isWrong && qualityOf(mind, 'aggression') >= avengeFromAggression && !refusesToKill(mind)) {
     if (CONFIG.revenge.isOn) avengeTheft(draft, id, who, reason);
-    else changeGoal(draft, id, { kind: 'score', target: who }, [reason]);
+    else changeGoal(draft, id, { kind: 'kill', target: who, why: 'itself' }, [reason]);
   }
   if (kind === 'gave-last-food' && qualityOf(mind, 'empathy') >= repayFromEmpathy) {
-    changeGoal(draft, id, { kind: 'protect', target: who }, [reason]);
+    changeGoal(draft, id, { kind: 'find', target: who, why: 'itself' }, [reason]);
   }
 }
 
@@ -224,6 +234,7 @@ function noticeProgress(draft: DraftState, id: ContestantId): void {
   if (deed) updateMind(draft, id, (mind) => ({ ...mind, deed: null }));
   const me = npcIn(draft, id);
   const { goal, pursued } = me.mind;
+  const wantsAnswers = goal?.why === 'answers';
   const isNew = (position: Position) => !pursued.some((other) => distance(other, position) === 0);
   if (deed?.type === 'holed-up') {
     if (!isNew(me.position)) return;
@@ -234,17 +245,17 @@ function noticeProgress(draft: DraftState, id: ContestantId): void {
   const area = quadrantAt(me.position);
   if (draft.time - me.departsAt < hoursToTicks(RULES.pursueAfterHours) || !isNew(area)) return;
   const base = draft.sites.find(({ kind }) => kind === 'base');
-  if (goal.kind === 'escape' && terrainAt(draft.map, me.position) === 'beach') {
+  if (goal?.kind === 'leave' && !wantsAnswers && terrainAt(draft.map, me.position) === 'beach') {
     pursue(draft, id, area);
     goThrough(draft, id, 'scouted-coast');
   } else if (
-    goal.kind === 'truth' &&
+    wantsAnswers &&
     base &&
     distance(base.position, me.position) <= CONFIG.npc.nearBaseTiles
   ) {
     pursue(draft, id, area);
     goThrough(draft, id, 'watched-base');
-  } else if (goal.kind === 'protect' && !companionsOf(draft, id).some((c) => c.id === goal.target)) {
+  } else if (goal?.kind === 'find' && !companionsOf(draft, id).some((c) => c.id === goal.target)) {
     pursue(draft, id, area);
     if ((pursued.length + 1) % RULES.areasPerSearch === 0) goThrough(draft, id, 'searched-for');
   }
@@ -262,7 +273,7 @@ function noticeSolitude(draft: DraftState, id: ContestantId): void {
   if (draft.time - mind.aloneSince < hoursToTicks(RULES.aloneHours)) return;
   updateMind(draft, id, (current) => ({ ...current, aloneSince: draft.time }));
   const isSociable = qualityOf(mind, 'empathy') >= RULES.lonelyFromEmpathy;
-  const isMissing = mind.goal.kind === 'company' || mind.goal.kind === 'protect';
+  const isMissing = wants(mind, 'company') || wants(mind, 'find');
   goThrough(draft, id, isMissing || isSociable ? 'lonely' : 'at-peace');
 }
 
@@ -328,26 +339,21 @@ function takeHeart(draft: DraftState, id: ContestantId): void {
   record(draft, id, 'lost-hope', [], [...reasons, ...(reason ? [reason] : [])], { outlook });
   const { goal } = me.mind;
   const next = (RULES.goalAfter as Partial<Record<Outlook, { from: readonly string[]; to: Goal['kind'] }>>)[outlook];
-  if (!next?.from.includes(goal.kind)) return;
-  changeGoal(draft, id, { kind: next.to, target: null }, [{ type: 'outlook', outlook }]);
+  if (!goal || isForHome(me.mind) || !next?.from.includes(goal.kind)) return;
+  changeGoal(draft, id, { kind: next.to, target: null, why: 'itself' }, [{ type: 'outlook', outlook }]);
 }
 
 /** What someone does without hope depends on who they are. */
 function turnTo({ mind }: Npc, isAlone: boolean): { outlook: Outlook; reason: Reason | null } {
-  const isNeeded = mind.goal.kind === 'protect' || mind.goal.kind === 'home';
-  const { needed, company, traits } = RULES.turnTo;
+  const { traits } = RULES.turnTo;
   const options: { outlook: Outlook; bonus: number; traits: Factor[] }[] = [
     { outlook: 'take-risks', bonus: 0, traits: fromTraits(mind, traits['take-risks']) },
-    {
-      outlook: 'give-up',
-      bonus: isNeeded ? needed : 0,
-      traits: fromTraits(mind, traits['give-up']),
-    },
+    { outlook: 'give-up', bonus: sumOf(fromGoal(mind, 'giveUp')), traits: fromTraits(mind, traits['give-up']) },
   ];
   if (isAlone) {
     options.push({
       outlook: 'seek-company',
-      bonus: mind.goal.kind === 'company' ? company : 0,
+      bonus: sumOf(fromGoal(mind, 'seekCompany')),
       traits: fromTraits(mind, traits['seek-company']),
     });
   }

@@ -28,6 +28,7 @@ import { accept, deepFreeze, FOOD, patchContestant, playerOf, roundTrip, soloGam
 import {
   arrive, ASLEEP, busy, GUARDED, HERE, HOUR, noticed, person, scene, stageOf, STILL, typesOf, until, type Changes, type Npc,
 } from './people.ts';
+import { goalOf } from '../../src/sim/staging/basics.ts';
 
 const solo = soloGame(1);
 
@@ -207,7 +208,7 @@ describe('talking', () => {
     expect(score({ traits: { empathy: 100, aggression: 30, temptation: 100 } })).toBeGreaterThan(0);
     expect(score(GUARDED)).toBeLessThan(0);
     expect(score({ items: [] })).toBeGreaterThan(score({}));
-    expect(score({ mind: { goal: { kind: 'company', target: null } } })).toBeGreaterThan(score({ mind: { goal: { kind: 'survive', target: null } } }));
+    expect(score({ mind: { goal: goalOf('company') } })).toBeGreaterThan(score({ mind: { goal: goalOf('survive') } }));
     const answering = (temptation: number) => weighAnswering(person(1, { traits: { temptation } }), me, 'name', 2 * HOUR).score;
     expect(answering(10)).toBeGreaterThan(answering(90));
   });

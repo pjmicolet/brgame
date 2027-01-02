@@ -5,6 +5,7 @@ import { areCompanions, companionsInSight, record, tellPlayer, updateMind } from
 import { because } from './judge.ts';
 import { undergo } from './lives.ts';
 import { distance } from './map.ts';
+import { targetOf } from './own-goals.ts';
 import { isInOtherRoom } from './places.ts';
 import { considerAvenging } from './revenge/taking-up.ts';
 import { leave } from './social/leaving.ts';
@@ -87,6 +88,6 @@ function avenge(draft: DraftState, id: ContestantId, victim: ContestantId, by: C
 }
 
 function wantsRevengeOn(state: GameState, id: ContestantId, target: ContestantId): boolean {
-  const { goal, revenge } = (npcOf(state, id) as Npc).mind;
-  return revenge !== null && goal.target === target;
+  const { mind } = npcOf(state, id) as Npc;
+  return mind.revenge !== null && targetOf(mind) === target;
 }

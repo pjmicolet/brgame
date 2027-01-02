@@ -24,6 +24,7 @@ import { confront, haveHadItOut, wantsWords } from '../../src/sim/revenge/words.
 import { accept } from './helpers.ts';
 import { CALM, facing, FURIOUS, hunter, meets, PEACEFUL, REFUSING } from './hunters.ts';
 import { HERE, HOUR, linesOf, outcomeOf, person, say, scene, type Npc } from './people.ts';
+import { goalOf } from '../../src/sim/staging/basics.ts';
 
 const TOLD = { kind: 'killed-companion', victim: 2, toldBy: 3 } as const;
 const revengeOf = (state: GameState, id: ContestantId) => state.contestants[id]?.mind?.revenge;
@@ -161,7 +162,7 @@ describe('a second talk', () => {
     const state = facing(hunter(1), {}, [], (draft) => {
       earlier([], { outcome: 'gives-up' })(draft);
       const me = draft.contestants[1] as Npc;
-      draft.contestants[1] = { ...me, mind: { ...me.mind, revenge: null, goal: { kind: 'truth', target: null } } };
+      draft.contestants[1] = { ...me, mind: { ...me.mind, revenge: null, goal: goalOf('leave', null, 'answers') } };
       draft.encounter = { ...(draft.encounter as NonNullable<GameState['encounter']>), talk: { ...(draft.encounter?.talk as NonNullable<NonNullable<GameState['encounter']>['talk']>), tree: 'stranger' } };
     });
     expect(linesOf(state)).toContain('ask-now');

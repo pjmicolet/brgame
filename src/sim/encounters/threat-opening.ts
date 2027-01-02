@@ -21,7 +21,7 @@ export function planAgainstPlayer(state: GameState, id: ContestantId): ThreatPla
   return planThreat(state, me, player);
 }
 
-/** Towards attacking the player. It takes a grudge, or having been hardened, to skip the threat. */
+/** Towards attacking the player. It takes a grudge, or being ready enough to attack, to skip the threat. */
 export const fromHoldingBack = (state: GameState, id: ContestantId): Factor[] =>
   holdsBack(state, id) ? [situation(CONFIG.threats.wouldRatherDemand, 'no-harm-in-it', state.playerId)] : [];
 

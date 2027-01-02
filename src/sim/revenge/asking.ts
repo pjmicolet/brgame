@@ -8,6 +8,7 @@ import { because } from '../judge.ts';
 import { undergo } from '../lives.ts';
 import { distance } from '../map.ts';
 import { isBelievedAlive, isKnownAlive } from '../memories.ts';
+import { targetOf } from '../own-goals.ts';
 import { lastSighting } from '../sightings.ts';
 import { beSpokenTo } from '../social/impressions.ts';
 import { weighAnswering } from '../talking.ts';
@@ -31,8 +32,9 @@ export function exchangeNews(draft: DraftState, id: ContestantId, otherId: Conte
 
 /** Whether someone would ask this person about the one they are after: close by, and not again soon. */
 export function wantsToAsk(state: GameState, id: ContestantId, otherId: ContestantId): boolean {
-  const { goal, revenge } = (npcOf(state, id) as Npc).mind;
-  const { target } = goal;
+  const { mind } = npcOf(state, id) as Npc;
+  const { revenge } = mind;
+  const target = targetOf(mind);
   if (revenge?.stage !== 'hunting' || revenge.heading !== null || target === null || target === otherId) return false;
   const since = state.time - hoursToTicks(RULES.askAgainHours);
   return !state.inquiries.some((one) => one.by === id && one.asked === otherId && one.about === target && one.time > since);
@@ -50,7 +52,7 @@ const inquiryOf = (state: GameState, by: ContestantId, asked: ContestantId, abou
 export function askPlayer(draft: DraftState, id: ContestantId): void {
   const { playerId } = draft;
   const me = npcOf(draft, id) as Npc;
-  const target = me.mind.goal.target as ContestantId;
+  const target = targetOf(me.mind) as ContestantId;
   record(draft, id, 'asked-about', [playerId, target], [grudgeOf(me)]);
   draft.inquiries = [...draft.inquiries, { ...inquiryOf(draft, id, playerId, target), answer: 'refused', hasTold: false }];
 }
@@ -58,7 +60,7 @@ export function askPlayer(draft: DraftState, id: ContestantId): void {
 /** What the player says to that. `known` is where the person is or was, or that they are dead. Null for nothing. */
 export function answerHunter(draft: DraftState, id: ContestantId, known: { isDead: boolean; how: 'seen' | 'heard' | 'killed'; position: Position; time: number } | 'not-seen' | null): void {
   const { playerId } = draft;
-  const target = (npcOf(draft, id) as Npc).mind.goal.target as ContestantId;
+  const target = targetOf((npcOf(draft, id) as Npc).mind) as ContestantId;
   const tell = (answer: Inquiry['answer'], hasTold: boolean) => {
     const last = draft.inquiries.findLastIndex((one) => one.by === id && one.asked === playerId);
     draft.inquiries = draft.inquiries.map((one, i) => (i === last ? { ...one, answer, hasTold } : one));
@@ -76,7 +78,7 @@ export function answerHunter(draft: DraftState, id: ContestantId, known: { isDea
 
 function askAfterTarget(draft: DraftState, id: ContestantId, otherId: ContestantId): void {
   const me = npcOf(draft, id) as Npc;
-  const { target } = me.mind.goal;
+  const target = targetOf(me.mind);
   if (target === null || !wantsToAsk(draft, id, otherId)) return;
 
   const other = beSpokenTo(draft, otherId, id);

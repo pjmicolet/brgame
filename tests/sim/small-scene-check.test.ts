@@ -21,7 +21,7 @@ describe('a scene from a file', () => {
   it.each([
     [{ modifiers: ['nurse', 'nurze'] }, 'people[0].modifiers[1]: unknown modifier "nurze"'],
     [{ modifiers: ['nurse', 'nurse'] }, 'people[0].modifiers: has one of them twice'],
-    [{ modifiers: ['wronged'] }, 'people[0].modifiers[0]: "wronged" only comes from what happens during the run'],
+    [{ modifiers: ['betrayal'] }, 'people[0].modifiers[0]: "betrayal" only comes from what happens during the run'],
     [{ base: 'toString' }, 'people[0].base: unknown base "toString"'],
     [{ goal: 'win' }, 'people[0].goal: unknown goal "win"'],
     [{ items: ['bred'] }, 'people[0].items[0]: unknown item "bred"'],
@@ -53,10 +53,16 @@ describe('a scene from a file', () => {
   });
 
   it('has a target with the goals that are about someone, and only with those', () => {
-    expect(problemOf(one({ goal: 'protect', target: 'player' }))).toBe('none');
-    expect(problemOf(one({ goal: 'protect' }))).toContain('people[0].target: "protect" needs the name');
-    expect(problemOf(one({ goal: 'home', target: 'player' }))).toContain('people[0].target: only goes with');
-    expect(problemOf(one({ goal: 'score', target: 'Mara' }))).toContain('nobody else called "Mara"');
+    expect(problemOf(one({ goal: 'find', target: 'player' }))).toBe('none');
+    expect(problemOf(one({ goal: 'find' }))).toContain('people[0].target: "find" needs the name');
+    expect(problemOf(one({ goal: 'leave', target: 'player' }))).toContain('people[0].target: only goes with');
+    expect(problemOf(one({ goal: 'kill', target: 'Mara' }))).toContain('nobody else called "Mara"');
+  });
+
+  it('has no goal for those who never have one', () => {
+    expect(problemOf(one({ base: 'killer' }))).toBe('none');
+    expect(problemOf(one({ base: 'killer', goal: 'survive' }))).toContain('people[0].base: a killer has no goal');
+    expect(problemOf(one({ goal: 'survive', strength: 101 }))).toContain('people[0].strength');
   });
 
   it('has everything on land', () => {

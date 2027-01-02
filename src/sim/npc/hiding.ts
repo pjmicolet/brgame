@@ -1,6 +1,7 @@
 import { CONFIG } from '../config.ts';
 import { feelingToward, firstFeeling, scariestMemory, worstMemory } from '../feelings.ts';
 import { because } from '../judge.ts';
+import { goalReason, isForHome, targetOf, wants } from '../own-goals.ts';
 import { qualityOf } from '../qualities.ts';
 import { isLarge } from '../large-places.ts';
 import { distance, siteAt, terrainAt } from '../map.ts';
@@ -33,13 +34,12 @@ export function avoidOthers(ctx: Context): Decision | null {
 }
 
 function isUnwelcome({ view, mind, temper, isReckless, isSeeking, isRecoveringFirst }: Context, { id, isDangerous }: Sighting): boolean {
-  const { goal } = mind;
   // Someone with a score to settle is not the one to give way.
-  if (goal.kind === 'score' && goal.target === id && !isRecoveringFirst) return false;
+  if (wants(mind, 'kill') && targetOf(mind) === id && !isRecoveringFirst) return false;
   if (view.me.isKiller || isDangerous) return isDangerous;
   const { affection, fear } = feelingToward(mind, id, view.time);
   const isStranger = !view.me.ties.some((tie) => tie.with === id);
-  const isWary = goal.kind === 'refuse' || goal.kind === 'home';
+  const isWary = wants(mind, 'stop-killing') || isForHome(mind);
   const keepsAway = temper.avoidsStrangers || (isWary && !isReckless && !isSeeking);
   return affection <= unwelcomeBelow || fear >= unwelcomeFromFear || (isStranger && keepsAway);
 }
@@ -70,9 +70,7 @@ function whyAvoid({ view, mind }: Context, { id, isDangerous }: Sighting): Reaso
   const [first, second] = reasons;
   if (first?.type === 'memory' && second?.type === 'memory' && first.memory === second.memory) reasons.pop();
   if (reasons.length > 0) return reasons;
-  if (goal.kind === 'refuse' || goal.kind === 'home') {
-    reasons.push({ type: 'goal', goal: goal.kind, target: null });
-  }
+  if (goal && (wants(mind, 'stop-killing') || isForHome(mind))) reasons.push(goalReason(goal));
   if (qualityOf(mind, 'aggression') < 50) reasons.push({ type: 'trait', trait: 'aggression', isHigh: false });
   return [...reasons, { type: 'situation', situation: 'stranger', about: id }];
 }

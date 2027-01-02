@@ -5,6 +5,7 @@ import { SIZE } from '../../src/sim/grid.ts';
 import { isWalkable, quadrantAt, terrainAt } from '../../src/sim/map.ts';
 import { breakDawn, endIfDecided, kill } from '../../src/sim/run.ts';
 import { onMap } from '../../src/sim/small-scene-land.ts';
+import { goalOf } from '../../src/sim/staging/basics.ts';
 import { copyState } from '../../src/sim/step.ts';
 import { accept, playerOf } from './helpers.ts';
 
@@ -49,7 +50,7 @@ describe('people in a scene', () => {
       people: [
         {
           name: 'Mara Lind', sex: 'female', base: 'protector', traits: { empathy: 60 }, modifiers: ['nurse', 'guard', 'shaken'],
-          goal: 'protect', target: 'Viktor', items: ['bread'], at: [2, 1], feels: { player: { trust: 20 } },
+          goal: 'find', strength: 50, target: 'Viktor', items: ['bread'], at: [2, 1], feels: { player: { trust: 20 } },
         },
         { name: 'Viktor', at: [30, 30] },
       ],
@@ -57,7 +58,7 @@ describe('people in a scene', () => {
     for (const seed of SEEDS) {
       const { name, sex, items, mind } = person(start(scene, seed));
       expect({ name, sex, items: items?.map(({ type }) => type) }).toEqual({ name: { given: 'Mara', family: 'Lind' }, sex: 'female', items: ['bread'] });
-      expect(mind).toMatchObject({ base: 'protector', goal: { kind: 'protect', target: 2 } });
+      expect(mind).toMatchObject({ base: 'protector', goal: goalOf('find', 2) });
       expect(mind.traits.empathy).toBe(60);
       expect(mind.modifiers.map(({ kind }) => kind).sort()).toEqual(['guard', 'nurse', 'shaken']);
       expect(mind.feelings).toContainEqual({ toward: 0, affection: 0, trust: 20, fear: 0 });

@@ -4,6 +4,7 @@ import { isAlive } from './condition.ts';
 import { CONFIG } from './config.ts';
 import { newTalk, nodeOf } from './conversation.ts';
 import { ACCUSATIONS, AGAIN } from './dialogue/hunter.ts';
+import { targetOf, wants } from './own-goals.ts';
 import type { Facts, Level, Manner, Says, VariedSays, When } from './dialogue/types.ts';
 import { CALLS_OUT, WARNINGS } from './dialogue/warnings.ts';
 import { foodOf, isHungry, npcOf, type Npc } from './factors.ts';
@@ -60,8 +61,8 @@ export function mannerOf({ mind }: Pick<Npc, 'mind'>, now: Ticks): Manner {
 
 /** Whom they want to find, if that person is alive as far as they know and not with them. */
 export function soughtBy(state: GameState, me: Npc): Contestant | null {
-  const { kind, target } = me.mind.goal;
-  if (kind !== 'protect' || target === null || !isBelievedAlive(me.mind, target)) return null;
+  const target = targetOf(me.mind);
+  if (!wants(me.mind, 'find') || target === null || !isBelievedAlive(me.mind, target)) return null;
   return areCompanions(state, me.id, target) ? null : (state.contestants[target] as Contestant);
 }
 
@@ -207,8 +208,8 @@ function huntFactsOf(
   me: Npc,
 ): Pick<Facts, 'score' | 'wrong' | 'harm' | 'blame' | 'wasTold' | 'starved' | 'accused' | 'answered' | 'hunting' | 'asking' | 'prey'> {
   const { playerId } = state;
-  const { goal, revenge } = me.mind;
-  const score = goal.kind !== 'score' ? 'none' : goal.target === playerId ? 'you' : 'other';
+  const { revenge } = me.mind;
+  const score = !wants(me.mind, 'kill') ? 'none' : targetOf(me.mind) === playerId ? 'you' : 'other';
   const wrong = score === 'you' && revenge ? revenge.wrong : null;
   const prey = preyOf(me, playerId);
   return {
@@ -227,8 +228,8 @@ function huntFactsOf(
 }
 
 /** Whom someone has set out after, if it is not the player. */
-export const preyOf = ({ mind: { goal, revenge } }: Npc, playerId: ContestantId): ContestantId | null =>
-  revenge?.stage === 'hunting' && goal.target !== playerId ? goal.target : null;
+export const preyOf = ({ mind }: Npc, playerId: ContestantId): ContestantId | null =>
+  mind.revenge?.stage === 'hunting' && targetOf(mind) !== playerId ? targetOf(mind) : null;
 
 function blameFor({ fights, playerId }: GameState, { kind, victim, time, wasAttacked }: Wrong): Facts['blame'] {
   if (kind === 'hurt') return wasAttacked ? 'you' : 'them';
@@ -271,6 +272,7 @@ export function factsOf(state: GameState, id: ContestantId, talk: Talk | null, r
   const known = state.acquaintances.find((one) => one.id === id);
   const lastTalk = state.talks.findLast((one) => one.with === id);
   const sought = soughtBy(state, me);
+  const ward = wants(mind, 'find') ? targetOf(mind) : null;
   const news = talk?.news ?? null;
   const companions = companionsOf(state, id).filter((one) => one.id !== playerId);
   const isCompanion = areCompanions(state, id, playerId);
@@ -280,7 +282,8 @@ export function factsOf(state: GameState, id: ContestantId, talk: Talk | null, r
     manner: mannerOf(me, time),
     value: mind.value,
     refusesToKill: refusesToKill(mind),
-    goal: mind.goal.kind,
+    goal: mind.goal?.kind ?? 'none',
+    goalWhy: mind.goal?.why ?? 'none',
     outlook: mind.outlook,
     likes: levelOf(feelings.affection, RULES.feelings.affection),
     trusts: levelOf(feelings.trust, RULES.feelings.trust),
@@ -290,7 +293,7 @@ export function factsOf(state: GameState, id: ContestantId, talk: Talk | null, r
     killed: state.contestants.some(({ death }) => death?.by === id),
     company: companions.some((one) => distance(one.position, me.position) <= CONFIG.encounters.companionRange),
     seeking: sought !== null,
-    guarding: mind.goal.kind === 'protect' && mind.goal.target !== null && areCompanions(state, id, mind.goal.target),
+    guarding: ward !== null && areCompanions(state, id, ward),
     lost: recentDeath(mind, time) !== undefined,
     day,
     night: isNight,
@@ -404,9 +407,9 @@ export const whenOf = (time: Ticks, now: Ticks): string => {
  */
 function wordFor(slot: string, state: GameState, me: Npc, talk: Talk | null): string | null {
   const { they, them, their } = WORDS[me.sex];
-  const { goal } = me.mind;
+  const target = wants(me.mind, 'find') ? targetOf(me.mind) : null;
   const isNamed = state.acquaintances.some(({ id, isNamed: is }) => id === me.id && is);
-  const other = goal.kind === 'protect' && goal.target !== null ? (state.contestants[goal.target] as Contestant) : null;
+  const other = target === null ? null : (state.contestants[target] as Contestant);
   const known = other && knowledgeOf(state, other.id);
   const news = talk?.news && talk.news !== 'refused' ? talk.news : null;
   const forGoal = goalWordFor(slot, state, me, talk);
@@ -478,13 +481,14 @@ function accusationWords(state: GameState, id: ContestantId): string | null {
   const last = mine.at(-1);
   const mind = npcOf(state, id)?.mind;
   // Nothing takes any time while the two face each other.
-  if (!last || last.time !== state.time || !mind?.revenge || mind.goal.target !== state.playerId) return null;
+  if (!last || last.time !== state.time || !mind?.revenge || targetOf(mind) !== state.playerId) return null;
   return (bestFit(mine.length > 1 ? AGAIN : ACCUSATIONS[last.wrong], factsOf(state, id, null)) as Says).text;
 }
 
 export function accusationOf(state: GameState, id: ContestantId): string | null {
   const words = accusationWords(state, id);
-  return words === null ? null : fill(words, state, id, null);
+  if (words === null) return null;
+  return state.accusations.findLast(({ by }) => by === id)?.text ?? fill(words, state, id, null);
 }
 
 /** What the player can make of these words. */
@@ -560,7 +564,7 @@ function huntWordFor(slot: string, state: GameState, me: Npc, talk: Talk | null)
     return null;
   }
   if (!slot.startsWith('victim') && !slot.startsWith('wrong')) return undefined;
-  const wrong = me.mind.goal.target === state.playerId ? me.mind.revenge?.wrong : undefined;
+  const wrong = targetOf(me.mind) === state.playerId ? me.mind.revenge?.wrong : undefined;
   if (!wrong) return null;
   if (slot === 'wrongArea') return areaOf(wrong.position);
   if (slot === 'wrongWhen') return whenOf(wrong.time, state.time);

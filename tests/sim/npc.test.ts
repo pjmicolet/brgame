@@ -28,6 +28,7 @@ import { nearbyContestants, updateContacts } from '../../src/sim/contacts.ts';
 import { setUpGame } from '../../src/sim/game.ts';
 import { createMind, decide, viewOf } from '../../src/sim/npc.ts';
 import { createRng } from '../../src/sim/rng.ts';
+import { goalOf } from '../../src/sim/staging/basics.ts';
 import { playNpcs } from '../../src/sim/step.ts';
 import { NO_PAST, accept, deepFreeze, playerOf, roundTrip, soloGame, FOOD, WELL_FED } from './helpers.ts';
 
@@ -84,7 +85,7 @@ const TRAITS_OF: Record<Temperament, Traits> = {
   restless: { ...ORDINARY, determinism: 10 },
 };
 /** One that changes nothing about where they go, with no base on the map. */
-const NO_GOAL = { kind: 'truth', target: null } as const;
+const NO_GOAL = goalOf('leave', null, 'answers');
 
 const mindOf = (temperament: Temperament) => ({
   ...createMind({ base: 'ordinary', modifiers: [], traits: TRAITS_OF[temperament], value: 'fairness', goal: NO_GOAL, feelings: [] }, NO_PAST, 0),
